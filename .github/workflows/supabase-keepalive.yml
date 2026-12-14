@@ -1,0 +1,17 @@
+name: Supabase Keepalive Ping
+
+on:
+  schedule:
+    # Twice a week at 08:00 UTC to keep free-tier Supabase project awake
+    - cron: '0 8 * * 1,4'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.SUPABASE_URL != '' }}
+    steps:
+      - name: Ping Supabase Realtime health endpoint
+        run: |
+          curl -sf "${{ vars.SUPABASE_URL }}/auth/v1/health" \
+            -H "apikey: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" || true

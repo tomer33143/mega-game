@@ -1,0 +1,14 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/j/:code",
+      "destination": "/j/join/index.html"
+    },
+    {
+      "source": "/j/:code/",
+      "destination": "/j/join/index.html"
+    }
+  ]
+}

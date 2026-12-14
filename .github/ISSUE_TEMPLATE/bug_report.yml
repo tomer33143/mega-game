@@ -1,0 +1,33 @@
+name: דיווח באג (Bug Report)
+description: דיווח על תקלה ב-Mega Game
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: input
+    id: milestone
+    attributes:
+      label: מילסטון
+      placeholder: לדוגמה M2 או M4
+  - type: dropdown
+    id: device
+    attributes:
+      label: סביבה
+      options:
+        - טלוויזיה (דפדפן מחשב)
+        - אייפון (Safari)
+        - אנדרואיד (Chrome)
+        - אחר
+  - type: textarea
+    id: description
+    attributes:
+      label: תיאור הבעיה
+      description: מה קרה ומה ציפית שיקרה?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: שלבים לשחזור
+      placeholder: |
+        1. פתיחת חדר בטלוויזיה
+        2. סריקת QR...

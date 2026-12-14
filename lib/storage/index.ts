@@ -1,0 +1,134 @@
+import { HostRoomState } from '@/lib/host';
+
+export const HOST_BACKUP_KEY = 'mega_game_host_room_v1';
+export const PLAYER_SESSION_KEY = 'mega_game_player_session_v1';
+export const BACKUP_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+
+export interface HostBackupRecord {
+  savedAt: number;
+  room: HostRoomState;
+}
+
+export interface PlayerSessionRecord {
+  code: string;
+  name: string;
+  playerId: string;
+  secret: string;
+  avatar?: string;
+  color?: string;
+  updatedAt: number;
+}
+
+function getLocalStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function saveHostRoomBackup(
+  room: HostRoomState,
+  now: number = Date.now(),
+  storage: Storage | null = getLocalStorage(),
+): void {
+  if (!storage) return;
+  const record: HostBackupRecord = {
+    savedAt: now,
+    room: {
+      ...room,
+      // Do not persist transient pending takeovers across hard reloads
+      pendingTakeovers: [],
+    },
+  };
+  try {
+    storage.setItem(HOST_BACKUP_KEY, JSON.stringify(record));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadHostRoomBackup(
+  now: number = Date.now(),
+  storage: Storage | null = getLocalStorage(),
+): HostBackupRecord | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(HOST_BACKUP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as HostBackupRecord;
+    if (!parsed || typeof parsed.savedAt !== 'number' || !parsed.room?.code) {
+      return null;
+    }
+    if (now - parsed.savedAt > BACKUP_TTL_MS) {
+      storage.removeItem(HOST_BACKUP_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearHostRoomBackup(storage: Storage | null = getLocalStorage()): void {
+  if (!storage) return;
+  try {
+    storage.removeItem(HOST_BACKUP_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function savePlayerSession(
+  session: Omit<PlayerSessionRecord, 'updatedAt'>,
+  now: number = Date.now(),
+  storage: Storage | null = getLocalStorage(),
+): void {
+  if (!storage) return;
+  const record: PlayerSessionRecord = {
+    ...session,
+    code: session.code.toUpperCase(),
+    updatedAt: now,
+  };
+  try {
+    storage.setItem(PLAYER_SESSION_KEY, JSON.stringify(record));
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadPlayerSession(
+  expectedCode?: string,
+  now: number = Date.now(),
+  storage: Storage | null = getLocalStorage(),
+): PlayerSessionRecord | null {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(PLAYER_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PlayerSessionRecord;
+    if (!parsed || !parsed.code || !parsed.playerId || !parsed.secret) {
+      return null;
+    }
+    if (now - parsed.updatedAt > BACKUP_TTL_MS) {
+      storage.removeItem(PLAYER_SESSION_KEY);
+      return null;
+    }
+    if (expectedCode && parsed.code.toUpperCase() !== expectedCode.toUpperCase()) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearPlayerSession(storage: Storage | null = getLocalStorage()): void {
+  if (!storage) return;
+  try {
+    storage.removeItem(PLAYER_SESSION_KEY);
+  } catch {
+    // Ignore
+  }
+}

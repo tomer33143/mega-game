@@ -1,0 +1,237 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addOrReconnectPlayer,
+  approveTakeoverRequest,
+  canStartGame,
+  createRoomState,
+  generateRoomCode,
+  isRoomCodeSafe,
+  normalizeRoomCodeInput,
+  PLAYER_AVATARS,
+  PLAYER_COLORS,
+  rejectTakeoverRequest,
+  removePlayer,
+  ROOM_CODE_ALPHABET,
+  ROOM_CODE_LENGTH,
+  setPlayerConnection,
+  setRoomPhase,
+  toPublicRoomState,
+  validatePlayerName,
+} from './room';
+
+describe('Room Code Generation (M1.3)', () => {
+  it('generates 6-character codes excluding ambiguous 0/1/O/I/L/Q/U', () => {
+    const forbidden = ['0', '1', 'O', 'I', 'L', 'Q', 'U'];
+    for (let i = 0; i < 100; i++) {
+      const code = generateRoomCode();
+      expect(code).toHaveLength(ROOM_CODE_LENGTH);
+      for (const ch of code) {
+        expect(ROOM_CODE_ALPHABET).toContain(ch);
+        expect(forbidden).not.toContain(ch);
+      }
+      expect(isRoomCodeSafe(code)).toBe(true);
+    }
+  });
+
+  it('blocks inappropriate sequences and excessive repeats', () => {
+    expect(isRoomCodeSafe('FUCK23')).toBe(false);
+    expect(isRoomCodeSafe('SHIT99')).toBe(false);
+    expect(isRoomCodeSafe('AAAA23')).toBe(false);
+    expect(isRoomCodeSafe('AB23CD')).toBe(true);
+  });
+
+  it('normalizes typed room codes safely', () => {
+    expect(normalizeRoomCodeInput('ab-23 cd01')).toBe('AB23CD');
+    expect(normalizeRoomCodeInput('abcdefgh')).toBe('ABCDEF');
+  });
+});
+
+describe('Player Name Validation (M1.3 / M3.2)', () => {
+  it('accepts Hebrew, English, numbers, and emojis up to 12 chars', () => {
+    expect(validatePlayerName('  דני  ')).toEqual({ valid: true, sanitized: 'דני' });
+    expect(validatePlayerName('Alex 99')).toEqual({ valid: true, sanitized: 'Alex 99' });
+    expect(validatePlayerName('נועה 🔥')).toEqual({ valid: true, sanitized: 'נועה 🔥' });
+  });
+
+  it('strips dangerous characters and rejects empty or overly long names', () => {
+    expect(validatePlayerName('<script>')).toEqual({ valid: true, sanitized: 'script' });
+    expect(validatePlayerName('   ')).toMatchObject({ valid: false });
+    expect(validatePlayerName('אבגדהוזחטיכלמ')).toMatchObject({ valid: false });
+  });
+});
+
+describe('Room State & Player Management (M1.3 / M4.3)', () => {
+  it('adds players with distinct colors and avatars', () => {
+    let room = createRoomState('AB23CD', { minPlayers: 2, maxPlayers: 4 });
+    const res1 = addOrReconnectPlayer(room, {
+      name: 'דני',
+      sessionId: 'sess-1',
+      handshakeId: 'h-1',
+    });
+    expect(res1.status).toBe('accepted');
+    if (res1.status !== 'accepted') throw new Error('Expected accepted');
+    room = res1.room;
+
+    const res2 = addOrReconnectPlayer(room, {
+      name: 'נועה',
+      sessionId: 'sess-2',
+      handshakeId: 'h-2',
+    });
+    expect(res2.status).toBe('accepted');
+    if (res2.status !== 'accepted') throw new Error('Expected accepted');
+    room = res2.room;
+
+    expect(room.players).toHaveLength(2);
+    expect(room.players[0].color).toBe(PLAYER_COLORS[0]);
+    expect(room.players[1].color).toBe(PLAYER_COLORS[1]);
+    expect(room.players[0].avatar).toBe(PLAYER_AVATARS[0]);
+    expect(room.players[1].avatar).toBe(PLAYER_AVATARS[1]);
+    expect(canStartGame(room)).toBe(true);
+  });
+
+  it('rejects duplicate names with wrong token and allows valid token reconnection', () => {
+    let room = createRoomState('AB23CD');
+    const first = addOrReconnectPlayer(room, {
+      name: 'דני',
+      sessionId: 'sess-1',
+      handshakeId: 'h-1',
+    });
+    if (first.status !== 'accepted') throw new Error('Expected accepted');
+    room = first.room;
+
+    // Mark disconnected
+    room = setPlayerConnection(room, first.player.id, false);
+    expect(room.players[0].connected).toBe(false);
+
+    // Wrong token -> rejected
+    const wrong = addOrReconnectPlayer(room, {
+      name: 'דני',
+      sessionId: 'sess-2',
+      handshakeId: 'h-2',
+      token: 'wrong-secret',
+    });
+    expect(wrong).toEqual({
+      status: 'rejected',
+      reason: 'INVALID_TOKEN',
+      message: 'שם תפוס',
+    });
+
+    // Valid token -> reconnected and replaces old session
+    const valid = addOrReconnectPlayer(room, {
+      name: 'דני',
+      sessionId: 'sess-2',
+      handshakeId: 'h-2',
+      playerId: first.player.id,
+      token: first.player.secret,
+    });
+    expect(valid.status).toBe('accepted');
+    if (valid.status !== 'accepted') throw new Error('Expected accepted');
+    expect(valid.reconnected).toBe(true);
+    expect(valid.replacedSessionId).toBe('sess-1');
+    expect(valid.room.players[0].connected).toBe(true);
+    expect(valid.room.players[0].sessionId).toBe('sess-2');
+  });
+
+  it('handles duplicate name without token via host approval or rejection (M4.3)', () => {
+    let room = createRoomState('AB23CD');
+    const first = addOrReconnectPlayer(room, {
+      name: 'דני',
+      sessionId: 'sess-1',
+      handshakeId: 'h-1',
+    });
+    if (first.status !== 'accepted') throw new Error('Expected accepted');
+    room = first.room;
+
+    // Immediate reject mode
+    const directReject = addOrReconnectPlayer(room, {
+      name: 'דני',
+      sessionId: 'sess-2',
+      handshakeId: 'h-2',
+      allowTakeoverPrompt: false,
+    });
+    expect(directReject).toEqual({
+      status: 'rejected',
+      reason: 'NAME_TAKEN',
+      message: 'שם תפוס',
+    });
+
+    // Pending approval mode
+    const pending = addOrReconnectPlayer(room, {
+      name: 'דני',
+      sessionId: 'sess-2',
+      handshakeId: 'h-2',
+    });
+    expect(pending.status).toBe('pending_approval');
+    if (pending.status !== 'pending_approval') throw new Error('Expected pending_approval');
+    room = pending.room;
+    expect(room.pendingTakeovers).toHaveLength(1);
+
+    // Reject takeover
+    const rejected = rejectTakeoverRequest(room, pending.request.id);
+    expect(rejected.room.pendingTakeovers).toHaveLength(0);
+
+    // Ask again and approve takeover
+    const pending2 = addOrReconnectPlayer(rejected.room, {
+      name: 'דני',
+      sessionId: 'sess-3',
+      handshakeId: 'h-3',
+    });
+    if (pending2.status !== 'pending_approval') throw new Error('Expected pending_approval');
+    const approved = approveTakeoverRequest(pending2.room, pending2.request.id);
+    expect(approved.player?.sessionId).toBe('sess-3');
+    expect(approved.replacedSessionId).toBe('sess-1');
+  });
+
+  it('enforces room capacity, started phase, manual removal, and public projection', () => {
+    let room = createRoomState('AB23CD', { minPlayers: 1, maxPlayers: 2 });
+    const p1 = addOrReconnectPlayer(room, {
+      name: 'שחקן 1',
+      sessionId: 's1',
+      handshakeId: 'h1',
+    });
+    if (p1.status !== 'accepted') throw new Error('Expected p1');
+    room = p1.room;
+
+    const p2 = addOrReconnectPlayer(room, {
+      name: 'שחקן 2',
+      sessionId: 's2',
+      handshakeId: 'h2',
+    });
+    if (p2.status !== 'accepted') throw new Error('Expected p2');
+    room = p2.room;
+
+    // Room full
+    const p3 = addOrReconnectPlayer(room, {
+      name: 'שחקן 3',
+      sessionId: 's3',
+      handshakeId: 'h3',
+    });
+    expect(p3).toEqual({
+      status: 'rejected',
+      reason: 'ROOM_FULL',
+      message: 'החדר מלא',
+    });
+
+    // Public projection hides secrets
+    const pub = toPublicRoomState(room);
+    expect(pub.players[0]).not.toHaveProperty('secret');
+    expect(pub.players[0]).not.toHaveProperty('sessionId');
+
+    // Manual removal
+    room = removePlayer(room, p1.player.id);
+    expect(room.players).toHaveLength(1);
+
+    // Game started blocks new joins
+    room = setRoomPhase(room, 'playing');
+    const p4 = addOrReconnectPlayer(room, {
+      name: 'שחקן 4',
+      sessionId: 's4',
+      handshakeId: 'h4',
+    });
+    expect(p4).toEqual({
+      status: 'rejected',
+      reason: 'GAME_STARTED',
+      message: 'המשחק כבר התחיל',
+    });
+  });
+});

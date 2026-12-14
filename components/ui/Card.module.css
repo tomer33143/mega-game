@@ -1,0 +1,23 @@
+.card {
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 24px;
+}
+
+.glowCyan {
+  border-color: rgba(0, 240, 255, 0.42);
+  box-shadow: var(--shadow-card), var(--glow-cyan);
+}
+
+.glowPink {
+  border-color: rgba(255, 46, 147, 0.42);
+  box-shadow: var(--shadow-card), var(--glow-pink);
+}
+
+.compact {
+  padding: 16px;
+}

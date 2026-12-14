@@ -1,0 +1,108 @@
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    opacity var(--transition-fast);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Sizes */
+.sm {
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  min-height: 38px;
+}
+
+.md {
+  padding: 12px 22px;
+  font-size: 1.05rem;
+  min-height: 48px;
+}
+
+.lg {
+  padding: 16px 28px;
+  font-size: 1.25rem;
+  min-height: 58px;
+}
+
+.xl {
+  padding: 20px 34px;
+  font-size: 1.45rem;
+  min-height: 70px;
+}
+
+/* Variants */
+.primary {
+  background: linear-gradient(135deg, var(--neon-cyan), #38bdf8);
+  color: var(--text-inverse);
+  box-shadow: var(--glow-cyan);
+}
+
+.primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 0 26px rgba(0, 240, 255, 0.65);
+}
+
+.secondary {
+  background: linear-gradient(135deg, var(--neon-pink), #ec4899);
+  color: #ffffff;
+  box-shadow: var(--glow-pink);
+}
+
+.secondary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 0 26px rgba(255, 46, 147, 0.65);
+}
+
+.success {
+  background: linear-gradient(135deg, var(--neon-lime), #22c55e);
+  color: var(--text-inverse);
+  box-shadow: var(--glow-lime);
+}
+
+.ghost {
+  background: rgba(26, 33, 66, 0.72);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+.ghost:hover:not(:disabled) {
+  background: rgba(36, 46, 88, 0.9);
+  border-color: var(--border-strong);
+}
+
+.danger {
+  background: rgba(255, 77, 109, 0.16);
+  color: #ff8fa3;
+  border-color: rgba(255, 77, 109, 0.45);
+}
+
+.danger:hover:not(:disabled) {
+  background: rgba(255, 77, 109, 0.28);
+}
+
+.fullWidth {
+  width: 100%;
+}

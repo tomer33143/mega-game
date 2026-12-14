@@ -1,0 +1,16 @@
+name: משימת פיתוח (Task)
+description: משימה מתוך תוכנית העבודה של Mega Game
+title: '[Task]: '
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: מטרה
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: קריטריון קבלה
+    validations:
+      required: true

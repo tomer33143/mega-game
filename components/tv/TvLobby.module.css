@@ -1,0 +1,307 @@
+.page {
+  position: relative;
+  min-height: 100dvh;
+  width: 100%;
+  padding: 24px 36px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  z-index: 1;
+}
+
+.splashOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: radial-gradient(circle at center, #141a38 0%, #060711 72%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.splashLogo {
+  font-family: var(--font-display);
+  font-size: clamp(3.4rem, 9vw, 6.5rem);
+  font-weight: 900;
+  background: linear-gradient(120deg, #ffffff 12%, var(--neon-cyan) 50%, var(--neon-pink) 88%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 32px rgba(0, 240, 255, 0.45));
+}
+
+.splashSub {
+  font-size: 1.3rem;
+  color: var(--text-secondary);
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brandTitle {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 900;
+  background: linear-gradient(120deg, #ffffff, var(--neon-cyan));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.statusPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.statusDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.demoBanner {
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 184, 0, 0.14);
+  border: 1px solid rgba(255, 184, 0, 0.4);
+  color: #fde68a;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.mainGrid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(320px, 410px) 1fr;
+  gap: 28px;
+  align-items: stretch;
+}
+
+.joinPanel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  gap: 18px;
+  padding: 28px 24px;
+}
+
+.joinInstruction {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.codeBox {
+  width: 100%;
+  padding: 18px 16px;
+  border-radius: var(--radius-lg);
+  background: rgba(6, 7, 17, 0.85);
+  border: 2px solid rgba(0, 240, 255, 0.5);
+  box-shadow: var(--glow-cyan);
+}
+
+.codeLabel {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.roomCode {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 4.8vw, 4.1rem);
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  direction: ltr;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
+}
+
+.shortLink {
+  direction: ltr;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  word-break: break-all;
+}
+
+.lobbyPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px;
+}
+
+.lobbyHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.lobbyTitle {
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.playerCounter {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--neon-cyan);
+  background: rgba(0, 240, 255, 0.1);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+}
+
+.playersGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 14px;
+  align-content: start;
+  flex: 1;
+}
+
+.lobbyFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.minPlayersNote {
+  color: var(--text-secondary);
+  font-size: 1.05rem;
+}
+
+.playingStage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 24px;
+  padding: 40px;
+}
+
+.playingTitle {
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  font-weight: 900;
+  color: var(--neon-lime);
+  text-shadow: var(--glow-lime);
+}
+
+.playingSub {
+  font-size: 1.3rem;
+  color: var(--text-secondary);
+  max-width: 620px;
+}
+
+.playingRoster {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  max-width: 820px;
+}
+
+.playingChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-subtle);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(6, 7, 17, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modalCard {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  text-align: center;
+}
+
+.modalTitle {
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+
+.modalText {
+  color: var(--text-secondary);
+  font-size: 1.08rem;
+  line-height: 1.5;
+}
+
+.modalActions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 960px) {
+  .page {
+    padding: 18px 16px;
+  }
+
+  .mainGrid {
+    grid-template-columns: 1fr;
+  }
+}
