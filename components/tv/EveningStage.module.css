@@ -339,3 +339,23 @@
   gap: 14px;
   width: 100%;
 }
+
+.extrasRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.resultsTable tr[data-near] {
+  background: rgba(255, 184, 0, 0.12);
+  outline: 2px solid var(--neon-amber);
+  animation: nearRow 0.5s ease-in-out 1.6s 4;
+}
+
+@keyframes nearRow {
+  50% {
+    background: rgba(255, 184, 0, 0.32);
+  }
+}

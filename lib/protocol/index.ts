@@ -185,7 +185,11 @@ export interface PublicEveningState {
     potTotal: number;
     potWinnerId: string | null;
     refunded: boolean;
+    /** M6: near misses, audience bets and duels of this game. */
+    extras: PublicExtrasResult | null;
   } | null;
+  /** M6 extras, always present during an evening. */
+  extras: PublicEveningExtras;
   wheel: {
     queue: string[];
     current: {
@@ -200,6 +204,41 @@ export interface PublicEveningState {
   } | null;
   /** Running coin-flip game, while phase is 'playing'. */
   coinFlip: PublicCoinFlipState | null;
+}
+
+export interface PublicChallenge {
+  id: string;
+  fromId: string;
+  toId: string;
+  amount: number;
+  status: 'pending' | 'accepted' | 'declined' | 'expired' | 'settled' | 'refunded';
+  winnerId: string | null;
+}
+
+export interface PublicEveningExtras {
+  /** Consecutive profitable games per player (2+ = on fire). */
+  streaks: Record<string, number>;
+  /** Head-to-head challenges of the current game (public, like the bets after the reveal). */
+  challenges: PublicChallenge[];
+  /** Audience bets of the current game; open while `remainingMs` > 0. */
+  audience: {
+    open: boolean;
+    remainingMs: number | null;
+    bets: Record<string, { targetId: string; amount: number }>;
+    min: number;
+    max: number;
+  };
+  challengeAmounts: number[];
+}
+
+export interface PublicExtrasResult {
+  nearMiss: string[];
+  audience: {
+    bets: Record<string, { targetId: string; amount: number }>;
+    payouts: Record<string, number>;
+    refunded: boolean;
+  } | null;
+  challenges: PublicChallenge[];
 }
 
 /** Host → everyone (room channel). Sent whenever the evening changes. */
@@ -269,6 +308,36 @@ export interface CoinGuessMessage {
   side: 'heads' | 'tails';
 }
 
+/** Player → host: challenge another player to a duel on the coming game (betting phase). */
+export interface ChallengeSendMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'CHALLENGE_SEND';
+  playerId: string;
+  token: string;
+  toId: string;
+  amount: number;
+}
+
+/** Player → host: accept or decline a challenge addressed to me. */
+export interface ChallengeRespondMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'CHALLENGE_RESPOND';
+  playerId: string;
+  token: string;
+  challengeId: string;
+  accept: boolean;
+}
+
+/** Player → host: a non-bettor bets a little on who will win the game. */
+export interface AudienceBetMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'AUDIENCE_BET';
+  playerId: string;
+  token: string;
+  targetId: string;
+  amount: number;
+}
+
 /** Player → host: a bankrupt player pulls the wheel. */
 export interface WheelSpinRequestMessage {
   v: typeof PROTOCOL_VERSION;
@@ -296,7 +365,10 @@ export type ProtocolMessage =
   | BetAckMessage
   | GameChoiceMessage
   | WheelSpinRequestMessage
-  | CoinGuessMessage;
+  | CoinGuessMessage
+  | ChallengeSendMessage
+  | ChallengeRespondMessage
+  | AudienceBetMessage;
 
 export type PublicChannelMessage =
   PlayerListMessage | HostStateMessage | EveningStateMessage | PingMessage | PongMessage;
@@ -307,6 +379,9 @@ export type ActionChannelMessage =
   | GameChoiceMessage
   | WheelSpinRequestMessage
   | CoinGuessMessage
+  | ChallengeSendMessage
+  | ChallengeRespondMessage
+  | AudienceBetMessage
   | PingMessage
   | PongMessage;
 

@@ -475,6 +475,18 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'GAME_CHOICE', ...c, gameId }));
   const handleGuess = (flip: number, side: 'heads' | 'tails') =>
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'COIN_GUESS', ...c, flip, side }));
+  const handleChallenge = (toId: string, amount: number) =>
+    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'CHALLENGE_SEND', ...c, toId, amount }));
+  const handleChallengeRespond = (challengeId: string, accept: boolean) =>
+    sendAction((c) => ({
+      v: PROTOCOL_VERSION,
+      type: 'CHALLENGE_RESPOND',
+      ...c,
+      challengeId,
+      accept,
+    }));
+  const handleAudienceBet = (targetId: string, amount: number) =>
+    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'AUDIENCE_BET', ...c, targetId, amount }));
   const handleSpin = (power: number) =>
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'WHEEL_SPIN_REQUEST', ...c, power }));
 
@@ -685,6 +697,9 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
                 onChoose={handleChoose}
                 onGuess={handleGuess}
                 onSpin={handleSpin}
+                onChallenge={handleChallenge}
+                onChallengeRespond={handleChallengeRespond}
+                onAudienceBet={handleAudienceBet}
               />
             </Card>
           )}

@@ -5,6 +5,9 @@ import {
   cancelGame,
   chooseGame,
   coinGuess,
+  placeAudienceBet,
+  respondChallenge,
+  sendChallenge,
   createEvening,
   EveningState,
   finishGame,
@@ -230,6 +233,15 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         if (!authorized(msg.playerId, msg.token)) return;
         if (eveningRef.current.game?.flip !== msg.flip) return;
         commit((s) => coinGuess(s, msg.playerId, msg.side, now, cryptoRandom, isConnected));
+      } else if (msg.type === 'CHALLENGE_SEND') {
+        if (!authorized(msg.playerId, msg.token)) return;
+        commit((s) => sendChallenge(s, msg.playerId, msg.toId, Number(msg.amount)));
+      } else if (msg.type === 'CHALLENGE_RESPOND') {
+        if (!authorized(msg.playerId, msg.token)) return;
+        commit((s) => respondChallenge(s, msg.playerId, msg.challengeId, !!msg.accept, now));
+      } else if (msg.type === 'AUDIENCE_BET') {
+        if (!authorized(msg.playerId, msg.token)) return;
+        commit((s) => placeAudienceBet(s, msg.playerId, msg.targetId, Number(msg.amount), now));
       } else if (msg.type === 'WHEEL_SPIN_REQUEST') {
         if (!authorized(msg.playerId, msg.token)) return;
         commit((s) => spinWheel(s, msg.playerId, now, cryptoRandom, Number(msg.power ?? 0.5)));

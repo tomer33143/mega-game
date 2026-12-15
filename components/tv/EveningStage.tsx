@@ -6,6 +6,7 @@ import { EveningState, toPublicEvening } from '@/lib/evening';
 import { PublicPlayer } from '@/lib/protocol';
 import { FireballPot, TowerCard } from './BetReveal';
 import { CoinFlipStage } from './CoinFlipStage';
+import { AudienceStrip, ChallengeStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
 import styles from './EveningStage.module.css';
 
@@ -45,6 +46,7 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
   }
   const standings = [...evening.playerIds].sort((a, b) => pub.wallets[b] - pub.wallets[a]);
   const canCancel = ['betting', 'reveal', 'playing'].includes(pub.phase);
+  const streaks = pub.extras.streaks;
 
   const PlayerChip = ({ id, children }: { id: string; children?: React.ReactNode }) => {
     const p = byId.get(id);
@@ -53,7 +55,9 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
         className={styles.playerChip}
         style={{ borderColor: p?.color, opacity: p?.connected === false ? 0.45 : 1 }}
       >
-        <span className={styles.chipAvatar}>{p?.avatar ?? '❔'}</span>
+        <span className={styles.chipAvatar}>
+          <FireAvatar avatar={p?.avatar ?? '❔'} streak={streaks[id] ?? 0} />
+        </span>
         <span className={styles.chipName}>{p?.name ?? id}</span>
         {children}
       </div>
@@ -131,9 +135,11 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
                   player={byId.get(id)}
                   mode={pub.betting?.status[id] === 'locked' ? 'locked' : 'choosing'}
                   wallet={pub.wallets[id]}
+                  streak={streaks[id] ?? 0}
                 />
               ))}
             </div>
+            <ChallengeStrip challenges={pub.extras.challenges} byId={byId} />
           </>
         )}
 
@@ -148,9 +154,12 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
                   mode="revealed"
                   amount={pub.betting!.amounts![id]}
                   maxAmount={Math.max(1, ...Object.values(pub.betting!.amounts!))}
+                  streak={streaks[id] ?? 0}
                 />
               ))}
             </div>
+            <ChallengeStrip challenges={pub.extras.challenges} byId={byId} />
+            <AudienceStrip audience={pub.extras.audience} byId={byId} />
           </>
         )}
 
@@ -160,7 +169,15 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
             players={evening.playerIds.map((id) => byId.get(id)).filter(Boolean) as PublicPlayer[]}
             pot={pub.betting?.pot ?? 0}
             bets={pub.betting?.amounts ?? {}}
+            streaks={streaks}
           />
+        )}
+
+        {pub.phase === 'playing' && (
+          <div className={styles.extrasRow}>
+            <ChallengeStrip challenges={pub.extras.challenges} byId={byId} />
+            <AudienceStrip audience={pub.extras.audience} byId={byId} />
+          </div>
         )}
 
         {pub.phase === 'playing' && !evening.game && pub.betting?.amounts && (
@@ -195,14 +212,23 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
                     const bet = pub.result!.bets[id];
                     const net = pub.result!.net[id];
                     return (
-                      <tr key={id} data-winner={pub.result!.potWinnerId === id ? '' : undefined}>
+                      <tr
+                        key={id}
+                        data-winner={pub.result!.potWinnerId === id ? '' : undefined}
+                        data-near={pub.result!.extras?.nearMiss.includes(id) ? '' : undefined}
+                      >
                         <td>
                           {place}
                           {group.length > 1 ? ' (תיקו)' : ''}
                         </td>
                         <td>
-                          {byId.get(id)?.avatar} {nameOf(id)}
+                          <FireAvatar
+                            avatar={byId.get(id)?.avatar ?? '❔'}
+                            streak={streaks[id] ?? 0}
+                          />{' '}
+                          {nameOf(id)}
                           {pub.result!.potWinnerId === id ? ' 👑' : ''}
+                          {pub.result!.extras?.nearMiss.includes(id) ? ' 😱' : ''}
                         </td>
                         <td>{bet ? chips(bet) : '—'}</td>
                         <td>{bet ? chips(pub.result!.payouts[id]) : '—'}</td>
@@ -216,6 +242,7 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
                 })}
               </tbody>
             </table>
+            {pub.result.extras && <ExtrasResults extras={pub.result.extras} byId={byId} />}
           </>
         )}
 
@@ -239,7 +266,9 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
         <div className={styles.standings}>
           {standings.map((id, i) => (
             <span key={id} className={styles.standing}>
-              {i + 1}. {byId.get(id)?.avatar} {nameOf(id)} <strong>{chips(pub.wallets[id])}</strong>
+              {i + 1}. {byId.get(id)?.avatar} {nameOf(id)}
+              {(streaks[id] ?? 0) >= 2 ? ` 🔥×${streaks[id]}` : ''}{' '}
+              <strong>{chips(pub.wallets[id])}</strong>
             </span>
           ))}
         </div>

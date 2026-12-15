@@ -1,4 +1,11 @@
-import { BANKRUPT_WHEEL_PRIZES, getBetCap, getMinBet } from '@/lib/economy';
+import {
+  AUDIENCE_BET_MAX,
+  AUDIENCE_BET_MIN,
+  BANKRUPT_WHEEL_PRIZES,
+  CHALLENGE_AMOUNTS,
+  getBetCap,
+  getMinBet,
+} from '@/lib/economy';
 import { correctGuessers, CoinFlipState } from '@/lib/games/coinFlip';
 import {
   PROTOCOL_VERSION,
@@ -7,7 +14,7 @@ import {
   PublicGameInfo,
   WalletStateMessage,
 } from '@/lib/protocol';
-import { EveningState, wheelResultMs } from './evening';
+import { EveningState, getExtras, wheelResultMs } from './evening';
 import { GAME_CATALOG, GameId } from './games';
 
 const PHASE_SECONDS_KEY: Partial<Record<EveningState['phase'], keyof EveningState['config']>> = {
@@ -102,6 +109,7 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
             potTotal: r.potTotal,
             potWinnerId: r.potWinnerId,
             refunded: r.refunded,
+            extras: r.extras ?? null,
           }
         : null,
     wheel:
@@ -114,6 +122,28 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
           }
         : null,
     coinFlip: state.phase === 'playing' && state.game ? toPublicCoinFlip(state.game, now) : null,
+    extras: toPublicExtras(state, now),
+  };
+}
+
+function toPublicExtras(state: EveningState, now: number): PublicEveningState['extras'] {
+  const x = getExtras(state);
+  const inGame = ['betting', 'reveal', 'playing'].includes(state.phase);
+  const open =
+    (state.phase === 'reveal' || state.phase === 'playing') &&
+    x.audienceClosesAt !== null &&
+    now < x.audienceClosesAt;
+  return {
+    streaks: { ...x.streaks },
+    challenges: inGame ? x.challenges.map((c) => ({ ...c })) : [],
+    audience: {
+      open,
+      remainingMs: open && x.audienceClosesAt !== null ? x.audienceClosesAt - now : null,
+      bets: inGame ? { ...x.audience } : {},
+      min: AUDIENCE_BET_MIN,
+      max: AUDIENCE_BET_MAX,
+    },
+    challengeAmounts: [...CHALLENGE_AMOUNTS],
   };
 }
 

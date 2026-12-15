@@ -11,6 +11,7 @@ import {
 import { triggerSuccessHaptic } from '@/lib/sound';
 import { BetTower, LockedTower } from './BetTower';
 import { CoinGuess } from './CoinGuess';
+import { AudienceBox, ChallengeBox, ExtrasResultLines, StreakBadge } from './ExtrasPhone';
 import { WheelPull, isPhonePrizeHidden } from './WheelPull';
 import styles from './EveningPanel.module.css';
 
@@ -26,6 +27,9 @@ interface EveningPanelProps {
   onChoose: (gameId: string) => void;
   onGuess: (flip: number, side: 'heads' | 'tails') => void;
   onSpin: (power: number) => void;
+  onChallenge: (toId: string, amount: number) => void;
+  onChallengeRespond: (challengeId: string, accept: boolean) => void;
+  onAudienceBet: (targetId: string, amount: number) => void;
 }
 
 const chips = (n: number) => n.toLocaleString('he-IL');
@@ -62,6 +66,9 @@ export function EveningPanel({
   onChoose,
   onGuess,
   onSpin,
+  onChallenge,
+  onChallengeRespond,
+  onAudienceBet,
 }: EveningPanelProps) {
   const secondsLeft = useSecondsLeft(deadline);
   const nameOf = (id: string | null) => players.find((p) => p.id === id)?.name ?? '';
@@ -78,6 +85,7 @@ export function EveningPanel({
       <div className={styles.walletBar} style={{ borderColor: me.color }}>
         <span>
           {me.avatar} {me.name}
+          <StreakBadge streak={evening.extras?.streaks[me.id] ?? 0} />
         </span>
         <span className={styles.balance} data-testid="phone-balance">
           🪙 {chips(balance)}
@@ -100,6 +108,17 @@ export function EveningPanel({
 
       {evening.phase === 'choosing' && evening.choice && (
         <ChoosingView evening={evening} meId={me.id} nameOf={nameOf} onChoose={onChoose} />
+      )}
+
+      {evening.phase === 'betting' && evening.betting && evening.extras && players.length > 1 && (
+        <ChallengeBox
+          evening={evening}
+          meId={me.id}
+          players={players}
+          balance={rawBalance}
+          onSend={onChallenge}
+          onRespond={onChallengeRespond}
+        />
       )}
 
       {evening.phase === 'betting' && evening.betting && (
@@ -148,12 +167,26 @@ export function EveningPanel({
               </p>
             </>
           ) : (
-            <p className={styles.big}>לא הימרת — בלי רווח ובלי הפסד</p>
+            <p className={styles.big}>לא הימרת על הקופה</p>
           )}
           {evening.result.potWinnerId === me.id && (
             <p className={styles.crown}>👑 זכית בקופה — תבחר/י את המשחק הבא!</p>
           )}
         </div>
+      )}
+
+      {(evening.phase === 'reveal' || evening.phase === 'playing') && evening.extras && (
+        <AudienceBox
+          evening={evening}
+          meId={me.id}
+          players={players}
+          balance={rawBalance}
+          onBet={onAudienceBet}
+        />
+      )}
+
+      {evening.phase === 'results' && evening.extras && (
+        <ExtrasResultLines evening={evening} meId={me.id} players={players} />
       )}
 
       {evening.phase === 'wheel' && evening.wheel?.current && (

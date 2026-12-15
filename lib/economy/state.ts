@@ -24,7 +24,9 @@ export type LedgerEntryType =
   | 'buy_in' // wallet → escrow (pure gambling table)
   | 'cash_out' // escrow → wallet when a pure gambling table ends
   | 'wheel_spin' // a bankrupt-wheel spin (amount = prize, informational)
-  | 'wheel_injection'; // chips minted by the wheel
+  | 'wheel_injection' // chips minted by the wheel
+  | 'side_stake' // wallet → side pool (audience bet / head-to-head challenge)
+  | 'side_payout'; // side pool → wallet
 
 /** Ledger types that create chips out of nothing. Everything else only moves chips. */
 export const MINTING_TYPES: ReadonlyArray<LedgerEntryType> = ['grant', 'wheel_injection'];

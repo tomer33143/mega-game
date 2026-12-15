@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PublicPlayer } from '@/lib/protocol';
 import styles from './BetReveal.module.css';
+import { FireAvatar } from './ExtrasTv';
 
 const chips = (n: number) => n.toLocaleString('he-IL');
 const TOWER_MAX_CHIPS = 18;
@@ -38,12 +39,14 @@ export function TowerCard({
   amount = 0,
   maxAmount = 1,
   wallet,
+  streak = 0,
 }: {
   player: PublicPlayer | undefined;
   mode: TowerMode;
   amount?: number;
   maxAmount?: number;
   wallet?: number;
+  streak?: number;
 }) {
   const revealed = mode === 'revealed';
   const fraction = revealed ? amount / Math.max(1, maxAmount) : 0;
@@ -79,7 +82,9 @@ export function TowerCard({
         {mode !== 'revealed' && <div className={styles.mystery}>?</div>}
         {revealed && amount === 0 && <div className={styles.noBet}>—</div>}
       </div>
-      <div className={styles.avatar}>{player?.avatar ?? '❔'}</div>
+      <div className={styles.avatar}>
+        <FireAvatar avatar={player?.avatar ?? '❔'} streak={streak} />
+      </div>
       <div className={styles.name}>{player?.name ?? '?'}</div>
       <div className={styles.status}>
         {mode === 'choosing' && <span className={styles.choosing}>בוחר...</span>}

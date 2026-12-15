@@ -1,7 +1,16 @@
 import {
   addPlayer,
+  audiencePayouts,
+  AUDIENCE_BET_MAX,
+  AUDIENCE_BET_MIN,
+  AUDIENCE_BET_SECONDS,
+  challengePayouts,
+  refundSidePool,
+  settleSidePool,
+  stakeSide,
   BANKRUPT_WHEEL_PRIZES,
   BET_TIMER_SECONDS,
+  CHALLENGE_AMOUNTS,
   BettingRound,
   confirmBet,
   createEconomy,
@@ -27,6 +36,17 @@ import {
 } from '@/lib/games/coinFlip';
 import { Rng } from '@/lib/random';
 import { GAME_CATALOG, GameId, getPlayableGames, pickGameOptions } from './games';
+import {
+  audiencePoolId,
+  Challenge,
+  challengePoolId,
+  computeNearMiss,
+  EveningExtras,
+  emptyExtras,
+  ExtrasResult,
+  isInChallenge,
+  updateStreaks,
+} from './extras';
 import { isWheelEligible, pickWheelPrize } from './wheel';
 
 /**
@@ -88,6 +108,8 @@ export interface GameResult {
   potTotal: number;
   potWinnerId: string | null;
   refunded: boolean;
+  /** Near misses, audience bets and challenges of this game (M6). */
+  extras?: ExtrasResult;
 }
 
 export interface WheelSpin {
@@ -123,6 +145,8 @@ export interface EveningState {
   wheel: WheelState;
   /** State of the running game (null for the dummy game). Backed up with the evening. */
   game: CoinFlipState | null;
+  /** M6 extras. Optional so evenings backed up before M6 still restore. */
+  extras?: EveningExtras;
 }
 
 export interface TickContext {
@@ -139,7 +163,13 @@ export class EveningError extends Error {
       | 'ALREADY_PICKED'
       | 'NOT_YOUR_SPIN'
       | 'UNKNOWN_PLAYER'
-      | 'NOT_ENOUGH_PLAYERS',
+      | 'NOT_ENOUGH_PLAYERS'
+      | 'BAD_TARGET'
+      | 'BAD_AMOUNT'
+      | 'ALREADY_PLACED'
+      | 'NOT_ALLOWED'
+      | 'UNKNOWN_CHALLENGE'
+      | 'CLOSED',
   ) {
     super(code);
     this.name = 'EveningError';
@@ -164,7 +194,12 @@ export function createEvening(config: Partial<EveningConfig> = {}): EveningState
     lastPotWinnerId: null,
     game: null,
     wheel: { spinsUsed: {}, lastSpinGame: {}, queue: [], current: null },
+    extras: emptyExtras(),
   };
+}
+
+export function getExtras(state: EveningState): EveningExtras {
+  return state.extras ?? emptyExtras();
 }
 
 export function clampTotalGames(n: number): number {
@@ -259,6 +294,7 @@ function enterBetting(state: EveningState, now: number): EveningState {
     currentGame: gameId,
     economy,
     round,
+    extras: { ...getExtras(state), challenges: [], audience: {}, audienceClosesAt: null },
     phaseEndsAt: now + sec(state.config.betSeconds),
   };
 }
@@ -294,10 +330,19 @@ export function lockBets(
 ): EveningState {
   if (state.phase !== 'betting' || !state.round) throw new EveningError('WRONG_PHASE');
   const { state: economy, round } = lockRound(state.economy, state.round, now, isConnected);
+  const extras = getExtras(state);
   return {
     ...state,
     economy,
     round,
+    extras: {
+      ...extras,
+      // Unanswered challenges die with the bet timer.
+      challenges: extras.challenges.map((c) =>
+        c.status === 'pending' ? { ...c, status: 'expired' as const } : c,
+      ),
+      audienceClosesAt: now + sec(state.config.revealSeconds) + sec(AUDIENCE_BET_SECONDS),
+    },
     phase: 'reveal',
     phaseEndsAt: now + sec(state.config.revealSeconds),
   };
@@ -316,16 +361,200 @@ export function coinGuess(
   return { ...state, game: guessCoin(state.game, playerId, side, now, rng, isConnected) };
 }
 
+// --- M6 extras: head-to-head challenges & audience bets ----------------------
+
+/** Player `fromId` challenges `toId` for `amount` chips (betting phase only). */
+export function sendChallenge(
+  state: EveningState,
+  fromId: string,
+  toId: string,
+  amount: number,
+): EveningState {
+  if (state.phase !== 'betting') throw new EveningError('WRONG_PHASE');
+  if (!state.playerIds.includes(fromId)) throw new EveningError('UNKNOWN_PLAYER');
+  if (fromId === toId || !state.playerIds.includes(toId)) throw new EveningError('BAD_TARGET');
+  if (!CHALLENGE_AMOUNTS.includes(amount)) throw new EveningError('BAD_AMOUNT');
+  const extras = getExtras(state);
+  if (isInChallenge(extras.challenges, fromId)) throw new EveningError('ALREADY_PLACED');
+  if (
+    extras.challenges.some((c) => c.status === 'accepted' && (c.fromId === toId || c.toId === toId))
+  )
+    throw new EveningError('NOT_ALLOWED');
+  const wallets = state.economy.wallets;
+  if ((wallets[fromId] ?? 0) < amount || (wallets[toId] ?? 0) < amount)
+    throw new EveningError('BAD_AMOUNT');
+  const challenge: Challenge = {
+    id: `${fromId}>${toId}`,
+    fromId,
+    toId,
+    amount,
+    status: 'pending',
+    winnerId: null,
+  };
+  return { ...state, extras: { ...extras, challenges: [...extras.challenges, challenge] } };
+}
+
+/** The challenged player answers. Accepting puts both stakes in escrow. */
+export function respondChallenge(
+  state: EveningState,
+  playerId: string,
+  challengeId: string,
+  accept: boolean,
+  now: number,
+): EveningState {
+  if (state.phase !== 'betting') throw new EveningError('WRONG_PHASE');
+  const extras = getExtras(state);
+  const c = extras.challenges.find((x) => x.id === challengeId);
+  if (!c || c.toId !== playerId || c.status !== 'pending')
+    throw new EveningError('UNKNOWN_CHALLENGE');
+  const setStatus = (list: Challenge[], status: Challenge['status']) =>
+    list.map((x) => (x.id === c.id ? { ...x, status } : x));
+
+  if (!accept)
+    return {
+      ...state,
+      extras: { ...extras, challenges: setStatus(extras.challenges, 'declined') },
+    };
+
+  const wallets = state.economy.wallets;
+  const busy = extras.challenges.some(
+    (x) =>
+      x.status === 'accepted' && [x.fromId, x.toId].some((id) => id === c.fromId || id === c.toId),
+  );
+  if (busy || (wallets[c.fromId] ?? 0) < c.amount || (wallets[c.toId] ?? 0) < c.amount) {
+    // Someone spent the chips (or is already in a duel): the challenge falls through.
+    return {
+      ...state,
+      extras: { ...extras, challenges: setStatus(extras.challenges, 'declined') },
+    };
+  }
+  const pool = challengePoolId(state.gameNumber, c);
+  let economy = stakeSide(state.economy, pool, c.fromId, c.amount, 'challenge', now, {
+    challenge: c.id,
+  });
+  economy = stakeSide(economy, pool, c.toId, c.amount, 'challenge', now, { challenge: c.id });
+  // One duel per player per game: other open challenges of these two die.
+  const challenges = setStatus(extras.challenges, 'accepted').map((x) =>
+    x.status === 'pending' &&
+    x.id !== c.id &&
+    [x.fromId, x.toId].some((id) => id === c.fromId || id === c.toId)
+      ? { ...x, status: 'expired' as const }
+      : x,
+  );
+  return { ...state, economy, extras: { ...extras, challenges } };
+}
+
+/** Can this player place an audience bet right now? */
+export function canAudienceBet(state: EveningState, playerId: string, now: number): boolean {
+  const extras = getExtras(state);
+  return (
+    (state.phase === 'reveal' || state.phase === 'playing') &&
+    extras.audienceClosesAt !== null &&
+    now < extras.audienceClosesAt &&
+    state.playerIds.includes(playerId) &&
+    !(playerId in extras.audience) &&
+    (state.round?.locked[playerId] ?? 0) === 0 &&
+    (state.economy.wallets[playerId] ?? 0) >= AUDIENCE_BET_MIN
+  );
+}
+
+/** A player who did not bet on the game bets a little on who will win it. */
+export function placeAudienceBet(
+  state: EveningState,
+  playerId: string,
+  targetId: string,
+  amount: number,
+  now: number,
+): EveningState {
+  if (!canAudienceBet(state, playerId, now)) throw new EveningError('CLOSED');
+  if (targetId === playerId || !state.playerIds.includes(targetId))
+    throw new EveningError('BAD_TARGET');
+  const max = Math.min(AUDIENCE_BET_MAX, state.economy.wallets[playerId] ?? 0);
+  if (!Number.isInteger(amount) || amount < AUDIENCE_BET_MIN || amount > max)
+    throw new EveningError('BAD_AMOUNT');
+  const extras = getExtras(state);
+  const economy = stakeSide(
+    state.economy,
+    audiencePoolId(state.gameNumber),
+    playerId,
+    amount,
+    'audience',
+    now,
+    { targetId },
+  );
+  return {
+    ...state,
+    economy,
+    extras: { ...extras, audience: { ...extras.audience, [playerId]: { targetId, amount } } },
+  };
+}
+
+/** Pays (or refunds) every side stake of the current game. */
+function settleExtras(
+  state: EveningState,
+  ranking: Ranking | null,
+  now: number,
+): {
+  economy: EveningState['economy'];
+  challenges: Challenge[];
+  audience: ExtrasResult['audience'];
+} {
+  const extras = getExtras(state);
+  let economy = state.economy;
+  const groupOf = new Map<string, number>();
+  ranking?.forEach((g, i) => g.forEach((id) => groupOf.set(id, i)));
+  const rankOf = (id: string) => groupOf.get(id) ?? Number.MAX_SAFE_INTEGER;
+
+  const challenges = extras.challenges.map((c) => {
+    if (c.status !== 'accepted') return c;
+    const pool = challengePoolId(state.gameNumber, c);
+    if (!ranking) {
+      economy = refundSidePool(economy, pool, 'challenge', now);
+      return { ...c, status: 'refunded' as const };
+    }
+    const { payouts, winnerId } = challengePayouts(c.fromId, c.toId, c.amount, rankOf);
+    economy = settleSidePool(economy, pool, payouts, 'challenge', now);
+    return { ...c, status: winnerId ? ('settled' as const) : ('refunded' as const), winnerId };
+  });
+
+  let audience: ExtrasResult['audience'] = null;
+  const bets = extras.audience;
+  if (Object.keys(bets).length > 0) {
+    const pool = audiencePoolId(state.gameNumber);
+    if (!ranking || ranking.length === 0) {
+      economy = refundSidePool(economy, pool, 'audience', now);
+      audience = {
+        bets,
+        payouts: Object.fromEntries(Object.entries(bets).map(([id, b]) => [id, b.amount])),
+        refunded: true,
+      };
+    } else {
+      const { payouts, refunded } = audiencePayouts(bets, new Set(ranking[0]));
+      economy = settleSidePool(economy, pool, payouts, 'audience', now);
+      audience = { bets, payouts, refunded };
+    }
+  }
+  return { economy, challenges, audience };
+}
+
 /** The game reports its final ranking (all players, bettors or not). */
 export function finishGame(state: EveningState, ranking: Ranking, now: number): EveningState {
   if (state.phase !== 'playing' || !state.round) throw new EveningError('WRONG_PHASE');
   const settled = settleRankedRound(state.economy, state.round, ranking, now);
   const bets = getBettors(state.round);
   const potWinnerId = pickPotWinner(settled.result.payouts, ranking);
+  const side = settleExtras({ ...state, economy: settled.state }, ranking, now);
+  const extras = getExtras(state);
   return {
     ...state,
-    economy: settled.state,
+    economy: side.economy,
     round: settled.round,
+    extras: {
+      ...extras,
+      streaks: updateStreaks(extras.streaks, state.playerIds, settled.result.net),
+      challenges: side.challenges,
+      audienceClosesAt: null,
+    },
     phase: 'results',
     phaseEndsAt: now + sec(state.config.resultsSeconds),
     lastPotWinnerId: potWinnerId,
@@ -339,6 +568,11 @@ export function finishGame(state: EveningState, ranking: Ranking, now: number): 
       potTotal: settled.result.potTotal,
       potWinnerId,
       refunded: false,
+      extras: {
+        nearMiss: computeNearMiss(bets, ranking),
+        audience: side.audience,
+        challenges: side.challenges,
+      },
     },
   };
 }
@@ -352,10 +586,18 @@ export function cancelGame(state: EveningState, now: number): EveningState {
   if (round.status === 'open')
     ({ state: economy, round } = lockRound(economy, round, now, () => false));
   const refunded = refundRound(economy, round, now);
+  const side = settleExtras({ ...state, economy: refunded.state }, null, now);
   return {
     ...state,
-    economy: refunded.state,
+    economy: side.economy,
     round: refunded.round,
+    extras: {
+      ...getExtras(state),
+      challenges: side.challenges.map((c) =>
+        c.status === 'pending' ? { ...c, status: 'expired' as const } : c,
+      ),
+      audienceClosesAt: null,
+    },
     phase: 'results',
     phaseEndsAt: now + sec(state.config.resultsSeconds),
     lastResult: {
@@ -368,6 +610,7 @@ export function cancelGame(state: EveningState, now: number): EveningState {
       potTotal: 0,
       potWinnerId: null,
       refunded: true,
+      extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
     },
   };
 }

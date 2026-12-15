@@ -36,3 +36,12 @@ export const BANKRUPT_WHEEL_PRIZES: ReadonlyArray<{ chips: number; chance: numbe
 ];
 
 export const MAX_WHEEL_SPINS_PER_EVENING = 3;
+
+/** Audience bets (players who did not bet on the game): small, fixed range. */
+export const AUDIENCE_BET_MIN = 10;
+export const AUDIENCE_BET_MAX = 50;
+/** How long after the reveal audience bets stay open. */
+export const AUDIENCE_BET_SECONDS = 10;
+
+/** Head-to-head challenge stakes offered on the phone. */
+export const CHALLENGE_AMOUNTS: ReadonlyArray<number> = [25, 50, 100];

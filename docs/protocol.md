@@ -114,3 +114,13 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - `COIN_GUESS` (שחקן → מארח, `room:{CODE}:actions`): `{ playerId, token, flip, side: 'heads' | 'tails' }`. הניחוש סופי. ניחוש להטלה שאינה הנוכחית או מחוץ לשלב `guessing` נזרק. כשכל השחקנים המחוברים ניחשו, המטבע מוטל מוקדם.
 - ההטלה נקבעת במארח בלבד (`crypto.getRandomValues`), ברגע שמתחיל שלב `flipping`. האנימציה בטלוויזיה (Three.js) רק מציגה את התוצאה שכבר נקבעה.
 - דירוג: לפי מספר הניחושים הנכונים, ושוויון חולק מקום. הדירוג נכנס ל-`finishGame` ומחלק את הקופה.
+
+## 6. תוספות ממכרות (שלב 2, M6)
+
+- `PublicEveningState.extras`: `streaks`, `challenges` של המשחק הנוכחי (גלויים לכולם), `audience` (האם פתוח, כמה זמן נשאר, מי הימר על מי, מינימום ומקסימום), ו-`challengeAmounts`.
+- `result.extras`: `nearMiss`, תוצאות קופת הקהל, ותוצאות הדו-קרבות.
+- הודעות שחקן → מארח (`room:{CODE}:actions`, כולן עם `playerId` ו-`token`):
+  - `CHALLENGE_SEND { toId, amount }`
+  - `CHALLENGE_RESPOND { challengeId, accept }`
+  - `AUDIENCE_BET { targetId, amount }`
+- המארח מאמת כל הודעה. פעולה לא חוקית נזרקת בשקט, והמצב הציבורי הבא מראה לטלפון מה קרה בפועל.
