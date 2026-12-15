@@ -345,26 +345,24 @@ export function cancelGame(state: EveningState, now: number): EveningState {
   };
 }
 
-/** The pot winner is the bettor with the biggest payout (ties → better rank). */
+/**
+ * The pot winner (who picks the next game) is the best-ranked bettor who got
+ * something back. Inside a tie, the bigger payout wins, then ranking order.
+ * A bigger payout alone does not make a winner: a 2nd-place big bettor may
+ * just be getting their own side layer back.
+ */
 export function pickPotWinner(payouts: Record<string, number>, ranking: Ranking): string | null {
-  const order = ranking.flat();
-  let best: string | null = null;
-  for (const id of Object.keys(payouts)) {
-    if (payouts[id] <= 0) continue;
-    if (
-      best === null ||
-      payouts[id] > payouts[best] ||
-      (payouts[id] === payouts[best] && rankIndex(order, id) < rankIndex(order, best))
-    ) {
-      best = id;
-    }
+  const bettors = Object.keys(payouts);
+  const groups = [
+    ...ranking.map((g) => [...g]),
+    bettors.filter((id) => !ranking.flat().includes(id)),
+  ];
+  for (const group of groups) {
+    const candidates = group.filter((id) => (payouts[id] ?? 0) > 0);
+    if (candidates.length === 0) continue;
+    return candidates.reduce((best, id) => (payouts[id] > payouts[best] ? id : best));
   }
-  return best;
-}
-
-function rankIndex(order: string[], id: string): number {
-  const i = order.indexOf(id);
-  return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  return null;
 }
 
 function afterResults(state: EveningState, now: number, rng: Rng): EveningState {

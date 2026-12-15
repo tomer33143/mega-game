@@ -14,6 +14,8 @@ import {
   validatePlayerName,
 } from '@/lib/host';
 import {
+  ActionChannelMessage,
+  BetAckMessage,
   getHandshakeChannel,
   getPlayerPrivateChannel,
   getRoomActionsChannel,
@@ -23,8 +25,10 @@ import {
   PrivateChannelMessage,
   PROTOCOL_VERSION,
   PublicChannelMessage,
+  PublicEveningState,
   PublicPlayer,
   RoomPhase,
+  WalletStateMessage,
 } from '@/lib/protocol';
 import {
   getPresenceEntries,
@@ -39,6 +43,7 @@ import { soundManager, triggerSuccessHaptic } from '@/lib/sound';
 import { clearPlayerSession, loadPlayerSession, savePlayerSession } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
 import { CodeInputBoxes } from './CodeInputBoxes';
+import { EveningPanel } from './EveningPanel';
 import styles from './PhoneController.module.css';
 
 type PhoneStep = 'code' | 'name' | 'connecting' | 'pending_approval' | 'joined' | 'replaced';
@@ -63,6 +68,14 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   const [phase, setPhase] = useState<RoomPhase>('lobby');
   const [me, setMe] = useState<PublicPlayer | null>(null);
   const [rosterCount, setRosterCount] = useState<number>(0);
+  const [roster, setRoster] = useState<PublicPlayer[]>([]);
+  // Stage 2: evening economy
+  const [evening, setEvening] = useState<{
+    state: PublicEveningState;
+    deadline: number | null;
+  } | null>(null);
+  const [wallet, setWallet] = useState<WalletStateMessage | null>(null);
+  const [lastAck, setLastAck] = useState<BetAckMessage | null>(null);
 
   const sessionIdRef = useRef<string>(createRandomToken(16));
   const publicChRef = useRef<RealtimeChannelHandle | null>(null);
@@ -161,6 +174,17 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           }
         });
 
+        onMessage<PrivateChannelMessage>(privCh, 'WALLET_STATE', (msg) => {
+          if (!isValidProtocolMessage(msg) || msg.type !== 'WALLET_STATE') return;
+          if (msg.playerId === playerId) setWallet(msg);
+        });
+
+        onMessage<PrivateChannelMessage>(privCh, 'BET_ACK', (msg) => {
+          if (!isValidProtocolMessage(msg) || msg.type !== 'BET_ACK') return;
+          setLastAck(msg);
+          if (!msg.ok) soundManager.play('error');
+        });
+
         onMessage<PrivateChannelMessage>(privCh, 'PLAYER_KICKED', (msg) => {
           if (!isValidProtocolMessage(msg) || msg.type !== 'PLAYER_KICKED') return;
           activeCredsRef.current = null;
@@ -222,11 +246,19 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       onMessage<PublicChannelMessage>(pubCh, 'PLAYER_LIST', (msg) => {
         if (!isValidProtocolMessage(msg) || msg.type !== 'PLAYER_LIST') return;
         setRosterCount(msg.players.length);
+        setRoster(msg.players);
         const creds = activeCredsRef.current;
         if (creds) {
           const found = msg.players.find((p) => p.id === creds.playerId);
           if (found) setMe(found);
         }
+      });
+
+      onMessage<PublicChannelMessage>(pubCh, 'EVENING_STATE', (msg) => {
+        if (!isValidProtocolMessage(msg) || msg.type !== 'EVENING_STATE') return;
+        // Convert the host's "time left" to a local deadline (devices' clocks differ).
+        const deadline = msg.state.remainingMs === null ? null : Date.now() + msg.state.remainingMs;
+        setEvening({ state: msg.state, deadline });
       });
 
       onMessage<PublicChannelMessage>(pubCh, 'HOST_STATE', (msg) => {
@@ -280,6 +312,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         setMe(matchedPlayer);
         setPhase(msg.state.phase);
         setRosterCount(msg.state.players.length);
+        setRoster(msg.state.players);
         setHostConnected(true);
         setSocketConnected(true);
         setError(null);
@@ -418,6 +451,31 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     };
   }, [connectAndJoin]);
 
+  const sendAction = useCallback(
+    (build: (creds: { playerId: string; token: string }) => ActionChannelMessage) => {
+      const creds = activeCredsRef.current;
+      const ch = actionsChRef.current;
+      if (!creds || !ch) return;
+      const msg = build({ playerId: creds.playerId, token: creds.secret });
+      void send(ch, msg.type, msg);
+    },
+    [],
+  );
+
+  const handleBet = (roundId: string, amount: number, confirm: boolean) =>
+    sendAction((c) => ({
+      v: PROTOCOL_VERSION,
+      type: 'BET_REQUEST',
+      ...c,
+      roundId,
+      amount,
+      confirm,
+    }));
+  const handleChoose = (gameId: string) =>
+    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'GAME_CHOICE', ...c, gameId }));
+  const handleSpin = () =>
+    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'WHEEL_SPIN_REQUEST', ...c }));
+
   const handleCodeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     soundManager.play('click');
@@ -447,6 +505,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     activeCredsRef.current = null;
     clearPlayerSession();
     setMe(null);
+    setEvening(null);
+    setWallet(null);
     await cleanupChannels();
     setStep(normalizedInitial ? 'name' : 'code');
   };
@@ -603,61 +663,90 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           </Card>
         )}
 
-        {step === 'joined' && me && (
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-          >
-            <Card
-              style={{
-                borderColor: me.color,
-                boxShadow: `0 18px 45px rgba(0, 0, 0, 0.55), 0 0 30px ${me.color}33`,
-              }}
-            >
-              <div className={styles.controllerView}>
-                <motion.div
-                  className={styles.bigAvatar}
-                  style={{ color: me.color, boxShadow: `0 0 26px ${me.color}55` }}
-                  animate={{ y: [0, -5, 0] }}
-                  transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}
-                >
-                  {me.avatar}
-                </motion.div>
-
-                <h1 className={styles.joinedHeadline}>אתה בפנים! 🎉</h1>
-                <div className={styles.playerNameDisplay} style={{ color: me.color }}>
-                  {me.name}
-                </div>
-
-                {!hostConnected ? (
-                  <div className={styles.warningBox}>הטלוויזיה מנותקת, ממתינים לחזרת המארח...</div>
-                ) : (
-                  <div className={styles.statusPill}>
-                    <span
-                      className={styles.statusDot}
-                      style={{
-                        backgroundColor: socketConnected ? 'var(--neon-lime)' : 'var(--neon-amber)',
-                        boxShadow: socketConnected ? '0 0 8px var(--neon-lime)' : 'none',
-                      }}
-                    />
-                    {socketConnected ? 'מחובר ללובי' : 'מתחבר מחדש...'}
-                  </div>
-                )}
-
-                <p className={styles.subtitle}>
-                  {phase === 'playing'
-                    ? 'הערב התחיל! הביטו למסך הטלוויזיה.'
-                    : `ממתינים לתחילת המשחק (${rosterCount} שחקנים בלובי)`}
-                </p>
-
-                <Button variant="ghost" size="sm" onClick={handleLeaveRoom}>
-                  יציאה מהחדר
-                </Button>
-              </div>
+        {step === 'joined' &&
+          me &&
+          evening &&
+          evening.state.phase !== 'lobby' &&
+          phase === 'playing' && (
+            <Card style={{ borderColor: me.color }}>
+              {!hostConnected && (
+                <div className={styles.warningBox}>הטלוויזיה מנותקת, ממתינים לחזרת המארח...</div>
+              )}
+              <EveningPanel
+                evening={evening.state}
+                deadline={evening.deadline}
+                wallet={wallet}
+                lastAck={lastAck}
+                me={me}
+                players={roster}
+                onBet={handleBet}
+                onChoose={handleChoose}
+                onSpin={handleSpin}
+              />
             </Card>
-          </motion.div>
-        )}
+          )}
+
+        {step === 'joined' &&
+          me &&
+          !(evening && evening.state.phase !== 'lobby' && phase === 'playing') && (
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+            >
+              <Card
+                style={{
+                  borderColor: me.color,
+                  boxShadow: `0 18px 45px rgba(0, 0, 0, 0.55), 0 0 30px ${me.color}33`,
+                }}
+              >
+                <div className={styles.controllerView}>
+                  <motion.div
+                    className={styles.bigAvatar}
+                    style={{ color: me.color, boxShadow: `0 0 26px ${me.color}55` }}
+                    animate={{ y: [0, -5, 0] }}
+                    transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}
+                  >
+                    {me.avatar}
+                  </motion.div>
+
+                  <h1 className={styles.joinedHeadline}>אתה בפנים! 🎉</h1>
+                  <div className={styles.playerNameDisplay} style={{ color: me.color }}>
+                    {me.name}
+                  </div>
+
+                  {!hostConnected ? (
+                    <div className={styles.warningBox}>
+                      הטלוויזיה מנותקת, ממתינים לחזרת המארח...
+                    </div>
+                  ) : (
+                    <div className={styles.statusPill}>
+                      <span
+                        className={styles.statusDot}
+                        style={{
+                          backgroundColor: socketConnected
+                            ? 'var(--neon-lime)'
+                            : 'var(--neon-amber)',
+                          boxShadow: socketConnected ? '0 0 8px var(--neon-lime)' : 'none',
+                        }}
+                      />
+                      {socketConnected ? 'מחובר ללובי' : 'מתחבר מחדש...'}
+                    </div>
+                  )}
+
+                  <p className={styles.subtitle}>
+                    {phase === 'playing'
+                      ? 'הערב התחיל! הביטו למסך הטלוויזיה.'
+                      : `ממתינים לתחילת המשחק (${rosterCount} שחקנים בלובי)`}
+                  </p>
+
+                  <Button variant="ghost" size="sm" onClick={handleLeaveRoom}>
+                    יציאה מהחדר
+                  </Button>
+                </div>
+              </Card>
+            </motion.div>
+          )}
 
         {step === 'replaced' && (
           <Card glow="pink">

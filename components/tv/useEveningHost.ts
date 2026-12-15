@@ -1,0 +1,263 @@
+'use client';
+
+import { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  cancelGame,
+  chooseGame,
+  createEvening,
+  EveningState,
+  finishGame,
+  GameId,
+  generateDummyRanking,
+  placeBet,
+  resetToLobby,
+  spinWheel,
+  startEvening,
+  tick,
+  toPublicEvening,
+  toWalletState,
+} from '@/lib/evening';
+import { HostRoomState } from '@/lib/host';
+import {
+  ActionChannelMessage,
+  BetAckMessage,
+  EveningStateMessage,
+  getPlayerPrivateChannel,
+  PROTOCOL_VERSION,
+  WalletStateMessage,
+} from '@/lib/protocol';
+import { cryptoRandom } from '@/lib/random';
+import { joinChannel, RealtimeChannelHandle, send } from '@/lib/realtime';
+import { soundManager } from '@/lib/sound';
+
+const TICK_MS = 250;
+/** How long the dummy game "plays" before reporting a random ranking. */
+const DUMMY_GAME_MS = 3500;
+
+interface PrivateChannelEntry {
+  handle: RealtimeChannelHandle;
+  readyAt: number;
+}
+
+interface Options {
+  roomRef: MutableRefObject<HostRoomState | null>;
+  publicChannelRef: MutableRefObject<RealtimeChannelHandle | null>;
+  channelReady: boolean;
+  roomCode: string;
+}
+
+function errorCode(e: unknown): string {
+  return (e as { code?: string })?.code ?? 'ERROR';
+}
+
+/**
+ * Host side of the evening: owns the authoritative EveningState, advances it on a
+ * timer, applies phone actions, and pushes public + private state to phones.
+ */
+export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCode }: Options) {
+  const [evening, setEvening] = useState<EveningState>(() => createEvening());
+  // The ref is the source of truth so several updates in one event loop turn never race.
+  const eveningRef = useRef<EveningState>(evening);
+  const privateChannelsRef = useRef<Map<string, PrivateChannelEntry>>(new Map());
+  const lastWalletDigestRef = useRef<Map<string, string>>(new Map());
+
+  const commit = useCallback((update: (s: EveningState) => EveningState): unknown => {
+    try {
+      const current = eveningRef.current;
+      const next = update(current);
+      if (next !== current) {
+        eveningRef.current = next;
+        setEvening(next);
+      }
+      return null;
+    } catch (e) {
+      return e;
+    }
+  }, []);
+
+  const isConnected = useCallback(
+    (playerId: string) =>
+      roomRef.current?.players.find((p) => p.id === playerId)?.connected ?? false,
+    [roomRef],
+  );
+
+  // --- Private channel cache (one subscription per player secret) ---------------
+  useEffect(() => {
+    const channels = privateChannelsRef.current;
+    const digests = lastWalletDigestRef.current;
+    return () => {
+      channels.forEach((c) => void c.handle.unsubscribe());
+      channels.clear();
+      digests.clear();
+    };
+  }, [roomCode]);
+
+  const sendPrivate = useCallback(
+    async (playerId: string, event: string, payload: WalletStateMessage | BetAckMessage) => {
+      const room = roomRef.current;
+      const player = room?.players.find((p) => p.id === playerId);
+      if (!room || !player) return;
+      let entry = privateChannelsRef.current.get(player.secret);
+      if (!entry) {
+        entry = {
+          handle: joinChannel(getPlayerPrivateChannel(room.code, player.secret)),
+          readyAt: Date.now() + 150,
+        };
+        privateChannelsRef.current.set(player.secret, entry);
+      }
+      const wait = entry.readyAt - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      await send(entry.handle, event, payload);
+    },
+    [roomRef],
+  );
+
+  // --- Timer: advance on deadlines --------------------------------------------
+  useEffect(() => {
+    const timer = setInterval(() => {
+      commit((s) => tick(s, Date.now(), { rng: cryptoRandom, isConnected }));
+    }, TICK_MS);
+    return () => clearInterval(timer);
+  }, [commit, isConnected]);
+
+  // --- Dummy game: random ranking after a short "play" -----------------------
+  const playingKey =
+    evening.phase === 'playing' && evening.currentGame === 'dummy' ? evening.gameNumber : 0;
+  useEffect(() => {
+    if (!playingKey) return;
+    const timer = setTimeout(() => {
+      commit((s) =>
+        s.phase === 'playing' && s.gameNumber === playingKey
+          ? finishGame(s, generateDummyRanking(s.playerIds, cryptoRandom), Date.now())
+          : s,
+      );
+    }, DUMMY_GAME_MS);
+    return () => clearTimeout(timer);
+  }, [playingKey, commit]);
+
+  // --- Phase sounds ------------------------------------------------------------
+  const phaseKey = `${evening.phase}:${evening.gameNumber}`;
+  const firstPhaseRef = useRef(true);
+  useEffect(() => {
+    if (firstPhaseRef.current) {
+      firstPhaseRef.current = false;
+      return;
+    }
+    soundManager.play('transition');
+  }, [phaseKey]);
+
+  // --- Public broadcast (only when the public view really changes) ------------
+  const broadcastEvening = useCallback(async () => {
+    const ch = publicChannelRef.current;
+    if (!ch) return;
+    const msg: EveningStateMessage = {
+      v: PROTOCOL_VERSION,
+      type: 'EVENING_STATE',
+      state: toPublicEvening(eveningRef.current, Date.now()),
+    };
+    await send(ch, 'EVENING_STATE', msg);
+  }, [publicChannelRef]);
+
+  const publicDigest = useMemo(() => {
+    const pub = toPublicEvening(evening, 0);
+    return JSON.stringify({ ...pub, remainingMs: null });
+  }, [evening]);
+
+  useEffect(() => {
+    if (channelReady) void broadcastEvening();
+  }, [publicDigest, channelReady, broadcastEvening]);
+
+  // --- Private wallet state, only to players whose view changed ---------------
+  const pushWallets = useCallback(() => {
+    const s = eveningRef.current;
+    if (s.phase === 'lobby') return;
+    for (const playerId of s.playerIds) {
+      const msg = toWalletState(s, playerId);
+      const digest = JSON.stringify(msg);
+      if (lastWalletDigestRef.current.get(playerId) === digest) continue;
+      lastWalletDigestRef.current.set(playerId, digest);
+      void sendPrivate(playerId, 'WALLET_STATE', msg);
+    }
+  }, [sendPrivate]);
+
+  useEffect(() => {
+    if (channelReady) pushWallets();
+  }, [evening, channelReady, pushWallets]);
+
+  /** A phone (re)joined: send it everything again. */
+  const resyncPlayer = useCallback(
+    (playerId: string) => {
+      lastWalletDigestRef.current.delete(playerId);
+      setTimeout(() => {
+        void broadcastEvening();
+        pushWallets();
+      }, 600);
+    },
+    [broadcastEvening, pushWallets],
+  );
+
+  // --- Phone actions -----------------------------------------------------------
+  const authorized = useCallback(
+    (playerId: string, token: string) =>
+      roomRef.current?.players.some((p) => p.id === playerId && p.secret === token) ?? false,
+    [roomRef],
+  );
+
+  const handleAction = useCallback(
+    (msg: ActionChannelMessage) => {
+      const now = Date.now();
+      if (msg.type === 'BET_REQUEST') {
+        if (!authorized(msg.playerId, msg.token)) return;
+        const err =
+          eveningRef.current.round?.id !== msg.roundId
+            ? { code: 'STALE_ROUND' }
+            : commit((s) => placeBet(s, msg.playerId, msg.amount, msg.confirm, now, isConnected));
+        void sendPrivate(msg.playerId, 'BET_ACK', {
+          v: PROTOCOL_VERSION,
+          type: 'BET_ACK',
+          roundId: msg.roundId,
+          ok: !err,
+          reason: err ? errorCode(err) : undefined,
+          amount: msg.amount,
+          confirm: msg.confirm,
+        });
+        if (msg.confirm && !err) soundManager.play('click');
+      } else if (msg.type === 'GAME_CHOICE') {
+        if (!authorized(msg.playerId, msg.token)) return;
+        commit((s) => chooseGame(s, msg.playerId, msg.gameId as GameId, now));
+      } else if (msg.type === 'WHEEL_SPIN_REQUEST') {
+        if (!authorized(msg.playerId, msg.token)) return;
+        commit((s) => spinWheel(s, msg.playerId, now, cryptoRandom));
+      }
+    },
+    [authorized, commit, isConnected, sendPrivate],
+  );
+
+  // --- Host controls -----------------------------------------------------------
+  const start = useCallback(
+    (playerIds: string[], totalGames: number) =>
+      commit((s) =>
+        startEvening(resetToLobby(s), playerIds, Date.now(), cryptoRandom, { totalGames }),
+      ),
+    [commit],
+  );
+  const cancelCurrentGame = useCallback(() => commit((s) => cancelGame(s, Date.now())), [commit]);
+  const backToLobby = useCallback(() => commit((s) => resetToLobby(s)), [commit]);
+  const restore = useCallback(
+    (saved: EveningState) => {
+      lastWalletDigestRef.current.clear();
+      commit(() => saved);
+    },
+    [commit],
+  );
+
+  return {
+    evening,
+    handleAction,
+    resyncPlayer,
+    start,
+    cancelCurrentGame,
+    backToLobby,
+    restore,
+  };
+}

@@ -10,6 +10,7 @@ import {
   generateDummyRanking,
   isWheelEligible,
   pickGameOptions,
+  pickPotWinner,
   pickWheelPrize,
   placeBet,
   spinWheel,
@@ -91,6 +92,17 @@ describe('evening start and game choice', () => {
     // Chooser times out → wheel picks.
     const timedOut = tick(s, s.phaseEndsAt!, ctx(rng));
     expect(timedOut.choice?.pickedBy).toBe('wheel');
+  });
+});
+
+describe('pot winner', () => {
+  it('is the best-ranked bettor, not the biggest payout', () => {
+    // b finished 2nd but gets 500 back from its solo side layer; a won the shared layer.
+    expect(pickPotWinner({ a: 200, b: 500, c: 0 }, [['a'], ['b'], ['c']])).toBe('a');
+  });
+  it('inside a tie the bigger payout wins; nobody paid → null', () => {
+    expect(pickPotWinner({ a: 86, b: 128 }, [['a', 'b']])).toBe('b');
+    expect(pickPotWinner({ a: 0, b: 0 }, [['a'], ['b']])).toBeNull();
   });
 });
 
@@ -205,8 +217,8 @@ describe('bankrupt wheel rules', () => {
     for (let g = 0; g < 10 && s.economy.wallets.a > 0; g++) {
       s = advanceUntil(s, 'betting', now, rng);
       const cap = toWalletState(s, 'a').maxBet;
-      // A lone bettor just gets the bet back, so b bets too.
-      s = placeBet(s, 'b', 10, true, now.t, () => false);
+      // b must cover a's whole bet, or a's excess is a solo side layer returned to a.
+      s = placeBet(s, 'b', Math.min(cap, toWalletState(s, 'b').maxBet), true, now.t, ALL);
       if (cap > 0) s = placeBet(s, 'a', cap, true, now.t);
       s = advanceUntil(s, 'playing', now, rng);
       s = finishGame(s, [['b'], ['a']], now.t);

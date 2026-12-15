@@ -305,3 +305,12 @@
     grid-template-columns: 1fr;
   }
 }
+
+.gamesSelect {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  font: inherit;
+}

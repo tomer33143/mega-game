@@ -1,3 +1,4 @@
+import type { EveningState } from '@/lib/evening';
 import { HostRoomState } from '@/lib/host';
 
 export const HOST_BACKUP_KEY = 'mega_game_host_room_v1';
@@ -7,6 +8,8 @@ export const BACKUP_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 export interface HostBackupRecord {
   savedAt: number;
   room: HostRoomState;
+  /** Evening economy: wallets, locked bets, pots and the ledger (stage 2). */
+  evening?: EveningState;
 }
 
 export interface PlayerSessionRecord {
@@ -32,10 +35,12 @@ export function saveHostRoomBackup(
   room: HostRoomState,
   now: number = Date.now(),
   storage: Storage | null = getLocalStorage(),
+  evening?: EveningState,
 ): void {
   if (!storage) return;
   const record: HostBackupRecord = {
     savedAt: now,
+    evening,
     room: {
       ...room,
       // Do not persist transient pending takeovers across hard reloads

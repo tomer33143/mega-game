@@ -1,0 +1,267 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { Button, Card } from '@/components/ui';
+import { EveningState, toPublicEvening } from '@/lib/evening';
+import { PublicPlayer } from '@/lib/protocol';
+import styles from './EveningStage.module.css';
+
+interface EveningStageProps {
+  evening: EveningState;
+  players: PublicPlayer[];
+  onCancelGame: () => void;
+  onEndEvening: () => void;
+}
+
+function useNow(intervalMs = 200): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(t);
+  }, [intervalMs]);
+  return now;
+}
+
+const chips = (n: number) => n.toLocaleString('he-IL');
+const signed = (n: number) => (n > 0 ? `+${chips(n)}` : n < 0 ? `−${chips(-n)}` : '0');
+
+export function EveningStage({ evening, players, onCancelGame, onEndEvening }: EveningStageProps) {
+  const now = useNow();
+  const pub = toPublicEvening(evening, now);
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const nameOf = (id: string | null) => (id ? (byId.get(id)?.name ?? '?') : '');
+  const secondsLeft = pub.remainingMs === null ? null : Math.ceil(pub.remainingMs / 1000);
+  const progress =
+    pub.remainingMs !== null && pub.phaseDurationMs
+      ? Math.max(0, Math.min(1, pub.remainingMs / pub.phaseDurationMs))
+      : null;
+  const standings = [...evening.playerIds].sort((a, b) => pub.wallets[b] - pub.wallets[a]);
+  const canCancel = ['betting', 'reveal', 'playing'].includes(pub.phase);
+
+  const PlayerChip = ({ id, children }: { id: string; children?: React.ReactNode }) => {
+    const p = byId.get(id);
+    return (
+      <div
+        className={styles.playerChip}
+        style={{ borderColor: p?.color, opacity: p?.connected === false ? 0.45 : 1 }}
+      >
+        <span className={styles.chipAvatar}>{p?.avatar ?? '❔'}</span>
+        <span className={styles.chipName}>{p?.name ?? id}</span>
+        {children}
+      </div>
+    );
+  };
+
+  return (
+    <Card glow={pub.isFinalGame ? 'pink' : 'cyan'} className={styles.stage}>
+      <header className={styles.header}>
+        <div className={styles.gameCounter}>
+          {pub.phase === 'finished'
+            ? 'הערב הסתיים'
+            : `משחק ${pub.gameNumber} מתוך ${pub.totalGames}`}
+          {pub.currentGame && pub.phase !== 'finished' && (
+            <span className={styles.gameName}>
+              {pub.currentGame.emoji} {pub.currentGame.name}
+            </span>
+          )}
+        </div>
+        {pub.isFinalGame && pub.phase !== 'finished' && (
+          <div className={styles.finalBadge}>🔥 הכל או כלום — תקרה כפולה</div>
+        )}
+        {secondsLeft !== null && (
+          <div className={styles.timer} data-urgent={secondsLeft <= 5 ? '' : undefined}>
+            <svg viewBox="0 0 36 36" className={styles.timerRing}>
+              <circle cx="18" cy="18" r="16" className={styles.timerTrack} />
+              <circle
+                cx="18"
+                cy="18"
+                r="16"
+                className={styles.timerFill}
+                strokeDasharray={`${(progress ?? 0) * 100.5} 100.5`}
+              />
+            </svg>
+            <span>{secondsLeft}</span>
+          </div>
+        )}
+      </header>
+
+      <section className={styles.body}>
+        {pub.phase === 'choosing' && pub.choice && (
+          <>
+            <h2 className={styles.phaseTitle}>
+              {pub.choice.picked
+                ? pub.choice.pickedBy === 'wheel'
+                  ? '🎡 הגלגל בחר!'
+                  : `${nameOf(pub.choice.chooserId)} בחר/ה!`
+                : `👑 ${nameOf(pub.choice.chooserId)} בוחר/ת את המשחק הבא`}
+            </h2>
+            <div className={styles.options}>
+              {pub.choice.options.map((g) => (
+                <div
+                  key={g.id}
+                  className={styles.option}
+                  data-picked={pub.choice?.picked === g.id ? '' : undefined}
+                  data-dim={pub.choice?.picked && pub.choice.picked !== g.id ? '' : undefined}
+                >
+                  <span className={styles.optionEmoji}>{g.emoji}</span>
+                  <span>{g.name}</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {pub.phase === 'betting' && pub.betting && (
+          <>
+            <h2 className={styles.phaseTitle}>💰 הימורים פתוחים — הימרו בטלפון!</h2>
+            <div className={styles.playerGrid}>
+              {evening.playerIds.map((id) => (
+                <PlayerChip key={id} id={id}>
+                  <span
+                    className={styles.betStatus}
+                    data-locked={pub.betting?.status[id] === 'locked' ? '' : undefined}
+                  >
+                    {pub.betting?.status[id] === 'locked' ? '🔒 נעל' : 'בוחר...'}
+                  </span>
+                  <span className={styles.wallet}>{chips(pub.wallets[id])} 🪙</span>
+                </PlayerChip>
+              ))}
+            </div>
+          </>
+        )}
+
+        {(pub.phase === 'reveal' || pub.phase === 'playing') && pub.betting?.amounts && (
+          <>
+            <div className={styles.pot}>
+              <span className={styles.potLabel}>הקופה</span>
+              <span className={styles.potAmount}>{chips(pub.betting.pot ?? 0)} 🪙</span>
+            </div>
+            <div className={styles.playerGrid}>
+              {evening.playerIds.map((id) => {
+                const amount = pub.betting!.amounts![id];
+                return (
+                  <PlayerChip key={id} id={id}>
+                    <span className={styles.betAmount} data-none={amount === 0 ? '' : undefined}>
+                      {amount > 0 ? `${chips(amount)} 🪙` : 'לא מהמר'}
+                    </span>
+                  </PlayerChip>
+                );
+              })}
+            </div>
+            {pub.phase === 'playing' && (
+              <p className={styles.playing}>🎲 המשחק רץ... (משחק דמה עם דירוג אקראי)</p>
+            )}
+          </>
+        )}
+
+        {pub.phase === 'results' && pub.result && (
+          <>
+            <h2 className={styles.phaseTitle}>
+              {pub.result.refunded
+                ? '↩️ המשחק בוטל — ההימורים הוחזרו'
+                : `🏆 חלוקת הקופה (${chips(pub.result.potTotal)} 🪙)`}
+            </h2>
+            <table className={styles.resultsTable}>
+              <thead>
+                <tr>
+                  <th>מקום</th>
+                  <th>שחקן</th>
+                  <th>הימור</th>
+                  <th>זכייה</th>
+                  <th>רווח</th>
+                  <th>ארנק</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pub.result.ranking.flatMap((group, gi) => {
+                  const place = pub.result!.ranking.slice(0, gi).reduce((n, g) => n + g.length, 1);
+                  return group.map((id) => {
+                    const bet = pub.result!.bets[id];
+                    const net = pub.result!.net[id];
+                    return (
+                      <tr key={id} data-winner={pub.result!.potWinnerId === id ? '' : undefined}>
+                        <td>
+                          {place}
+                          {group.length > 1 ? ' (תיקו)' : ''}
+                        </td>
+                        <td>
+                          {byId.get(id)?.avatar} {nameOf(id)}
+                          {pub.result!.potWinnerId === id ? ' 👑' : ''}
+                        </td>
+                        <td>{bet ? chips(bet) : '—'}</td>
+                        <td>{bet ? chips(pub.result!.payouts[id]) : '—'}</td>
+                        <td data-sign={net > 0 ? 'up' : net < 0 ? 'down' : undefined}>
+                          {bet ? signed(net) : '—'}
+                        </td>
+                        <td>{chips(pub.wallets[id])}</td>
+                      </tr>
+                    );
+                  });
+                })}
+              </tbody>
+            </table>
+          </>
+        )}
+
+        {pub.phase === 'wheel' && pub.wheel?.current && (
+          <div className={styles.wheel}>
+            <h2 className={styles.phaseTitle}>🎡 גלגל פושטי הרגל</h2>
+            <PlayerChip id={pub.wheel.current.playerId} />
+            {pub.wheel.current.status === 'waiting' ? (
+              <p className={styles.wheelHint}>מושך את הגלגל בטלפון...</p>
+            ) : (
+              <p className={styles.wheelPrize}>
+                {pub.wheel.current.chips ? `🎉 +${chips(pub.wheel.current.chips)} 🪙` : '😬 כלום!'}
+              </p>
+            )}
+            <div className={styles.prizeRow}>
+              {pub.wheel.prizes.map((p, i) => (
+                <span
+                  key={i}
+                  className={styles.prize}
+                  data-hit={pub.wheel?.current?.prizeIndex === i ? '' : undefined}
+                >
+                  {p === 0 ? 'כלום' : p}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {pub.phase === 'finished' && (
+          <div className={styles.finished}>
+            <h2 className={styles.phaseTitle}>👑 {nameOf(standings[0])} מנצח/ת את הערב!</h2>
+          </div>
+        )}
+      </section>
+
+      <footer className={styles.footer}>
+        <div className={styles.standings}>
+          {standings.map((id, i) => (
+            <span key={id} className={styles.standing}>
+              {i + 1}. {byId.get(id)?.avatar} {nameOf(id)} <strong>{chips(pub.wallets[id])}</strong>
+            </span>
+          ))}
+        </div>
+        <div className={styles.hostControls}>
+          {canCancel && (
+            <Button variant="ghost" size="sm" onClick={onCancelGame}>
+              ביטול משחק (החזר הימורים)
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (pub.phase === 'finished' || window.confirm('לסיים את הערב ולחזור ללובי?')) {
+                onEndEvening();
+              }
+            }}
+          >
+            {pub.phase === 'finished' ? 'ערב חדש' : 'סיום ערב'}
+          </Button>
+        </div>
+      </footer>
+    </Card>
+  );
+}

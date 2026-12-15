@@ -45,16 +45,23 @@ import {
   trackPresence,
 } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
+import { clampTotalGames, DEFAULT_EVENING_CONFIG, EveningState } from '@/lib/evening';
 import { clearHostRoomBackup, loadHostRoomBackup, saveHostRoomBackup } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
 import { PixiBackdrop } from './PixiBackdrop';
+import { EveningStage } from './EveningStage';
 import { EmptyPlayerSlot, PlayerTile } from './PlayerTile';
 import { QrDisplay } from './QrDisplay';
 import styles from './TvLobby.module.css';
+import { useEveningHost } from './useEveningHost';
 
 export function TvLobby() {
   const [room, setRoom] = useState<HostRoomState | null>(null);
-  const [backupPrompt, setBackupPrompt] = useState<HostRoomState | null>(null);
+  const [backupPrompt, setBackupPrompt] = useState<{
+    room: HostRoomState;
+    evening?: EveningState;
+  } | null>(null);
+  const [totalGames, setTotalGames] = useState(DEFAULT_EVENING_CONFIG.totalGames);
   const [channelReady, setChannelReady] = useState(false);
   const [muted, setMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -72,9 +79,25 @@ export function TvLobby() {
   const supabaseConfigured = isSupabaseConfigured();
   useWakeLock(Boolean(room));
 
+  // Keep the ref in sync during render so host handlers always see the latest room.
+  roomRef.current = room;
+
+  const eveningHost = useEveningHost({
+    roomRef,
+    publicChannelRef,
+    channelReady,
+    roomCode: room?.code ?? '',
+  });
+  const { evening } = eveningHost;
+  const eveningActive = evening.phase !== 'lobby';
+  // Handlers registered once per channel call through these refs.
+  const eveningHostRef = useRef(eveningHost);
+  eveningHostRef.current = eveningHost;
+
+  // Room phase mirrors the evening: new players can join only in the lobby.
   useEffect(() => {
-    roomRef.current = room;
-  }, [room]);
+    setRoom((prev) => (prev ? setRoomPhase(prev, eveningActive ? 'playing' : 'lobby') : prev));
+  }, [eveningActive]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -120,20 +143,18 @@ export function TvLobby() {
   useEffect(() => {
     const backup = loadHostRoomBackup();
     if (backup && backup.room) {
-      setBackupPrompt(backup.room);
+      setBackupPrompt({ room: backup.room, evening: backup.evening });
     } else {
       void allocateUniqueRoom();
     }
   }, [allocateUniqueRoom]);
 
-  // M2.4: Debounced localStorage save when room changes
+  // M2.4 + stage 2: save room and evening economy right after every change, so a
+  // TV refresh never loses a locked bet, a pot or the ledger.
   useEffect(() => {
-    if (!room) return;
-    const timer = setTimeout(() => {
-      saveHostRoomBackup(room);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [room]);
+    if (!room || backupPrompt) return;
+    saveHostRoomBackup(room, Date.now(), undefined, evening);
+  }, [room, evening, backupPrompt]);
 
   const broadcastPublicState = useCallback(async (targetRoom: HostRoomState) => {
     const ch = publicChannelRef.current;
@@ -274,7 +295,9 @@ export function TvLobby() {
 
       if (outcome.status === 'accepted') {
         seenPlayersOnceRef.current.add(outcome.player.id);
+        roomRef.current = outcome.room;
         setRoom(outcome.room);
+        eveningHostRef.current.resyncPlayer(outcome.player.id);
 
         if (!outcome.reconnected) {
           soundManager.play('join');
@@ -324,6 +347,14 @@ export function TvLobby() {
         void sendToHandshake(current.code, msg.handshakeId, 'JOIN_REJECTED', rejectedPayload);
       }
     });
+
+    // Stage 2: bets, game choice and wheel pulls from phones
+    for (const event of ['BET_REQUEST', 'GAME_CHOICE', 'WHEEL_SPIN_REQUEST'] as const) {
+      onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
+        if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;
+        eveningHostRef.current.handleAction(msg);
+      });
+    }
 
     onMessage<ActionChannelMessage>(actionsCh, 'PING', (msg) => {
       if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'PING') return;
@@ -414,6 +445,8 @@ export function TvLobby() {
     setRoom(result.room);
     if (result.player && result.request) {
       seenPlayersOnceRef.current.add(result.player.id);
+      roomRef.current = result.room;
+      eveningHost.resyncPlayer(result.player.id);
       void sendToHandshake(result.room.code, result.request.handshakeId, 'JOIN_ACCEPTED', {
         v: PROTOCOL_VERSION,
         type: 'JOIN_ACCEPTED',
@@ -449,8 +482,7 @@ export function TvLobby() {
     }
   };
 
-  const handlePhaseTransition = (nextPhase: 'lobby' | 'playing') => {
-    if (!room) return;
+  const animateStage = () => {
     soundManager.play('transition');
     if (stageRef.current) {
       gsap.fromTo(
@@ -459,27 +491,44 @@ export function TvLobby() {
         { opacity: 1, scale: 1, duration: 0.4, ease: 'power2.out' },
       );
     }
-    setRoom((prev) => (prev ? setRoomPhase(prev, nextPhase) : prev));
+  };
+
+  const handleStartEvening = () => {
+    if (!room || !canStartGame(room)) return;
+    animateStage();
+    eveningHost.start(
+      room.players.map((p) => p.id),
+      totalGames,
+    );
+  };
+
+  const handleEndEvening = () => {
+    animateStage();
+    eveningHost.backToLobby();
   };
 
   const handleStartFresh = () => {
     soundManager.play('click');
     clearHostRoomBackup();
     setBackupPrompt(null);
+    eveningHost.backToLobby();
     void allocateUniqueRoom();
   };
 
   const handleContinueBackup = () => {
     if (!backupPrompt) return;
     soundManager.play('transition');
+    const saved = backupPrompt.room;
     const restored: HostRoomState = {
-      ...backupPrompt,
+      ...saved,
       // On TV refresh, players start disconnected until their auto-reconnect / Presence arrives
-      players: backupPrompt.players.map((p) => ({ ...p, connected: false })),
+      players: saved.players.map((p) => ({ ...p, connected: false })),
       pendingTakeovers: [],
     };
-    backupPrompt.players.forEach((p) => seenPlayersOnceRef.current.add(p.id));
+    saved.players.forEach((p) => seenPlayersOnceRef.current.add(p.id));
+    if (backupPrompt.evening) eveningHost.restore(backupPrompt.evening);
     setBackupPrompt(null);
+    roomRef.current = restored;
     setRoom(restored);
   };
 
@@ -529,6 +578,11 @@ export function TvLobby() {
               {realtimeReady ? 'החדר חי' : !supabaseConfigured ? 'הדגמה מקומית' : 'מתחבר...'}
             </span>
             {lowQuality && <span className={styles.statusPill}>איכות חסכונית</span>}
+            {room && eveningActive && (
+              <span className={styles.statusPill} data-testid="tv-room-code-small">
+                קוד חדר: <strong>{room.code}</strong>
+              </span>
+            )}
           </div>
 
           <div className={styles.controls}>
@@ -553,23 +607,29 @@ export function TvLobby() {
         )}
 
         {room && (
-          <div ref={stageRef} className={styles.mainGrid}>
-            <Card glow="cyan" className={styles.joinPanel}>
-              <p className={styles.joinInstruction}>היכנסו לאתר והקלידו את הקוד</p>
+          <div
+            ref={stageRef}
+            className={styles.mainGrid}
+            style={eveningActive ? { gridTemplateColumns: '1fr' } : undefined}
+          >
+            {!eveningActive && (
+              <Card glow="cyan" className={styles.joinPanel}>
+                <p className={styles.joinInstruction}>היכנסו לאתר והקלידו את הקוד</p>
 
-              <QrDisplay joinUrl={fullJoinUrl} />
+                <QrDisplay joinUrl={fullJoinUrl} />
 
-              <div className={styles.codeBox}>
-                <div className={styles.codeLabel}>קוד החדר</div>
-                <div className={styles.roomCode} data-testid="tv-room-code">
-                  {room.code}
+                <div className={styles.codeBox}>
+                  <div className={styles.codeLabel}>קוד החדר</div>
+                  <div className={styles.roomCode} data-testid="tv-room-code">
+                    {room.code}
+                  </div>
                 </div>
-              </div>
 
-              <div className={styles.shortLink}>{displayShortUrl || joinPath}</div>
-            </Card>
+                <div className={styles.shortLink}>{displayShortUrl || joinPath}</div>
+              </Card>
+            )}
 
-            {room.phase === 'lobby' ? (
+            {!eveningActive ? (
               <Card className={styles.lobbyPanel}>
                 <div className={styles.lobbyHeader}>
                   <h1 className={styles.lobbyTitle}>לובי השחקנים</h1>
@@ -588,6 +648,22 @@ export function TvLobby() {
                 </div>
 
                 <div className={styles.lobbyFooter}>
+                  <label className={styles.minPlayersNote}>
+                    אורך הערב:{' '}
+                    <select
+                      value={totalGames}
+                      onChange={(e) => setTotalGames(clampTotalGames(Number(e.target.value)))}
+                      className={styles.gamesSelect}
+                      aria-label="מספר משחקים בערב"
+                    >
+                      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+                        <option key={n} value={n}>
+                          {n} משחקים
+                        </option>
+                      ))}
+                    </select>{' '}
+                    (האחרון: הכל או כלום)
+                  </label>
                   <span className={styles.minPlayersNote}>
                     {canStartGame(room)
                       ? 'הכול מוכן! אפשר להתחיל את הערב.'
@@ -597,37 +673,19 @@ export function TvLobby() {
                     variant="success"
                     size="xl"
                     disabled={!canStartGame(room)}
-                    onClick={() => handlePhaseTransition('playing')}
+                    onClick={handleStartEvening}
                   >
                     התחילו 🚀
                   </Button>
                 </div>
               </Card>
             ) : (
-              <Card glow="pink" className={styles.playingStage}>
-                <h1 className={styles.playingTitle}>הערב מתחיל! 🎮</h1>
-                <p className={styles.playingSub}>
-                  שלב 1 הושלם בהצלחה — כל השחקנים מחוברים ללובי ומוכנים למשחקים הבאים.
-                </p>
-                <div className={styles.playingRoster}>
-                  {room.players.map((p) => (
-                    <span
-                      key={p.id}
-                      className={styles.playingChip}
-                      style={{
-                        borderColor: p.connected ? p.color : 'var(--border-subtle)',
-                        opacity: p.connected ? 1 : 0.45,
-                      }}
-                    >
-                      <span>{p.avatar}</span>
-                      <span>{p.name}</span>
-                    </span>
-                  ))}
-                </div>
-                <Button variant="ghost" size="lg" onClick={() => handlePhaseTransition('lobby')}>
-                  חזרה ללובי
-                </Button>
-              </Card>
+              <EveningStage
+                evening={evening}
+                players={room.players}
+                onCancelGame={eveningHost.cancelCurrentGame}
+                onEndEvening={handleEndEvening}
+              />
             )}
           </div>
         )}
@@ -638,8 +696,12 @@ export function TvLobby() {
           <Card glow="cyan" className={styles.modalCard}>
             <h2 className={styles.modalTitle}>נמצא ערב קודם, להמשיך?</h2>
             <p className={styles.modalText}>
-              חדר <strong>{backupPrompt.code}</strong> עם {backupPrompt.players.length} שחקנים נשמר
-              בדפדפן. המשך יחזיר את כולם אוטומטית בלי סריקה מחדש.
+              חדר <strong>{backupPrompt.room.code}</strong> עם {backupPrompt.room.players.length}{' '}
+              שחקנים נשמר בדפדפן
+              {backupPrompt.evening && backupPrompt.evening.phase !== 'lobby'
+                ? ` (באמצע ערב: משחק ${backupPrompt.evening.gameNumber} מתוך ${backupPrompt.evening.config.totalGames}, כולל ארנקים והימורים נעולים)`
+                : ''}
+              . המשך יחזיר את כולם אוטומטית בלי סריקה מחדש.
             </p>
             <div className={styles.modalActions}>
               <Button variant="primary" size="lg" onClick={handleContinueBackup}>
