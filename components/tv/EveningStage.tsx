@@ -271,6 +271,12 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
               <strong>{chips(pub.wallets[id])}</strong>
             </span>
           ))}
+          {pub.pendingIds.length > 0 && (
+            <span className={styles.standing}>
+              ⏳ נכנסים במשחק הבא:{' '}
+              {pub.pendingIds.map((id) => `${byId.get(id)?.avatar ?? ''} ${nameOf(id)}`).join(', ')}
+            </span>
+          )}
         </div>
         <div className={styles.hostControls}>
           {canCancel && (

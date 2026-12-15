@@ -124,3 +124,9 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
   - `CHALLENGE_RESPOND { challengeId, accept }`
   - `AUDIENCE_BET { targetId, amount }`
 - המארח מאמת כל הודעה. פעולה לא חוקית נזרקת בשקט, והמצב הציבורי הבא מראה לטלפון מה קרה בפועל.
+
+## 7. הצטרפות באמצע ערב (שלב 2, M7)
+
+- `JOIN_REQUEST` של שחקן חדש מתקבל גם בזמן ערב שרץ, כל עוד הערב לא הסתיים. ב-`addOrReconnectPlayer` זה הדגל `allowLateJoin`. אחרי שהערב הסתיים התשובה עדיין `GAME_STARTED`.
+- `PublicEveningState.pendingIds` הוא רשימת השחקנים שממתינים למשחק הבא. `PublicEveningState.lateJoinChips` הוא הארנק שמצטרף יקבל אם ייכנס עכשיו.
+- טלפון שה-id שלו נמצא ב-`pendingIds` מציג מסך המתנה. בתחילת ההימורים הבאים השחקן מקבל ארנק ומופיע ב-`wallets` כמו כולם.

@@ -254,6 +254,8 @@ export function addOrReconnectPlayer(
     preferredAvatar?: string;
     now?: number;
     allowTakeoverPrompt?: boolean;
+    /** The evening is running but still accepts newcomers (they wait for the next game). */
+    allowLateJoin?: boolean;
   },
 ): AddPlayerOutcome {
   const now = input.now ?? Date.now();
@@ -343,7 +345,7 @@ export function addOrReconnectPlayer(
   }
 
   // 2. Brand new player checks
-  if (room.phase !== 'lobby') {
+  if (room.phase !== 'lobby' && !input.allowLateJoin) {
     return {
       status: 'rejected',
       reason: 'GAME_STARTED',

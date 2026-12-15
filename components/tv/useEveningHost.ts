@@ -15,6 +15,8 @@ import {
   generateDummyRanking,
   placeBet,
   resetToLobby,
+  queueLateJoin,
+  dropLateJoin,
   spinWheel,
   startEvening,
   tick,
@@ -259,6 +261,14 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     [commit],
   );
   const cancelCurrentGame = useCallback(() => commit((s) => cancelGame(s, Date.now())), [commit]);
+  const queueJoin = useCallback(
+    (playerId: string) => commit((s) => queueLateJoin(s, playerId)),
+    [commit],
+  );
+  const dropJoin = useCallback(
+    (playerId: string) => commit((s) => dropLateJoin(s, playerId)),
+    [commit],
+  );
   const backToLobby = useCallback(() => commit((s) => resetToLobby(s)), [commit]);
   const restore = useCallback(
     (saved: EveningState) => {
@@ -276,5 +286,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     cancelCurrentGame,
     backToLobby,
     restore,
+    queueJoin,
+    dropJoin,
   };
 }

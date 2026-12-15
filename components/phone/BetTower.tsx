@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BetAckMessage, WalletStateMessage } from '@/lib/protocol';
+import { isLowFx } from '@/lib/device/phoneFx';
 import { soundManager, vibrate } from '@/lib/sound';
 import styles from './BetTower.module.css';
 
@@ -15,7 +16,9 @@ interface BetTowerProps {
   onBet: (roundId: string, amount: number, confirm: boolean) => void;
 }
 
-const MAX_CHIPS = 26;
+const FULL_CHIPS = 26;
+/** Weak phones draw a shorter tower (see lib/device/phoneFx.ts). */
+const maxChips = () => (isLowFx() ? 12 : FULL_CHIPS);
 const HOLD_MS = 900;
 const chips = (n: number) => n.toLocaleString('he-IL');
 
@@ -68,7 +71,7 @@ export function BetTower({
   const heat = heatOf(fraction);
   const atCap = amount >= max;
   const allIn = atCap && max === wallet.betBase;
-  const chipCount = Math.max(1, Math.round(1 + fraction * (MAX_CHIPS - 1)));
+  const chipCount = Math.max(1, Math.round(1 + fraction * (maxChips() - 1)));
 
   // --- value updates -----------------------------------------------------------
   const setValue = useCallback(
@@ -295,7 +298,7 @@ export function BetTower({
 /** Frozen tower shown after the bet is locked. */
 export function LockedTower({ amount, betBase }: { amount: number; betBase: number }) {
   const fraction = betBase > 0 ? Math.min(1, amount / Math.max(1, betBase * 0.5)) : 0;
-  const count = amount > 0 ? Math.max(1, Math.round(1 + fraction * (MAX_CHIPS - 1))) : 0;
+  const count = amount > 0 ? Math.max(1, Math.round(1 + fraction * (maxChips() - 1))) : 0;
   return (
     <div className={styles.lockedRoot} data-heat={heatOf(fraction)}>
       <div className={styles.lockedTower}>

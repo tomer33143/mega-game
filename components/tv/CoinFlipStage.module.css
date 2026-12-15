@@ -58,7 +58,7 @@
   position: absolute;
   bottom: 10px;
   inset-inline-start: 16px;
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--text-muted);
 }
 
@@ -175,7 +175,7 @@
 }
 
 .bet {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--neon-amber);
 }
 

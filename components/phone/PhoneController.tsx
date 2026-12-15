@@ -42,6 +42,7 @@ import {
 import { soundManager, triggerSuccessHaptic } from '@/lib/sound';
 import { clearPlayerSession, loadPlayerSession, savePlayerSession } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
+import { initPhoneFx } from '@/lib/device/phoneFx';
 import { CodeInputBoxes } from './CodeInputBoxes';
 import { EveningPanel } from './EveningPanel';
 import styles from './PhoneController.module.css';
@@ -92,6 +93,9 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   } | null>(null);
 
   useWakeLock(step === 'joined' || step === 'pending_approval');
+
+  // M7: light effects on weak phones.
+  useEffect(() => initPhoneFx(), []);
 
   useEffect(() => {
     stepRef.current = step;

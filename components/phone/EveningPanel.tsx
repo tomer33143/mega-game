@@ -61,7 +61,6 @@ export function EveningPanel({
   wallet,
   lastAck,
   me,
-  players,
   onBet,
   onChoose,
   onGuess,
@@ -69,8 +68,12 @@ export function EveningPanel({
   onChallenge,
   onChallengeRespond,
   onAudienceBet,
+  players: roomPlayers,
 }: EveningPanelProps) {
   const secondsLeft = useSecondsLeft(deadline);
+  // Only players with a wallet this evening (late joiners wait for the next game).
+  const players = roomPlayers.filter((p) => p.id in evening.wallets);
+  const waiting = (evening.pendingIds ?? []).includes(me.id);
   const nameOf = (id: string | null) => players.find((p) => p.id === id)?.name ?? '';
   const rawBalance = wallet?.balance ?? evening.wallets[me.id] ?? 0;
   // Keep the prize a secret until my wheel stops turning.
@@ -79,6 +82,29 @@ export function EveningPanel({
     isPhonePrizeHidden(evening.wheel, deadline, evening.phaseDurationMs, Date.now())
       ? rawBalance - (evening.wheel.current.chips ?? 0)
       : rawBalance;
+
+  if (waiting && evening.phase !== 'finished') {
+    return (
+      <div className={styles.panel}>
+        <div className={styles.walletBar} style={{ borderColor: me.color }}>
+          <span>
+            {me.avatar} {me.name}
+          </span>
+          <span className={styles.balance}>
+            משחק {evening.gameNumber}/{evening.totalGames}
+          </span>
+        </div>
+        <div className={styles.center} data-testid="late-join">
+          <p className={styles.big}>הצטרפת באמצע ערב 🎉</p>
+          <p className={styles.sub}>
+            תיכנס/י בהימורים של המשחק הבא עם {chips(evening.lateJoinChips)} 🪙.
+            <br />
+            בינתיים הביטו בטלוויזיה!
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.panel}>

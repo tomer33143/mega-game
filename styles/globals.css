@@ -74,3 +74,24 @@ a {
     transform: translateY(-6px);
   }
 }
+
+/* Stage 2 M7: weak phones (see lib/device/phoneFx.ts) skip the costly filters. */
+html[data-fx='low'] *,
+html[data-fx='low'] *::before,
+html[data-fx='low'] *::after {
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-fx='low'] body {
+  background-attachment: scroll;
+}
+
+/*
+ * Stage 2 M7: the TV is read from a few meters away. Its text is rem-based, so the
+ * root size follows the screen width: 16px on a laptop, ~24px on a 1080p TV.
+ */
+html.tv-screen {
+  font-size: clamp(16px, 1.25vw, 30px);
+}

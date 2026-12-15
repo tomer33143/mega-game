@@ -159,6 +159,10 @@ export interface PublicEveningState {
   phaseDurationMs: number | null;
   /** Chips per player. During betting this is the pre-round wallet, so locked amounts stay secret. */
   wallets: Record<string, number>;
+  /** Joined mid-evening; they enter (with a wallet) at the next betting phase. */
+  pendingIds: string[];
+  /** What a late joiner would start with right now. */
+  lateJoinChips: number;
   currentGame: PublicGameInfo | null;
   choice: {
     options: PublicGameInfo[];

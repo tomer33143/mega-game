@@ -45,3 +45,11 @@ export const AUDIENCE_BET_SECONDS = 10;
 
 /** Head-to-head challenge stakes offered on the phone. */
 export const CHALLENGE_AMOUNTS: ReadonlyArray<number> = [25, 50, 100];
+
+/**
+ * A player who joins in the middle of an evening enters at the next betting phase
+ * with the table's average wallet, capped at the starting amount (so a newcomer
+ * never beats the people who played all evening just by arriving late).
+ */
+export const LATE_JOIN_MAX_CHIPS = STARTING_CHIPS;
+export const LATE_JOIN_MIN_CHIPS = 100;

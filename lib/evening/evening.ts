@@ -19,7 +19,10 @@ import {
   EconomyState,
   FINAL_GAME_CAP_MULTIPLIER,
   getBettors,
+  getEscrowed,
   injectChips,
+  LATE_JOIN_MAX_CHIPS,
+  LATE_JOIN_MIN_CHIPS,
   lockRound,
   openBettingRound,
   Ranking,
@@ -147,6 +150,8 @@ export interface EveningState {
   game: CoinFlipState | null;
   /** M6 extras. Optional so evenings backed up before M6 still restore. */
   extras?: EveningExtras;
+  /** Players who joined mid-evening; they enter at the next betting phase. */
+  pendingIds?: string[];
 }
 
 export interface TickContext {
@@ -275,7 +280,46 @@ export function chooseGame(
   };
 }
 
-function enterBetting(state: EveningState, now: number): EveningState {
+/** Wallet for a mid-evening joiner: the table average, between the min and the cap. */
+export function lateJoinChips(state: EveningState): number {
+  // Chips in a running pot still count, so the number does not jump during a game.
+  const wallets = state.playerIds.map(
+    (id) => (state.economy.wallets[id] ?? 0) + getEscrowed(state.economy, id),
+  );
+  const avg = wallets.length ? wallets.reduce((a, b) => a + b, 0) / wallets.length : 0;
+  return Math.max(LATE_JOIN_MIN_CHIPS, Math.min(LATE_JOIN_MAX_CHIPS, Math.round(avg)));
+}
+
+/** A new player joined the room while the evening runs: queue them for the next game. */
+export function queueLateJoin(state: EveningState, playerId: string): EveningState {
+  if (state.phase === 'lobby' || state.phase === 'finished') return state;
+  const pending = state.pendingIds ?? [];
+  if (state.playerIds.includes(playerId) || pending.includes(playerId)) return state;
+  return { ...state, pendingIds: [...pending, playerId] };
+}
+
+/** A queued player left the room before entering. */
+export function dropLateJoin(state: EveningState, playerId: string): EveningState {
+  if (!state.pendingIds?.includes(playerId)) return state;
+  return { ...state, pendingIds: state.pendingIds.filter((id) => id !== playerId) };
+}
+
+function admitLateJoiners(state: EveningState, now: number): EveningState {
+  const pending = state.pendingIds ?? [];
+  if (pending.length === 0) return state;
+  const chips = lateJoinChips(state);
+  let economy = state.economy;
+  const playerIds = [...state.playerIds];
+  for (const id of pending) {
+    if (id in economy.wallets) continue;
+    economy = addPlayer(economy, id, now, chips);
+    playerIds.push(id);
+  }
+  return { ...state, economy, playerIds, pendingIds: [] };
+}
+
+function enterBetting(prev: EveningState, now: number): EveningState {
+  const state = admitLateJoiners(prev, now);
   const gameId = state.choice!.picked!;
   let round = openBettingRound(state.economy, `g${state.gameNumber}`, {
     kind: GAME_CATALOG[gameId].kind,

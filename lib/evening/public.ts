@@ -14,7 +14,7 @@ import {
   PublicGameInfo,
   WalletStateMessage,
 } from '@/lib/protocol';
-import { EveningState, getExtras, wheelResultMs } from './evening';
+import { EveningState, getExtras, lateJoinChips, wheelResultMs } from './evening';
 import { GAME_CATALOG, GameId } from './games';
 
 const PHASE_SECONDS_KEY: Partial<Record<EveningState['phase'], keyof EveningState['config']>> = {
@@ -87,6 +87,8 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
     remainingMs: state.phaseEndsAt === null ? null : Math.max(0, state.phaseEndsAt - now),
     phaseDurationMs,
     wallets,
+    pendingIds: state.pendingIds ?? [],
+    lateJoinChips: lateJoinChips(state),
     currentGame: state.currentGame ? gameInfo(state.currentGame) : null,
     choice: state.choice
       ? {

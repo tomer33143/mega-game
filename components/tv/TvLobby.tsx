@@ -95,6 +95,12 @@ export function TvLobby() {
   eveningHostRef.current = eveningHost;
 
   // Room phase mirrors the evening: new players can join only in the lobby.
+  // M7: TV text scales with the screen so it reads from the couch (see globals.css).
+  useEffect(() => {
+    document.documentElement.classList.add('tv-screen');
+    return () => document.documentElement.classList.remove('tv-screen');
+  }, []);
+
   useEffect(() => {
     setRoom((prev) => (prev ? setRoomPhase(prev, eveningActive ? 'playing' : 'lobby') : prev));
   }, [eveningActive]);
@@ -291,9 +297,11 @@ export function TvLobby() {
         token: msg.token,
         preferredColor: msg.color,
         preferredAvatar: msg.avatar,
+        allowLateJoin: eveningHostRef.current.evening.phase !== 'finished',
       });
 
       if (outcome.status === 'accepted') {
+        if (!outcome.reconnected) eveningHostRef.current.queueJoin(outcome.player.id);
         seenPlayersOnceRef.current.add(outcome.player.id);
         roomRef.current = outcome.room;
         setRoom(outcome.room);
@@ -436,6 +444,7 @@ export function TvLobby() {
     soundManager.play('click');
     const target = room.players.find((p) => p.id === playerId);
     setRoom((prev) => (prev ? removePlayer(prev, playerId) : prev));
+    eveningHost.dropJoin(playerId);
     if (target) {
       void sendToPlayerPrivate(room.code, target.secret, 'PLAYER_KICKED', {
         v: PROTOCOL_VERSION,

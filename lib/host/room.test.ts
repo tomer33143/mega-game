@@ -233,5 +233,14 @@ describe('Room State & Player Management (M1.3 / M4.3)', () => {
       reason: 'GAME_STARTED',
       message: 'המשחק כבר התחיל',
     });
+
+    // ...unless the evening still accepts late joiners (they wait for the next game).
+    const late = addOrReconnectPlayer(room, {
+      name: 'שחקן 5',
+      sessionId: 's5',
+      handshakeId: 'h5',
+      allowLateJoin: true,
+    });
+    expect(late.status).toBe('accepted');
   });
 });
