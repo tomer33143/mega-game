@@ -475,8 +475,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'GAME_CHOICE', ...c, gameId }));
   const handleGuess = (flip: number, side: 'heads' | 'tails') =>
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'COIN_GUESS', ...c, flip, side }));
-  const handleSpin = () =>
-    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'WHEEL_SPIN_REQUEST', ...c }));
+  const handleSpin = (power: number) =>
+    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'WHEEL_SPIN_REQUEST', ...c, power }));
 
   const handleCodeSubmit = (e: React.FormEvent) => {
     e.preventDefault();

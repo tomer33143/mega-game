@@ -7,7 +7,7 @@ import {
   PublicGameInfo,
   WalletStateMessage,
 } from '@/lib/protocol';
-import { EveningState } from './evening';
+import { EveningState, wheelResultMs } from './evening';
 import { GAME_CATALOG, GameId } from './games';
 
 const PHASE_SECONDS_KEY: Partial<Record<EveningState['phase'], keyof EveningState['config']>> = {
@@ -65,11 +65,10 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
     phaseDurationMs = Math.round(state.config.pickedHoldSeconds * 1000);
   }
   if (state.phase === 'wheel') {
-    phaseDurationMs = Math.round(
-      (state.wheel.current?.status === 'spun'
-        ? state.config.wheelResultSeconds
-        : state.config.wheelSeconds) * 1000,
-    );
+    phaseDurationMs =
+      state.wheel.current?.status === 'spun'
+        ? wheelResultMs(state.config)
+        : Math.round(state.config.wheelSeconds * 1000);
   }
 
   const r = state.lastResult;
@@ -111,6 +110,7 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
             queue: state.wheel.queue,
             current: state.wheel.current,
             prizes: BANKRUPT_WHEEL_PRIZES.map((p) => p.chips),
+            chances: BANKRUPT_WHEEL_PRIZES.map((p) => p.chance),
           }
         : null,
     coinFlip: state.phase === 'playing' && state.game ? toPublicCoinFlip(state.game, now) : null,

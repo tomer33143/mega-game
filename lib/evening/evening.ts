@@ -63,7 +63,7 @@ export const DEFAULT_EVENING_CONFIG: EveningConfig = {
   revealSeconds: 4,
   resultsSeconds: 8,
   wheelSeconds: 15,
-  wheelResultSeconds: 5,
+  wheelResultSeconds: 12,
   pickedHoldSeconds: 2.5,
 };
 
@@ -95,6 +95,8 @@ export interface WheelSpin {
   status: 'waiting' | 'spun';
   prizeIndex: number | null;
   chips: number | null;
+  /** How hard the player pulled (0..1). Cosmetic: only changes how many turns the wheel makes. */
+  power: number | null;
 }
 
 export interface WheelState {
@@ -413,10 +415,18 @@ function startNextSpin(state: EveningState, now: number): EveningState {
     ...state,
     wheel: {
       ...state.wheel,
-      current: { playerId, status: 'waiting', prizeIndex: null, chips: null },
+      current: { playerId, status: 'waiting', prizeIndex: null, chips: null, power: null },
     },
     phaseEndsAt: now + sec(state.config.wheelSeconds),
   };
+}
+
+/**
+ * How long the wheel result phase lasts: long enough for the ~7s spin plus a
+ * moment to enjoy the prize, even for configs saved before the spin existed.
+ */
+export function wheelResultMs(config: EveningConfig): number {
+  return Math.max(12, config.wheelResultSeconds) * 1000;
 }
 
 /** A bankrupt player pulls the wheel (or the host auto-spins at the deadline). */
@@ -425,6 +435,7 @@ export function spinWheel(
   playerId: string,
   now: number,
   rng: Rng,
+  power = 0.5,
 ): EveningState {
   if (state.phase !== 'wheel') throw new EveningError('WRONG_PHASE');
   const current = state.wheel.current;
@@ -447,9 +458,15 @@ export function spinWheel(
         [playerId]: (state.wheel.spinsUsed[playerId] ?? 0) + 1,
       },
       lastSpinGame: { ...state.wheel.lastSpinGame, [playerId]: state.gameNumber },
-      current: { playerId, status: 'spun', prizeIndex, chips },
+      current: {
+        playerId,
+        status: 'spun',
+        prizeIndex,
+        chips,
+        power: Number.isFinite(power) ? Math.min(1, Math.max(0, power)) : 0.5,
+      },
     },
-    phaseEndsAt: now + sec(state.config.wheelResultSeconds),
+    phaseEndsAt: now + wheelResultMs(state.config),
   };
 }
 

@@ -232,7 +232,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         commit((s) => coinGuess(s, msg.playerId, msg.side, now, cryptoRandom, isConnected));
       } else if (msg.type === 'WHEEL_SPIN_REQUEST') {
         if (!authorized(msg.playerId, msg.token)) return;
-        commit((s) => spinWheel(s, msg.playerId, now, cryptoRandom));
+        commit((s) => spinWheel(s, msg.playerId, now, cryptoRandom, Number(msg.power ?? 0.5)));
       }
     },
     [authorized, commit, isConnected, sendPrivate],

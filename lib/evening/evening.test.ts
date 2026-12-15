@@ -246,13 +246,37 @@ describe('bankrupt wheel rules', () => {
       wheel: {
         ...s.wheel,
         queue: ['a'],
-        current: { playerId: 'a', status: 'waiting', prizeIndex: null, chips: null },
+        current: { playerId: 'a', status: 'waiting', prizeIndex: null, chips: null, power: null },
       },
       phaseEndsAt: T0 + 1000,
     };
     s = tick(s, T0 + 1000, ctx(rng));
     expect(s.wheel.current?.status).toBe('spun');
     expect(s.wheel.spinsUsed.a).toBe(1);
+  });
+
+  it('keeps the pull strength (clamped, cosmetic) and leaves time for the spin animation', () => {
+    const rng = seeded(31);
+    let s = startEvening(createEvening(), ['a', 'b'], T0, rng, { totalGames: 3 });
+    s = {
+      ...s,
+      phase: 'wheel',
+      config: { ...s.config, wheelResultSeconds: 5 }, // an old saved config
+      economy: { ...s.economy, wallets: { a: 0, b: 2000 } },
+      wheel: {
+        ...s.wheel,
+        queue: ['a'],
+        current: { playerId: 'a', status: 'waiting', prizeIndex: null, chips: null, power: null },
+      },
+      phaseEndsAt: T0 + 15000,
+    };
+    const strong = spinWheel(s, 'a', T0, seeded(5), 7);
+    expect(strong.wheel.current?.power).toBe(1);
+    expect(strong.phaseEndsAt! - T0).toBeGreaterThanOrEqual(12000);
+    // the pull never changes the prize: same rng → same prize, any power
+    const soft = spinWheel(s, 'a', T0, seeded(5), 0);
+    expect(soft.wheel.current?.prizeIndex).toBe(strong.wheel.current?.prizeIndex);
+    expect(spinWheel(s, 'a', T0, seeded(5), Number.NaN).wheel.current?.power).toBe(0.5);
   });
 });
 

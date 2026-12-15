@@ -193,8 +193,10 @@ export interface PublicEveningState {
       status: 'waiting' | 'spun';
       prizeIndex: number | null;
       chips: number | null;
+      power: number | null;
     } | null;
     prizes: number[];
+    chances: number[];
   } | null;
   /** Running coin-flip game, while phase is 'playing'. */
   coinFlip: PublicCoinFlipState | null;
@@ -273,6 +275,8 @@ export interface WheelSpinRequestMessage {
   type: 'WHEEL_SPIN_REQUEST';
   playerId: string;
   token: string;
+  /** How hard the finger pulled, 0..1 (cosmetic). */
+  power?: number;
 }
 
 export type ProtocolMessage =

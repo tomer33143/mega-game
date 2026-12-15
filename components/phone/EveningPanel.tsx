@@ -11,6 +11,7 @@ import {
 import { triggerSuccessHaptic } from '@/lib/sound';
 import { BetTower, LockedTower } from './BetTower';
 import { CoinGuess } from './CoinGuess';
+import { WheelPull, isPhonePrizeHidden } from './WheelPull';
 import styles from './EveningPanel.module.css';
 
 interface EveningPanelProps {
@@ -24,7 +25,7 @@ interface EveningPanelProps {
   onBet: (roundId: string, amount: number, confirm: boolean) => void;
   onChoose: (gameId: string) => void;
   onGuess: (flip: number, side: 'heads' | 'tails') => void;
-  onSpin: () => void;
+  onSpin: (power: number) => void;
 }
 
 const chips = (n: number) => n.toLocaleString('he-IL');
@@ -64,7 +65,13 @@ export function EveningPanel({
 }: EveningPanelProps) {
   const secondsLeft = useSecondsLeft(deadline);
   const nameOf = (id: string | null) => players.find((p) => p.id === id)?.name ?? '';
-  const balance = wallet?.balance ?? evening.wallets[me.id] ?? 0;
+  const rawBalance = wallet?.balance ?? evening.wallets[me.id] ?? 0;
+  // Keep the prize a secret until my wheel stops turning.
+  const balance =
+    evening.wheel?.current?.playerId === me.id &&
+    isPhonePrizeHidden(evening.wheel, deadline, evening.phaseDurationMs, Date.now())
+      ? rawBalance - (evening.wheel.current.chips ?? 0)
+      : rawBalance;
 
   return (
     <div className={styles.panel}>
@@ -150,36 +157,15 @@ export function EveningPanel({
       )}
 
       {evening.phase === 'wheel' && evening.wheel?.current && (
-        <div className={styles.center}>
-          {evening.wheel.current.playerId === me.id ? (
-            evening.wheel.current.status === 'waiting' ? (
-              <>
-                <p className={styles.big}>פשטת רגל 😬 אבל יש גלגל!</p>
-                <Button
-                  variant="success"
-                  size="xl"
-                  fullWidth
-                  onClick={() => {
-                    triggerSuccessHaptic();
-                    onSpin();
-                  }}
-                >
-                  🎡 סובב את הגלגל!
-                </Button>
-              </>
-            ) : (
-              <p className={styles.big}>
-                {evening.wheel.current.chips
-                  ? `🎉 זכית ב-${evening.wheel.current.chips}!`
-                  : 'כלום הפעם 😬'}
-              </p>
-            )
-          ) : (
-            <p className={styles.sub}>
-              {nameOf(evening.wheel.current.playerId)} מסובב/ת את הגלגל...
-            </p>
-          )}
-        </div>
+        <WheelPull
+          wheel={evening.wheel}
+          gameNumber={evening.gameNumber}
+          meId={me.id}
+          spinnerName={nameOf(evening.wheel.current.playerId)}
+          deadline={deadline}
+          phaseDurationMs={evening.phaseDurationMs}
+          onSpin={onSpin}
+        />
       )}
 
       {evening.phase === 'finished' && (

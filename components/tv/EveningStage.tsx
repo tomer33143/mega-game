@@ -6,6 +6,7 @@ import { EveningState, toPublicEvening } from '@/lib/evening';
 import { PublicPlayer } from '@/lib/protocol';
 import { FireballPot, TowerCard } from './BetReveal';
 import { CoinFlipStage } from './CoinFlipStage';
+import { WheelStage, isWheelPrizeHidden } from './WheelStage';
 import styles from './EveningStage.module.css';
 
 interface EveningStageProps {
@@ -37,6 +38,11 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
     pub.remainingMs !== null && pub.phaseDurationMs
       ? Math.max(0, Math.min(1, pub.remainingMs / pub.phaseDurationMs))
       : null;
+  // Don't let the scoreboard spoil the wheel before it stops.
+  if (isWheelPrizeHidden(evening, now) && evening.wheel.current) {
+    const { playerId, chips: won } = evening.wheel.current;
+    pub.wallets = { ...pub.wallets, [playerId]: pub.wallets[playerId] - (won ?? 0) };
+  }
   const standings = [...evening.playerIds].sort((a, b) => pub.wallets[b] - pub.wallets[a]);
   const canCancel = ['betting', 'reveal', 'playing'].includes(pub.phase);
 
@@ -214,28 +220,12 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
         )}
 
         {pub.phase === 'wheel' && pub.wheel?.current && (
-          <div className={styles.wheel}>
-            <h2 className={styles.phaseTitle}>🎡 גלגל פושטי הרגל</h2>
-            <PlayerChip id={pub.wheel.current.playerId} />
-            {pub.wheel.current.status === 'waiting' ? (
-              <p className={styles.wheelHint}>מושך את הגלגל בטלפון...</p>
-            ) : (
-              <p className={styles.wheelPrize}>
-                {pub.wheel.current.chips ? `🎉 +${chips(pub.wheel.current.chips)} 🪙` : '😬 כלום!'}
-              </p>
-            )}
-            <div className={styles.prizeRow}>
-              {pub.wheel.prizes.map((p, i) => (
-                <span
-                  key={i}
-                  className={styles.prize}
-                  data-hit={pub.wheel?.current?.prizeIndex === i ? '' : undefined}
-                >
-                  {p === 0 ? 'כלום' : p}
-                </span>
-              ))}
-            </div>
-          </div>
+          <WheelStage
+            evening={evening}
+            players={players}
+            prizes={pub.wheel.prizes}
+            chances={pub.wheel.chances}
+          />
         )}
 
         {pub.phase === 'finished' && (
