@@ -79,7 +79,9 @@ export function CoinGuess({ coin, deadline, meId, onGuess }: CoinGuessProps) {
               onPointerLeave={() => setPressed(null)}
               onClick={() => choose(side)}
             >
-              <span className={styles.face}>{LABEL[side]}</span>
+              <span className={styles.coin}>
+                <span className={styles.face}>{LABEL[side]}</span>
+              </span>
             </button>
           ))}
         </div>

@@ -5,7 +5,9 @@ import { Button, Card } from '@/components/ui';
 import { EveningState, toPublicEvening } from '@/lib/evening';
 import { PublicPlayer } from '@/lib/protocol';
 import { TowerCard } from './BetReveal';
-import { PotPile } from './PotPile';
+import { PotPile, payoutLandAt } from './PotPile';
+import { useCountUp } from './BetReveal';
+import { FINAL_INTRO_MS, StageLights, FinalIntro, FinalPodium } from './StageFx';
 import { CoinFlipStage } from './CoinFlipStage';
 import { AudienceStrip, ChallengeStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
@@ -30,10 +32,17 @@ function useNow(intervalMs = 200): number {
 const chips = (n: number) => n.toLocaleString('he-IL');
 const signed = (n: number) => (n > 0 ? `+${chips(n)}` : n < 0 ? `−${chips(-n)}` : '0');
 
+/** A payout that counts up when its chips land in the row. */
+function LandingAmount({ amount, landAt }: { amount: number; landAt: number | null }) {
+  const shown = useCountUp(amount, 700, landAt === null ? 0 : landAt * 1000);
+  return <>{chips(landAt === null ? amount : shown)}</>;
+}
+
 export function EveningStage({ evening, players, onCancelGame, onEndEvening }: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
   const towerRowRef = useRef<HTMLDivElement | null>(null);
+  const resultsRef = useRef<HTMLTableSectionElement | null>(null);
   const byId = new Map(players.map((p) => [p.id, p]));
   const nameOf = (id: string | null) => (id ? (byId.get(id)?.name ?? '?') : '');
   const secondsLeft = pub.remainingMs === null ? null : Math.ceil(pub.remainingMs / 1000);
@@ -49,6 +58,13 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
   const standings = [...evening.playerIds].sort((a, b) => pub.wallets[b] - pub.wallets[a]);
   const canCancel = ['betting', 'reveal', 'playing'].includes(pub.phase);
   const streaks = pub.extras.streaks;
+  // The last game opens with a dramatic "all or nothing" moment.
+  const showIntro =
+    pub.isFinalGame &&
+    pub.phase === 'betting' &&
+    pub.remainingMs !== null &&
+    !!pub.phaseDurationMs &&
+    pub.phaseDurationMs - pub.remainingMs < FINAL_INTRO_MS;
 
   const PlayerChip = ({ id, children }: { id: string; children?: React.ReactNode }) => {
     const p = byId.get(id);
@@ -67,7 +83,12 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
   };
 
   return (
-    <Card glow={pub.isFinalGame ? 'pink' : 'cyan'} className={styles.stage}>
+    <Card
+      glow={pub.isFinalGame ? 'pink' : 'cyan'}
+      className={`${styles.stage} ${showIntro ? styles.shake : ''}`}
+    >
+      <StageLights phase={pub.phase} final={pub.isFinalGame && pub.phase !== 'finished'} />
+      {showIntro && <FinalIntro />}
       <header className={styles.header}>
         <div className={styles.gameCounter}>
           {pub.phase === 'finished'
@@ -189,64 +210,91 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
           </>
         )}
 
-        {pub.phase === 'results' && pub.result && (
-          <>
-            <h2 className={styles.phaseTitle}>
-              {pub.result.refunded
-                ? '↩️ המשחק בוטל — ההימורים הוחזרו'
-                : `🏆 חלוקת הקופה (${chips(pub.result.potTotal)} 🪙)`}
-            </h2>
-            <table className={styles.resultsTable}>
-              <thead>
-                <tr>
-                  <th>מקום</th>
-                  <th>שחקן</th>
-                  <th>הימור</th>
-                  <th>זכייה</th>
-                  <th>רווח</th>
-                  <th>ארנק</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pub.result.ranking.flatMap((group, gi) => {
-                  const place = pub.result!.ranking.slice(0, gi).reduce((n, g) => n + g.length, 1);
-                  return group.map((id) => {
-                    const bet = pub.result!.bets[id];
-                    const net = pub.result!.net[id];
-                    return (
-                      <tr
-                        key={id}
-                        data-winner={pub.result!.potWinnerId === id ? '' : undefined}
-                        data-near={pub.result!.extras?.nearMiss.includes(id) ? '' : undefined}
-                      >
-                        <td>
-                          {place}
-                          {group.length > 1 ? ' (תיקו)' : ''}
-                        </td>
-                        <td>
-                          <FireAvatar
-                            avatar={byId.get(id)?.avatar ?? '❔'}
-                            streak={streaks[id] ?? 0}
-                          />{' '}
-                          {nameOf(id)}
-                          {pub.result!.potWinnerId === id ? ' 👑' : ''}
-                          {pub.result!.extras?.nearMiss.includes(id) ? ' 😱' : ''}
-                        </td>
-                        <td>{bet ? chips(bet) : '—'}</td>
-                        <td>{bet ? chips(pub.result!.payouts[id]) : '—'}</td>
-                        <td data-sign={net > 0 ? 'up' : net < 0 ? 'down' : undefined}>
-                          {bet ? signed(net) : '—'}
-                        </td>
-                        <td>{chips(pub.wallets[id])}</td>
-                      </tr>
-                    );
-                  });
-                })}
-              </tbody>
-            </table>
-            {pub.result.extras && <ExtrasResults extras={pub.result.extras} byId={byId} />}
-          </>
-        )}
+        {pub.phase === 'results' &&
+          pub.result &&
+          (() => {
+            const result = pub.result;
+            const paid = !result.refunded && result.potTotal > 0;
+            // Payees in table order: their chips leave the pile one after the other.
+            const payees = result.ranking.flat().filter((id) => paid && result.payouts[id] > 0);
+            const dense = result.ranking.flat().length > 6;
+            return (
+              <>
+                <div className={styles.resultsHead}>
+                  {paid && <PotPile amount={result.potTotal} size="medium" flyTo={resultsRef} />}
+                  <h2 className={styles.phaseTitle}>
+                    {result.refunded
+                      ? '↩️ המשחק בוטל — ההימורים הוחזרו'
+                      : `🏆 חלוקת הקופה (${chips(result.potTotal)} 🪙)`}
+                  </h2>
+                </div>
+                <table className={styles.resultsTable} data-dense={dense ? '' : undefined}>
+                  <thead>
+                    <tr>
+                      <th>מקום</th>
+                      <th>שחקן</th>
+                      <th>הימור</th>
+                      <th>זכייה</th>
+                      <th>רווח</th>
+                      <th>ארנק</th>
+                    </tr>
+                  </thead>
+                  <tbody ref={resultsRef}>
+                    {result.ranking.flatMap((group, gi) => {
+                      const place = result.ranking.slice(0, gi).reduce((n, g) => n + g.length, 1);
+                      return group.map((id) => {
+                        const bet = result.bets[id];
+                        const net = result.net[id];
+                        const payeeIndex = payees.indexOf(id);
+                        const landAt = payeeIndex >= 0 ? payoutLandAt(payeeIndex) : null;
+                        return (
+                          <tr
+                            key={id}
+                            data-winner={result.potWinnerId === id ? '' : undefined}
+                            data-near={result.extras?.nearMiss.includes(id) ? '' : undefined}
+                            data-landing={landAt !== null ? '' : undefined}
+                            style={
+                              landAt !== null ? { ['--land' as string]: `${landAt}s` } : undefined
+                            }
+                          >
+                            <td>
+                              {place}
+                              {group.length > 1 ? ' (תיקו)' : ''}
+                            </td>
+                            <td>
+                              <FireAvatar
+                                avatar={byId.get(id)?.avatar ?? '❔'}
+                                streak={streaks[id] ?? 0}
+                              />{' '}
+                              {nameOf(id)}
+                              {result.potWinnerId === id ? ' 👑' : ''}
+                              {result.extras?.nearMiss.includes(id) ? ' 😱' : ''}
+                            </td>
+                            <td>{bet ? chips(bet) : '—'}</td>
+                            <td
+                              data-payee={landAt !== null ? result.payouts[id] : undefined}
+                              data-color={byId.get(id)?.color}
+                            >
+                              {bet ? (
+                                <LandingAmount amount={result.payouts[id]} landAt={landAt} />
+                              ) : (
+                                '—'
+                              )}
+                            </td>
+                            <td data-sign={net > 0 ? 'up' : net < 0 ? 'down' : undefined}>
+                              {bet ? signed(net) : '—'}
+                            </td>
+                            <td>{chips(pub.wallets[id])}</td>
+                          </tr>
+                        );
+                      });
+                    })}
+                  </tbody>
+                </table>
+                {result.extras && <ExtrasResults extras={result.extras} byId={byId} />}
+              </>
+            );
+          })()}
 
         {pub.phase === 'wheel' && pub.wheel?.current && (
           <WheelStage
@@ -258,9 +306,12 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
         )}
 
         {pub.phase === 'finished' && (
-          <div className={styles.finished}>
-            <h2 className={styles.phaseTitle}>👑 {nameOf(standings[0])} מנצח/ת את הערב!</h2>
-          </div>
+          <FinalPodium
+            standings={standings.slice(0, 3).map((id) => ({
+              player: byId.get(id),
+              chips: pub.wallets[id],
+            }))}
+          />
         )}
       </section>
 

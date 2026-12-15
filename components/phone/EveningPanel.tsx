@@ -13,6 +13,7 @@ import { BetTower, LockedTower } from './BetTower';
 import { CoinGuess } from './CoinGuess';
 import { AudienceBox, ChallengeBox, ExtrasResultLines, StreakBadge } from './ExtrasPhone';
 import { WheelPull, isPhonePrizeHidden } from './WheelPull';
+import { WalletCounter } from './WalletCounter';
 import styles from './EveningPanel.module.css';
 
 interface EveningPanelProps {
@@ -113,9 +114,7 @@ export function EveningPanel({
           {me.avatar} {me.name}
           <StreakBadge streak={evening.extras?.streaks[me.id] ?? 0} />
         </span>
-        <span className={styles.balance} data-testid="phone-balance">
-          🪙 {chips(balance)}
-        </span>
+        <WalletCounter balance={balance} />
       </div>
 
       <div className={styles.meta}>

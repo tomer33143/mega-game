@@ -1,0 +1,121 @@
+.root {
+  position: relative;
+  display: inline-block;
+}
+
+.value {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--neon-amber);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.3s;
+}
+
+.value[data-dir='up'] {
+  animation: bumpUp 0.9s ease-out;
+}
+
+.value[data-dir='down'] {
+  animation: bumpDown 0.9s ease-out;
+}
+
+.delta {
+  position: absolute;
+  inset-inline-end: 0;
+  top: -4px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.25rem;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: floatAway 1.7s ease-out forwards;
+}
+
+.delta[data-dir='up'] {
+  color: var(--neon-lime);
+  text-shadow: 0 0 10px rgba(57, 255, 20, 0.7);
+}
+
+.delta[data-dir='down'] {
+  color: var(--neon-red);
+  text-shadow: 0 0 10px rgba(255, 60, 60, 0.7);
+}
+
+/* little chips that drop into the number on a win */
+.coin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #fff3b0, #f4c542 50%, #b8860b);
+  box-shadow: 0 2px 0 #7a5600;
+  opacity: 0;
+  pointer-events: none;
+  animation: coinDrop 0.7s cubic-bezier(0.3, 0, 0.6, 1) both;
+}
+
+@keyframes bumpUp {
+  0% {
+    color: var(--neon-lime);
+    transform: scale(1);
+  }
+  25% {
+    color: var(--neon-lime);
+    transform: scale(1.22);
+    text-shadow: 0 0 14px rgba(57, 255, 20, 0.8);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes bumpDown {
+  0% {
+    color: var(--neon-red);
+  }
+  15%,
+  45% {
+    color: var(--neon-red);
+    transform: translateX(-4px);
+  }
+  30%,
+  60% {
+    transform: translateX(4px);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes floatAway {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 0;
+  }
+  15% {
+    transform: translateY(-6px) scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-46px) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes coinDrop {
+  0% {
+    transform: translate(var(--x), -60px) scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) scale(0.4);
+    opacity: 0;
+  }
+}

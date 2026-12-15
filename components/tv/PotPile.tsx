@@ -46,6 +46,20 @@ interface Flight {
   dy: number;
   delay: number;
   color: string;
+  /** true: from the pile out to a winner; false: from a tower into the pile. */
+  out: boolean;
+}
+
+/** When chips start leaving the pile for the winners (seconds after mount). */
+export const PAYOUT_START_S = 1.5;
+/** Gap between one winner's chips and the next one's. */
+export const PAYOUT_STEP_S = 0.4;
+/** Flight time of a chip. */
+export const FLY_S = 0.75;
+
+/** When the chips of the `index`-th payee (in DOM order) land, in seconds after mount. */
+export function payoutLandAt(index: number): number {
+  return PAYOUT_START_S + index * PAYOUT_STEP_S + FLY_S;
 }
 
 /**
@@ -54,15 +68,21 @@ interface Flight {
  *
  * `flyFrom` (optional): a container whose `[data-tower]` elements are the bet
  * towers; at mount a few chips fly from each tower into the pile.
+ *
+ * `flyTo` (optional): a container whose `[data-payee]` elements (value = chips
+ * won) receive chips flying out of the pile, one payee after the other
+ * (see `payoutLandAt`).
  */
 export function PotPile({
   amount,
   size = 'large',
   flyFrom,
+  flyTo,
 }: {
   amount: number;
   size?: 'large' | 'medium';
   flyFrom?: React.RefObject<HTMLElement>;
+  flyTo?: React.RefObject<HTMLElement>;
 }) {
   const shown = useCountUp(amount, 1700, 350);
   const total = pileChipCount(amount);
@@ -74,14 +94,13 @@ export function PotPile({
   useEffect(() => {
     // Measure after the commit, once the towers are laid out.
     const raf = requestAnimationFrame(() => {
-      const root = flyFrom?.current;
       const pile = pileRef.current;
-      if (!root || !pile) return;
+      if (!pile) return;
       const target = pile.getBoundingClientRect();
       const tx = target.left + target.width / 2;
       const ty = target.top + target.height * 0.6;
       const list: Flight[] = [];
-      root.querySelectorAll<HTMLElement>('[data-tower]').forEach((el, i) => {
+      flyFrom?.current?.querySelectorAll<HTMLElement>('[data-tower]').forEach((el, i) => {
         const r = el.getBoundingClientRect();
         const n = Math.min(4, Number(el.dataset.tower) || 0);
         for (let k = 0; k < n; k++) {
@@ -90,13 +109,32 @@ export function PotPile({
             dy: r.top + r.height * 0.4 - ty,
             delay: 0.55 + i * 0.07 + k * 0.09,
             color: el.dataset.color || COLORS[i % COLORS.length],
+            out: false,
+          });
+        }
+      });
+      const payees = Array.from(
+        flyTo?.current?.querySelectorAll<HTMLElement>('[data-payee]') ?? [],
+      );
+      const most = Math.max(1, ...payees.map((el) => Number(el.dataset.payee) || 0));
+      payees.forEach((el, i) => {
+        const r = el.getBoundingClientRect();
+        const share = (Number(el.dataset.payee) || 0) / most;
+        const n = 2 + Math.round(share * 4);
+        for (let k = 0; k < n; k++) {
+          list.push({
+            dx: r.left + r.width / 2 - tx + (k - (n - 1) / 2) * 8,
+            dy: r.top + r.height / 2 - ty,
+            delay: PAYOUT_START_S + i * PAYOUT_STEP_S + k * 0.06,
+            color: el.dataset.color || COLORS[(i * 2) % COLORS.length],
+            out: true,
           });
         }
       });
       setFlights(list);
     });
     return () => cancelAnimationFrame(raf);
-  }, [flyFrom]);
+  }, [flyFrom, flyTo]);
 
   let order = 0;
   return (
@@ -128,6 +166,7 @@ export function PotPile({
           <div
             key={`f${i}`}
             className={`${styles.flyer} ${chip3d.chip}`}
+            data-out={f.out ? '' : undefined}
             style={{
               ['--heat' as string]: f.color,
               ['--dx' as string]: `${f.dx}px`,

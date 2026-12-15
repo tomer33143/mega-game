@@ -1,0 +1,472 @@
+/* ===== stage lights ================================================================ */
+
+.lights {
+  --beam: rgba(0, 240, 255, 0.16);
+  --beam2: rgba(255, 46, 147, 0.13);
+  --floor: rgba(0, 240, 255, 0.1);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.lights[data-phase='betting'],
+.lights[data-phase='reveal'] {
+  --beam: rgba(255, 184, 0, 0.17);
+  --beam2: rgba(255, 46, 147, 0.13);
+  --floor: rgba(255, 184, 0, 0.1);
+}
+
+.lights[data-phase='results'],
+.lights[data-phase='finished'] {
+  --beam: rgba(255, 200, 60, 0.2);
+  --beam2: rgba(57, 255, 136, 0.12);
+  --floor: rgba(255, 184, 0, 0.12);
+}
+
+.lights[data-phase='wheel'] {
+  --beam: rgba(181, 108, 255, 0.18);
+  --beam2: rgba(0, 240, 255, 0.12);
+  --floor: rgba(181, 108, 255, 0.1);
+}
+
+.lights[data-final] {
+  --beam: rgba(255, 60, 30, 0.22);
+  --beam2: rgba(255, 140, 0, 0.16);
+  --floor: rgba(255, 40, 20, 0.16);
+}
+
+.beam {
+  position: absolute;
+  top: -12%;
+  width: 26%;
+  height: 135%;
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, var(--beam), transparent 85%);
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  animation: sweep 9s ease-in-out infinite alternate;
+  transition: background 1s;
+}
+
+.beam:nth-child(1) {
+  left: 4%;
+  animation-delay: -2s;
+}
+
+.beam:nth-child(2) {
+  left: 28%;
+  background: linear-gradient(180deg, var(--beam2), transparent 85%);
+  animation-duration: 11s;
+  animation-direction: alternate-reverse;
+}
+
+.beam:nth-child(3) {
+  left: 50%;
+  animation-duration: 8s;
+  animation-delay: -5s;
+}
+
+.beam:nth-child(4) {
+  left: 72%;
+  background: linear-gradient(180deg, var(--beam2), transparent 85%);
+  animation-duration: 12s;
+  animation-direction: alternate-reverse;
+  animation-delay: -1s;
+}
+
+.floor {
+  position: absolute;
+  inset: auto -10% -30% -10%;
+  height: 55%;
+  background: radial-gradient(ellipse at 50% 100%, var(--floor), transparent 65%);
+  animation: floorPulse 4s ease-in-out infinite;
+}
+
+.lights[data-final] .floor {
+  animation-duration: 1.2s;
+}
+
+.spark {
+  position: absolute;
+  bottom: -10px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, var(--beam) 60%, transparent 70%);
+  box-shadow: 0 0 10px var(--beam);
+  opacity: 0;
+  animation: rise 11s linear infinite;
+}
+
+.lights[data-final] .spark {
+  background: radial-gradient(circle, #fff3b0 0%, #ff6a00 55%, transparent 70%);
+  box-shadow: 0 0 12px #ff4d2e;
+}
+
+@keyframes sweep {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(22deg);
+  }
+}
+
+@keyframes floorPulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes rise {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(28px, -55vh);
+  }
+  90% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate(-12px, -110vh);
+    opacity: 0;
+  }
+}
+
+/* ===== "all or nothing" intro ======================================================= */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(255, 60, 20, 0.55), transparent 60%),
+    rgba(20, 0, 0, 0.82);
+  animation: introLife 3.6s ease-in-out both;
+  pointer-events: none;
+}
+
+.introFlames {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 55%;
+}
+
+.introFlames span {
+  position: absolute;
+  bottom: -6%;
+  width: 12%;
+  translate: -50% 0;
+  border-radius: 50% 50% 30% 30%;
+  background: radial-gradient(
+    ellipse at 50% 90%,
+    #fff3b0 0%,
+    #ffb800 25%,
+    #ff4d2e 55%,
+    transparent 72%
+  );
+  transform-origin: bottom center;
+  mix-blend-mode: screen;
+  animation: flame 0.4s ease-in-out infinite alternate;
+}
+
+.introText {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.introKicker {
+  font-weight: 800;
+  font-size: 1.6rem;
+  letter-spacing: 0.3em;
+  color: #ffd27a;
+  animation: slideIn 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) 0.2s both;
+}
+
+.introTitle {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(4rem, 9vw, 9rem);
+  line-height: 1;
+  background: linear-gradient(180deg, #fff6cf, #ffcf4a 35%, #ff5a1f 75%, #c80000);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 30px rgba(255, 80, 0, 0.8));
+  animation: slam 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.35s both;
+}
+
+.introSub {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: #fff;
+  animation: slideIn 0.6s ease-out 0.9s both;
+}
+
+@keyframes introLife {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes flame {
+  from {
+    transform: scaleY(0.85) scaleX(1.05);
+  }
+  to {
+    transform: scaleY(1.15) scaleX(0.92);
+  }
+}
+
+@keyframes slam {
+  from {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+/* ===== evening winner podium ======================================================== */
+
+.podiumRoot {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 24px;
+  min-height: 0;
+}
+
+.podiumTitle {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.8vw, 3.2rem);
+  font-weight: 900;
+  text-align: center;
+  background: linear-gradient(180deg, #fff6cf, #ffcf4a 50%, #ff9d00);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 16px rgba(255, 184, 0, 0.6));
+  animation: slam 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.podium {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 230px;
+}
+
+.who {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  animation: popIn 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.crown {
+  font-size: 3rem;
+  animation: bob 1.2s ease-in-out infinite;
+}
+
+.podiumAvatar {
+  display: grid;
+  place-items: center;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  font-size: 4rem;
+  background:
+    radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.18), transparent 60%),
+    var(--bg-elevated);
+  border: 4px solid var(--color);
+  box-shadow: 0 0 30px var(--color);
+}
+
+.podiumName {
+  font-weight: 900;
+  font-size: 1.5rem;
+}
+
+.podiumChips {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.4rem;
+  color: var(--neon-amber);
+  font-variant-numeric: tabular-nums;
+}
+
+.block {
+  width: 100%;
+  display: grid;
+  place-items: start center;
+  padding-top: 14px;
+  border-radius: 14px 14px 0 0;
+  font-family: var(--font-display);
+  font-size: 4rem;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.9);
+  transform-origin: bottom;
+  animation: grow 0.7s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+
+.first .block {
+  height: 230px;
+  background: linear-gradient(180deg, #ffd65a, #d48a00 70%, #8a5600);
+  box-shadow:
+    0 0 40px rgba(255, 184, 0, 0.55),
+    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+  animation-delay: 1.3s;
+}
+
+.second .block {
+  height: 165px;
+  background: linear-gradient(180deg, #eef2f8, #9aa6bd 70%, #566079);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6);
+  animation-delay: 0.65s;
+}
+
+.third .block {
+  height: 115px;
+  background: linear-gradient(180deg, #f0a56a, #b2602a 70%, #6e3612);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.4);
+  animation-delay: 0s;
+}
+
+.first .who {
+  animation-delay: 1.8s;
+}
+
+.second .who {
+  animation-delay: 1.15s;
+}
+
+.third .who {
+  animation-delay: 0.5s;
+}
+
+.first .podiumAvatar {
+  width: 140px;
+  height: 140px;
+  font-size: 5rem;
+}
+
+.fireworks {
+  position: absolute;
+  inset: -40px -20px 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.burst {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.burst i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 12px var(--c);
+  opacity: 0;
+  animation: burst 4.9s ease-out var(--d) infinite;
+}
+
+@keyframes burst {
+  0% {
+    transform: rotate(var(--a)) translateX(0) scale(1.2);
+    opacity: 1;
+  }
+  22% {
+    transform: rotate(var(--a)) translateX(120px) scale(0.9);
+    opacity: 1;
+  }
+  32%,
+  100% {
+    transform: rotate(var(--a)) translateX(150px) translateY(30px) scale(0.3);
+    opacity: 0;
+  }
+}
+
+.confetti {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  opacity: 0.9;
+  animation: fall 5s linear infinite;
+}
+
+@keyframes fall {
+  from {
+    transform: translateY(0) rotate(0deg) rotateY(0deg);
+  }
+  to {
+    transform: translateY(110vh) rotate(540deg) rotateY(720deg);
+  }
+}
+
+@keyframes popIn {
+  from {
+    transform: translateY(30px) scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-8px) rotate(-6deg);
+  }
+}

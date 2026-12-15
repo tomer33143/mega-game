@@ -171,6 +171,28 @@
   }
 }
 
+.flyer[data-out] {
+  animation-name: flyOut;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
+}
+
+@keyframes flyOut {
+  0% {
+    transform: translate(0, 0) scale(0.8);
+    opacity: 1;
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 - 110px)) scale(1.15);
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(0.7);
+    opacity: 0;
+  }
+}
+
 @keyframes spin {
   to {
     rotate: 360deg;
