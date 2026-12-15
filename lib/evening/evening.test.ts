@@ -1,0 +1,317 @@
+import { describe, expect, it } from 'vitest';
+import { checkBalance, STARTING_CHIPS } from '@/lib/economy';
+import { Rng } from '@/lib/random';
+import {
+  catchUp,
+  chooseGame,
+  createEvening,
+  EveningState,
+  finishGame,
+  generateDummyRanking,
+  isWheelEligible,
+  pickGameOptions,
+  pickWheelPrize,
+  placeBet,
+  spinWheel,
+  startEvening,
+  tick,
+  toPublicEvening,
+  toWalletState,
+  wheelExpectedValue,
+} from './index';
+
+const T0 = 1_700_000_000_000;
+
+function seeded(seed: number): Rng {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const ALL = () => true;
+const ctx = (rng: Rng, isConnected: (id: string) => boolean = ALL) => ({ rng, isConnected });
+
+/** Simulates a TV refresh: state goes through localStorage (JSON) and back. */
+const refresh = (s: EveningState): EveningState => JSON.parse(JSON.stringify(s));
+
+function advanceUntil(
+  s: EveningState,
+  phase: EveningState['phase'],
+  now: { t: number },
+  rng: Rng,
+): EveningState {
+  for (let i = 0; i < 20 && s.phase !== phase; i++) {
+    now.t = Math.max(now.t, s.phaseEndsAt ?? now.t);
+    s = tick(s, now.t, ctx(rng));
+  }
+  expect(s.phase).toBe(phase);
+  return s;
+}
+
+describe('evening start and game choice', () => {
+  it('gives every player 1,000 and lets the wheel pick the first game', () => {
+    const s = startEvening(createEvening(), ['a', 'b', 'c'], T0, seeded(1), { totalGames: 3 });
+    expect(s.phase).toBe('choosing');
+    expect(s.gameNumber).toBe(1);
+    expect(s.economy.wallets).toEqual({ a: 1000, b: 1000, c: 1000 });
+    expect(s.choice?.chooserId).toBeNull();
+    expect(s.choice?.pickedBy).toBe('wheel');
+  });
+
+  it('offers at most 3 random options', () => {
+    const opts = pickGameOptions(seeded(3), ['dummy', 'coin_flip', 'trivia', 'mafia', 'impostor']);
+    expect(opts).toHaveLength(3);
+    expect(new Set(opts).size).toBe(3);
+    expect(pickGameOptions(seeded(3), ['dummy'])).toEqual(['dummy']);
+  });
+
+  it('the previous pot winner chooses; otherwise the wheel decides at the deadline', () => {
+    const rng = seeded(5);
+    const now = { t: T0 };
+    let s = startEvening(createEvening(), ['a', 'b'], T0, rng, { totalGames: 3 });
+    s = advanceUntil(s, 'betting', now, rng);
+    s = placeBet(s, 'a', 100, true, now.t);
+    s = placeBet(s, 'b', 100, true, now.t);
+    expect(s.phase).toBe('reveal'); // everyone locked → early close
+    s = advanceUntil(s, 'playing', now, rng);
+    s = finishGame(s, [['b'], ['a']], now.t);
+    expect(s.lastPotWinnerId).toBe('b');
+    s = advanceUntil(s, 'choosing', now, rng);
+    expect(s.choice).toMatchObject({ chooserId: 'b', picked: null });
+
+    expect(() => chooseGame(s, 'a', 'dummy', now.t)).toThrow('NOT_CHOOSER');
+    expect(() => chooseGame(s, 'b', 'poker', now.t)).toThrow('BAD_OPTION');
+    const picked = chooseGame(s, 'b', 'dummy', now.t);
+    expect(picked.choice?.pickedBy).toBe('player');
+
+    // Chooser times out → wheel picks.
+    const timedOut = tick(s, s.phaseEndsAt!, ctx(rng));
+    expect(timedOut.choice?.pickedBy).toBe('wheel');
+  });
+});
+
+describe('betting phase', () => {
+  function bettingState(rng: Rng, totalGames = 3) {
+    const now = { t: T0 };
+    let s = startEvening(createEvening(), ['a', 'b', 'c'], T0, rng, { totalGames });
+    s = advanceUntil(s, 'betting', now, rng);
+    return { s, now };
+  }
+
+  it('auto-locks drafts of connected players; disconnected unlocked players are "not betting"', () => {
+    const rng = seeded(9);
+    let { s, now } = bettingState(rng);
+    s = placeBet(s, 'a', 200, false, now.t);
+    s = placeBet(s, 'b', 150, false, now.t);
+    s = tick(
+      s,
+      s.phaseEndsAt!,
+      ctx(rng, (id) => id !== 'b'),
+    );
+    expect(s.phase).toBe('reveal');
+    expect(s.round?.locked).toEqual({ a: 200 });
+    expect(s.economy.wallets.b).toBe(1000);
+  });
+
+  it('a locked bet survives a disconnect and a TV refresh', () => {
+    const rng = seeded(11);
+    let { s, now } = bettingState(rng);
+    s = placeBet(s, 'a', 300, true, now.t, ALL);
+    s = refresh(s);
+    expect(() => placeBet(s, 'a', 10, false, now.t)).toThrow('ALREADY_CONFIRMED');
+    s = tick(
+      s,
+      s.phaseEndsAt!,
+      ctx(rng, () => false),
+    );
+    expect(s.round?.locked.a).toBe(300);
+    expect(s.economy.wallets.a).toBe(700);
+    expect(checkBalance(s.economy).ok).toBe(true);
+  });
+
+  it('does not leak amounts before the reveal', () => {
+    const rng = seeded(13);
+    let { s, now } = bettingState(rng);
+    s = placeBet(s, 'a', 250, true, now.t, () => true);
+    const pub = toPublicEvening(s, now.t);
+    expect(pub.wallets.a).toBe(1000);
+    expect(pub.betting?.status).toEqual({ a: 'locked', b: 'choosing', c: 'choosing' });
+    expect(pub.betting?.amounts).toBeNull();
+    expect(JSON.stringify(pub)).not.toContain('250');
+    // …but the player's own private wallet knows.
+    expect(toWalletState(s, 'a')).toMatchObject({
+      balance: 750,
+      lockedBet: 250,
+      betBase: 1000,
+      maxBet: 300,
+    });
+
+    s = tick(s, s.phaseEndsAt!, ctx(rng));
+    const revealed = toPublicEvening(s, s.phaseEndsAt!);
+    expect(revealed.betting?.amounts).toEqual({ a: 250, b: 0, c: 0 });
+    expect(revealed.betting?.pot).toBe(250);
+  });
+
+  it('the final game doubles the cap', () => {
+    const rng = seeded(17);
+    const { s } = bettingState(rng, 1);
+    expect(s.round?.capMultiplier).toBe(2);
+    expect(toWalletState(s, 'a').maxBet).toBe(600);
+    expect(toPublicEvening(s, T0).isFinalGame).toBe(true);
+  });
+});
+
+describe('bankrupt wheel rules', () => {
+  it("expected value of the plan's prize table", () => {
+    // The plan text says "about 66", but its own table works out to 55.25. Tune in config.ts.
+    expect(wheelExpectedValue()).toBeCloseTo(55.25, 2);
+  });
+
+  it('prize picking follows the weights', () => {
+    const rng = seeded(21);
+    const counts = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < 20000; i++) counts[pickWheelPrize(rng)]++;
+    expect(counts[0] / 20000).toBeCloseTo(0.3, 1);
+    expect(counts[5] / 20000).toBeCloseTo(0.02, 1);
+  });
+
+  it('eligibility: bankrupt only, max 3, one per between-games window', () => {
+    expect(
+      isWheelEligible({ balance: 0, spinsUsed: 0, lastSpinGame: undefined, gameNumber: 2 }),
+    ).toBe(true);
+    expect(
+      isWheelEligible({ balance: 5, spinsUsed: 0, lastSpinGame: undefined, gameNumber: 2 }),
+    ).toBe(false);
+    expect(isWheelEligible({ balance: 0, spinsUsed: 3, lastSpinGame: 1, gameNumber: 4 })).toBe(
+      false,
+    );
+    expect(isWheelEligible({ balance: 0, spinsUsed: 1, lastSpinGame: 2, gameNumber: 2 })).toBe(
+      false,
+    );
+    expect(isWheelEligible({ balance: 0, spinsUsed: 1, lastSpinGame: 2, gameNumber: 3 })).toBe(
+      true,
+    );
+  });
+
+  it('a bankrupt player spins, gets the prize, and the injection is logged', () => {
+    const rng = seeded(23);
+    const now = { t: T0 };
+    let s = startEvening(createEvening(), ['a', 'b'], T0, rng, { totalGames: 10 });
+    // Force 'a' to bankruptcy over a few all-in games.
+    for (let g = 0; g < 10 && s.economy.wallets.a > 0; g++) {
+      s = advanceUntil(s, 'betting', now, rng);
+      const cap = toWalletState(s, 'a').maxBet;
+      // A lone bettor just gets the bet back, so b bets too.
+      s = placeBet(s, 'b', 10, true, now.t, () => false);
+      if (cap > 0) s = placeBet(s, 'a', cap, true, now.t);
+      s = advanceUntil(s, 'playing', now, rng);
+      s = finishGame(s, [['b'], ['a']], now.t);
+      if (s.economy.wallets.a === 0) break;
+      s = advanceUntil(s, 'choosing', now, rng);
+    }
+    expect(s.economy.wallets.a).toBe(0);
+    s = advanceUntil(s, 'wheel', now, rng);
+    expect(s.wheel.current).toMatchObject({ playerId: 'a', status: 'waiting' });
+    expect(() => spinWheel(s, 'b', now.t, rng)).toThrow('NOT_YOUR_SPIN');
+    s = spinWheel(s, 'a', now.t, rng);
+    const chips = s.wheel.current!.chips!;
+    expect(s.economy.wallets.a).toBe(chips);
+    expect(s.economy.ledger.at(-1)?.type).toBe(chips > 0 ? 'wheel_injection' : 'wheel_spin');
+    expect(checkBalance(s.economy).ok).toBe(true);
+  });
+
+  it('auto-spins when the player does not pull in time', () => {
+    const rng = seeded(29);
+    let s = startEvening(createEvening(), ['a', 'b'], T0, rng, { totalGames: 3 });
+    s = {
+      ...s,
+      phase: 'wheel',
+      economy: { ...s.economy, wallets: { a: 0, b: 2000 } },
+      wheel: {
+        ...s.wheel,
+        queue: ['a'],
+        current: { playerId: 'a', status: 'waiting', prizeIndex: null, chips: null },
+      },
+      phaseEndsAt: T0 + 1000,
+    };
+    s = tick(s, T0 + 1000, ctx(rng));
+    expect(s.wheel.current?.status).toBe('spun');
+    expect(s.wheel.spinsUsed.a).toBe(1);
+  });
+});
+
+describe('M2 acceptance: a full evening with a random-ranking dummy game', () => {
+  it('money splits correctly across many evenings, with refreshes mid-evening', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const rng = seeded(seed);
+      const now = { t: T0 };
+      const ids = Array.from({ length: 2 + (seed % 9) }, (_, i) => `p${i}`);
+      const totalGames = 3 + (seed % 4);
+      let s = startEvening(createEvening(), ids, T0, rng, { totalGames });
+      let injected = 0;
+      let games = 0;
+
+      for (let step = 0; step < 400 && s.phase !== 'finished'; step++) {
+        if (rng() < 0.15) s = refresh(s); // TV refresh: state restored from backup
+
+        if (s.phase === 'betting') {
+          for (const id of ids) {
+            const w = toWalletState(s, id);
+            if (w.lockedBet !== null || w.maxBet === 0 || rng() < 0.3) continue;
+            const amount = w.minBet + Math.floor(rng() * (w.maxBet - w.minBet + 1));
+            s = placeBet(s, id, amount, rng() < 0.6, now.t, ALL);
+            if (s.phase !== 'betting') break;
+          }
+        }
+        if (s.phase === 'playing') {
+          s = finishGame(s, generateDummyRanking(ids, rng), now.t);
+          games++;
+          const r = s.lastResult!;
+          expect(Object.values(r.payouts).reduce((a, b) => a + b, 0)).toBe(r.potTotal);
+        }
+        if (s.phase === 'wheel' && s.wheel.current?.status === 'waiting' && rng() < 0.5) {
+          const before = s.economy.wallets[s.wheel.current.playerId];
+          s = spinWheel(s, s.wheel.current.playerId, now.t, rng);
+          injected += s.economy.wallets[s.wheel.current!.playerId] - before;
+        }
+        if (s.phase !== 'playing' && s.phaseEndsAt !== null) {
+          now.t = Math.max(now.t, s.phaseEndsAt);
+          const before = s;
+          s = tick(
+            s,
+            now.t,
+            ctx(rng, () => rng() < 0.9),
+          );
+          if (
+            before.phase === 'wheel' &&
+            before.wheel.current?.status === 'waiting' &&
+            s.wheel.current?.status === 'spun'
+          ) {
+            injected += s.wheel.current.chips!;
+          }
+        }
+        expect(checkBalance(s.economy).ok).toBe(true);
+      }
+
+      expect(s.phase).toBe('finished');
+      expect(games).toBe(totalGames);
+      expect(Object.keys(s.economy.escrow)).toHaveLength(0);
+      const total = Object.values(s.economy.wallets).reduce((a, b) => a + b, 0);
+      expect(total).toBe(ids.length * STARTING_CHIPS + injected);
+    }
+  });
+
+  it('catchUp moves a restored state past stale deadlines', () => {
+    const rng = seeded(31);
+    let s = startEvening(createEvening(), ['a', 'b'], T0, rng, { totalGames: 2 });
+    const late = T0 + 10 * 60_000;
+    s = catchUp(refresh(s), late, ctx(rng));
+    // The stale "picked" hold expires; betting then opens with a full fresh timer.
+    expect(s.phase).toBe('betting');
+    expect(s.phaseEndsAt).toBe(late + s.config.betSeconds * 1000);
+  });
+});

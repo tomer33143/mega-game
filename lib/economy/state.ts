@@ -1,0 +1,214 @@
+import { STARTING_CHIPS } from './config';
+
+/**
+ * Economic state of one evening. Plain JSON so it can be backed up to
+ * localStorage as-is. All functions in lib/economy are pure: they never
+ * mutate their input and always return a new state.
+ */
+export interface EconomyState {
+  /** Chips each player can spend right now. */
+  wallets: Record<string, number>;
+  /** Chips held for a running round/table: escrow[roundId][playerId]. */
+  escrow: Record<string, Record<string, number>>;
+  /** Append-only economic log. */
+  ledger: LedgerEntry[];
+  /** Next ledger sequence number. */
+  seq: number;
+}
+
+export type LedgerEntryType =
+  | 'grant' // starting chips (mints chips)
+  | 'bet_lock' // wallet → escrow (ranked game bet)
+  | 'payout' // escrow → wallet after a ranked game
+  | 'refund' // escrow → wallet when a round is cancelled
+  | 'buy_in' // wallet → escrow (pure gambling table)
+  | 'cash_out' // escrow → wallet when a pure gambling table ends
+  | 'wheel_spin' // a bankrupt-wheel spin (amount = prize, informational)
+  | 'wheel_injection'; // chips minted by the wheel
+
+/** Ledger types that create chips out of nothing. Everything else only moves chips. */
+export const MINTING_TYPES: ReadonlyArray<LedgerEntryType> = ['grant', 'wheel_injection'];
+
+export interface LedgerEntry {
+  seq: number;
+  ts: number;
+  type: LedgerEntryType;
+  playerId: string;
+  amount: number;
+  roundId?: string;
+  meta?: Record<string, unknown>;
+}
+
+export type EconomyErrorCode =
+  | 'UNKNOWN_PLAYER'
+  | 'PLAYER_EXISTS'
+  | 'INVALID_AMOUNT'
+  | 'BELOW_MIN_BET'
+  | 'ABOVE_CAP'
+  | 'INSUFFICIENT_FUNDS'
+  | 'NOT_ELIGIBLE'
+  | 'WRONG_GAME_KIND'
+  | 'ROUND_LOCKED'
+  | 'ROUND_NOT_LOCKED'
+  | 'ALREADY_CONFIRMED'
+  | 'UNKNOWN_ROUND'
+  | 'ROUND_EXISTS'
+  | 'BAD_SETTLEMENT'
+  | 'UNBALANCED';
+
+export class EconomyError extends Error {
+  constructor(
+    public readonly code: EconomyErrorCode,
+    message?: string,
+  ) {
+    super(message ?? code);
+    this.name = 'EconomyError';
+  }
+}
+
+export function createEconomy(): EconomyState {
+  return { wallets: {}, escrow: {}, ledger: [], seq: 1 };
+}
+
+export function appendLedger(
+  state: EconomyState,
+  entries: Array<Omit<LedgerEntry, 'seq' | 'ts'>>,
+  now: number,
+): EconomyState {
+  let seq = state.seq;
+  const added = entries.map((e) => ({ ...e, seq: seq++, ts: now }));
+  return { ...state, ledger: [...state.ledger, ...added], seq };
+}
+
+/** Give a new player their starting chips for the evening. */
+export function addPlayer(
+  state: EconomyState,
+  playerId: string,
+  now = Date.now(),
+  startingChips = STARTING_CHIPS,
+): EconomyState {
+  if (playerId in state.wallets) throw new EconomyError('PLAYER_EXISTS');
+  const next = { ...state, wallets: { ...state.wallets, [playerId]: startingChips } };
+  return appendLedger(next, [{ type: 'grant', playerId, amount: startingChips }], now);
+}
+
+export function getBalance(state: EconomyState, playerId: string): number {
+  const balance = state.wallets[playerId];
+  if (balance === undefined) throw new EconomyError('UNKNOWN_PLAYER');
+  return balance;
+}
+
+export function isBankrupt(state: EconomyState, playerId: string): boolean {
+  return getBalance(state, playerId) === 0;
+}
+
+/** Chips the player has tied up in running rounds/tables. */
+export function getEscrowed(state: EconomyState, playerId: string): number {
+  let sum = 0;
+  for (const round of Object.values(state.escrow)) sum += round[playerId] ?? 0;
+  return sum;
+}
+
+export function totalChips(state: EconomyState): number {
+  let sum = 0;
+  for (const v of Object.values(state.wallets)) sum += v;
+  for (const round of Object.values(state.escrow)) for (const v of Object.values(round)) sum += v;
+  return sum;
+}
+
+/** Chips that should exist according to the ledger (grants + wheel injections). */
+export function mintedChips(state: EconomyState): number {
+  let sum = 0;
+  for (const e of state.ledger) if (MINTING_TYPES.includes(e.type)) sum += e.amount;
+  return sum;
+}
+
+export interface BalanceReport {
+  ok: boolean;
+  expected: number;
+  actual: number;
+}
+
+/**
+ * Balance check: chips in the room (wallets + escrow) must always equal what was
+ * minted through the ledger. Any difference is money that vanished or appeared.
+ */
+export function checkBalance(state: EconomyState): BalanceReport {
+  const expected = mintedChips(state);
+  const actual = totalChips(state);
+  const negative =
+    Object.values(state.wallets).some((v) => v < 0 || !Number.isInteger(v)) ||
+    Object.values(state.escrow).some((r) =>
+      Object.values(r).some((v) => v < 0 || !Number.isInteger(v)),
+    );
+  return { ok: expected === actual && !negative, expected, actual };
+}
+
+export function assertBalanced(state: EconomyState): EconomyState {
+  const report = checkBalance(state);
+  if (!report.ok) {
+    throw new EconomyError(
+      'UNBALANCED',
+      `Chip balance broken: expected ${report.expected}, found ${report.actual}`,
+    );
+  }
+  return state;
+}
+
+/** Move chips between a wallet and a round's escrow (positive = into escrow). */
+export function moveToEscrow(
+  state: EconomyState,
+  roundId: string,
+  playerId: string,
+  amount: number,
+): EconomyState {
+  const balance = getBalance(state, playerId);
+  const round = state.escrow[roundId] ?? {};
+  const held = round[playerId] ?? 0;
+  if (balance - amount < 0 || held + amount < 0) throw new EconomyError('INSUFFICIENT_FUNDS');
+  return {
+    ...state,
+    wallets: { ...state.wallets, [playerId]: balance - amount },
+    escrow: { ...state.escrow, [roundId]: { ...round, [playerId]: held + amount } },
+  };
+}
+
+/** Remove an empty escrow bucket after a round is settled. */
+export function closeEscrow(state: EconomyState, roundId: string): EconomyState {
+  const round = state.escrow[roundId];
+  if (!round) return state;
+  if (Object.values(round).some((v) => v !== 0)) {
+    throw new EconomyError('BAD_SETTLEMENT', `Escrow ${roundId} still holds chips`);
+  }
+  const escrow = { ...state.escrow };
+  delete escrow[roundId];
+  return { ...state, escrow };
+}
+
+/**
+ * Chips minted by the bankrupt wheel (Milestone 5). The only way, besides the
+ * starting grant, to create chips — and it is always logged.
+ */
+export function injectChips(
+  state: EconomyState,
+  playerId: string,
+  amount: number,
+  now = Date.now(),
+  meta?: Record<string, unknown>,
+): EconomyState {
+  if (!Number.isInteger(amount) || amount < 0) throw new EconomyError('INVALID_AMOUNT');
+  const balance = getBalance(state, playerId);
+  let next: EconomyState = {
+    ...state,
+    wallets: { ...state.wallets, [playerId]: balance + amount },
+  };
+  next = appendLedger(
+    next,
+    [
+      { type: 'wheel_spin', playerId, amount, meta },
+      ...(amount > 0 ? [{ type: 'wheel_injection' as const, playerId, amount, meta }] : []),
+    ],
+    now,
+  );
+  return assertBalanced(next);
+}

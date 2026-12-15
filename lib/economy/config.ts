@@ -1,0 +1,38 @@
+/**
+ * Tunable economy values (stage 2). These are starting points and will be tuned
+ * after real play-tests — keep every magic number here.
+ */
+
+/** Every evening starts fresh: chips do not carry over between evenings. */
+export const STARTING_CHIPS = 1000;
+
+/** Minimum bet (or the whole wallet when fewer chips remain). */
+export const MIN_BET = 10;
+
+/**
+ * Dynamic bet cap by wallet size, checked top-down.
+ * A wallet of exactly `minWallet` belongs to that tier.
+ */
+export const BET_CAP_TIERS: ReadonlyArray<{ minWallet: number; capRatio: number }> = [
+  { minWallet: 601, capRatio: 0.3 }, // above 600 → 30%
+  { minWallet: 200, capRatio: 0.5 }, // 200–600 → 50%
+  { minWallet: 0, capRatio: 1 }, // below 200 → up to 100% (all-in allowed)
+];
+
+/** Bet timer length on the host (seconds). */
+export const BET_TIMER_SECONDS = 18;
+
+/** Stake multiplier for the final "all or nothing" game of the evening. */
+export const FINAL_GAME_CAP_MULTIPLIER = 2;
+
+/** Bankrupt wheel prizes (used by Milestone 5). Chances must sum to 1. */
+export const BANKRUPT_WHEEL_PRIZES: ReadonlyArray<{ chips: number; chance: number }> = [
+  { chips: 0, chance: 0.3 },
+  { chips: 25, chance: 0.25 },
+  { chips: 50, chance: 0.2 },
+  { chips: 100, chance: 0.15 },
+  { chips: 200, chance: 0.08 },
+  { chips: 400, chance: 0.02 },
+];
+
+export const MAX_WHEEL_SPINS_PER_EVENING = 3;

@@ -116,6 +116,134 @@ export interface PlayerKickedMessage {
   reason?: string;
 }
 
+// ---------------------------------------------------------------------------
+// Stage 2: evening economy (see docs/protocol.md §4)
+// ---------------------------------------------------------------------------
+
+export type EveningPhaseName =
+  'lobby' | 'choosing' | 'betting' | 'reveal' | 'playing' | 'results' | 'wheel' | 'finished';
+
+export interface PublicGameInfo {
+  id: string;
+  name: string;
+  emoji: string;
+}
+
+export interface PublicEveningState {
+  phase: EveningPhaseName;
+  gameNumber: number;
+  totalGames: number;
+  isFinalGame: boolean;
+  /** Milliseconds left in the current timed phase when the message was sent. */
+  remainingMs: number | null;
+  /** Full length of the current timed phase, for progress rings. */
+  phaseDurationMs: number | null;
+  /** Chips per player. During betting this is the pre-round wallet, so locked amounts stay secret. */
+  wallets: Record<string, number>;
+  currentGame: PublicGameInfo | null;
+  choice: {
+    options: PublicGameInfo[];
+    chooserId: string | null;
+    picked: string | null;
+    pickedBy: 'player' | 'wheel' | null;
+  } | null;
+  betting: {
+    roundId: string;
+    capMultiplier: number;
+    /** 'choosing' until the player locks; amounts stay hidden until the reveal. */
+    status: Record<string, 'choosing' | 'locked'>;
+    /** Revealed amounts (0 = not betting); null while betting is open. */
+    amounts: Record<string, number> | null;
+    pot: number | null;
+  } | null;
+  result: {
+    gameNumber: number;
+    game: PublicGameInfo;
+    ranking: string[][];
+    bets: Record<string, number>;
+    payouts: Record<string, number>;
+    net: Record<string, number>;
+    potTotal: number;
+    potWinnerId: string | null;
+    refunded: boolean;
+  } | null;
+  wheel: {
+    queue: string[];
+    current: {
+      playerId: string;
+      status: 'waiting' | 'spun';
+      prizeIndex: number | null;
+      chips: number | null;
+    } | null;
+    prizes: number[];
+  } | null;
+}
+
+/** Host → everyone (room channel). Sent whenever the evening changes. */
+export interface EveningStateMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'EVENING_STATE';
+  state: PublicEveningState;
+}
+
+/** Host → one player (private channel): that player's own wallet and bet. */
+export interface WalletStateMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'WALLET_STATE';
+  playerId: string;
+  /** Chips available right now (after any locked bet). */
+  balance: number;
+  /** Current round, if betting is relevant. */
+  roundId: string | null;
+  /** Wallet the bet limits are computed from (balance before this round's bet). */
+  betBase: number;
+  minBet: number;
+  maxBet: number;
+  /** Final locked bet in this round (0 = not betting), or null if not locked yet. */
+  lockedBet: number | null;
+  /** Last accepted unconfirmed slider value. */
+  draft: number | null;
+}
+
+/** Player → host (actions channel). confirm=false is a slider draft, true is hold-to-lock. */
+export interface BetRequestMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'BET_REQUEST';
+  playerId: string;
+  token: string;
+  roundId: string;
+  amount: number;
+  confirm: boolean;
+}
+
+/** Host → one player (private channel): answer to BET_REQUEST. */
+export interface BetAckMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'BET_ACK';
+  roundId: string;
+  ok: boolean;
+  reason?: string;
+  amount: number;
+  confirm: boolean;
+}
+
+/** Player → host: the previous pot winner picks the next game. */
+export interface GameChoiceMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'GAME_CHOICE';
+  playerId: string;
+  token: string;
+  gameId: string;
+}
+
+/** Player → host: a bankrupt player pulls the wheel. */
+export interface WheelSpinRequestMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'WHEEL_SPIN_REQUEST';
+  playerId: string;
+  token: string;
+}
+
 export type ProtocolMessage =
   | JoinRequestMessage
   | JoinAcceptedMessage
@@ -126,11 +254,24 @@ export type ProtocolMessage =
   | PingMessage
   | PongMessage
   | SessionReplacedMessage
-  | PlayerKickedMessage;
+  | PlayerKickedMessage
+  | EveningStateMessage
+  | WalletStateMessage
+  | BetRequestMessage
+  | BetAckMessage
+  | GameChoiceMessage
+  | WheelSpinRequestMessage;
 
-export type PublicChannelMessage = PlayerListMessage | HostStateMessage | PingMessage | PongMessage;
+export type PublicChannelMessage =
+  PlayerListMessage | HostStateMessage | EveningStateMessage | PingMessage | PongMessage;
 
-export type ActionChannelMessage = JoinRequestMessage | PingMessage | PongMessage;
+export type ActionChannelMessage =
+  | JoinRequestMessage
+  | BetRequestMessage
+  | GameChoiceMessage
+  | WheelSpinRequestMessage
+  | PingMessage
+  | PongMessage;
 
 export type PrivateChannelMessage =
   | JoinAcceptedMessage
@@ -138,6 +279,8 @@ export type PrivateChannelMessage =
   | JoinPendingApprovalMessage
   | SessionReplacedMessage
   | PlayerKickedMessage
+  | WalletStateMessage
+  | BetAckMessage
   | PingMessage
   | PongMessage;
 

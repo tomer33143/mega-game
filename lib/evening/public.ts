@@ -1,0 +1,134 @@
+import { BANKRUPT_WHEEL_PRIZES, getBetCap, getMinBet } from '@/lib/economy';
+import {
+  PROTOCOL_VERSION,
+  PublicEveningState,
+  PublicGameInfo,
+  WalletStateMessage,
+} from '@/lib/protocol';
+import { EveningState } from './evening';
+import { GAME_CATALOG, GameId } from './games';
+
+const PHASE_SECONDS_KEY: Partial<Record<EveningState['phase'], keyof EveningState['config']>> = {
+  choosing: 'choiceSeconds',
+  betting: 'betSeconds',
+  reveal: 'revealSeconds',
+  results: 'resultsSeconds',
+};
+
+function gameInfo(id: GameId): PublicGameInfo {
+  const g = GAME_CATALOG[id];
+  return { id: g.id, name: g.name, emoji: g.emoji };
+}
+
+/** Chips a player had before the current round's bet (what the cap is based on). */
+export function getBetBase(state: EveningState, playerId: string): number {
+  const wallet = state.economy.wallets[playerId] ?? 0;
+  const roundId = state.round?.id;
+  const escrowed = roundId ? (state.economy.escrow[roundId]?.[playerId] ?? 0) : 0;
+  return wallet + escrowed;
+}
+
+/**
+ * What everyone may see. While betting is open, wallets show the pre-round
+ * amount and bets show only "choosing"/"locked", so nothing leaks before the reveal.
+ */
+export function toPublicEvening(state: EveningState, now: number): PublicEveningState {
+  const bettingOpen = state.phase === 'betting';
+  const wallets: Record<string, number> = {};
+  for (const id of state.playerIds) {
+    wallets[id] = bettingOpen ? getBetBase(state, id) : (state.economy.wallets[id] ?? 0);
+  }
+
+  const round = state.round;
+  const showRound = round && ['betting', 'reveal', 'playing', 'results'].includes(state.phase);
+  let betting: PublicEveningState['betting'] = null;
+  if (round && showRound) {
+    const status: Record<string, 'choosing' | 'locked'> = {};
+    for (const id of state.playerIds) status[id] = id in round.locked ? 'locked' : 'choosing';
+    const amounts = bettingOpen
+      ? null
+      : Object.fromEntries(state.playerIds.map((id) => [id, round.locked[id] ?? 0]));
+    betting = {
+      roundId: round.id,
+      capMultiplier: round.capMultiplier,
+      status,
+      amounts,
+      pot: amounts ? Object.values(amounts).reduce((a, b) => a + b, 0) : null,
+    };
+  }
+
+  const secondsKey = PHASE_SECONDS_KEY[state.phase];
+  let phaseDurationMs = secondsKey ? Math.round((state.config[secondsKey] as number) * 1000) : null;
+  if (state.phase === 'choosing' && state.choice?.picked) {
+    phaseDurationMs = Math.round(state.config.pickedHoldSeconds * 1000);
+  }
+  if (state.phase === 'wheel') {
+    phaseDurationMs = Math.round(
+      (state.wheel.current?.status === 'spun'
+        ? state.config.wheelResultSeconds
+        : state.config.wheelSeconds) * 1000,
+    );
+  }
+
+  const r = state.lastResult;
+  return {
+    phase: state.phase,
+    gameNumber: state.gameNumber,
+    totalGames: state.config.totalGames,
+    isFinalGame: state.gameNumber === state.config.totalGames,
+    remainingMs: state.phaseEndsAt === null ? null : Math.max(0, state.phaseEndsAt - now),
+    phaseDurationMs,
+    wallets,
+    currentGame: state.currentGame ? gameInfo(state.currentGame) : null,
+    choice: state.choice
+      ? {
+          options: state.choice.options.map(gameInfo),
+          chooserId: state.choice.chooserId,
+          picked: state.choice.picked,
+          pickedBy: state.choice.pickedBy,
+        }
+      : null,
+    betting,
+    result:
+      r && ['results', 'wheel'].includes(state.phase)
+        ? {
+            gameNumber: r.gameNumber,
+            game: gameInfo(r.gameId),
+            ranking: r.ranking,
+            bets: r.bets,
+            payouts: r.payouts,
+            net: r.net,
+            potTotal: r.potTotal,
+            potWinnerId: r.potWinnerId,
+            refunded: r.refunded,
+          }
+        : null,
+    wheel:
+      state.phase === 'wheel'
+        ? {
+            queue: state.wheel.queue,
+            current: state.wheel.current,
+            prizes: BANKRUPT_WHEEL_PRIZES.map((p) => p.chips),
+          }
+        : null,
+  };
+}
+
+/** Private wallet view for one player. */
+export function toWalletState(state: EveningState, playerId: string): WalletStateMessage {
+  const round = state.phase === 'betting' ? state.round : null;
+  const betBase = getBetBase(state, playerId);
+  const multiplier = state.round?.capMultiplier ?? 1;
+  return {
+    v: PROTOCOL_VERSION,
+    type: 'WALLET_STATE',
+    playerId,
+    balance: state.economy.wallets[playerId] ?? 0,
+    roundId: state.round?.id ?? null,
+    betBase,
+    minBet: getMinBet(betBase),
+    maxBet: getBetCap(betBase, multiplier),
+    lockedBet: state.round && playerId in state.round.locked ? state.round.locked[playerId] : null,
+    draft: round?.drafts[playerId] ?? null,
+  };
+}
