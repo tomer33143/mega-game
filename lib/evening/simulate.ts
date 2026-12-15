@@ -8,6 +8,7 @@ import { DummyHouseState } from '@/lib/games/dummyHouse';
 import { pokerBotMove } from '@/lib/games/poker/bot';
 import type { TriviaState } from '@/lib/games/trivia/module';
 import type { CrashState } from '@/lib/games/crash/module';
+import type { RouletteState } from '@/lib/games/roulette/module';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
 import { CoinSide } from '@/lib/games/coinFlip';
@@ -121,6 +122,48 @@ registerBot('crash', (game, rng, isConnected) => {
       .filter((id) => isConnected(id) && !(id in g.cashed) && !(id in g.autos) && rng() < 0.3)
       .map((playerId) => ({ playerId, action: { type: 'cashout' } }));
   return [];
+});
+
+const ROULETTE_BOT_KEYS = [
+  'red',
+  'black',
+  'even',
+  'odd',
+  'low',
+  'high',
+  'dz:1',
+  'dz:2',
+  'col:3',
+  'n:17',
+  'n:0',
+  'sp:8-11',
+  'co:25',
+];
+registerBot('roulette', (game, rng, isConnected) => {
+  const g = game as RouletteState;
+  if (g.stage !== 'betting') return [];
+  const sum = (b: Record<string, number> | undefined) =>
+    Object.values(b ?? {}).reduce((x, y) => x + y, 0);
+  const out: Array<{ playerId: string; action: unknown }> = [];
+  for (const [id, l] of Object.entries(g.limits)) {
+    if (!isConnected(id) || g.done.includes(id)) continue;
+    const room = Math.min(l.max, g.wallets[id] ?? 0);
+    const now = sum(g.bets[id]);
+    const last = sum(g.last[id]);
+    if (now === 0 && last >= l.min && last <= room && rng() < 0.3) {
+      out.push({ playerId: id, action: { type: 'repeat' } });
+      continue;
+    }
+    const chip = [100, 50, 25, 10].find((c) => now + c <= room && now + c >= l.min);
+    if (!chip || rng() < 0.25) {
+      out.push({ playerId: id, action: { type: now === 0 && rng() < 0.5 ? 'clear' : 'done' } });
+      if (now === 0) out.push({ playerId: id, action: { type: 'done' } });
+      continue;
+    }
+    const key = ROULETTE_BOT_KEYS[Math.floor(rng() * ROULETTE_BOT_KEYS.length)];
+    out.push({ playerId: id, action: { type: 'place', key, amount: chip } });
+  }
+  return out;
 });
 
 registerBot('poker', (game, rng, isConnected) => {

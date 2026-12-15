@@ -117,3 +117,15 @@ export const CRASH_MAX_MULTIPLIER = 50;
 export const CRASH_GROWTH_PER_SECOND = Math.log(10) / 29;
 /** Lowest auto cash-out target. */
 export const CRASH_MIN_AUTO = 1.01;
+
+/** Roulette (stage 4, European single zero): rounds and phase lengths (seconds). */
+export const ROULETTE_ROUNDS = 6;
+export const ROULETTE_BET_SECONDS = 20;
+/** The ball circles (result still undrawn) before it starts to settle. */
+export const ROULETTE_SPIN_SECONDS = 6;
+/** The ball settles into the drawn pocket during the first part of the result. */
+export const ROULETTE_SETTLE_SECONDS = 3.5;
+/** The whole result stage, settling included. */
+export const ROULETTE_RESULT_SECONDS = 10;
+/** Chip values on the phone. */
+export const ROULETTE_CHIPS = [10, 25, 50, 100] as const;

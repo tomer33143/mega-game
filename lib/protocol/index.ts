@@ -571,3 +571,4 @@ export function isValidProtocolMessage(value: unknown): value is ProtocolMessage
 export * from './poker';
 export * from './trivia';
 export * from './crash';
+export * from './roulette';

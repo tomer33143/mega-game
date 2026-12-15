@@ -7,6 +7,7 @@ import {
   PublicCrashState,
   PublicPlayer,
   PublicPokerState,
+  PublicRouletteState,
   PublicTriviaState,
 } from '@/lib/protocol';
 import { TowerCard } from './BetReveal';
@@ -15,6 +16,7 @@ import { GamePicker } from './GamePicker';
 import { PokerStage } from './poker/PokerStage';
 import { TriviaStage } from './trivia/TriviaStage';
 import { CrashStage } from './house/CrashStage';
+import { RouletteStage } from './house/RouletteStage';
 import { PotPile, payoutLandAt } from './PotPile';
 import { useCountUp } from './BetReveal';
 import { StageLights, FinalPodium } from './StageFx';
@@ -230,6 +232,10 @@ export function EveningStage({
           <div className={styles.extrasRow}>
             <AudienceStrip audience={pub.extras.audience} byId={byId} />
           </div>
+        )}
+
+        {pub.phase === 'playing' && pub.game?.kind === 'roulette' && (
+          <RouletteStage view={pub.game.view as PublicRouletteState} players={players} />
         )}
 
         {pub.phase === 'playing' && pub.game?.kind === 'crash' && (
