@@ -1,0 +1,20 @@
+.outer {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.inner {
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  transform-origin: top center;
+}

@@ -4,3 +4,4 @@ export { Card } from './Card';
 export type { CardProps } from './Card';
 export { Input } from './Input';
 export type { InputProps } from './Input';
+export { FitBox } from './FitBox';

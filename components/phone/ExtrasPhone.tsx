@@ -3,7 +3,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { PublicEveningState, PublicPlayer } from '@/lib/protocol';
 import { soundManager, vibrate } from '@/lib/sound';
+import { PhoneSheet } from './PhoneSheet';
 import styles from './ExtrasPhone.module.css';
+import { PlayerTag } from '@/components/avatar';
 
 const chips = (n: number) => n.toLocaleString('he-IL');
 
@@ -49,42 +51,44 @@ export function ChallengeBox({
 
   return (
     <div className={styles.box}>
-      {incoming.map((c) => {
-        const from = nameOf(c.fromId);
-        return (
-          <div key={c.id} className={styles.incoming}>
-            <p>
-              ⚔️{' '}
-              <strong>
-                {from?.avatar} {from?.name}
-              </strong>{' '}
-              מאתגר/ת אותך לדו-קרב על <strong>{chips(c.amount)}</strong> 🪙
-            </p>
-            <p className={styles.small}>מי שמסיים/ת גבוה יותר בדירוג לוקח/ת את שניהם</p>
-            <div className={styles.row}>
-              <button
-                type="button"
-                className={styles.accept}
-                disabled={balance < c.amount}
-                onClick={() => {
-                  vibrate([30, 30, 80]);
-                  soundManager.effect('fire');
-                  onRespond(c.id, true);
-                }}
-              >
-                {balance < c.amount ? 'אין מספיק צ׳יפים' : 'מקבל/ת! ⚔️'}
-              </button>
-              <button
-                type="button"
-                className={styles.decline}
-                onClick={() => onRespond(c.id, false)}
-              >
-                לא הפעם
-              </button>
+      <PhoneSheet open={incoming.length > 0} tone="red" title="⚔️ הוזמנת לדו-קרב!">
+        {incoming.map((c) => {
+          const from = nameOf(c.fromId);
+          return (
+            <div key={c.id} className={styles.incoming}>
+              <p>
+                ⚔️{' '}
+                <strong>
+                  <PlayerTag player={from} />
+                </strong>{' '}
+                מאתגר/ת אותך לדו-קרב על <strong>{chips(c.amount)}</strong> 🪙
+              </p>
+              <p className={styles.small}>מי שמסיים/ת גבוה יותר בדירוג לוקח/ת את שניהם</p>
+              <div className={styles.row}>
+                <button
+                  type="button"
+                  className={styles.accept}
+                  disabled={balance < c.amount}
+                  onClick={() => {
+                    vibrate([30, 30, 80]);
+                    soundManager.effect('fire');
+                    onRespond(c.id, true);
+                  }}
+                >
+                  {balance < c.amount ? 'אין מספיק צ׳יפים' : 'מקבל/ת! ⚔️'}
+                </button>
+                <button
+                  type="button"
+                  className={styles.decline}
+                  onClick={() => onRespond(c.id, false)}
+                >
+                  לא הפעם
+                </button>
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </PhoneSheet>
 
       {mine ? (
         <p className={styles.status} data-live={mine.status === 'accepted' ? '' : undefined}>
@@ -97,16 +101,15 @@ export function ChallengeBox({
           {lastMine?.status === 'declined' && (
             <p className={styles.small}>{nameOf(lastMine.toId)?.name} סירב/ה לאתגר 🐔</p>
           )}
-          {!open ? (
-            <button
-              type="button"
-              className={styles.challengeBtn}
-              disabled={balance < challengeAmounts[0]}
-              onClick={() => setOpen(true)}
-            >
-              ⚔️ אתגר מישהו לדו-קרב
-            </button>
-          ) : (
+          <button
+            type="button"
+            className={styles.challengeBtn}
+            disabled={balance < challengeAmounts[0]}
+            onClick={() => setOpen(true)}
+          >
+            ⚔️ אתגר מישהו לדו-קרב
+          </button>
+          <PhoneSheet open={open} tone="red" title="⚔️ דו-קרב" onClose={() => setOpen(false)}>
             <div className={styles.picker}>
               <p className={styles.small}>את מי?</p>
               <div className={styles.players}>
@@ -118,7 +121,7 @@ export function ChallengeBox({
                     style={{ ['--c' as string]: p.color }}
                     onClick={() => setTarget(p.id)}
                   >
-                    {p.avatar} {p.name}
+                    <PlayerTag player={p} />
                   </button>
                 ))}
               </div>
@@ -140,12 +143,9 @@ export function ChallengeBox({
                     {a}
                   </button>
                 ))}
-                <button type="button" className={styles.decline} onClick={() => setOpen(false)}>
-                  ✕
-                </button>
               </div>
             </div>
-          )}
+          </PhoneSheet>
         </>
       )}
     </div>
@@ -170,6 +170,7 @@ export function AudienceBox({
     (evening.betting?.amounts?.[meId] ?? 0) > 0 || (seated?.includes(meId) ?? false);
   const [target, setTarget] = useState<string | null>(null);
   const [amount, setAmount] = useState(a.min);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const closesAt = useMemo(
     () => (a.remainingMs === null ? null : Date.now() + a.remainingMs),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -188,7 +189,7 @@ export function AudienceBox({
     return (
       <div className={styles.box}>
         <p className={styles.status} data-live="">
-          🎟️ הימור קהל: {chips(myBet.amount)} על {t?.avatar} {t?.name}
+          🎟️ הימור קהל: {chips(myBet.amount)} על <PlayerTag player={t} />
         </p>
       </div>
     );
@@ -197,61 +198,76 @@ export function AudienceBox({
   if (iBetOnGame || !a.open || secondsLeft === 0 || max < a.min) return null;
 
   return (
-    <div className={styles.box} data-audience="">
-      <p className={styles.title}>
-        🎟️ {seated ? 'צופים? נחשו מי ירוויח הכי הרבה!' : 'לא הימרת? נחשו מי ינצח!'}{' '}
+    <>
+      <button type="button" className={styles.audienceBtn} onClick={() => setSheetOpen(true)}>
+        🎟️ {seated ? 'הימור צופים: מי ירוויח הכי הרבה?' : 'הימור קהל: מי ינצח?'}
         <span className={styles.timer}>{secondsLeft}</span>
-      </p>
-      <div className={styles.players}>
-        {others(players, meId)
-          .filter((p) => !seated || seated.includes(p.id))
-          .map((p) => (
+      </button>
+      <PhoneSheet
+        open={sheetOpen}
+        tone="purple"
+        title={
+          <>
+            🎟️ {seated ? 'צופים? נחשו מי ירוויח הכי הרבה!' : 'לא הימרת? נחשו מי ינצח!'}{' '}
+            <span className={styles.timer}>{secondsLeft}</span>
+          </>
+        }
+        onClose={() => setSheetOpen(false)}
+      >
+        <div className={styles.box} data-audience="">
+          <div className={styles.players}>
+            {others(players, meId)
+              .filter((p) => !seated || seated.includes(p.id))
+              .map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-on={target === p.id ? '' : undefined}
+                  style={{ ['--c' as string]: p.color }}
+                  onClick={() => {
+                    vibrate(8);
+                    setTarget(p.id);
+                  }}
+                >
+                  <PlayerTag player={p} />
+                </button>
+              ))}
+          </div>
+          <div className={styles.row}>
+            {[a.min, Math.round((a.min + max) / 2), max]
+              .filter((v, i, xs) => xs.indexOf(v) === i)
+              .map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  className={styles.amount}
+                  data-on={amount === v ? '' : undefined}
+                  onClick={() => setAmount(v)}
+                >
+                  {v}
+                </button>
+              ))}
             <button
-              key={p.id}
               type="button"
-              data-on={target === p.id ? '' : undefined}
-              style={{ ['--c' as string]: p.color }}
+              className={styles.accept}
+              disabled={!target}
               onClick={() => {
-                vibrate(8);
-                setTarget(p.id);
+                if (!target) return;
+                vibrate([20, 30, 60]);
+                soundManager.chip(0.6);
+                onBet(target, Math.min(max, amount));
+                setSheetOpen(false);
               }}
             >
-              {p.avatar} {p.name}
+              המר!
             </button>
-          ))}
-      </div>
-      <div className={styles.row}>
-        {[a.min, Math.round((a.min + max) / 2), max]
-          .filter((v, i, xs) => xs.indexOf(v) === i)
-          .map((v) => (
-            <button
-              key={v}
-              type="button"
-              className={styles.amount}
-              data-on={amount === v ? '' : undefined}
-              onClick={() => setAmount(v)}
-            >
-              {v}
-            </button>
-          ))}
-        <button
-          type="button"
-          className={styles.accept}
-          disabled={!target}
-          onClick={() => {
-            if (!target) return;
-            vibrate([20, 30, 60]);
-            soundManager.chip(0.6);
-            onBet(target, Math.min(max, amount));
-          }}
-        >
-          המר!
-        </button>
-      </div>
-      <p className={styles.small}>
-        הקופה של הקהל מתחלקת בין מי שצדק. אף אחד לא צדק? כולם מקבלים בחזרה.
-      </p>
-    </div>
+          </div>
+          <p className={styles.small}>
+            הקופה של הקהל מתחלקת בין מי שצדק. אף אחד לא צדק? כולם מקבלים בחזרה.
+          </p>
+        </div>
+      </PhoneSheet>
+    </>
   );
 }
 

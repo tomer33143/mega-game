@@ -13,7 +13,7 @@ export function QrDisplay({ joinUrl }: QrDisplayProps) {
   useEffect(() => {
     let active = true;
     QRCode.toDataURL(joinUrl, {
-      width: 240,
+      width: 480,
       margin: 2,
       color: {
         dark: '#060711',
@@ -34,8 +34,8 @@ export function QrDisplay({ joinUrl }: QrDisplayProps) {
   return (
     <div
       style={{
-        width: 210,
-        height: 210,
+        width: 'min(100%, 17rem)',
+        aspectRatio: '1',
         borderRadius: '20px',
         background: '#f4f7ff',
         padding: '10px',
@@ -49,9 +49,9 @@ export function QrDisplay({ joinUrl }: QrDisplayProps) {
         <img
           src={dataUrl}
           alt={`קוד QR להצטרפות: ${joinUrl}`}
-          width={190}
-          height={190}
-          style={{ display: 'block', borderRadius: '10px' }}
+          width={480}
+          height={480}
+          style={{ display: 'block', borderRadius: '10px', width: '100%', height: '100%' }}
         />
       ) : (
         <span style={{ color: '#060711', fontWeight: 700 }}>מייצר QR...</span>

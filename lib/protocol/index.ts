@@ -323,6 +323,16 @@ export interface WalletStateMessage {
   } | null;
 }
 
+/** Player → host: change my avatar and/or neon color (any phase). */
+export interface ProfileUpdateMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'PROFILE_UPDATE';
+  playerId: string;
+  token: string;
+  avatar?: string;
+  color?: string;
+}
+
 /** Player → host: vote for the next game (stage 3). */
 export interface GameVoteMessage {
   v: typeof PROTOCOL_VERSION;
@@ -469,6 +479,7 @@ export type ProtocolMessage =
   | GameVoteMessage
   | BuyInRequestMessage
   | GameActionMessage
+  | ProfileUpdateMessage
   | GamePrivateMessage;
 
 export type PublicChannelMessage =
@@ -486,6 +497,7 @@ export type ActionChannelMessage =
   | GameVoteMessage
   | BuyInRequestMessage
   | GameActionMessage
+  | ProfileUpdateMessage
   | PingMessage
   | PongMessage;
 

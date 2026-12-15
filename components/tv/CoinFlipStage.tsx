@@ -142,7 +142,7 @@ export function CoinFlipStage({ game, players, pot, bets, streaks = {} }: CoinFl
             >
               {isCorrect && <Confetti />}
               <div className={styles.avatar}>
-                <FireAvatar avatar={p.avatar} streak={streaks[p.id] ?? 0} />
+                <FireAvatar avatar={p.avatar} color={p.color} streak={streaks[p.id] ?? 0} />
               </div>
               <div className={styles.name}>{p.name}</div>
               <div className={styles.score}>

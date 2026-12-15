@@ -6,6 +6,7 @@ import { EveningPhaseName, PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { useCountUp } from './BetReveal';
 import styles from './StageFx.module.css';
+import { Avatar } from '@/components/avatar';
 
 const chips = (n: number) => n.toLocaleString('he-IL');
 
@@ -96,7 +97,9 @@ function Step({ entry, place }: { entry: PodiumEntry; place: number }) {
     >
       <div className={styles.who}>
         {place === 0 && <span className={styles.crown}>👑</span>}
-        <span className={styles.podiumAvatar}>{entry.player?.avatar ?? '❔'}</span>
+        <span className={styles.podiumAvatar}>
+          <Avatar value={entry.player?.avatar} color={entry.player?.color} />
+        </span>
         <span className={styles.podiumName}>{entry.player?.name ?? '?'}</span>
         <span className={styles.podiumChips}>{chips(shown)} 🪙</span>
       </div>

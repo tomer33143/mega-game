@@ -19,6 +19,7 @@ import { WheelPull, isPhonePrizeHidden } from './WheelPull';
 import { WalletCounter } from './WalletCounter';
 import { PokerPhone } from './PokerPhone';
 import styles from './EveningPanel.module.css';
+import { PlayerTag } from '@/components/avatar';
 
 interface EveningPanelProps {
   evening: PublicEveningState;
@@ -100,7 +101,7 @@ export function EveningPanel({
       <div className={styles.panel}>
         <div className={styles.walletBar} style={{ borderColor: me.color }}>
           <span>
-            {me.avatar} {me.name}
+            <PlayerTag player={me} />
           </span>
           <span className={styles.balance}>
             משחק {evening.gameNumber}/{evening.totalGames}
@@ -120,106 +121,125 @@ export function EveningPanel({
 
   return (
     <div className={styles.panel}>
-      <div className={styles.walletBar} style={{ borderColor: me.color }}>
-        <span>
-          {me.avatar} {me.name}
-          <StreakBadge streak={evening.extras?.streaks[me.id] ?? 0} />
-        </span>
-        <WalletCounter balance={balance} />
-      </div>
-
-      <div className={styles.meta}>
-        <span>
-          {evening.phase === 'finished'
-            ? 'הערב הסתיים'
-            : `משחק ${evening.gameNumber}/${evening.totalGames}`}
-          {evening.isFinalGame && evening.phase !== 'finished' ? ' · 🔥 הכל או כלום' : ''}
-        </span>
-        {secondsLeft !== null && evening.phase !== 'betting' && (
-          <span className={styles.timer} data-urgent={secondsLeft <= 5 ? '' : undefined}>
-            ⏱ {secondsLeft}
+      <div className={styles.head}>
+        <div className={styles.walletBar} style={{ borderColor: me.color }}>
+          <span className={styles.who}>
+            <PlayerTag player={me} />
+            <StreakBadge streak={evening.extras?.streaks[me.id] ?? 0} />
           </span>
-        )}
+          <WalletCounter balance={balance} />
+        </div>
+
+        <div className={styles.meta}>
+          <span>
+            {evening.phase === 'finished'
+              ? 'הערב הסתיים'
+              : `משחק ${evening.gameNumber}/${evening.totalGames}`}
+            {evening.isFinalGame && evening.phase !== 'finished' ? ' · 🔥 הכל או כלום' : ''}
+          </span>
+          {secondsLeft !== null && evening.phase !== 'betting' && (
+            <span className={styles.timer} data-urgent={secondsLeft <= 5 ? '' : undefined}>
+              ⏱ {secondsLeft}
+            </span>
+          )}
+        </div>
       </div>
 
-      {evening.phase === 'choosing' && evening.choice && (
-        <ChoosingView evening={evening} meId={me.id} onChoose={onChoose} />
-      )}
+      <div className={styles.body}>
+        {evening.phase === 'choosing' && evening.choice && (
+          <ChoosingView evening={evening} meId={me.id} onChoose={onChoose} />
+        )}
 
-      {evening.phase === 'buyin' && evening.table && (
-        <BuyInView
-          evening={evening}
-          meId={me.id}
-          wallet={wallet}
-          deadline={deadline}
-          onBuyIn={onBuyIn}
-        />
-      )}
-
-      {evening.phase === 'playing' && evening.game && evening.game.kind !== 'coin_flip' && (
-        <PureGamePanel
-          evening={evening}
-          meId={me.id}
-          gamePrivate={gamePrivate}
-          players={players}
-          onAction={onGameAction}
-        />
-      )}
-
-      {(evening.phase === 'betting' || evening.phase === 'buyin') &&
-        (evening.betting || evening.table) &&
-        evening.extras &&
-        players.length > 1 && (
-          <ChallengeBox
+        {evening.phase === 'buyin' && evening.table && (
+          <BuyInView
             evening={evening}
             meId={me.id}
-            players={players}
-            balance={rawBalance}
-            onSend={onChallenge}
-            onRespond={onChallengeRespond}
+            wallet={wallet}
+            deadline={deadline}
+            onBuyIn={onBuyIn}
           />
         )}
 
-      {evening.phase === 'betting' && evening.betting && (
-        <BettingView
-          key={evening.betting.roundId}
-          roundId={evening.betting.roundId}
-          wallet={wallet?.roundId === evening.betting.roundId ? wallet : null}
-          deadline={deadline}
-          totalSeconds={Math.round((evening.phaseDurationMs ?? 18000) / 1000)}
-          lastAck={lastAck}
-          isFinalGame={evening.isFinalGame}
-          onBet={onBet}
-        />
-      )}
-
-      {evening.phase === 'playing' && evening.coinFlip && (
-        <CoinPanel coin={evening.coinFlip} meId={me.id} onGuess={onGuess} />
-      )}
-
-      {(evening.phase === 'reveal' ||
-        (evening.phase === 'playing' && !evening.coinFlip && !evening.game)) &&
-        evening.betting?.amounts && (
-          <div className={styles.center}>
-            <p className={styles.big}>
-              {evening.betting.amounts[me.id] > 0
-                ? `הימרת ${chips(evening.betting.amounts[me.id])} 🪙`
-                : 'לא הימרת הפעם'}
-            </p>
-            <p className={styles.sub}>
-              קופה: {chips(evening.betting.pot ?? 0)} 🪙 · הביטו בטלוויזיה!
-            </p>
-          </div>
+        {evening.phase === 'playing' && evening.game && evening.game.kind !== 'coin_flip' && (
+          <PureGamePanel
+            evening={evening}
+            meId={me.id}
+            gamePrivate={gamePrivate}
+            players={players}
+            onAction={onGameAction}
+          />
         )}
 
-      {evening.phase === 'results' && evening.result && (
-        <div className={styles.center}>
-          {evening.result.refunded ? (
-            <p className={styles.big}>
-              {evening.result.pure ? 'המשחק בוטל, הכניסה הוחזרה' : 'המשחק בוטל, ההימור הוחזר'}
-            </p>
-          ) : evening.result.pure ? (
-            me.id in evening.result.bets ? (
+        {(evening.phase === 'betting' || evening.phase === 'buyin') &&
+          (evening.betting || evening.table) &&
+          evening.extras &&
+          players.length > 1 && (
+            <ChallengeBox
+              evening={evening}
+              meId={me.id}
+              players={players}
+              balance={rawBalance}
+              onSend={onChallenge}
+              onRespond={onChallengeRespond}
+            />
+          )}
+
+        {evening.phase === 'betting' && evening.betting && (
+          <BettingView
+            key={evening.betting.roundId}
+            roundId={evening.betting.roundId}
+            wallet={wallet?.roundId === evening.betting.roundId ? wallet : null}
+            deadline={deadline}
+            totalSeconds={Math.round((evening.phaseDurationMs ?? 18000) / 1000)}
+            lastAck={lastAck}
+            isFinalGame={evening.isFinalGame}
+            onBet={onBet}
+          />
+        )}
+
+        {evening.phase === 'playing' && evening.coinFlip && (
+          <CoinPanel coin={evening.coinFlip} meId={me.id} onGuess={onGuess} />
+        )}
+
+        {(evening.phase === 'reveal' ||
+          (evening.phase === 'playing' && !evening.coinFlip && !evening.game)) &&
+          evening.betting?.amounts && (
+            <div className={styles.center}>
+              <p className={styles.big}>
+                {evening.betting.amounts[me.id] > 0
+                  ? `הימרת ${chips(evening.betting.amounts[me.id])} 🪙`
+                  : 'לא הימרת הפעם'}
+              </p>
+              <p className={styles.sub}>
+                קופה: {chips(evening.betting.pot ?? 0)} 🪙 · הביטו בטלוויזיה!
+              </p>
+            </div>
+          )}
+
+        {evening.phase === 'results' && evening.result && (
+          <div className={styles.center}>
+            {evening.result.refunded ? (
+              <p className={styles.big}>
+                {evening.result.pure ? 'המשחק בוטל, הכניסה הוחזרה' : 'המשחק בוטל, ההימור הוחזר'}
+              </p>
+            ) : evening.result.pure ? (
+              me.id in evening.result.bets ? (
+                <>
+                  <p
+                    className={styles.big}
+                    data-sign={evening.result.net[me.id] >= 0 ? 'up' : 'down'}
+                  >
+                    {signed(evening.result.net[me.id])} 🪙
+                  </p>
+                  <p className={styles.sub}>
+                    נכנסת עם {chips(evening.result.bets[me.id])}, יצאת עם{' '}
+                    {chips(evening.result.payouts[me.id])}
+                  </p>
+                </>
+              ) : (
+                <p className={styles.big}>צפית מהצד הפעם</p>
+              )
+            ) : me.id in evening.result.bets ? (
               <>
                 <p
                   className={styles.big}
@@ -228,70 +248,58 @@ export function EveningPanel({
                   {signed(evening.result.net[me.id])} 🪙
                 </p>
                 <p className={styles.sub}>
-                  נכנסת עם {chips(evening.result.bets[me.id])}, יצאת עם{' '}
+                  הימרת {chips(evening.result.bets[me.id])}, קיבלת{' '}
                   {chips(evening.result.payouts[me.id])}
                 </p>
               </>
             ) : (
-              <p className={styles.big}>צפית מהצד הפעם</p>
-            )
-          ) : me.id in evening.result.bets ? (
-            <>
-              <p className={styles.big} data-sign={evening.result.net[me.id] >= 0 ? 'up' : 'down'}>
-                {signed(evening.result.net[me.id])} 🪙
+              <p className={styles.big}>לא הימרת על הקופה</p>
+            )}
+            {evening.result.potWinnerId === me.id && (
+              <p className={styles.crown}>
+                👑 {evening.result.pure ? 'הרווח הכי גדול בשולחן!' : 'זכית בקופה!'}
               </p>
-              <p className={styles.sub}>
-                הימרת {chips(evening.result.bets[me.id])}, קיבלת{' '}
-                {chips(evening.result.payouts[me.id])}
-              </p>
-            </>
-          ) : (
-            <p className={styles.big}>לא הימרת על הקופה</p>
-          )}
-          {evening.result.potWinnerId === me.id && (
-            <p className={styles.crown}>
-              👑 {evening.result.pure ? 'הרווח הכי גדול בשולחן!' : 'זכית בקופה!'}
+            )}
+          </div>
+        )}
+
+        {(evening.phase === 'reveal' || evening.phase === 'playing') && evening.extras && (
+          <AudienceBox
+            evening={evening}
+            meId={me.id}
+            players={players}
+            balance={rawBalance}
+            onBet={onAudienceBet}
+          />
+        )}
+
+        {evening.phase === 'results' && evening.extras && (
+          <ExtrasResultLines evening={evening} meId={me.id} players={players} />
+        )}
+
+        {evening.phase === 'wheel' && evening.wheel?.current && (
+          <WheelPull
+            wheel={evening.wheel}
+            gameNumber={evening.gameNumber}
+            meId={me.id}
+            spinnerName={nameOf(evening.wheel.current.playerId)}
+            deadline={deadline}
+            phaseDurationMs={evening.phaseDurationMs}
+            onSpin={onSpin}
+          />
+        )}
+
+        {evening.phase === 'finished' && (
+          <div className={styles.center}>
+            <p className={styles.big}>
+              מקום{' '}
+              {Object.values(evening.wallets).filter((w) => w > (evening.wallets[me.id] ?? 0))
+                .length + 1}{' '}
+              עם {chips(evening.wallets[me.id] ?? 0)} 🪙
             </p>
-          )}
-        </div>
-      )}
-
-      {(evening.phase === 'reveal' || evening.phase === 'playing') && evening.extras && (
-        <AudienceBox
-          evening={evening}
-          meId={me.id}
-          players={players}
-          balance={rawBalance}
-          onBet={onAudienceBet}
-        />
-      )}
-
-      {evening.phase === 'results' && evening.extras && (
-        <ExtrasResultLines evening={evening} meId={me.id} players={players} />
-      )}
-
-      {evening.phase === 'wheel' && evening.wheel?.current && (
-        <WheelPull
-          wheel={evening.wheel}
-          gameNumber={evening.gameNumber}
-          meId={me.id}
-          spinnerName={nameOf(evening.wheel.current.playerId)}
-          deadline={deadline}
-          phaseDurationMs={evening.phaseDurationMs}
-          onSpin={onSpin}
-        />
-      )}
-
-      {evening.phase === 'finished' && (
-        <div className={styles.center}>
-          <p className={styles.big}>
-            מקום{' '}
-            {Object.values(evening.wallets).filter((w) => w > (evening.wallets[me.id] ?? 0))
-              .length + 1}{' '}
-            עם {chips(evening.wallets[me.id] ?? 0)} 🪙
-          </p>
-        </div>
-      )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

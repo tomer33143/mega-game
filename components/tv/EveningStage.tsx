@@ -14,6 +14,7 @@ import { CoinFlipStage } from './CoinFlipStage';
 import { AudienceStrip, ChallengeStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
 import styles from './EveningStage.module.css';
+import { joinNodes, PlayerTag } from '@/components/avatar';
 
 interface EveningStageProps {
   evening: EveningState;
@@ -76,7 +77,7 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
         style={{ borderColor: p?.color, opacity: p?.connected === false ? 0.45 : 1 }}
       >
         <span className={styles.chipAvatar}>
-          <FireAvatar avatar={p?.avatar ?? '❔'} streak={streaks[id] ?? 0} />
+          <FireAvatar avatar={p?.avatar ?? '❔'} color={p?.color} streak={streaks[id] ?? 0} />
         </span>
         <span className={styles.chipName}>{p?.name ?? id}</span>
         {children}
@@ -144,9 +145,10 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
             {pub.table.spectators.length > 0 && (
               <p className={styles.spectators}>
                 👀 צופים:{' '}
-                {pub.table.spectators
-                  .map((id) => `${byId.get(id)?.avatar ?? ''} ${nameOf(id)}`)
-                  .join(' · ')}
+                {joinNodes(
+                  pub.table.spectators.map((id) => <PlayerTag key={id} player={byId.get(id)} />),
+                  ' · ',
+                )}
               </p>
             )}
             <ChallengeStrip challenges={pub.extras.challenges} byId={byId} />
@@ -291,6 +293,7 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
                             <td>
                               <FireAvatar
                                 avatar={byId.get(id)?.avatar ?? '❔'}
+                                color={byId.get(id)?.color}
                                 streak={streaks[id] ?? 0}
                               />{' '}
                               {nameOf(id)}
@@ -346,7 +349,7 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
         <div className={styles.standings}>
           {standings.map((id, i) => (
             <span key={id} className={styles.standing}>
-              {i + 1}. {byId.get(id)?.avatar} {nameOf(id)}
+              {i + 1}. <PlayerTag player={byId.get(id)} />
               {(streaks[id] ?? 0) >= 2 ? ` 🔥×${streaks[id]}` : ''}{' '}
               <strong>{chips(pub.wallets[id])}</strong>
             </span>
@@ -354,7 +357,10 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
           {pub.pendingIds.length > 0 && (
             <span className={styles.standing}>
               ⏳ נכנסים במשחק הבא:{' '}
-              {pub.pendingIds.map((id) => `${byId.get(id)?.avatar ?? ''} ${nameOf(id)}`).join(', ')}
+              {joinNodes(
+                pub.pendingIds.map((id) => <PlayerTag key={id} player={byId.get(id)} />),
+                ', ',
+              )}
             </span>
           )}
         </div>

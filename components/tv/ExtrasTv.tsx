@@ -3,6 +3,7 @@
 import React from 'react';
 import { PublicEveningState, PublicPlayer } from '@/lib/protocol';
 import styles from './ExtrasTv.module.css';
+import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
 
 const chips = (n: number) => n.toLocaleString('he-IL');
 type ById = Map<string, PublicPlayer>;
@@ -10,10 +11,12 @@ type ById = Map<string, PublicPlayer>;
 /** Avatar that bursts into flames on a 2+ win streak. */
 export function FireAvatar({
   avatar,
+  color,
   streak,
   className,
 }: {
   avatar: string;
+  color?: string;
   streak: number;
   className?: string;
 }) {
@@ -25,16 +28,15 @@ export function FireAvatar({
       title={onFire ? `${streak} ניצחונות ברצף` : undefined}
     >
       {onFire && <span className={styles.flames} aria-hidden />}
-      <span className={styles.face}>{avatar}</span>
+      <span className={styles.face}>
+        <Avatar value={avatar} color={color} />
+      </span>
       {onFire && <span className={styles.streakTag}>🔥×{streak}</span>}
     </span>
   );
 }
 
-const name = (byId: ById, id: string) => {
-  const p = byId.get(id);
-  return p ? `${p.avatar} ${p.name}` : '?';
-};
+const name = (byId: ById, id: string) => <PlayerTag player={byId.get(id)} />;
 
 /** Head-to-head duels of the current game. */
 export function ChallengeStrip({
@@ -90,7 +92,9 @@ export function AudienceStrip({
       ) : (
         entries.map(([id, b]) => (
           <span key={id} className={styles.audienceBet}>
-            {byId.get(id)?.avatar} → {byId.get(b.targetId)?.avatar} {chips(b.amount)}
+            <Avatar value={byId.get(id)?.avatar} color={byId.get(id)?.color} /> →{' '}
+            <Avatar value={byId.get(b.targetId)?.avatar} color={byId.get(b.targetId)?.color} />{' '}
+            {chips(b.amount)}
           </span>
         ))
       )}
@@ -118,7 +122,11 @@ export function ExtrasResults({
         <div className={styles.nearMiss}>
           <span className={styles.nearEmoji}>😱</span>
           <div>
-            <strong>כמעט!</strong> {extras.nearMiss.map((id) => name(byId, id)).join(', ')}{' '}
+            <strong>כמעט!</strong>{' '}
+            {joinNodes(
+              extras.nearMiss.map((id) => name(byId, id)),
+              ', ',
+            )}{' '}
             {extras.nearMiss.length > 1 ? 'פספסו' : 'פספס/ה'} את הקופה על חודו של שיער
           </div>
         </div>
@@ -142,9 +150,14 @@ export function ExtrasResults({
             ? Object.keys(aud.bets).length < 2
               ? 'רק צופה אחד/ת הימר/ה, ההימור הוחזר'
               : 'אף אחד לא צדק, ההימורים הוחזרו'
-            : audienceWinners
-                .map(([id, v]) => `${name(byId, id)} +${chips(v - aud.bets[id].amount)}`)
-                .join(' · ')}
+            : joinNodes(
+                audienceWinners.map(([id, v]) => (
+                  <>
+                    {name(byId, id)} +{chips(v - aud.bets[id].amount)}
+                  </>
+                )),
+                ' · ',
+              )}
         </div>
       )}
     </div>

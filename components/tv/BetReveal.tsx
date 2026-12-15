@@ -89,7 +89,7 @@ export function TowerCard({
         {revealed && amount === 0 && <div className={styles.noBet}>—</div>}
       </div>
       <div className={styles.avatar}>
-        <FireAvatar avatar={player?.avatar ?? '❔'} streak={streak} />
+        <FireAvatar avatar={player?.avatar ?? '❔'} color={player?.color} streak={streak} />
       </div>
       <div className={styles.name}>{player?.name ?? '?'}</div>
       <div className={styles.status}>

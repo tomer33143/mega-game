@@ -3,7 +3,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Button, Card, Input } from '@/components/ui';
+import { Avatar } from '@/components/avatar';
+import { Button, Card, FitBox, Input } from '@/components/ui';
+import {
+  characterToAvatar,
+  hueToNeon,
+  isValidAvatar,
+  isValidPlayerColor,
+  randomCharacter,
+} from '@/lib/avatar';
 import {
   createRandomToken,
   MAX_NAME_LENGTH,
@@ -44,11 +52,40 @@ import { soundManager, triggerSuccessHaptic } from '@/lib/sound';
 import { clearPlayerSession, loadPlayerSession, savePlayerSession } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
 import { initPhoneFx } from '@/lib/device/phoneFx';
+import { AvatarStudio } from './AvatarStudio';
 import { CodeInputBoxes } from './CodeInputBoxes';
+import { PhoneSheet } from './PhoneSheet';
 import { EveningPanel } from './EveningPanel';
 import styles from './PhoneController.module.css';
 
-type PhoneStep = 'code' | 'name' | 'connecting' | 'pending_approval' | 'joined' | 'replaced';
+type PhoneStep =
+  'code' | 'name' | 'look' | 'connecting' | 'pending_approval' | 'joined' | 'replaced';
+
+/** The look and name the player picked last time, so the next evening starts with it. */
+const LOOK_KEY = 'mega_game_player_look_v1';
+interface SavedLook {
+  name: string;
+  avatar: string;
+  color: string;
+}
+function loadLook(): SavedLook | null {
+  try {
+    const raw = window.localStorage.getItem(LOOK_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as Partial<SavedLook>;
+    if (!isValidAvatar(v.avatar) || !isValidPlayerColor(v.color)) return null;
+    return { name: typeof v.name === 'string' ? v.name : '', avatar: v.avatar, color: v.color };
+  } catch {
+    return null;
+  }
+}
+function saveLook(look: SavedLook) {
+  try {
+    window.localStorage.setItem(LOOK_KEY, JSON.stringify(look));
+  } catch {
+    // Ignore (private mode)
+  }
+}
 
 interface PhoneControllerProps {
   initialCode?: string;
@@ -79,6 +116,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   const [wallet, setWallet] = useState<WalletStateMessage | null>(null);
   const [lastAck, setLastAck] = useState<BetAckMessage | null>(null);
   const [gamePrivate, setGamePrivate] = useState<GamePrivateMessage | null>(null);
+  const [editingLook, setEditingLook] = useState(false);
 
   const sessionIdRef = useRef<string>(createRandomToken(16));
   const publicChRef = useRef<RealtimeChannelHandle | null>(null);
@@ -98,6 +136,25 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
   // M7: light effects on weak phones.
   useEffect(() => initPhoneFx(), []);
+
+  // A fresh phone starts with a random built character and color; a known one with its last look.
+  useEffect(() => {
+    const look = loadLook();
+    if (look) {
+      setSelectedAvatar(look.avatar);
+      setSelectedColor(look.color);
+      setName((n) => n || look.name);
+    } else {
+      setSelectedAvatar(characterToAvatar(randomCharacter()));
+      setSelectedColor(hueToNeon(Math.random() * 360));
+    }
+  }, []);
+
+  // The whole page never scrolls on the phone.
+  useEffect(() => {
+    document.documentElement.classList.add('phone-screen');
+    return () => document.documentElement.classList.remove('phone-screen');
+  }, []);
 
   useEffect(() => {
     stepRef.current = step;
@@ -462,6 +519,21 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     };
   }, [connectAndJoin]);
 
+  // Keep the saved session and "last look" in step with what the TV assigned me.
+  useEffect(() => {
+    const creds = activeCredsRef.current;
+    if (!me || !creds) return;
+    savePlayerSession({
+      code: creds.code,
+      name: me.name,
+      playerId: creds.playerId,
+      secret: creds.secret,
+      avatar: me.avatar,
+      color: me.color,
+    });
+    saveLook({ name: me.name, avatar: me.avatar, color: me.color });
+  }, [me]);
+
   const sendAction = useCallback(
     (build: (creds: { playerId: string; token: string }) => ActionChannelMessage) => {
       const creds = activeCredsRef.current;
@@ -515,6 +587,22 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     }));
   const handleAudienceBet = (targetId: string, amount: number) =>
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'AUDIENCE_BET', ...c, targetId, amount }));
+  const profileTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Live look change after joining: the TV updates as you slide (debounced). */
+  const handleLookChange = (next: { avatar: string; color: string }) => {
+    setSelectedAvatar(next.avatar);
+    setSelectedColor(next.color);
+    if (profileTimerRef.current) clearTimeout(profileTimerRef.current);
+    profileTimerRef.current = setTimeout(() => {
+      sendAction((c) => ({
+        v: PROTOCOL_VERSION,
+        type: 'PROFILE_UPDATE',
+        ...c,
+        avatar: next.avatar,
+        color: next.color,
+      }));
+    }, 250);
+  };
   const handleSpin = (power: number) =>
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'WHEEL_SPIN_REQUEST', ...c, power }));
 
@@ -529,6 +617,18 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     setCode(clean);
     setError(null);
     setStep('name');
+  };
+
+  const handleNameSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const check = validatePlayerName(name);
+    if (!check.valid) {
+      setError(check.error ?? 'שם לא תקין');
+      return;
+    }
+    soundManager.play('click');
+    setError(null);
+    setStep('look');
   };
 
   const handleJoinSubmit = (e: React.FormEvent) => {
@@ -555,31 +655,55 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
   const nameCharsCount = Array.from(name.trim()).length;
   const supabaseConfigured = isSupabaseConfigured();
+  const inEvening = Boolean(
+    step === 'joined' && me && evening && evening.state.phase !== 'lobby' && phase === 'playing',
+  );
+  const others = roster.filter((p) => p.id !== me?.id);
+  const lookColor = me?.color ?? selectedColor;
 
   return (
-    <main className={styles.shell}>
+    <main
+      className={styles.shell}
+      data-evening={inEvening ? '' : undefined}
+      style={{ ['--me' as string]: lookColor }}
+    >
+      <div className={styles.glowA} aria-hidden />
+      <div className={styles.glowB} aria-hidden />
+
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>
-          מגה גיים
+          <span className={styles.brandMega}>מגה</span>
+          <span className={styles.brandGame}>גיים</span>
         </Link>
-        {code.length === ROOM_CODE_LENGTH && <span className={styles.roomBadge}>{code}</span>}
+        {code.length === ROOM_CODE_LENGTH && (
+          <span className={styles.roomBadge}>
+            <span className={styles.roomBadgeLabel}>חדר</span>
+            {code}
+          </span>
+        )}
       </header>
 
-      {!supabaseConfigured && (
+      {!supabaseConfigured && !inEvening && (
         <div className={styles.warningBox}>
-          מצב הדגמה בלבד — החיבור פועל רק באותו דפדפן. כדי לחבר לטלוויזיה, הגדירו ב־Vercel את{' '}
-          <code>NEXT_PUBLIC_SUPABASE_URL</code> ואת <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> עבור
-          Production, ואז פרסו מחדש.
+          מצב הדגמה: החיבור פועל רק באותו דפדפן. כדי לחבר לטלוויזיה צריך להגדיר את Supabase
+          ב־Vercel.
         </div>
       )}
 
-      <div className={styles.centerCard}>
+      <FitBox className={styles.stage}>
         {step === 'code' && (
-          <Card glow="pink" compact>
-            <form onSubmit={handleCodeSubmit} className={styles.cardBody}>
-              <h1 className={styles.title}>הצטרפות לחדר</h1>
-              <p className={styles.subtitle}>הקלידו את הקוד בן 6 התווים שמופיע על הטלוויזיה</p>
+          <form onSubmit={handleCodeSubmit} className={styles.screen} data-screen="code">
+            <div className={styles.hero}>
+              <div className={styles.heroIcon} aria-hidden>
+                📺
+              </div>
+              <h1 className={styles.heroTitle}>
+                מצטרפים <span className={styles.shine}>לחגיגה</span>
+              </h1>
+              <p className={styles.subtitle}>הקלידו את הקוד שמופיע על מסך הטלוויזיה</p>
+            </div>
 
+            <div className={styles.formCol}>
               <CodeInputBoxes
                 value={code}
                 onChange={(next) => {
@@ -601,70 +725,42 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
                 fullWidth
                 disabled={code.length !== ROOM_CODE_LENGTH}
               >
-                המשך
+                המשך ←
               </Button>
-            </form>
-          </Card>
+              <p className={styles.tip}>💡 אפשר גם לסרוק את ה-QR עם המצלמה</p>
+            </div>
+          </form>
         )}
 
         {step === 'name' && (
-          <Card glow="cyan" compact>
-            <form onSubmit={handleJoinSubmit} className={styles.cardBody}>
-              <h1 className={styles.title}>איך קוראים לך?</h1>
+          <form onSubmit={handleNameSubmit} className={styles.screen} data-screen="name">
+            <div className={styles.hero}>
+              <div className={styles.namePreview} aria-hidden>
+                <Avatar value={selectedAvatar} color={selectedColor} />
+              </div>
+              <h1 className={styles.heroTitle}>
+                איך <span className={styles.shine}>קוראים</span> לך?
+              </h1>
+            </div>
 
+            <div className={styles.formCol}>
               <Input
-                label="שם שחקן"
+                label="השם שיופיע על המסך"
                 placeholder="לדוגמה: דני"
                 maxLength={MAX_NAME_LENGTH}
                 value={name}
+                className={styles.nameInput}
                 onChange={(e) => {
                   setName(e.target.value);
                   setError(null);
                 }}
-                hint={`${nameCharsCount}/${MAX_NAME_LENGTH} תווים (עברית, אנגלית או אימוג'י)`}
+                hint={`${nameCharsCount}/${MAX_NAME_LENGTH} · עברית, אנגלית או אימוג'י`}
                 error={error}
                 autoFocus
               />
 
-              <div className={styles.pickerGroup}>
-                <span className={styles.pickerLabel}>בחירת אווטאר</span>
-                <div className={styles.avatarGrid}>
-                  {PLAYER_AVATARS.map((av) => (
-                    <button
-                      key={av}
-                      type="button"
-                      className={`${styles.avatarBtn} ${
-                        selectedAvatar === av ? styles.avatarBtnSelected : ''
-                      }`}
-                      onClick={() => setSelectedAvatar(av)}
-                      aria-label={`בחירת אווטאר ${av}`}
-                    >
-                      {av}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className={styles.pickerGroup}>
-                <span className={styles.pickerLabel}>צבע ניאון</span>
-                <div className={styles.colorRow}>
-                  {PLAYER_COLORS.slice(0, 6).map((clr) => (
-                    <button
-                      key={clr}
-                      type="button"
-                      className={`${styles.colorSwatch} ${
-                        selectedColor === clr ? styles.colorSwatchSelected : ''
-                      }`}
-                      style={{ backgroundColor: clr }}
-                      onClick={() => setSelectedColor(clr)}
-                      aria-label={`בחירת צבע ${clr}`}
-                    />
-                  ))}
-                </div>
-              </div>
-
               <Button type="submit" variant="primary" size="xl" fullWidth disabled={!name.trim()}>
-                כניסה ללובי 🚀
+                הבא: המראה שלי ✨
               </Button>
 
               {!normalizedInitial && (
@@ -672,150 +768,207 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
                   שינוי קוד חדר
                 </Button>
               )}
-            </form>
-          </Card>
+            </div>
+          </form>
+        )}
+
+        {step === 'look' && (
+          <form onSubmit={handleJoinSubmit} className={styles.screen} data-screen="look">
+            <AvatarStudio
+              name={name}
+              avatar={selectedAvatar}
+              color={selectedColor}
+              onChange={(n) => {
+                setSelectedAvatar(n.avatar);
+                setSelectedColor(n.color);
+              }}
+            />
+            {error && (
+              <div className={styles.errorBox} role="alert">
+                {error}
+              </div>
+            )}
+            <div className={styles.lookActions}>
+              <Button variant="ghost" size="md" onClick={() => setStep('name')}>
+                → חזרה
+              </Button>
+              <Button type="submit" variant="primary" size="lg" fullWidth>
+                כניסה לחדר 🚀
+              </Button>
+            </div>
+          </form>
         )}
 
         {step === 'connecting' && (
-          <Card glow="cyan">
-            <div className={styles.controllerView}>
-              <div className={styles.bigAvatar} style={{ color: 'var(--neon-cyan)' }}>
-                ⏳
-              </div>
-              <h1 className={styles.title}>מתחבר לחדר {code}...</h1>
-              <p className={styles.subtitle}>בודק שהטלוויזיה זמינה</p>
+          <div className={styles.screen} data-screen="status">
+            <div className={styles.loader} aria-hidden>
+              <Avatar value={selectedAvatar} color={selectedColor} />
             </div>
-          </Card>
+            <h1 className={styles.title}>נכנסים לחדר {code}...</h1>
+            <p className={styles.subtitle}>מחפשים את הטלוויזיה</p>
+          </div>
         )}
 
         {step === 'pending_approval' && (
-          <Card glow="pink">
-            <div className={styles.controllerView}>
-              <div className={styles.bigAvatar} style={{ color: 'var(--neon-amber)' }}>
-                ✋
-              </div>
-              <h1 className={styles.title}>ממתין לאישור בטלוויזיה</h1>
-              <p className={styles.subtitle}>
-                השם כבר קיים בחדר. בקשו מהמארח לאשר בטלוויזיה שזה באמת אתם.
-              </p>
-              <Button variant="ghost" size="md" onClick={() => setStep('name')}>
-                חזרה לבחירת שם אחר
-              </Button>
-            </div>
+          <div className={styles.screen} data-screen="status">
+            <div className={styles.bigEmoji}>✋</div>
+            <h1 className={styles.title}>ממתין לאישור בטלוויזיה</h1>
+            <p className={styles.subtitle}>
+              השם כבר קיים בחדר. בקשו מהמארח לאשר בטלוויזיה שזה באמת אתם.
+            </p>
+            <Button variant="ghost" size="md" onClick={() => setStep('name')}>
+              חזרה לבחירת שם אחר
+            </Button>
+          </div>
+        )}
+
+        {inEvening && me && evening && (
+          <Card className={styles.eveningCard} style={{ borderColor: me.color }}>
+            {!hostConnected && (
+              <div className={styles.warningBox}>הטלוויזיה מנותקת, ממתינים לחזרת המארח...</div>
+            )}
+            <EveningPanel
+              evening={evening.state}
+              deadline={evening.deadline}
+              wallet={wallet}
+              lastAck={lastAck}
+              me={me}
+              players={roster}
+              gamePrivate={
+                gamePrivate?.gameNumber === evening.state.gameNumber ? gamePrivate : null
+              }
+              onBet={handleBet}
+              onBuyIn={handleBuyIn}
+              onGameAction={handleGameAction}
+              onChoose={handleChoose}
+              onGuess={handleGuess}
+              onSpin={handleSpin}
+              onChallenge={handleChallenge}
+              onChallengeRespond={handleChallengeRespond}
+              onAudienceBet={handleAudienceBet}
+            />
           </Card>
         )}
 
-        {step === 'joined' &&
-          me &&
-          evening &&
-          evening.state.phase !== 'lobby' &&
-          phase === 'playing' && (
-            <Card style={{ borderColor: me.color }}>
-              {!hostConnected && (
-                <div className={styles.warningBox}>הטלוויזיה מנותקת, ממתינים לחזרת המארח...</div>
-              )}
-              <EveningPanel
-                evening={evening.state}
-                deadline={evening.deadline}
-                wallet={wallet}
-                lastAck={lastAck}
-                me={me}
-                players={roster}
-                gamePrivate={
-                  gamePrivate?.gameNumber === evening.state.gameNumber ? gamePrivate : null
-                }
-                onBet={handleBet}
-                onBuyIn={handleBuyIn}
-                onGameAction={handleGameAction}
-                onChoose={handleChoose}
-                onGuess={handleGuess}
-                onSpin={handleSpin}
-                onChallenge={handleChallenge}
-                onChallengeRespond={handleChallengeRespond}
-                onAudienceBet={handleAudienceBet}
-              />
-            </Card>
-          )}
-
-        {step === 'joined' &&
-          me &&
-          !(evening && evening.state.phase !== 'lobby' && phase === 'playing') && (
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-            >
-              <Card
-                style={{
-                  borderColor: me.color,
-                  boxShadow: `0 18px 45px rgba(0, 0, 0, 0.55), 0 0 30px ${me.color}33`,
+        {step === 'joined' && me && !inEvening && (
+          <motion.div
+            className={styles.screen}
+            data-screen="lobby"
+            initial={{ scale: 0.9, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          >
+            <div className={styles.meCol}>
+              <div className={styles.meStage}>
+                <div className={styles.meRing} aria-hidden />
+                <motion.div
+                  className={styles.meAvatar}
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}
+                >
+                  <Avatar value={me.avatar} color={me.color} />
+                </motion.div>
+              </div>
+              <div className={styles.meName}>{me.name}</div>
+              <button
+                type="button"
+                className={styles.editLook}
+                onClick={() => {
+                  setSelectedAvatar(me.avatar);
+                  setSelectedColor(me.color);
+                  setEditingLook(true);
                 }}
               >
-                <div className={styles.controllerView}>
-                  <motion.div
-                    className={styles.bigAvatar}
-                    style={{ color: me.color, boxShadow: `0 0 26px ${me.color}55` }}
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{ repeat: Infinity, duration: 2.6, ease: 'easeInOut' }}
-                  >
-                    {me.avatar}
-                  </motion.div>
+                ✏️ שינוי מראה
+              </button>
+            </div>
 
-                  <h1 className={styles.joinedHeadline}>אתה בפנים! 🎉</h1>
-                  <div className={styles.playerNameDisplay} style={{ color: me.color }}>
-                    {me.name}
-                  </div>
+            <div className={styles.lobbyCol}>
+              <h1 className={styles.joinedHeadline}>
+                {phase === 'playing' ? 'הערב התחיל! 🎬' : 'את/ה בפנים! 🎉'}
+              </h1>
 
-                  {!hostConnected ? (
-                    <div className={styles.warningBox}>
-                      הטלוויזיה מנותקת, ממתינים לחזרת המארח...
-                    </div>
-                  ) : (
-                    <div className={styles.statusPill}>
-                      <span
-                        className={styles.statusDot}
-                        style={{
-                          backgroundColor: socketConnected
-                            ? 'var(--neon-lime)'
-                            : 'var(--neon-amber)',
-                          boxShadow: socketConnected ? '0 0 8px var(--neon-lime)' : 'none',
-                        }}
-                      />
-                      {socketConnected ? 'מחובר ללובי' : 'מתחבר מחדש...'}
-                    </div>
-                  )}
-
-                  <p className={styles.subtitle}>
-                    {phase === 'playing'
-                      ? 'הערב התחיל! הביטו למסך הטלוויזיה.'
-                      : `ממתינים לתחילת המשחק (${rosterCount} שחקנים בלובי)`}
-                  </p>
-
-                  <Button variant="ghost" size="sm" onClick={handleLeaveRoom}>
-                    יציאה מהחדר
-                  </Button>
+              {!hostConnected ? (
+                <div className={styles.warningBox}>הטלוויזיה מנותקת, ממתינים לחזרת המארח...</div>
+              ) : (
+                <div className={styles.statusPill}>
+                  <span className={styles.statusDot} data-on={socketConnected ? '' : undefined} />
+                  {socketConnected ? 'מחובר ללובי' : 'מתחבר מחדש...'}
                 </div>
-              </Card>
-            </motion.div>
-          )}
+              )}
 
-        {step === 'replaced' && (
-          <Card glow="pink">
-            <div className={styles.controllerView}>
-              <div className={styles.bigAvatar} style={{ color: 'var(--neon-red)' }}>
-                📱
+              <div className={styles.rosterBox}>
+                <div className={styles.rosterTitle}>
+                  {rosterCount} {rosterCount === 1 ? 'שחקן' : 'שחקנים'} בחדר
+                </div>
+                <div className={styles.roster}>
+                  {roster.map((p) => (
+                    <span
+                      key={p.id}
+                      className={styles.rosterItem}
+                      data-me={p.id === me.id ? '' : undefined}
+                      data-off={p.connected ? undefined : ''}
+                      style={{ ['--c' as string]: p.color }}
+                      title={p.name}
+                    >
+                      <Avatar value={p.avatar} color={p.color} />
+                    </span>
+                  ))}
+                </div>
               </div>
-              <h1 className={styles.title}>התחברת ממכשיר אחר</h1>
-              <p className={styles.subtitle}>{error}</p>
-              <Button variant="primary" size="lg" fullWidth onClick={() => setStep('code')}>
-                חזרה למסך הכניסה
+
+              <p className={styles.subtitle}>
+                {phase === 'playing' ? 'הביטו למסך הטלוויזיה' : 'ממתינים שהמארח יתחיל את הערב'}
+                <span className={styles.dots} aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              </p>
+
+              <Button variant="ghost" size="sm" onClick={handleLeaveRoom}>
+                יציאה מהחדר
               </Button>
             </div>
-          </Card>
+          </motion.div>
         )}
-      </div>
 
-      <footer className={styles.footerNote}>שמור את הדף פתוח — המסך יישאר ער אוטומטית</footer>
+        {step === 'replaced' && (
+          <div className={styles.screen} data-screen="status">
+            <div className={styles.bigEmoji}>📱</div>
+            <h1 className={styles.title}>התחברת ממכשיר אחר</h1>
+            <p className={styles.subtitle}>{error}</p>
+            <Button variant="primary" size="lg" fullWidth onClick={() => setStep('code')}>
+              חזרה למסך הכניסה
+            </Button>
+          </div>
+        )}
+      </FitBox>
+
+      {!inEvening && (
+        <footer className={styles.footerNote}>השאירו את הדף פתוח, המסך יישאר ער</footer>
+      )}
+
+      <PhoneSheet
+        open={editingLook && !!me}
+        accent={selectedColor}
+        title="✨ המראה שלי"
+        onClose={() => setEditingLook(false)}
+      >
+        <div style={{ ['--me' as string]: selectedColor }} className={styles.sheetStudio}>
+          <AvatarStudio
+            name={me?.name ?? name}
+            avatar={selectedAvatar}
+            color={selectedColor}
+            takenAvatars={others.map((p) => p.avatar)}
+            takenColors={others.map((p) => p.color)}
+            onChange={handleLookChange}
+          />
+          <Button variant="primary" size="lg" fullWidth onClick={() => setEditingLook(false)}>
+            שמירה ✓
+          </Button>
+        </div>
+      </PhoneSheet>
     </main>
   );
 }

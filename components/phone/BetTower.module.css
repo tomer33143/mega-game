@@ -1,9 +1,11 @@
 .root {
   --heat: #00f0ff;
   --heat-soft: rgba(0, 240, 255, 0.35);
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -89,7 +91,10 @@
 
 .track {
   position: relative;
-  height: min(46vh, 340px);
+  /* Grows with the free space on the screen (FitBox gives it the full height). */
+  flex: 1 1 auto;
+  min-height: 180px;
+  max-height: 380px;
   border-radius: var(--radius-lg);
   background:
     linear-gradient(to top, rgba(255, 255, 255, 0.02), transparent),
@@ -266,7 +271,8 @@
 
 .holdButton {
   position: relative;
-  height: 74px;
+  flex-shrink: 0;
+  height: 68px;
   border-radius: var(--radius-pill);
   border: 2px solid var(--heat);
   background: linear-gradient(120deg, rgba(57, 255, 20, 0.22), rgba(0, 240, 255, 0.15));
@@ -330,7 +336,65 @@
 .lockedTower {
   position: relative;
   width: 0;
-  height: 240px;
+  height: 220px;
+}
+
+/* Landscape phone: the tower on one side, amount + buttons on the other. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .root {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      'top track'
+      'quick track'
+      'error track'
+      'hold track';
+    column-gap: 16px;
+    row-gap: 8px;
+  }
+
+  .topRow {
+    grid-area: top;
+  }
+
+  .track {
+    grid-area: track;
+    min-height: 150px;
+    max-height: none;
+  }
+
+  .quick {
+    grid-area: quick;
+  }
+
+  .error {
+    grid-area: error;
+  }
+
+  .holdButton {
+    grid-area: hold;
+    height: 60px;
+  }
+
+  .lockedRoot {
+    flex-direction: row;
+    justify-content: center;
+    gap: 40px;
+  }
+
+  .lockedTower {
+    height: 170px;
+    --step: 7px;
+  }
+}
+
+.lockedInfo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
 }
 
 .lockedText {

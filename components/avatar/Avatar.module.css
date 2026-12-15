@@ -1,0 +1,17 @@
+.emoji {
+  display: inline-block;
+  line-height: 1;
+}
+
+.char {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  line-height: 0;
+  filter: drop-shadow(0 0.04em 0.08em rgba(0, 0, 0, 0.45));
+}
+
+.char svg {
+  overflow: visible;
+}

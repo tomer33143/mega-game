@@ -16,6 +16,7 @@ import {
   setPlayerConnection,
   setRoomPhase,
   toPublicRoomState,
+  updatePlayerProfile,
 } from '@/lib/host';
 import {
   ActionChannelMessage,
@@ -52,6 +53,15 @@ import { PixiBackdrop } from './PixiBackdrop';
 import { EveningStage } from './EveningStage';
 import { EmptyPlayerSlot, PlayerTile } from './PlayerTile';
 import { QrDisplay } from './QrDisplay';
+import {
+  GamesCountPicker,
+  GamesStrip,
+  nicknameFor,
+  QrFrame,
+  RoomCodeTiles,
+  TipsTicker,
+  WelcomeToast,
+} from './LobbyFx';
 import styles from './TvLobby.module.css';
 import { useEveningHost } from './useEveningHost';
 
@@ -356,6 +366,21 @@ export function TvLobby() {
       }
     });
 
+    // A player changes avatar/color from the phone (live, any phase).
+    onMessage<ActionChannelMessage>(actionsCh, 'PROFILE_UPDATE', (msg) => {
+      if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'PROFILE_UPDATE') return;
+      const current = roomRef.current;
+      const player = current?.players.find((p) => p.id === msg.playerId);
+      if (!current || !player || player.secret !== msg.token) return;
+      const next = updatePlayerProfile(current, msg.playerId, {
+        avatar: msg.avatar,
+        color: msg.color,
+      });
+      if (next === current) return;
+      roomRef.current = next;
+      setRoom(next);
+    });
+
     // Stage 2: bets, game choice and wheel pulls from phones
     for (const event of [
       'BET_REQUEST',
@@ -585,7 +610,8 @@ export function TvLobby() {
         <header className={styles.topBar}>
           <div className={styles.brandGroup}>
             <Link href="/" className={styles.brandTitle}>
-              מגה גיים
+              <span className={styles.brandMega}>מגה</span>
+              <span className={styles.brandGame}>גיים</span>
             </Link>
             <span className={styles.statusPill}>
               <span
@@ -634,17 +660,20 @@ export function TvLobby() {
           >
             {!eveningActive && (
               <Card glow="cyan" className={styles.joinPanel}>
-                <p className={styles.joinInstruction}>היכנסו לאתר והקלידו את הקוד</p>
-
-                <QrDisplay joinUrl={fullJoinUrl} />
-
-                <div className={styles.codeBox}>
-                  <div className={styles.codeLabel}>קוד החדר</div>
-                  <div className={styles.roomCode} data-testid="tv-room-code">
-                    {room.code}
-                  </div>
+                <div className={styles.joinSteps}>
+                  <span className={styles.stepNum}>1</span>
+                  <span>סרקו עם המצלמה</span>
                 </div>
 
+                <QrFrame>
+                  <QrDisplay joinUrl={fullJoinUrl} />
+                </QrFrame>
+
+                <div className={styles.joinSteps}>
+                  <span className={styles.stepNum}>2</span>
+                  <span>או הקלידו את הקוד באתר</span>
+                </div>
+                <RoomCodeTiles code={room.code} />
                 <div className={styles.shortLink}>{displayShortUrl || joinPath}</div>
               </Card>
             )}
@@ -652,52 +681,65 @@ export function TvLobby() {
             {!eveningActive ? (
               <Card className={styles.lobbyPanel}>
                 <div className={styles.lobbyHeader}>
-                  <h1 className={styles.lobbyTitle}>לובי השחקנים</h1>
+                  <h1 className={styles.lobbyTitle}>
+                    מי בא <span className={styles.titleShine}>לשחק?</span>
+                  </h1>
                   <div className={styles.playerCounter}>
-                    {room.players.length} / {room.maxPlayers} שחקנים (מחוברים: {connectedCount})
+                    <strong>{room.players.length}</strong>
+                    <span>/ {room.maxPlayers}</span>
+                    <em>
+                      {connectedCount === room.players.length
+                        ? 'כולם מחוברים'
+                        : `${connectedCount} מחוברים`}
+                    </em>
                   </div>
                 </div>
 
                 <div className={styles.playersGrid}>
                   {room.players.map((player) => (
-                    <PlayerTile key={player.id} player={player} onRemove={handleRemovePlayer} />
+                    <PlayerTile
+                      key={player.id}
+                      player={player}
+                      nickname={nicknameFor(player.id)}
+                      onRemove={handleRemovePlayer}
+                    />
                   ))}
                   {Array.from({ length: emptySlotsCount }).map((_, idx) => (
-                    <EmptyPlayerSlot key={`empty-${idx}`} />
+                    <EmptyPlayerSlot key={`empty-${idx}`} index={room.players.length + idx + 1} />
                   ))}
                 </div>
 
+                <GamesStrip />
+
                 <div className={styles.lobbyFooter}>
-                  <label className={styles.minPlayersNote}>
-                    אורך הערב:{' '}
-                    <select
+                  <div className={styles.lengthBox}>
+                    <span className={styles.lengthLabel}>
+                      כמה משחקים הערב? <em>(האחרון: 🔥 הכל או כלום)</em>
+                    </span>
+                    <GamesCountPicker
                       value={totalGames}
-                      onChange={(e) => setTotalGames(clampTotalGames(Number(e.target.value)))}
-                      className={styles.gamesSelect}
-                      aria-label="מספר משחקים בערב"
+                      onChange={(n) => setTotalGames(clampTotalGames(n))}
+                    />
+                  </div>
+                  <div className={styles.startBox}>
+                    <span className={styles.minPlayersNote}>
+                      {canStartGame(room)
+                        ? 'הכול מוכן!'
+                        : `צריך עוד ${Math.max(1, room.minPlayers - room.players.length)} כדי להתחיל`}
+                    </span>
+                    <Button
+                      variant="success"
+                      size="xl"
+                      disabled={!canStartGame(room)}
+                      onClick={handleStartEvening}
+                      className={canStartGame(room) ? styles.startReady : undefined}
                     >
-                      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-                        <option key={n} value={n}>
-                          {n} משחקים
-                        </option>
-                      ))}
-                    </select>{' '}
-                    (האחרון: הכל או כלום)
-                  </label>
-                  <span className={styles.minPlayersNote}>
-                    {canStartGame(room)
-                      ? 'הכול מוכן! אפשר להתחיל את הערב.'
-                      : `נדרשים לפחות ${room.minPlayers} שחקנים כדי להתחיל`}
-                  </span>
-                  <Button
-                    variant="success"
-                    size="xl"
-                    disabled={!canStartGame(room)}
-                    onClick={handleStartEvening}
-                  >
-                    התחילו 🚀
-                  </Button>
+                      יאללה, מתחילים! 🚀
+                    </Button>
+                  </div>
                 </div>
+
+                <TipsTicker />
               </Card>
             ) : (
               <EveningStage
@@ -710,6 +752,8 @@ export function TvLobby() {
           </div>
         )}
       </main>
+
+      {room && !eveningActive && !backupPrompt && <WelcomeToast players={room.players} />}
 
       {backupPrompt && (
         <div className={styles.modalBackdrop} role="dialog" aria-modal="true">

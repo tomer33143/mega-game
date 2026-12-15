@@ -16,7 +16,9 @@ import {
   setPlayerConnection,
   setRoomPhase,
   toPublicRoomState,
+  updatePlayerProfile,
   validatePlayerName,
+  HostRoomState,
 } from './room';
 
 describe('Room Code Generation (M1.3)', () => {
@@ -242,5 +244,46 @@ describe('Room State & Player Management (M1.3 / M4.3)', () => {
       allowLateJoin: true,
     });
     expect(late.status).toBe('accepted');
+  });
+});
+
+describe('player profile (avatar + color)', () => {
+  const join = (room: HostRoomState, name: string, extra: Record<string, string> = {}) => {
+    const out = addOrReconnectPlayer(room, {
+      name,
+      sessionId: `s-${name}`,
+      handshakeId: `h-${name}`,
+      preferredAvatar: extra.avatar,
+      preferredColor: extra.color,
+    });
+    if (out.status !== 'accepted') throw new Error('not accepted');
+    return out.room;
+  };
+
+  it('accepts a built character and any neon color on join', () => {
+    const room = join(createRoomState('ABCDEF'), 'דנה', { avatar: 'c:1-2-3-4', color: '#12FF88' });
+    expect(room.players[0].avatar).toBe('c:1-2-3-4');
+    expect(room.players[0].color).toBe('#12FF88');
+  });
+
+  it('ignores an unknown avatar and nudges a taken color', () => {
+    let room = join(createRoomState('ABCDEF'), 'דנה', { color: '#FF2E93' });
+    room = join(room, 'רוני', { avatar: 'not-an-avatar', color: '#FF2E94' });
+    expect(PLAYER_AVATARS as readonly string[]).toContain(room.players[1].avatar);
+    expect(room.players[1].color).not.toBe('#FF2E94');
+  });
+
+  it('updates the look of a player and keeps others intact', () => {
+    let room = join(createRoomState('ABCDEF'), 'דנה');
+    room = join(room, 'רוני');
+    const id = room.players[1].id;
+    const next = updatePlayerProfile(room, id, { avatar: '🍕', color: '#39FF14' });
+    expect(next.players[1].avatar).toBe('🍕');
+    expect(next.players[0]).toEqual(room.players[0]);
+    // Taking the other player's avatar is refused (falls back to a free one).
+    const clash = updatePlayerProfile(next, id, { avatar: room.players[0].avatar });
+    expect(clash.players[1].avatar).not.toBe(room.players[0].avatar);
+    expect(updatePlayerProfile(next, 'nobody', { avatar: '🍕' })).toBe(next);
+    expect(updatePlayerProfile(next, id, { avatar: 'bad' })).toBe(next);
   });
 });

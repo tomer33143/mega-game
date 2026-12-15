@@ -6,6 +6,7 @@ import { EveningState, wheelResultMs } from '@/lib/evening';
 import { PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import styles from './WheelStage.module.css';
+import { Avatar } from '@/components/avatar';
 
 interface WheelStageProps {
   evening: EveningState;
@@ -61,7 +62,9 @@ export function WheelStage({ evening, players, prizes, chances }: WheelStageProp
         <h2 className={styles.title}>🎡 גלגל פושטי הרגל</h2>
         {player && (
           <div className={styles.player} style={{ ['--c' as string]: player.color }}>
-            <span className={styles.avatar}>{player.avatar}</span>
+            <span className={styles.avatar}>
+              <Avatar value={player.avatar} color={player.color} />
+            </span>
             <span className={styles.name}>{player.name}</span>
             <span className={styles.broke}>פשט/ה רגל 💸</span>
           </div>

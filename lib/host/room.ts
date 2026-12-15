@@ -1,3 +1,4 @@
+import { isColorTaken, isValidAvatar, isValidPlayerColor, nearestFreeColor } from '@/lib/avatar';
 import { PublicPlayer, PublicRoomState, RejectReason, RoomPhase } from '@/lib/protocol';
 
 /**
@@ -223,23 +224,52 @@ export function createRoomState(
 }
 
 export function pickPlayerColor(players: HostPlayer[], preferred?: string): string {
-  if (preferred && (PLAYER_COLORS as readonly string[]).includes(preferred)) {
-    const used = players.some((p) => p.color.toLowerCase() === preferred.toLowerCase());
-    if (!used) return preferred;
+  const taken = players.map((p) => p.color);
+  if (isValidPlayerColor(preferred)) {
+    const free = nearestFreeColor(preferred.toUpperCase(), taken);
+    if (free) return free;
   }
-  const usedColors = new Set(players.map((p) => p.color.toLowerCase()));
-  const available = PLAYER_COLORS.find((c) => !usedColors.has(c.toLowerCase()));
+  const available = PLAYER_COLORS.find((c) => !isColorTaken(c, taken));
   return available ?? PLAYER_COLORS[players.length % PLAYER_COLORS.length];
 }
 
 export function pickPlayerAvatar(players: HostPlayer[], preferred?: string): string {
-  if (preferred && (PLAYER_AVATARS as readonly string[]).includes(preferred)) {
+  if (isValidAvatar(preferred)) {
     const used = players.some((p) => p.avatar === preferred);
     if (!used) return preferred;
   }
   const usedAvatars = new Set(players.map((p) => p.avatar));
   const available = PLAYER_AVATARS.find((a) => !usedAvatars.has(a));
   return available ?? PLAYER_AVATARS[players.length % PLAYER_AVATARS.length];
+}
+
+/**
+ * A player changes their look (avatar and/or neon color) from the phone.
+ * Invalid values are ignored; a color too close to another player's is nudged to a free hue.
+ */
+export function updatePlayerProfile(
+  room: HostRoomState,
+  playerId: string,
+  change: { avatar?: string; color?: string },
+): HostRoomState {
+  const player = room.players.find((p) => p.id === playerId);
+  if (!player) return room;
+  const others = room.players.filter((p) => p.id !== playerId);
+  const avatar =
+    change.avatar !== undefined && change.avatar !== player.avatar && isValidAvatar(change.avatar)
+      ? pickPlayerAvatar(others, change.avatar)
+      : player.avatar;
+  const color =
+    change.color !== undefined &&
+    isValidPlayerColor(change.color) &&
+    change.color.toUpperCase() !== player.color.toUpperCase()
+      ? pickPlayerColor(others, change.color)
+      : player.color;
+  if (avatar === player.avatar && color === player.color) return room;
+  return {
+    ...room,
+    players: room.players.map((p) => (p.id === playerId ? { ...p, avatar, color } : p)),
+  };
 }
 
 export function addOrReconnectPlayer(

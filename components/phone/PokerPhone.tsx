@@ -6,6 +6,7 @@ import { PrivatePokerState, PublicPlayer, PublicPokerState } from '@/lib/protoco
 import { soundManager, vibrate } from '@/lib/sound';
 import { BetTower } from './BetTower';
 import styles from './PokerPhone.module.css';
+import { PlayerTag } from '@/components/avatar';
 
 const chips = (n: number) => n.toLocaleString('he-IL');
 
@@ -145,7 +146,7 @@ export function PokerPhone({
             .map((s) => (
               <li key={s.id} data-folded={s.folded || s.out ? '' : undefined}>
                 <span>
-                  {players.find((p) => p.id === s.id)?.avatar} {nameOf(s.id)}
+                  <PlayerTag player={players.find((p) => p.id === s.id)} fallback={nameOf(s.id)} />
                 </span>
                 <span>{chips(s.stack)} 🪙</span>
               </li>
@@ -166,183 +167,191 @@ export function PokerPhone({
   const clampRaise = (v: number) =>
     legal ? Math.min(legal.maxRaiseTo, Math.max(legal.minRaiseTo, v)) : v;
 
+  const playing = !table.done && !mySeat.out;
   return (
-    <div className={styles.root}>
-      <div className={styles.header}>
-        <span>
-          יד {table.handNo}/{table.handsTotal}
-        </span>
-        <span>
-          בליינדים {table.blinds.sb}/{table.blinds.bb}
-        </span>
-        <span className={styles.pot}>קופה {chips(table.pot)}</span>
+    <div className={styles.root} data-raising={raising ? '' : undefined}>
+      <div className={styles.tableSide}>
+        <div className={styles.header}>
+          <span>
+            יד {table.handNo}/{table.handsTotal}
+          </span>
+          <span>
+            בליינדים {table.blinds.sb}/{table.blinds.bb}
+          </span>
+          <span className={styles.pot}>קופה {chips(table.pot)}</span>
+        </div>
+
+        <Board table={table} />
+
+        <div className={styles.stackRow}>
+          <span className={styles.stack}>{chips(me?.stack ?? mySeat.stack)} 🪙</span>
+          {mySeat.bet > 0 && <span className={styles.myBet}>ברחוב: {chips(mySeat.bet)}</span>}
+        </div>
+
+        {playing && me && !mySeat.folded && <HoleCards hole={me.hole} handName={me.handName} />}
+        {playing && mySeat.folded && mySeat.inHand && <p className={styles.sub}>פרשת מהיד הזאת</p>}
       </div>
 
-      <Board table={table} />
+      <div className={styles.controlSide}>
+        {table.done ? (
+          <p className={styles.title}>🏁 המושב נגמר! הצ׳יפים חוזרים לארנק</p>
+        ) : mySeat.out ? (
+          <p className={styles.title}>💸 נגמרו הצ׳יפים, צופים עד סוף המושב</p>
+        ) : (
+          <>
+            {me?.canShow && (
+              <button
+                type="button"
+                className={styles.showBtn}
+                onClick={() => onAction({ type: 'show' })}
+              >
+                😎 להראות את הקלפים לכולם
+              </button>
+            )}
 
-      <div className={styles.stackRow}>
-        <span className={styles.stack}>{chips(me?.stack ?? mySeat.stack)} 🪙</span>
-        {mySeat.bet > 0 && <span className={styles.myBet}>ברחוב: {chips(mySeat.bet)}</span>}
-      </div>
-
-      {table.done ? (
-        <p className={styles.title}>🏁 המושב נגמר! הצ׳יפים חוזרים לארנק</p>
-      ) : mySeat.out ? (
-        <p className={styles.title}>💸 נגמרו הצ׳יפים, צופים עד סוף המושב</p>
-      ) : (
-        <>
-          {me && !mySeat.folded && <HoleCards hole={me.hole} handName={me.handName} />}
-          {mySeat.folded && mySeat.inHand && <p className={styles.sub}>פרשת מהיד הזאת</p>}
-          {me?.canShow && (
-            <button
-              type="button"
-              className={styles.showBtn}
-              onClick={() => onAction({ type: 'show' })}
-            >
-              😎 להראות את הקלפים לכולם
-            </button>
-          )}
-
-          {me?.myTurn && legal ? (
-            raising && legal.canRaise ? (
-              <div className={styles.raisePanel}>
-                <BetTower
-                  roundId={`raise:${turnKey}`}
-                  wallet={{
-                    v: 1,
-                    type: 'WALLET_STATE',
-                    playerId: meId,
-                    balance: me.stack,
-                    roundId: null,
-                    betBase: legal.maxRaiseTo,
-                    minBet: legal.minRaiseTo,
-                    maxBet: legal.maxRaiseTo,
-                    lockedBet: null,
-                    draft: null,
-                    buyIn: null,
-                  }}
-                  deadline={msLeft === null ? null : Date.now() + msLeft}
-                  totalSeconds={table.turnSeconds}
-                  lastAck={null}
-                  isFinalGame={false}
-                  sendDrafts={false}
-                  tapBelowMax
-                  skip={null}
-                  labels={{
-                    cap: 'ALL-IN',
-                    lock: legal.isOpening ? '✅ הימור' : '✅ העלאה',
-                    unit: legal.isOpening ? 'הימור' : 'העלאה עד',
-                  }}
-                  quick={[
-                    { label: '½ קופה', value: clampRaise(potRaise(0.5)) },
-                    { label: 'קופה', value: clampRaise(potRaise(1)) },
-                    { label: 'ALL-IN', value: legal.maxRaiseTo },
-                  ]}
-                  onBet={(_, amount, confirm) => {
-                    if (!confirm) return;
-                    onAction(
-                      amount >= legal.maxRaiseTo ? { type: 'allin' } : { type: 'raise', amount },
-                    );
-                    setRaising(false);
-                  }}
-                />
-                <button type="button" className={styles.back} onClick={() => setRaising(false)}>
-                  ← חזרה
-                </button>
-              </div>
-            ) : (
-              <div className={styles.turn}>
-                <div className={styles.timerBar}>
-                  <div
-                    className={styles.timerFill}
-                    data-urgent={secondsLeft !== null && secondsLeft <= 5 ? '' : undefined}
-                    style={{
-                      width: `${msLeft === null ? 100 : (msLeft / (table.turnSeconds * 1000)) * 100}%`,
+            {me?.myTurn && legal ? (
+              raising && legal.canRaise ? (
+                <div className={styles.raisePanel}>
+                  <BetTower
+                    roundId={`raise:${turnKey}`}
+                    wallet={{
+                      v: 1,
+                      type: 'WALLET_STATE',
+                      playerId: meId,
+                      balance: me.stack,
+                      roundId: null,
+                      betBase: legal.maxRaiseTo,
+                      minBet: legal.minRaiseTo,
+                      maxBet: legal.maxRaiseTo,
+                      lockedBet: null,
+                      draft: null,
+                      buyIn: null,
+                    }}
+                    deadline={msLeft === null ? null : Date.now() + msLeft}
+                    totalSeconds={table.turnSeconds}
+                    lastAck={null}
+                    isFinalGame={false}
+                    sendDrafts={false}
+                    tapBelowMax
+                    skip={null}
+                    labels={{
+                      cap: 'ALL-IN',
+                      lock: legal.isOpening ? '✅ הימור' : '✅ העלאה',
+                      unit: legal.isOpening ? 'הימור' : 'העלאה עד',
+                    }}
+                    quick={[
+                      { label: '½ קופה', value: clampRaise(potRaise(0.5)) },
+                      { label: 'קופה', value: clampRaise(potRaise(1)) },
+                      { label: 'ALL-IN', value: legal.maxRaiseTo },
+                    ]}
+                    onBet={(_, amount, confirm) => {
+                      if (!confirm) return;
+                      onAction(
+                        amount >= legal.maxRaiseTo ? { type: 'allin' } : { type: 'raise', amount },
+                      );
+                      setRaising(false);
                     }}
                   />
-                </div>
-                <p className={styles.yourTurn}>
-                  🫵 התור שלך! {secondsLeft !== null && <span>{secondsLeft}</span>}
-                </p>
-                <div className={styles.actions}>
-                  <button
-                    type="button"
-                    className={styles.fold}
-                    onClick={() => onAction({ type: 'fold' })}
-                  >
-                    פרישה
+                  <button type="button" className={styles.back} onClick={() => setRaising(false)}>
+                    ← חזרה
                   </button>
-                  {legal.canCheck ? (
-                    <button
-                      type="button"
-                      className={styles.check}
-                      onClick={() => onAction({ type: 'check' })}
-                    >
-                      צ׳ק
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className={styles.call}
-                      onClick={() => onAction({ type: 'call' })}
-                    >
-                      {toCall >= me.stack ? 'ALL-IN' : 'השוואה'} {chips(toCall)}
-                    </button>
-                  )}
-                  {legal.canRaise && (
-                    <button
-                      type="button"
-                      className={styles.raise}
-                      onClick={() => {
-                        vibrate(10);
-                        setRaising(true);
+                </div>
+              ) : (
+                <div className={styles.turn}>
+                  <div className={styles.timerBar}>
+                    <div
+                      className={styles.timerFill}
+                      data-urgent={secondsLeft !== null && secondsLeft <= 5 ? '' : undefined}
+                      style={{
+                        width: `${msLeft === null ? 100 : (msLeft / (table.turnSeconds * 1000)) * 100}%`,
                       }}
-                    >
-                      {legal.isOpening ? 'הימור ⬆️' : 'העלאה ⬆️'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            )
-          ) : (
-            !mySeat.folded &&
-            !mySeat.allIn &&
-            table.step !== 'showdown' &&
-            table.step !== 'done' && (
-              <div className={styles.waiting}>
-                <p className={styles.sub}>
-                  {table.toActId ? `⏳ ${nameOf(table.toActId)} חושב/ת...` : 'הדילר מחלק...'}
-                </p>
-                <div className={styles.pre}>
-                  {(
-                    [
-                      ['check_fold', 'צ׳ק/פרישה'],
-                      ['call_any', 'השווה הכול'],
-                    ] as const
-                  ).map(([key, label]) => (
+                    />
+                  </div>
+                  <p className={styles.yourTurn}>
+                    🫵 התור שלך! {secondsLeft !== null && <span>{secondsLeft}</span>}
+                  </p>
+                  <div className={styles.actions}>
                     <button
-                      key={key}
                       type="button"
-                      data-on={me?.pre === key ? '' : undefined}
-                      onClick={() => onAction({ type: 'pre', pre: me?.pre === key ? null : key })}
+                      className={styles.fold}
+                      onClick={() => onAction({ type: 'fold' })}
                     >
-                      {me?.pre === key ? '☑' : '☐'} {label}
+                      פרישה
                     </button>
-                  ))}
+                    {legal.canCheck ? (
+                      <button
+                        type="button"
+                        className={styles.check}
+                        onClick={() => onAction({ type: 'check' })}
+                      >
+                        צ׳ק
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.call}
+                        onClick={() => onAction({ type: 'call' })}
+                      >
+                        {toCall >= me.stack ? 'ALL-IN' : 'השוואה'} {chips(toCall)}
+                      </button>
+                    )}
+                    {legal.canRaise && (
+                      <button
+                        type="button"
+                        className={styles.raise}
+                        onClick={() => {
+                          vibrate(10);
+                          setRaising(true);
+                        }}
+                      >
+                        {legal.isOpening ? 'הימור ⬆️' : 'העלאה ⬆️'}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )
-          )}
-          {mySeat.allIn && !table.done && <p className={styles.allIn}>🔥 ALL-IN! מחזיקים אצבעות</p>}
-        </>
-      )}
+              )
+            ) : (
+              !mySeat.folded &&
+              !mySeat.allIn &&
+              table.step !== 'showdown' &&
+              table.step !== 'done' && (
+                <div className={styles.waiting}>
+                  <p className={styles.sub}>
+                    {table.toActId ? `⏳ ${nameOf(table.toActId)} חושב/ת...` : 'הדילר מחלק...'}
+                  </p>
+                  <div className={styles.pre}>
+                    {(
+                      [
+                        ['check_fold', 'צ׳ק/פרישה'],
+                        ['call_any', 'השווה הכול'],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        data-on={me?.pre === key ? '' : undefined}
+                        onClick={() => onAction({ type: 'pre', pre: me?.pre === key ? null : key })}
+                      >
+                        {me?.pre === key ? '☑' : '☐'} {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            )}
+            {mySeat.allIn && !table.done && (
+              <p className={styles.allIn}>🔥 ALL-IN! מחזיקים אצבעות</p>
+            )}
+          </>
+        )}
 
-      {table.step === 'showdown' && table.lastHand && (
-        <HandSummary table={table} nameOf={nameOf} meId={meId} />
-      )}
-      {mySeat.lastAction && table.step === 'betting' && !me?.myTurn && (
-        <p className={styles.lastAction}>הפעולה שלך: {ACTION_TEXT[mySeat.lastAction]}</p>
-      )}
+        {table.step === 'showdown' && table.lastHand && (
+          <HandSummary table={table} nameOf={nameOf} meId={meId} />
+        )}
+        {mySeat.lastAction && table.step === 'betting' && !me?.myTurn && (
+          <p className={styles.lastAction}>הפעולה שלך: {ACTION_TEXT[mySeat.lastAction]}</p>
+        )}
+      </div>
     </div>
   );
 }

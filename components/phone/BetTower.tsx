@@ -80,6 +80,16 @@ export function BetTower({
   const [dragging, setDragging] = useState(false);
   const [holdProgress, setHoldProgress] = useState(0);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  // The track stretches with the screen; chips stack closer when it is short.
+  const [trackH, setTrackH] = useState(340);
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setTrackH(el.clientHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const chipStep = Math.max(4, Math.min(CHIP_T, (trackH - 110) / maxChips()));
   const lastStepRef = useRef<number>(-1);
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdStart = useRef<number | null>(null);
@@ -243,14 +253,14 @@ export function BetTower({
               key={i}
               className={`${styles.chip} ${chip3d.chip}`}
               style={{
-                bottom: `${i * CHIP_T}px`,
+                bottom: `${i * chipStep}px`,
                 transform: `translateX(-50%) translateX(${((i * 37) % 7) - 3}px)`,
                 animationDelay: `${(i % 6) * 0.25}s`,
               }}
             />
           ))}
           {atCap && (
-            <div className={styles.flames} style={{ bottom: `${chipCount * CHIP_T + 14}px` }}>
+            <div className={styles.flames} style={{ bottom: `${chipCount * chipStep + 14}px` }}>
               <span />
               <span />
               <span />
@@ -356,14 +366,19 @@ export function LockedTower({ amount, betBase }: { amount: number; betBase: numb
           <div
             key={i}
             className={`${styles.chip} ${chip3d.chip}`}
-            style={{ bottom: `${i * CHIP_T}px`, transform: 'translateX(-50%)' }}
+            style={{
+              bottom: `calc(${i} * var(--step, ${CHIP_T}px))`,
+              transform: 'translateX(-50%)',
+            }}
           />
         ))}
       </div>
-      <p className={styles.lockedText}>
-        🔒 {amount > 0 ? `ננעל: ${chips(amount)} צ׳יפים` : 'לא מהמר הפעם'}
-      </p>
-      <p className={styles.lockedSub}>ממתינים לשאר השחקנים... החשיפה בטלוויזיה!</p>
+      <div className={styles.lockedInfo}>
+        <p className={styles.lockedText}>
+          🔒 {amount > 0 ? `ננעל: ${chips(amount)} צ׳יפים` : 'לא מהמר הפעם'}
+        </p>
+        <p className={styles.lockedSub}>ממתינים לשאר השחקנים... החשיפה בטלוויזיה!</p>
+      </div>
     </div>
   );
 }

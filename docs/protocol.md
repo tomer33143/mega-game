@@ -161,3 +161,9 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **`table`** — `{ tableId, gameId, seated, spectators, locked, buyIns }`. `buyIns` הוא `null` כל עוד ה-buy-in פתוח, כדי שהסכומים יישארו סודיים.
 - **`game`** — `{ kind, view }`: התצוגה הציבורית של המשחק שרץ. בפוקר זה `PublicPokerState` (`lib/protocol/poker.ts`). קלפי יד מופיעים בה רק בהצגה, בהרצה של אול-אין, או כשהזוכה בחר להראות. בדיקה אוטומטית מוודאת את זה.
 - **`result.pure`** — `true` במשחק טהור. אז `bets` הם ה-buy-ins ו-`payouts` הם הערימות בסוף.
+
+## 9. מראה השחקן
+
+- **`JOIN_REQUEST.avatar`** — אימוג'י מהקטלוג (`lib/avatar`) או דמות בנויה `c:<גוף>-<עיניים>-<פה>-<ראש>` (כל חלק 0–7). ערך אחר נזרק, והמארח בוחר אווטאר פנוי.
+- **`JOIN_REQUEST.color`** — כל צבע `#RRGGBB`. אם הוא דומה מדי לצבע של שחקן אחר, המארח מזיז את הגוון לצבע הפנוי הקרוב.
+- **`PROFILE_UPDATE`** (שחקן → מארח, `room:{CODE}:actions`) — `{ playerId, token, avatar?, color? }`. שינוי מראה בכל שלב, עם אותם כללים. הטלפון שולח אותו בהשהיה של רבע שנייה בזמן גרירת הסליידר. המארח מעדכן את החדר, וה-`PLAYER_LIST` הבא מעדכן את כולם.

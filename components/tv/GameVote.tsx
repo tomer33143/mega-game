@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { PublicEveningState, PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import styles from './GameVote.module.css';
+import { Avatar } from '@/components/avatar';
 
 type Choice = NonNullable<PublicEveningState['choice']>;
 
@@ -94,7 +95,7 @@ export function GameVote({ choice, byId }: { choice: Choice; byId: Map<string, P
               <div className={styles.voters}>
                 {voters.map((p) => (
                   <span key={p.id} className={styles.voter} style={{ borderColor: p.color }}>
-                    {p.avatar}
+                    <Avatar value={p.avatar} color={p.color} />
                   </span>
                 ))}
               </div>

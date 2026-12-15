@@ -1,10 +1,45 @@
 .root {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  padding-bottom: 12px;
+}
+
+.tableSide,
+.controlSide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.controlSide {
+  flex: 1;
+  justify-content: flex-end;
+}
+
+/* Landscape phone: cards on one side, the buttons on the other. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .root {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .tableSide {
+    flex: 0 0 46%;
+    justify-content: center;
+  }
+
+  .controlSide {
+    flex: 1;
+    justify-content: center;
+  }
 }
 
 .header {
@@ -190,6 +225,8 @@
 
 .raisePanel {
   width: 100%;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -284,4 +321,13 @@
   to {
     opacity: 0.5;
   }
+}
+
+/* While raising, the hole cards shrink so the chip tower gets the room. */
+.root[data-raising] .holeWrap {
+  zoom: 0.62;
+}
+
+.root[data-raising] .stackRow {
+  display: none;
 }

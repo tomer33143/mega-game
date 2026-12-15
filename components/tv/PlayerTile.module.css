@@ -14,6 +14,41 @@
     border-color var(--transition-smooth),
     transform var(--transition-fast);
   min-height: 92px;
+  overflow: hidden;
+}
+
+.shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    color-mix(in srgb, var(--c, #fff) 30%, transparent) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  animation: sweep 5s ease-in-out infinite;
+}
+
+.tileDisconnected .shine {
+  display: none;
+}
+
+.nickname {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+@keyframes sweep {
+  0%,
+  70% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
 }
 
 .tileConnected {
@@ -28,15 +63,15 @@
 }
 
 .avatarBadge {
-  width: 56px;
-  height: 56px;
+  width: 4rem;
+  height: 4rem;
   flex-shrink: 0;
-  border-radius: 18px;
+  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2rem;
-  border: 2px solid currentColor;
+  font-size: 2.4rem;
+  border: 3px solid currentColor;
   background: rgba(6, 7, 17, 0.65);
 }
 
@@ -126,7 +161,21 @@
   background: rgba(255, 77, 109, 0.3);
 }
 
+.emptyIcon {
+  font-size: 1.4rem;
+  opacity: 0.6;
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}
+
 .emptySlot {
+  gap: 10px;
   display: flex;
   align-items: center;
   justify-content: center;

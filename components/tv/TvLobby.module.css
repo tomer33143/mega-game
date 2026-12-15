@@ -52,13 +52,42 @@
 }
 
 .brandTitle {
+  display: flex;
+  gap: 0.4rem;
   font-family: var(--font-display);
-  font-size: 1.9rem;
+  font-size: 2.1rem;
   font-weight: 900;
-  background: linear-gradient(120deg, #ffffff, var(--neon-cyan));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  line-height: 1;
+}
+
+.brandMega {
+  color: var(--neon-cyan);
+  text-shadow:
+    0 0 10px rgba(0, 240, 255, 0.8),
+    0 0 30px rgba(0, 240, 255, 0.4);
+  animation: flicker 7s linear infinite;
+}
+
+.brandGame {
+  color: var(--neon-pink);
+  text-shadow:
+    0 0 10px rgba(255, 46, 147, 0.8),
+    0 0 30px rgba(255, 46, 147, 0.4);
+}
+
+@keyframes flicker {
+  0%,
+  18%,
+  20%,
+  22%,
+  60%,
+  100% {
+    opacity: 1;
+  }
+  19%,
+  21% {
+    opacity: 0.35;
+  }
 }
 
 .statusPill {
@@ -100,7 +129,7 @@
 .mainGrid {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(320px, 410px) 1fr;
+  grid-template-columns: minmax(300px, 25rem) 1fr;
   gap: 28px;
   align-items: stretch;
 }
@@ -109,10 +138,32 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   text-align: center;
-  gap: 18px;
-  padding: 28px 24px;
+  gap: 1rem;
+  padding: 1.6rem 1.4rem;
+  min-width: 0;
+}
+
+.joinSteps {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.stepNum {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.05rem;
+  background: linear-gradient(135deg, var(--neon-cyan), var(--neon-pink));
+  color: #060711;
+  box-shadow: 0 0 14px rgba(0, 240, 255, 0.5);
 }
 
 .joinInstruction {
@@ -123,33 +174,9 @@
   color: var(--text-primary);
 }
 
-.codeBox {
-  width: 100%;
-  padding: 18px 16px;
-  border-radius: var(--radius-lg);
-  background: rgba(6, 7, 17, 0.85);
-  border: 2px solid rgba(0, 240, 255, 0.5);
-  box-shadow: var(--glow-cyan);
-}
-
-.codeLabel {
-  font-size: 0.95rem;
-  color: var(--text-secondary);
-  margin-bottom: 6px;
-}
-
-.roomCode {
-  font-family: var(--font-display);
-  font-size: clamp(2.8rem, 4.8vw, 4.1rem);
-  font-weight: 900;
-  letter-spacing: 0.22em;
-  direction: ltr;
-  color: var(--neon-cyan);
-  text-shadow: 0 0 24px rgba(0, 240, 255, 0.55);
-}
-
 .shortLink {
   direction: ltr;
+  max-width: 100%;
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--text-secondary);
@@ -162,8 +189,30 @@
 .lobbyPanel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 28px;
+  gap: 1.1rem;
+  padding: 1.6rem;
+  min-width: 0;
+}
+
+.titleShine {
+  background: linear-gradient(
+    100deg,
+    var(--neon-cyan),
+    var(--neon-pink),
+    var(--neon-amber),
+    var(--neon-cyan)
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 6s linear infinite;
+}
+
+@keyframes shine {
+  to {
+    background-position: 300% 0;
+  }
 }
 
 .lobbyHeader {
@@ -175,24 +224,45 @@
 }
 
 .lobbyTitle {
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 900;
 }
 
 .playerCounter {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
   color: var(--neon-cyan);
   background: rgba(0, 240, 255, 0.1);
   border: 1px solid rgba(0, 240, 255, 0.35);
-  padding: 8px 16px;
+  padding: 0.4rem 1.1rem;
   border-radius: var(--radius-pill);
+}
+
+.playerCounter strong {
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.playerCounter span {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.playerCounter em {
+  font-style: normal;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-inline-start: 0.4rem;
 }
 
 .playersGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
   gap: 14px;
   align-content: start;
   flex: 1;
@@ -211,6 +281,42 @@
 .minPlayersNote {
   color: var(--text-secondary);
   font-size: 1.05rem;
+}
+
+.lengthBox,
+.startBox {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.startBox {
+  align-items: flex-end;
+}
+
+.lengthLabel {
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.lengthLabel em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.startReady {
+  animation: ready 1.6s ease-in-out infinite;
+}
+
+@keyframes ready {
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(57, 255, 20, 0.18),
+      0 0 40px rgba(57, 255, 20, 0.55);
+    transform: scale(1.04);
+  }
 }
 
 .playingStage {
@@ -304,13 +410,4 @@
   .mainGrid {
     grid-template-columns: 1fr;
   }
-}
-
-.gamesSelect {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 4px 8px;
-  font: inherit;
 }

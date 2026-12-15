@@ -95,3 +95,14 @@ html[data-fx='low'] body {
 html.tv-screen {
   font-size: clamp(16px, 1.25vw, 30px);
 }
+
+/*
+ * Phone screens never scroll: the controller fits itself to the visible screen
+ * (components/ui/FitBox). Works in portrait and landscape.
+ */
+html.phone-screen,
+html.phone-screen body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}

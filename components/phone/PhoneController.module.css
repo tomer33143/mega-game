@@ -1,17 +1,53 @@
+/*
+ * The phone shell fills the visible screen exactly (dvh follows the browser bars)
+ * and never scrolls. Everything inside goes through <FitBox>, which shrinks
+ * content that would not fit. The bottom padding keeps buttons clear of the
+ * browser/OS bottom bar and the iPhone home indicator.
+ */
 .shell {
+  --me: var(--neon-cyan);
+  position: relative;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 16px 18px 20px;
-  max-width: 480px;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    calc(max(14px, env(safe-area-inset-bottom)) + 10px) max(14px, env(safe-area-inset-left));
+  max-width: 520px;
   margin: 0 auto;
-  gap: 12px;
+}
+
+.glowA,
+.glowB {
+  position: fixed;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.glowA {
+  top: -35vmax;
+  inset-inline-end: -30vmax;
+  background: var(--me);
+  animation: drift 14s ease-in-out infinite alternate;
+  transition: background 0.6s;
+}
+
+.glowB {
+  bottom: -40vmax;
+  inset-inline-start: -30vmax;
+  background: var(--neon-pink);
+  animation: drift 18s ease-in-out infinite alternate-reverse;
 }
 
 .header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -19,13 +55,28 @@
 }
 
 .brand {
+  display: flex;
+  gap: 6px;
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   font-weight: 900;
+  line-height: 1;
+}
+
+.brandMega {
   color: var(--neon-cyan);
+  text-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+}
+
+.brandGame {
+  color: var(--neon-pink);
+  text-shadow: 0 0 12px rgba(255, 46, 147, 0.6);
 }
 
 .roomBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   direction: ltr;
   font-family: var(--font-display);
   font-weight: 800;
@@ -38,22 +89,78 @@
   color: var(--neon-cyan);
 }
 
-.centerCard {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+.roomBadgeLabel {
+  font-family: var(--font-body);
+  letter-spacing: 0;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
 }
 
-.cardBody {
+.stage {
+  flex: 1 1 auto;
+}
+
+/* --- generic screen ---------------------------------------------------------- */
+
+.screen {
+  flex: 1;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
   gap: 16px;
+  padding: 4px 2px;
+  text-align: center;
+}
+
+.screen[data-screen='status'] {
+  align-items: center;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroIcon {
+  font-size: 3.4rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.55));
+  animation: bob 2.8s ease-in-out infinite;
+}
+
+.heroTitle {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.shine {
+  background: linear-gradient(
+    100deg,
+    var(--neon-cyan),
+    var(--neon-pink),
+    var(--neon-amber),
+    var(--neon-cyan)
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 5s linear infinite;
+}
+
+.formCol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .title {
-  font-size: 1.65rem;
+  font-size: 1.6rem;
   font-weight: 800;
   text-align: center;
 }
@@ -63,6 +170,11 @@
   text-align: center;
   font-size: 0.98rem;
   line-height: 1.4;
+}
+
+.tip {
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
 .errorBox {
@@ -77,113 +189,181 @@
 }
 
 .warningBox {
-  padding: 10px 14px;
+  flex-shrink: 0;
+  padding: 8px 12px;
   border-radius: var(--radius-md);
   background: rgba(255, 184, 0, 0.14);
   border: 1px solid rgba(255, 184, 0, 0.45);
   color: #fde68a;
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: 0.85rem;
   text-align: center;
 }
 
-.pickerGroup {
+/* --- name step --------------------------------------------------------------- */
+
+.namePreview {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 3.2rem;
+  background: rgba(6, 7, 17, 0.85);
+  border: 3px solid var(--me);
+  box-shadow:
+    0 0 26px color-mix(in srgb, var(--me) 55%, transparent),
+    inset 0 0 18px color-mix(in srgb, var(--me) 30%, transparent);
+  animation: bob 2.8s ease-in-out infinite;
+}
+
+.nameInput {
+  font-size: 1.4rem !important;
+  text-align: center;
+  font-weight: 800;
+}
+
+.lookActions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.lookActions > button:first-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.sheetStudio {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* --- connecting -------------------------------------------------------------- */
+
+.loader {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 3.6rem;
+  border: 4px solid transparent;
+  background:
+    linear-gradient(var(--bg-void), var(--bg-void)) padding-box,
+    conic-gradient(var(--me), transparent 60%, var(--me)) border-box;
+  animation: spinBorder 1.2s linear infinite;
+}
+
+.loader > * {
+  animation: spinBorder 1.2s linear infinite reverse;
+}
+
+.bigEmoji {
+  font-size: 4rem;
+}
+
+/* --- in the evening ---------------------------------------------------------- */
+
+.eveningCard {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 12px !important;
 }
 
-.pickerLabel {
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  font-weight: 600;
-}
+/* --- joined lobby ------------------------------------------------------------ */
 
-.avatarGrid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
-}
-
-.avatarBtn {
-  height: 44px;
-  border-radius: 12px;
-  border: 1.5px solid var(--border-subtle);
-  background: rgba(11, 14, 30, 0.75);
-  font-size: 1.35rem;
-  cursor: pointer;
+.meCol,
+.lobbyCol {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  transition:
-    transform var(--transition-fast),
-    border-color var(--transition-fast);
+  gap: 12px;
 }
 
-.avatarBtnSelected {
-  border-color: var(--neon-cyan);
-  background: rgba(0, 240, 255, 0.16);
-  transform: scale(1.06);
-}
-
-.colorRow {
+.meStage {
+  position: relative;
+  width: 150px;
+  height: 150px;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
+  place-items: center;
 }
 
-.colorSwatch {
-  height: 30px;
+.meRing {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    var(--me),
+    transparent 25%,
+    var(--me) 50%,
+    transparent 75%,
+    var(--me)
+  );
+  animation: spinBorder 5s linear infinite;
+  filter: blur(2px);
+  opacity: 0.85;
+}
+
+.meAvatar {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 4.6rem;
+  background: radial-gradient(circle at 50% 35%, #1a2142, #060711 75%);
+  border: 3px solid var(--me);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--me) 55%, transparent);
+}
+
+.meName {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--me);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--me) 65%, transparent);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editLook {
+  padding: 8px 18px;
   border-radius: var(--radius-pill);
-  border: 2px solid transparent;
-  cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, var(--me) 70%, transparent);
+  background: color-mix(in srgb, var(--me) 12%, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.95rem;
 }
 
-.colorSwatchSelected {
-  border-color: #ffffff;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.65);
-}
-
-.controllerView {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 16px;
-}
-
-.bigAvatar {
-  width: 96px;
-  height: 96px;
-  border-radius: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 3.4rem;
-  border: 3px solid currentColor;
-  background: rgba(6, 7, 17, 0.75);
+.editLook:active {
+  transform: scale(0.95);
 }
 
 .joinedHeadline {
-  font-size: 1.95rem;
-  font-weight: 900;
-}
-
-.playerNameDisplay {
   font-family: var(--font-display);
-  font-size: 1.55rem;
-  font-weight: 800;
+  font-size: 1.7rem;
+  font-weight: 900;
 }
 
 .statusPill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 16px;
+  padding: 6px 14px;
   border-radius: var(--radius-pill);
   background: rgba(11, 14, 30, 0.85);
   border: 1px solid var(--border-subtle);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
@@ -191,10 +371,162 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
+  background: var(--neon-amber);
+}
+
+.statusDot[data-on] {
+  background: var(--neon-lime);
+  box-shadow: 0 0 8px var(--neon-lime);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+.rosterBox {
+  width: 100%;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: rgba(6, 7, 17, 0.55);
+  border: 1px solid var(--border-subtle);
+}
+
+.rosterTitle {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.roster {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.rosterItem {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  background: rgba(11, 14, 30, 0.9);
+  border: 2px solid var(--c);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent);
+  animation: popIn 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.rosterItem[data-me] {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.rosterItem[data-off] {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-inline-start: 4px;
+}
+
+.dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: dot 1.2s ease-in-out infinite;
+}
+
+.dots i:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.dots i:nth-child(3) {
+  animation-delay: 0.4s;
 }
 
 .footerNote {
+  flex-shrink: 0;
   text-align: center;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   color: var(--text-muted);
+}
+
+/* --- landscape phone --------------------------------------------------------- */
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .shell {
+    max-width: none;
+    gap: 6px;
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: calc(max(8px, env(safe-area-inset-bottom)) + 4px);
+  }
+
+  .footerNote {
+    display: none;
+  }
+
+  .screen[data-screen='code'],
+  .screen[data-screen='name'],
+  .screen[data-screen='lobby'] {
+    flex-direction: row;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .screen[data-screen='code'] > *,
+  .screen[data-screen='name'] > *,
+  .screen[data-screen='lobby'] > * {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .heroTitle {
+    font-size: 1.8rem;
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translate(-8vmax, 6vmax) scale(1.1);
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes shine {
+  to {
+    background-position: 300% 0;
+  }
+}
+
+@keyframes spinBorder {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes popIn {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes dot {
+  50% {
+    transform: translateY(-4px);
+    opacity: 0.4;
+  }
 }

@@ -4,13 +4,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { PublicPlayer } from '@/lib/protocol';
 import styles from './PlayerTile.module.css';
+import { Avatar } from '@/components/avatar';
 
 interface PlayerTileProps {
   player: PublicPlayer;
+  /** A fun lobby nickname under the name. */
+  nickname?: string;
   onRemove: (playerId: string) => void;
 }
 
-export function PlayerTile({ player, onRemove }: PlayerTileProps) {
+export function PlayerTile({ player, nickname, onRemove }: PlayerTileProps) {
   const tileRef = useRef<HTMLDivElement | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -39,12 +42,14 @@ export function PlayerTile({ player, onRemove }: PlayerTileProps) {
       ref={tileRef}
       className={`${styles.tile} ${player.connected ? styles.tileConnected : styles.tileDisconnected}`}
       style={{
+        ['--c' as string]: player.color,
         borderColor: player.connected ? `${player.color}88` : undefined,
         boxShadow: player.connected
           ? `0 12px 28px rgba(0, 0, 0, 0.45), 0 0 22px ${player.color}33`
           : undefined,
       }}
     >
+      <span className={styles.shine} aria-hidden />
       <div
         className={styles.avatarBadge}
         style={{
@@ -53,11 +58,17 @@ export function PlayerTile({ player, onRemove }: PlayerTileProps) {
         }}
         aria-hidden="true"
       >
-        {player.avatar}
+        <Avatar value={player.avatar} color={player.color} />
       </div>
 
       <div className={styles.info}>
-        <span className={styles.name}>{player.name}</span>
+        <span
+          className={styles.name}
+          style={{ color: player.connected ? player.color : undefined }}
+        >
+          {player.name}
+        </span>
+        {nickname && <span className={styles.nickname}>{nickname}</span>}
         <span className={styles.statusRow}>
           <span
             className={styles.dot}
@@ -98,6 +109,11 @@ export function PlayerTile({ player, onRemove }: PlayerTileProps) {
   );
 }
 
-export function EmptyPlayerSlot() {
-  return <div className={styles.emptySlot}>ממתין לשחקן...</div>;
+export function EmptyPlayerSlot({ index }: { index?: number }) {
+  return (
+    <div className={styles.emptySlot}>
+      <span className={styles.emptyIcon}>📱</span>
+      <span>{index ? `מקום ${index} פנוי` : 'מקום פנוי'}</span>
+    </div>
+  );
 }

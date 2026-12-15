@@ -6,6 +6,7 @@ import { PublicPlayer, PublicPokerState } from '@/lib/protocol';
 import { speakDealer } from './dealerVoice';
 import { PokerScene } from './PokerScene';
 import styles from './PokerStage.module.css';
+import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
 
 const chips = (n: number) => n.toLocaleString('he-IL');
 
@@ -166,7 +167,7 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
               </span>
             )}
             <div className={styles.avatar}>
-              {p?.avatar}
+              <Avatar value={p?.avatar} color={p?.color} />
               {view.buttonId === s.id && <span className={styles.btn}>D</span>}
             </div>
             <div className={styles.info}>
@@ -194,7 +195,10 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
           {view.lastHand!.pots.map((pot, i) => (
             <div key={i} className={i === 0 ? styles.mainPot : styles.sidePot}>
               <span className={styles.winners}>
-                {pot.winners.map((id) => `${byId.get(id)?.avatar ?? ''} ${nameOf(id)}`).join(' + ')}
+                {joinNodes(
+                  pot.winners.map((id) => <PlayerTag key={id} player={byId.get(id)} />),
+                  ' + ',
+                )}
               </span>
               <span>
                 {i > 0 ? 'קופה צדדית ' : ''}
