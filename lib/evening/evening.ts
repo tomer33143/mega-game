@@ -17,6 +17,14 @@ import {
   refundRound,
   settleRankedRound,
 } from '@/lib/economy';
+import {
+  CoinFlipState,
+  CoinSide,
+  coinFlipRanking,
+  guessCoin,
+  startCoinFlip,
+  tickCoinFlip,
+} from '@/lib/games/coinFlip';
 import { Rng } from '@/lib/random';
 import { GAME_CATALOG, GameId, getPlayableGames, pickGameOptions } from './games';
 import { isWheelEligible, pickWheelPrize } from './wheel';
@@ -111,6 +119,8 @@ export interface EveningState {
   lastResult: GameResult | null;
   lastPotWinnerId: string | null;
   wheel: WheelState;
+  /** State of the running game (null for the dummy game). Backed up with the evening. */
+  game: CoinFlipState | null;
 }
 
 export interface TickContext {
@@ -150,6 +160,7 @@ export function createEvening(config: Partial<EveningConfig> = {}): EveningState
     currentGame: null,
     lastResult: null,
     lastPotWinnerId: null,
+    game: null,
     wheel: { spinsUsed: {}, lastSpinGame: {}, queue: [], current: null },
   };
 }
@@ -191,6 +202,7 @@ function enterChoosing(state: EveningState, now: number, rng: Rng): EveningState
     gameNumber: state.gameNumber + 1,
     round: null,
     currentGame: null,
+    game: null,
     choice: { options, chooserId, picked: null, pickedBy: null },
     phaseEndsAt: now + sec(state.config.choiceSeconds),
   };
@@ -287,6 +299,19 @@ export function lockBets(
     phase: 'reveal',
     phaseEndsAt: now + sec(state.config.revealSeconds),
   };
+}
+
+/** A coin-flip guess from a phone (secret, final). */
+export function coinGuess(
+  state: EveningState,
+  playerId: string,
+  side: CoinSide,
+  now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean = () => true,
+): EveningState {
+  if (state.phase !== 'playing' || !state.game) throw new EveningError('WRONG_PHASE');
+  return { ...state, game: guessCoin(state.game, playerId, side, now, rng, isConnected) };
 }
 
 /** The game reports its final ranking (all players, bettors or not). */
@@ -438,6 +463,11 @@ function nextGameOrFinish(state: EveningState, now: number, rng: Rng): EveningSt
 
 /** Advances the machine on deadlines. Safe to call as often as you like. */
 export function tick(state: EveningState, now: number, ctx: TickContext): EveningState {
+  if (state.phase === 'playing' && state.game) {
+    const game = tickCoinFlip(state.game, now, ctx.rng);
+    if (game.stage === 'done') return finishGame({ ...state, game }, coinFlipRanking(game), now);
+    return game === state.game ? state : { ...state, game };
+  }
   if (state.phaseEndsAt === null || now < state.phaseEndsAt) return state;
   switch (state.phase) {
     case 'choosing':
@@ -445,8 +475,13 @@ export function tick(state: EveningState, now: number, ctx: TickContext): Evenin
     case 'betting':
       return lockBets(state, now, ctx.isConnected);
     case 'reveal':
-      // The game itself now runs until it calls finishGame().
-      return { ...state, phase: 'playing', phaseEndsAt: null };
+      // The game itself now runs until it reports a ranking (finishGame).
+      return {
+        ...state,
+        phase: 'playing',
+        phaseEndsAt: null,
+        game: state.currentGame === 'coin_flip' ? startCoinFlip(state.playerIds, now) : null,
+      };
     case 'results':
       return afterResults(state, now, ctx.rng);
     case 'wheel': {

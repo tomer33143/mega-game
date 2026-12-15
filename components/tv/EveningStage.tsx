@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import { Button, Card } from '@/components/ui';
 import { EveningState, toPublicEvening } from '@/lib/evening';
 import { PublicPlayer } from '@/lib/protocol';
+import { FireballPot, TowerCard } from './BetReveal';
+import { CoinFlipStage } from './CoinFlipStage';
 import styles from './EveningStage.module.css';
 
 interface EveningStageProps {
@@ -113,44 +115,52 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
 
         {pub.phase === 'betting' && pub.betting && (
           <>
-            <h2 className={styles.phaseTitle}>💰 הימורים פתוחים — הימרו בטלפון!</h2>
-            <div className={styles.playerGrid}>
+            <h2 className={styles.phaseTitle}>
+              💰 הימרו בטלפון!{pub.isFinalGame ? ' התקרה כפולה 🔥' : ''}
+            </h2>
+            <div className={styles.towerRow}>
               {evening.playerIds.map((id) => (
-                <PlayerChip key={id} id={id}>
-                  <span
-                    className={styles.betStatus}
-                    data-locked={pub.betting?.status[id] === 'locked' ? '' : undefined}
-                  >
-                    {pub.betting?.status[id] === 'locked' ? '🔒 נעל' : 'בוחר...'}
-                  </span>
-                  <span className={styles.wallet}>{chips(pub.wallets[id])} 🪙</span>
-                </PlayerChip>
+                <TowerCard
+                  key={id}
+                  player={byId.get(id)}
+                  mode={pub.betting?.status[id] === 'locked' ? 'locked' : 'choosing'}
+                  wallet={pub.wallets[id]}
+                />
               ))}
             </div>
           </>
         )}
 
-        {(pub.phase === 'reveal' || pub.phase === 'playing') && pub.betting?.amounts && (
+        {pub.phase === 'reveal' && pub.betting?.amounts && (
           <>
-            <div className={styles.pot}>
-              <span className={styles.potLabel}>הקופה</span>
-              <span className={styles.potAmount}>{chips(pub.betting.pot ?? 0)} 🪙</span>
+            <FireballPot amount={pub.betting.pot ?? 0} />
+            <div className={styles.towerRow}>
+              {evening.playerIds.map((id) => (
+                <TowerCard
+                  key={id}
+                  player={byId.get(id)}
+                  mode="revealed"
+                  amount={pub.betting!.amounts![id]}
+                  maxAmount={Math.max(1, ...Object.values(pub.betting!.amounts!))}
+                />
+              ))}
             </div>
-            <div className={styles.playerGrid}>
-              {evening.playerIds.map((id) => {
-                const amount = pub.betting!.amounts![id];
-                return (
-                  <PlayerChip key={id} id={id}>
-                    <span className={styles.betAmount} data-none={amount === 0 ? '' : undefined}>
-                      {amount > 0 ? `${chips(amount)} 🪙` : 'לא מהמר'}
-                    </span>
-                  </PlayerChip>
-                );
-              })}
-            </div>
-            {pub.phase === 'playing' && (
-              <p className={styles.playing}>🎲 המשחק רץ... (משחק דמה עם דירוג אקראי)</p>
-            )}
+          </>
+        )}
+
+        {pub.phase === 'playing' && evening.game && (
+          <CoinFlipStage
+            game={evening.game}
+            players={evening.playerIds.map((id) => byId.get(id)).filter(Boolean) as PublicPlayer[]}
+            pot={pub.betting?.pot ?? 0}
+            bets={pub.betting?.amounts ?? {}}
+          />
+        )}
+
+        {pub.phase === 'playing' && !evening.game && pub.betting?.amounts && (
+          <>
+            <FireballPot amount={pub.betting.pot ?? 0} compact />
+            <p className={styles.playing}>🎲 המשחק רץ... (משחק דמה עם דירוג אקראי)</p>
           </>
         )}
 

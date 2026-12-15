@@ -1,6 +1,8 @@
 import { BANKRUPT_WHEEL_PRIZES, getBetCap, getMinBet } from '@/lib/economy';
+import { correctGuessers, CoinFlipState } from '@/lib/games/coinFlip';
 import {
   PROTOCOL_VERSION,
+  PublicCoinFlipState,
   PublicEveningState,
   PublicGameInfo,
   WalletStateMessage,
@@ -111,6 +113,32 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
             prizes: BANKRUPT_WHEEL_PRIZES.map((p) => p.chips),
           }
         : null,
+    coinFlip: state.phase === 'playing' && state.game ? toPublicCoinFlip(state.game, now) : null,
+  };
+}
+
+const COIN_STAGE_SECONDS = {
+  guessing: 'guessSeconds',
+  flipping: 'flipSeconds',
+  reveal: 'revealSeconds',
+} as const;
+
+export function toPublicCoinFlip(game: CoinFlipState, now: number): PublicCoinFlipState {
+  const landed = game.stage === 'reveal' || game.stage === 'done';
+  const results = landed ? game.results : game.results.slice(0, game.flip - 1);
+  const key = game.stage === 'done' ? null : COIN_STAGE_SECONDS[game.stage];
+  return {
+    flip: game.flip,
+    totalFlips: game.config.totalFlips,
+    stage: game.stage,
+    remainingMs: game.stageEndsAt === null ? null : Math.max(0, game.stageEndsAt - now),
+    stageDurationMs: key ? Math.round(game.config[key] * 1000) : null,
+    guessed: Object.keys(game.guesses),
+    guesses: landed ? { ...game.guesses } : null,
+    result: landed ? (game.results[game.flip - 1] ?? null) : null,
+    results,
+    correct: correctGuessers(game),
+    scores: { ...game.scores },
   };
 }
 

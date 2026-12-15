@@ -1,0 +1,279 @@
+.card {
+  --heat: #00f0ff;
+  --heat-soft: rgba(0, 240, 255, 0.4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-glass);
+  border: 2px solid var(--border-subtle);
+  min-width: 150px;
+  transition: opacity 0.3s;
+}
+
+.card[data-heat='gold'] {
+  --heat: #ffb800;
+  --heat-soft: rgba(255, 184, 0, 0.45);
+}
+
+.card[data-heat='hot'] {
+  --heat: #ff4d2e;
+  --heat-soft: rgba(255, 77, 46, 0.55);
+}
+
+.card[data-mode='choosing'],
+.card[data-mode='locked'] {
+  --heat: #6e799e;
+  --heat-soft: rgba(110, 121, 158, 0.35);
+}
+
+.card[data-mode='locked'] {
+  --heat: var(--player);
+}
+
+.towerZone {
+  position: relative;
+  width: 100%;
+  height: 170px;
+  perspective: 500px;
+}
+
+.chip {
+  position: absolute;
+  left: 50%;
+  width: 76px;
+  height: 18px;
+  margin-left: -38px;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 0deg, #fff 0 8deg, transparent 8deg 30deg),
+    radial-gradient(ellipse at 50% 40%, #fff6 0, transparent 60%), var(--heat);
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  box-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.45),
+    0 0 12px var(--heat-soft);
+  transform: rotateX(18deg);
+}
+
+.card[data-mode='choosing'] .chip {
+  animation: shuffle 1.2s ease-in-out infinite;
+  opacity: 0.55;
+}
+
+.card[data-mode='locked'] .chip {
+  opacity: 0.85;
+}
+
+.card[data-mode='revealed'] .chip {
+  animation: rise 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.mystery {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 3.2rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  text-shadow: 0 0 18px var(--heat-soft);
+  animation: float 2s ease-in-out infinite;
+}
+
+.noBet {
+  position: absolute;
+  bottom: 10px;
+  width: 100%;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 2rem;
+}
+
+.avatar {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.name {
+  font-weight: 800;
+  font-size: 1.15rem;
+}
+
+.status {
+  min-height: 1.8rem;
+}
+
+.choosing {
+  color: var(--text-secondary);
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+
+.locked {
+  color: var(--neon-lime);
+  font-weight: 800;
+}
+
+.amount {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: var(--heat);
+  text-shadow: 0 0 14px var(--heat-soft);
+}
+
+.amount[data-none] {
+  font-size: 1rem;
+  color: var(--text-muted);
+  text-shadow: none;
+}
+
+.wallet {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* --- fireball pot --------------------------------------------------------- */
+
+.fireball {
+  position: relative;
+  display: grid;
+  place-items: center;
+  animation: ignite 0.9s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  transition:
+    width 0.6s,
+    height 0.6s;
+}
+
+.fireCore {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 55%,
+    #fff7cc 0%,
+    #ffd24a 22%,
+    #ff8a1f 45%,
+    #ff3b1f 65%,
+    rgba(255, 46, 147, 0.25) 80%,
+    transparent 72%
+  );
+  filter: blur(2px);
+  box-shadow:
+    0 0 60px rgba(255, 120, 30, 0.7),
+    0 0 140px rgba(255, 60, 30, 0.4);
+  animation: burn 0.6s ease-in-out infinite alternate;
+}
+
+.fireRing {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 184, 0, 0.55);
+  animation: spin 6s linear infinite;
+  border-style: dashed;
+}
+
+.potText {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #2a0c00;
+  text-shadow: 0 0 8px rgba(255, 240, 200, 0.8);
+}
+
+.potLabel {
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.potAmount {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.fireball[data-compact] .potAmount {
+  font-size: 1.5rem;
+}
+
+.ember {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd24a;
+  box-shadow: 0 0 10px #ff8a1f;
+  animation: ember 1.3s ease-out infinite;
+}
+
+@keyframes rise {
+  from {
+    transform: rotateX(18deg) translateY(-120px) scale(1.2);
+    opacity: 0;
+  }
+}
+
+@keyframes shuffle {
+  0%,
+  100% {
+    transform: rotateX(18deg) translateX(0);
+  }
+  50% {
+    transform: rotateX(18deg) translateX(6px);
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ignite {
+  from {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+}
+
+@keyframes burn {
+  from {
+    transform: scale(0.97) rotate(-2deg);
+  }
+  to {
+    transform: scale(1.04) rotate(2deg);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ember {
+  from {
+    transform: rotate(var(--a)) translateY(-40%) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--a)) translateY(-160px) scale(0.2);
+    opacity: 0;
+  }
+}

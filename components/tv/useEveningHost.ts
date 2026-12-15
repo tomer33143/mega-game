@@ -4,6 +4,7 @@ import { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } f
 import {
   cancelGame,
   chooseGame,
+  coinGuess,
   createEvening,
   EveningState,
   finishGame,
@@ -225,6 +226,10 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       } else if (msg.type === 'GAME_CHOICE') {
         if (!authorized(msg.playerId, msg.token)) return;
         commit((s) => chooseGame(s, msg.playerId, msg.gameId as GameId, now));
+      } else if (msg.type === 'COIN_GUESS') {
+        if (!authorized(msg.playerId, msg.token)) return;
+        if (eveningRef.current.game?.flip !== msg.flip) return;
+        commit((s) => coinGuess(s, msg.playerId, msg.side, now, cryptoRandom, isConnected));
       } else if (msg.type === 'WHEEL_SPIN_REQUEST') {
         if (!authorized(msg.playerId, msg.token)) return;
         commit((s) => spinWheel(s, msg.playerId, now, cryptoRandom));

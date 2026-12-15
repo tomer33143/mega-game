@@ -129,6 +129,25 @@ export interface PublicGameInfo {
   emoji: string;
 }
 
+/** Public view of a running coin-flip game (M4). Guesses stay secret until the reveal. */
+export interface PublicCoinFlipState {
+  flip: number;
+  totalFlips: number;
+  stage: 'guessing' | 'flipping' | 'reveal' | 'done';
+  remainingMs: number | null;
+  stageDurationMs: number | null;
+  /** Who already guessed this flip (not what). */
+  guessed: string[];
+  /** Everyone's guess for this flip — only once the coin has landed. */
+  guesses: Record<string, 'heads' | 'tails'> | null;
+  /** This flip's result — only once the coin has landed. */
+  result: 'heads' | 'tails' | null;
+  /** Results of all landed flips. */
+  results: Array<'heads' | 'tails'>;
+  correct: string[];
+  scores: Record<string, number>;
+}
+
 export interface PublicEveningState {
   phase: EveningPhaseName;
   gameNumber: number;
@@ -177,6 +196,8 @@ export interface PublicEveningState {
     } | null;
     prizes: number[];
   } | null;
+  /** Running coin-flip game, while phase is 'playing'. */
+  coinFlip: PublicCoinFlipState | null;
 }
 
 /** Host → everyone (room channel). Sent whenever the evening changes. */
@@ -236,6 +257,16 @@ export interface GameChoiceMessage {
   gameId: string;
 }
 
+/** Player → host: secret heads/tails guess for the current flip. */
+export interface CoinGuessMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'COIN_GUESS';
+  playerId: string;
+  token: string;
+  flip: number;
+  side: 'heads' | 'tails';
+}
+
 /** Player → host: a bankrupt player pulls the wheel. */
 export interface WheelSpinRequestMessage {
   v: typeof PROTOCOL_VERSION;
@@ -260,7 +291,8 @@ export type ProtocolMessage =
   | BetRequestMessage
   | BetAckMessage
   | GameChoiceMessage
-  | WheelSpinRequestMessage;
+  | WheelSpinRequestMessage
+  | CoinGuessMessage;
 
 export type PublicChannelMessage =
   PlayerListMessage | HostStateMessage | EveningStateMessage | PingMessage | PongMessage;
@@ -270,6 +302,7 @@ export type ActionChannelMessage =
   | BetRequestMessage
   | GameChoiceMessage
   | WheelSpinRequestMessage
+  | CoinGuessMessage
   | PingMessage
   | PongMessage;
 

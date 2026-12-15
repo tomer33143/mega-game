@@ -331,3 +331,11 @@
     opacity: 1;
   }
 }
+
+.towerRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}

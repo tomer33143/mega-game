@@ -84,9 +84,9 @@ describe('evening start and game choice', () => {
     s = advanceUntil(s, 'choosing', now, rng);
     expect(s.choice).toMatchObject({ chooserId: 'b', picked: null });
 
-    expect(() => chooseGame(s, 'a', 'dummy', now.t)).toThrow('NOT_CHOOSER');
+    expect(() => chooseGame(s, 'a', 'coin_flip', now.t)).toThrow('NOT_CHOOSER');
     expect(() => chooseGame(s, 'b', 'poker', now.t)).toThrow('BAD_OPTION');
-    const picked = chooseGame(s, 'b', 'dummy', now.t);
+    const picked = chooseGame(s, 'b', 'coin_flip', now.t);
     expect(picked.choice?.pickedBy).toBe('player');
 
     // Chooser times out → wheel picks.

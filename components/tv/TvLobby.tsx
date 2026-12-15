@@ -349,7 +349,12 @@ export function TvLobby() {
     });
 
     // Stage 2: bets, game choice and wheel pulls from phones
-    for (const event of ['BET_REQUEST', 'GAME_CHOICE', 'WHEEL_SPIN_REQUEST'] as const) {
+    for (const event of [
+      'BET_REQUEST',
+      'GAME_CHOICE',
+      'WHEEL_SPIN_REQUEST',
+      'COIN_GUESS',
+    ] as const) {
       onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
         if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;
         eveningHostRef.current.handleAction(msg);

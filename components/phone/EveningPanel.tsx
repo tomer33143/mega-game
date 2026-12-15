@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui';
 import {
   BetAckMessage,
@@ -9,6 +9,8 @@ import {
   WalletStateMessage,
 } from '@/lib/protocol';
 import { triggerSuccessHaptic } from '@/lib/sound';
+import { BetTower, LockedTower } from './BetTower';
+import { CoinGuess } from './CoinGuess';
 import styles from './EveningPanel.module.css';
 
 interface EveningPanelProps {
@@ -21,6 +23,7 @@ interface EveningPanelProps {
   players: PublicPlayer[];
   onBet: (roundId: string, amount: number, confirm: boolean) => void;
   onChoose: (gameId: string) => void;
+  onGuess: (flip: number, side: 'heads' | 'tails') => void;
   onSpin: () => void;
 }
 
@@ -56,6 +59,7 @@ export function EveningPanel({
   players,
   onBet,
   onChoose,
+  onGuess,
   onSpin,
 }: EveningPanelProps) {
   const secondsLeft = useSecondsLeft(deadline);
@@ -80,7 +84,7 @@ export function EveningPanel({
             : `משחק ${evening.gameNumber}/${evening.totalGames}`}
           {evening.isFinalGame && evening.phase !== 'finished' ? ' · 🔥 הכל או כלום' : ''}
         </span>
-        {secondsLeft !== null && (
+        {secondsLeft !== null && evening.phase !== 'betting' && (
           <span className={styles.timer} data-urgent={secondsLeft <= 5 ? '' : undefined}>
             ⏱ {secondsLeft}
           </span>
@@ -96,23 +100,31 @@ export function EveningPanel({
           key={evening.betting.roundId}
           roundId={evening.betting.roundId}
           wallet={wallet?.roundId === evening.betting.roundId ? wallet : null}
+          deadline={deadline}
+          totalSeconds={Math.round((evening.phaseDurationMs ?? 18000) / 1000)}
           lastAck={lastAck}
+          isFinalGame={evening.isFinalGame}
           onBet={onBet}
         />
       )}
 
-      {(evening.phase === 'reveal' || evening.phase === 'playing') && evening.betting?.amounts && (
-        <div className={styles.center}>
-          <p className={styles.big}>
-            {evening.betting.amounts[me.id] > 0
-              ? `הימרת ${chips(evening.betting.amounts[me.id])} 🪙`
-              : 'לא הימרת הפעם'}
-          </p>
-          <p className={styles.sub}>
-            קופה: {chips(evening.betting.pot ?? 0)} 🪙 · הביטו בטלוויזיה!
-          </p>
-        </div>
+      {evening.phase === 'playing' && evening.coinFlip && (
+        <CoinPanel coin={evening.coinFlip} meId={me.id} onGuess={onGuess} />
       )}
+
+      {(evening.phase === 'reveal' || (evening.phase === 'playing' && !evening.coinFlip)) &&
+        evening.betting?.amounts && (
+          <div className={styles.center}>
+            <p className={styles.big}>
+              {evening.betting.amounts[me.id] > 0
+                ? `הימרת ${chips(evening.betting.amounts[me.id])} 🪙`
+                : 'לא הימרת הפעם'}
+            </p>
+            <p className={styles.sub}>
+              קופה: {chips(evening.betting.pot ?? 0)} 🪙 · הביטו בטלוויזיה!
+            </p>
+          </div>
+        )}
 
       {evening.phase === 'results' && evening.result && (
         <div className={styles.center}>
@@ -231,41 +243,25 @@ function ChoosingView({
 function BettingView({
   roundId,
   wallet,
+  deadline,
+  totalSeconds,
   lastAck,
+  isFinalGame,
   onBet,
 }: {
   roundId: string;
   wallet: WalletStateMessage | null;
+  deadline: number | null;
+  totalSeconds: number;
   lastAck: BetAckMessage | null;
+  isFinalGame: boolean;
   onBet: (roundId: string, amount: number, confirm: boolean) => void;
 }) {
-  const [amount, setAmount] = useState<number | null>(null);
-  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const min = wallet?.minBet ?? 0;
-  const max = wallet?.maxBet ?? 0;
-  const value = Math.min(max, Math.max(min, amount ?? wallet?.draft ?? min));
-
-  useEffect(
-    () => () => {
-      if (draftTimer.current) clearTimeout(draftTimer.current);
-    },
-    [],
-  );
-
   if (!wallet) return <p className={styles.sub}>טוען ארנק...</p>;
-
   if (wallet.lockedBet !== null) {
-    return (
-      <div className={styles.center}>
-        <p className={styles.big}>
-          🔒 {wallet.lockedBet > 0 ? `ננעל: ${chips(wallet.lockedBet)} 🪙` : 'לא מהמר הפעם'}
-        </p>
-        <p className={styles.sub}>ממתינים לשאר השחקנים...</p>
-      </div>
-    );
+    return <LockedTower amount={wallet.lockedBet} betBase={wallet.betBase} />;
   }
-
-  if (max === 0) {
+  if (wallet.maxBet === 0) {
     return (
       <div className={styles.center}>
         <p className={styles.big}>אין צ׳יפים להימור</p>
@@ -273,69 +269,32 @@ function BettingView({
       </div>
     );
   }
-
-  const update = (next: number) => {
-    const clamped = Math.min(max, Math.max(min, Math.round(next)));
-    setAmount(clamped);
-    if (draftTimer.current) clearTimeout(draftTimer.current);
-    draftTimer.current = setTimeout(() => onBet(roundId, clamped, false), 250);
-  };
-
-  const rejected = lastAck && !lastAck.ok && lastAck.roundId === roundId ? lastAck : null;
-
   return (
-    <div className={styles.betting}>
-      <div className={styles.betAmount} data-testid="phone-bet-amount">
-        {chips(value)} 🪙
-      </div>
-      <input
-        type="range"
-        className={styles.slider}
-        min={min}
-        max={max}
-        step={1}
-        value={value}
-        onChange={(e) => update(Number(e.target.value))}
-        aria-label="סכום ההימור"
-      />
-      <div className={styles.limits}>
-        <span>מינ׳ {chips(min)}</span>
-        <span>
-          תקרה {chips(max)}
-          {max === wallet.betBase ? ' (All-in)' : ''}
-        </span>
-      </div>
-      <div className={styles.quick}>
-        <Button variant="ghost" size="sm" onClick={() => update(max * 0.25)}>
-          25%
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => update(max * 0.5)}>
-          50%
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => update(max)}>
-          מקסימום
-        </Button>
-      </div>
-      {rejected && (
-        <p className={styles.error} role="alert">
-          {ACK_REASONS[rejected.reason ?? ''] ?? 'ההימור נדחה'}
-        </p>
-      )}
-      <Button
-        variant="success"
-        size="xl"
-        fullWidth
-        onClick={() => {
-          if (draftTimer.current) clearTimeout(draftTimer.current);
-          triggerSuccessHaptic();
-          onBet(roundId, value, true);
-        }}
-      >
-        🔒 נעל הימור
-      </Button>
-      <Button variant="ghost" size="md" fullWidth onClick={() => onBet(roundId, 0, true)}>
-        לא מהמר הפעם
-      </Button>
-    </div>
+    <BetTower
+      roundId={roundId}
+      wallet={wallet}
+      deadline={deadline}
+      totalSeconds={totalSeconds}
+      lastAck={lastAck}
+      isFinalGame={isFinalGame}
+      onBet={onBet}
+    />
   );
+}
+
+/** Converts the coin stage's "time left" to a local deadline each time a new state arrives. */
+function CoinPanel({
+  coin,
+  meId,
+  onGuess,
+}: {
+  coin: NonNullable<PublicEveningState['coinFlip']>;
+  meId: string;
+  onGuess: (flip: number, side: 'heads' | 'tails') => void;
+}) {
+  const deadline = useMemo(
+    () => (coin.remainingMs === null ? null : Date.now() + coin.remainingMs),
+    [coin],
+  );
+  return <CoinGuess coin={coin} deadline={deadline} meId={meId} onGuess={onGuess} />;
 }

@@ -114,6 +114,105 @@ class SoundManager {
 
     howl?.play();
   }
+
+  /**
+   * Low-latency synthesized effects (Web Audio) for things that fire often:
+   * chip clicks on the slider, the betting heartbeat, the coin toss.
+   */
+  private blip(opts: {
+    freq: number;
+    endFreq?: number;
+    duration: number;
+    gain: number;
+    type?: OscillatorType;
+    delay?: number;
+  }): void {
+    if (this.muted) return;
+    const ctx = this.getAudioContext();
+    if (!ctx) return;
+    const t0 = ctx.currentTime + (opts.delay ?? 0);
+    const osc = ctx.createOscillator();
+    const amp = ctx.createGain();
+    osc.type = opts.type ?? 'sine';
+    osc.frequency.setValueAtTime(opts.freq, t0);
+    if (opts.endFreq) osc.frequency.exponentialRampToValueAtTime(opts.endFreq, t0 + opts.duration);
+    amp.gain.setValueAtTime(0.0001, t0);
+    amp.gain.exponentialRampToValueAtTime(opts.gain, t0 + 0.008);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.duration);
+    osc.connect(amp).connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + opts.duration + 0.02);
+  }
+
+  /** Clack of chips; `level` 0..1 raises the pitch as the bet grows. */
+  public chip(level = 0): void {
+    const base = 1800 + level * 1400;
+    this.blip({ freq: base, endFreq: base * 0.6, duration: 0.035, gain: 0.12, type: 'triangle' });
+    this.blip({
+      freq: base * 1.3,
+      endFreq: base * 0.7,
+      duration: 0.03,
+      gain: 0.08,
+      type: 'triangle',
+      delay: 0.025,
+    });
+  }
+
+  /** Timer heartbeat; `urgency` 0..1 makes it louder and higher. */
+  public tick(urgency = 0): void {
+    this.blip({
+      freq: 660 + urgency * 520,
+      duration: 0.07,
+      gain: 0.05 + urgency * 0.16,
+      type: 'sine',
+    });
+  }
+
+  public effect(
+    name: 'lock' | 'whoosh' | 'shimmer' | 'land' | 'win' | 'lose' | 'reveal' | 'fire',
+  ): void {
+    switch (name) {
+      case 'lock':
+        this.blip({ freq: 420, endFreq: 840, duration: 0.12, gain: 0.2, type: 'square' });
+        this.blip({ freq: 1260, duration: 0.18, gain: 0.12, delay: 0.1 });
+        break;
+      case 'whoosh':
+        this.blip({ freq: 220, endFreq: 1400, duration: 0.45, gain: 0.08, type: 'sawtooth' });
+        break;
+      case 'shimmer':
+        [1568, 2093, 2637, 3136, 2637, 3520].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.5, gain: 0.05, delay: i * 0.07 }),
+        );
+        break;
+      case 'land':
+        this.blip({ freq: 180, endFreq: 70, duration: 0.18, gain: 0.3, type: 'triangle' });
+        this.blip({ freq: 2400, endFreq: 1800, duration: 0.25, gain: 0.06, delay: 0.02 });
+        break;
+      case 'win':
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.25, gain: 0.16, type: 'triangle', delay: i * 0.09 }),
+        );
+        break;
+      case 'lose':
+        this.blip({ freq: 330, endFreq: 165, duration: 0.5, gain: 0.14, type: 'sawtooth' });
+        break;
+      case 'reveal':
+        this.blip({ freq: 110, endFreq: 55, duration: 0.6, gain: 0.32, type: 'sine' });
+        [784, 988, 1175, 1568].forEach((f, i) =>
+          this.blip({
+            freq: f,
+            duration: 0.35,
+            gain: 0.1,
+            type: 'triangle',
+            delay: 0.05 + i * 0.06,
+          }),
+        );
+        break;
+      case 'fire':
+        this.blip({ freq: 90, endFreq: 260, duration: 0.7, gain: 0.18, type: 'sawtooth' });
+        break;
+    }
+  }
 }
 
 export const soundManager = new SoundManager();
@@ -122,6 +221,17 @@ export function triggerSuccessHaptic(): void {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
     try {
       navigator.vibrate([25, 30, 45]);
+    } catch {
+      // Ignore unsupported environments
+    }
+  }
+}
+
+/** Vibrate if the device supports it (Android; iOS Safari ignores it silently). */
+export function vibrate(pattern: number | number[]): void {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(pattern);
     } catch {
       // Ignore unsupported environments
     }

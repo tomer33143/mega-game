@@ -13,8 +13,8 @@ export interface GameDefinition {
 }
 
 export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
-  dummy: { id: 'dummy', name: 'משחק דמה', emoji: '🎲', kind: 'ranked', available: true },
-  coin_flip: { id: 'coin_flip', name: 'הטלת מטבע', emoji: '🪙', kind: 'ranked', available: false },
+  dummy: { id: 'dummy', name: 'משחק דמה', emoji: '🎲', kind: 'ranked', available: false },
+  coin_flip: { id: 'coin_flip', name: 'הטלת מטבע', emoji: '🪙', kind: 'ranked', available: true },
   trivia: { id: 'trivia', name: 'טריוויה', emoji: '🧠', kind: 'ranked', available: false },
   impostor: { id: 'impostor', name: 'אימפוסטר', emoji: '🕵️', kind: 'ranked', available: false },
   mafia: { id: 'mafia', name: 'מאפיה', emoji: '🔪', kind: 'ranked', available: false },
