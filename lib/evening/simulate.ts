@@ -4,6 +4,8 @@
  * every single step. Used by the scenario tests and the tuning simulations.
  * Not imported by the app.
  */
+import { pokerBotMove } from '@/lib/games/poker/bot';
+import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
 import { CoinSide } from '@/lib/games/coinFlip';
 import { Rng } from '@/lib/random';
@@ -57,6 +59,11 @@ const BOTS: Record<string, GameBot> = {};
 export function registerBot(kind: string, bot: GameBot): void {
   BOTS[kind] = bot;
 }
+
+registerBot('poker', (game, rng, isConnected) => {
+  const move = pokerBotMove(game as PokerState, rng);
+  return move && isConnected(move.playerId) ? [move] : [];
+});
 
 export interface Script {
   /** Evening config; default offers only the coin flip (the stage 2 tests). */

@@ -529,3 +529,5 @@ export function isValidProtocolMessage(value: unknown): value is ProtocolMessage
   const msg = value as Record<string, unknown>;
   return msg.v === PROTOCOL_VERSION && typeof msg.type === 'string';
 }
+
+export * from './poker';

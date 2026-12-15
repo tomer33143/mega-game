@@ -1,5 +1,6 @@
 import { coinFlipModule } from './coinFlipModule';
 import { dummyPureModule } from './dummyPure';
+import { pokerModule } from './poker/module';
 import { GameModule } from './types';
 
 /**
@@ -9,6 +10,7 @@ import { GameModule } from './types';
 const MODULES: Record<string, GameModule<any, any, any>> = {
   coin_flip: coinFlipModule,
   dummy_pure: dummyPureModule,
+  poker: pokerModule,
 };
 
 export function getGameModule(id: string): GameModule<any, any, any> | null {

@@ -30,6 +30,7 @@
   - [`docs/architecture.md`](docs/architecture.md): תיקיות, ניתוק וחיבור מחדש.
   - [`docs/protocol.md`](docs/protocol.md): ערוצים והודעות.
   - [`docs/economy.md`](docs/economy.md): כלכלה, ערב, גלגל, תוספות, סימולציה וטבלת כל הערכים לכוונון.
+  - [`docs/poker.md`](docs/poker.md): פוקר: חוקים, קופות צדדיות, מה סודי, ערכים לכוונון.
 
 ### איפה הפרויקט עומד
 
@@ -83,7 +84,7 @@
 | `lib/host/`                                              | חדר: קוד, שמות, צבעים ואווטארים, הצטרפות וחיבור מחדש, החלפת מכשיר (`addOrReconnectPlayer`)                                                                                                         |
 | `lib/economy/`                                           | ארנקים, תקרות, סבב הימורים (`rounds.ts`), חלוקת קופה עם שכבות (`pot.ts`), שולחן הימורים טהור (`table.ts`), קופות צדדיות (`sideStakes.ts`), יומן ובדיקת איזון (`state.ts`), ערכים (`config.ts`)     |
 | `lib/evening/`                                           | מכונת מצבי הערב (`evening.ts`), קטלוג משחקים (`games.ts`), גלגל (`wheel.ts`, `wheelLayout.ts`), תוספות (`extras.ts`), הקרנה למצב ציבורי ופרטי (`public.ts`), מנוע סימולציה לבדיקות (`simulate.ts`) |
-| `lib/games/`                                             | משחקים. היום יש רק `coinFlip.ts`                                                                                                                                                                   |
+| `lib/games/`                                             | ממשק משחק אחיד (`types.ts`, `registry.ts`), הטלת מטבע (`coinFlip.ts`, `coinFlipModule.ts`), משחק דמה טהור (`dummyPure.ts`), פוקר (`poker/`: מנוע, מעריך ידיים, קופות צדדיות, ראו `docs/poker.md`)  |
 | `lib/protocol/`                                          | טיפוסי הודעות ומצב ציבורי, שמות ערוצים                                                                                                                                                             |
 | `lib/realtime/`                                          | עטיפה ל-Supabase, עם נפילה ל-BroadcastChannel                                                                                                                                                      |
 | `lib/storage/`                                           | `localStorage`: גיבוי המארח (`mega_game_host_room_v1`, כולל הערב) וסשן השחקן. תוקף 12 שעות                                                                                                         |
@@ -192,3 +193,4 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - 2026-12-15 — צ'יפים עבים בתלת-ממד (`components/chips/Chip3D.module.css`) בסליידר ובמגדלי הטלוויזיה; הקופה הפכה לערימת אוצר (`components/tv/PotPile.tsx`) עם צ'יפים שעפים מהמגדלים; בהטלת המטבע הקופה היא ערימות צ'יפים תלת-ממדיות סביב המטבע ושלט זהב במרכז (`CoinScene.tsx`).
 - 2026-12-15 — שיפורי גרפיקה: צ'יפים עפים מהקופה לשורת הזוכה במסך התוצאות (`PotPile` עם `flyTo`, `payoutLandAt`); אורות במה וניצוצות לפי שלב (`StageFx.tsx`); פתיח "הכל או כלום" עם רעידה ולהבות למשחק האחרון; פודיום עם זיקוקים וקונפטי בסוף הערב; כפתורי עץ/פלי כמטבעות תלת-ממדיים (`CoinGuess`); ארנק מונפש בטלפון (`WalletCounter`).
 - 2026-12-15 — שלב 3 M1: ממשק משחק אחיד (`lib/games/types.ts`, `registry.ts`, הטלת מטבע ב-`coinFlipModule.ts`); הצבעה של כולם על המשחק הבא במקום בוחר יחיד (`voteGame`, גלגל בתיקו); שלב `buyin` ו-cash-out למשחקי הימורים טהורים (`setBuyIn`, `closeBuyIn`, `finishPureGame`); משחק דמה טהור לבדיקות (`lib/games/dummyPure.ts`); קרוסלת הצבעה בטלוויזיה (`GameVote.tsx`) ורשת הצבעה ו-buy-in בטלפון.
+- 2026-12-15 — שלב 3 M2+M3: מנוע פוקר טהור (`lib/games/poker/`: חפיסה, מעריך ידיים בעברית, קופות צדדיות, מכונת מצבי יד ומושב, טיימר תור ופעולות מוקדמות, סטטיסטיקות ליומן), טיפוסי `PublicPokerState`/`PrivatePokerState` (`lib/protocol/poker.ts`), בדיקת fuzz ובדיקה שקלפים סודיים לא דולפים, `docs/poker.md`. פוקר עדיין מוסתר מההצבעה (`available: false`) עד שיהיו מסכים.
