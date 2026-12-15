@@ -53,7 +53,7 @@ function toPhase(s: EveningState, phase: EveningState['phase'], now: { t: number
 function bettingEvening(ids = ['a', 'b', 'c', 'd'], seed = 1) {
   const rng = seeded(seed);
   const now = { t: T0 };
-  let s = startEvening(createEvening(), ids, T0, rng, { totalGames: 3 });
+  let s = startEvening(createEvening(), ids, T0, rng, { gamePool: ['coin_flip'], totalGames: 3 });
   s = toPhase(s, 'betting', now, rng);
   return { s, rng, now };
 }
@@ -191,7 +191,10 @@ describe('M6 acceptance: extras never break the economy', () => {
       const rng = seeded(seed * 7);
       const now = { t: T0 };
       const ids = Array.from({ length: 2 + (seed % 7) }, (_, i) => `p${i}`);
-      let s = startEvening(createEvening(), ids, T0, rng, { totalGames: 4 });
+      let s = startEvening(createEvening(), ids, T0, rng, {
+        gamePool: ['coin_flip'],
+        totalGames: 4,
+      });
       const pick = <T>(xs: T[]) => xs[Math.floor(rng() * xs.length)];
       const attempt = (f: () => EveningState) => {
         try {

@@ -26,7 +26,8 @@ export type LedgerEntryType =
   | 'wheel_spin' // a bankrupt-wheel spin (amount = prize, informational)
   | 'wheel_injection' // chips minted by the wheel
   | 'side_stake' // wallet → side pool (audience bet / head-to-head challenge)
-  | 'side_payout'; // side pool → wallet
+  | 'side_payout' // side pool → wallet
+  | 'game_stat'; // no chips move: per-player game stats for stage 8 (amount 0, data in meta)
 
 /** Ledger types that create chips out of nothing. Everything else only moves chips. */
 export const MINTING_TYPES: ReadonlyArray<LedgerEntryType> = ['grant', 'wheel_injection'];

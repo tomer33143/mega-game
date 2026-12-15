@@ -57,3 +57,20 @@ export const CHALLENGE_AMOUNTS: ReadonlyArray<number> = [25, 50, 100];
  */
 export const LATE_JOIN_MAX_CHIPS = STARTING_CHIPS;
 export const LATE_JOIN_MIN_CHIPS = 100;
+
+/** Stage 3: everyone votes on the next game for this many seconds. */
+export const GAME_VOTE_SECONDS = 15;
+
+/**
+ * Stage 3: buy-in of pure gambling games (poker). Each player picks an amount on
+ * a slider between these; a wallet below the minimum enters with all of it.
+ */
+export const BUY_IN_MIN = 100;
+export const BUY_IN_MAX = 400;
+/** Length of the buy-in phase (seconds). */
+export const BUY_IN_SECONDS = 20;
+/**
+ * Buy-in multiplier when a pure game is the evening's last game. Open decision
+ * in the stage 3 plan; 1 = no doubling until decided after a real evening.
+ */
+export const FINAL_GAME_BUY_IN_MULTIPLIER = 1;

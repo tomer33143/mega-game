@@ -1,0 +1,21 @@
+import { coinFlipModule } from './coinFlipModule';
+import { dummyPureModule } from './dummyPure';
+import { GameModule } from './types';
+
+/**
+ * Every game that runs through the common interface, by GameId. A game missing
+ * here (the ranked "dummy") is played by the host's dummy timer instead.
+ */
+const MODULES: Record<string, GameModule<any, any, any>> = {
+  coin_flip: coinFlipModule,
+  dummy_pure: dummyPureModule,
+};
+
+export function getGameModule(id: string): GameModule<any, any, any> | null {
+  return MODULES[id] ?? null;
+}
+
+/** Adds a module (used by later games and by tests). */
+export function registerGameModule(mod: GameModule<any, any, any>): void {
+  MODULES[mod.id] = mod;
+}

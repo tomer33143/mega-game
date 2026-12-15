@@ -115,3 +115,105 @@
   text-align: center;
   font-weight: 700;
 }
+
+/* --- stage 3: game vote ----------------------------------------------------------- */
+
+.voteRoot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.voteGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.voteCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 8px 12px;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  touch-action: manipulation;
+  transition:
+    transform 0.12s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.voteCard:active {
+  transform: scale(0.96);
+}
+
+.voteCard[data-mine] {
+  border-color: var(--neon-lime);
+  box-shadow: var(--glow-lime);
+  background: color-mix(in srgb, var(--neon-lime) 10%, var(--bg-elevated));
+}
+
+.voteCard:disabled {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.voteEmoji {
+  font-size: 2.6rem;
+}
+
+.voteName {
+  font-weight: 900;
+  font-size: 1.15rem;
+}
+
+.voteTag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 240, 255, 0.14);
+  color: var(--neon-cyan);
+}
+
+.voteTag[data-kind='pure'] {
+  background: rgba(255, 46, 147, 0.16);
+  color: var(--neon-pink);
+}
+
+.voteMeta {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.voteCount {
+  position: absolute;
+  top: -10px;
+  inset-inline-end: -8px;
+  min-width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--neon-amber);
+  color: #241700;
+  font-weight: 900;
+  box-shadow: var(--glow-amber);
+}
+
+.buyInTitle {
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 900;
+}

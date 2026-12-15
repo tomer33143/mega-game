@@ -15,6 +15,16 @@ interface BetTowerProps {
   lastAck: BetAckMessage | null;
   isFinalGame: boolean;
   onBet: (roundId: string, amount: number, confirm: boolean) => void;
+  /** Stage 3 reuse (buy-in, poker raise): custom texts. */
+  labels?: { cap?: string; lock?: string; unit?: string };
+  /** Quick buttons instead of 25% / 50% / max. */
+  quick?: Array<{ label: string; value: number }>;
+  /** The "not betting" button (null = no such button). */
+  skip?: { label: string } | null;
+  /** A tap confirms; only the maximum (all-in) still needs the hold. */
+  tapBelowMax?: boolean;
+  /** Send slider drafts to the host (default true). */
+  sendDrafts?: boolean;
 }
 
 const FULL_CHIPS = 20;
@@ -55,6 +65,11 @@ export function BetTower({
   lastAck,
   isFinalGame,
   onBet,
+  labels,
+  quick,
+  skip = { label: 'לא מהמר' },
+  tapBelowMax = false,
+  sendDrafts = true,
 }: BetTowerProps) {
   const min = wallet.minBet;
   const max = wallet.maxBet;
@@ -89,9 +104,9 @@ export function BetTower({
         if (next >= max) soundManager.effect('fire');
       }
       if (draftTimer.current) clearTimeout(draftTimer.current);
-      draftTimer.current = setTimeout(() => onBet(roundId, next, false), 250);
+      if (sendDrafts) draftTimer.current = setTimeout(() => onBet(roundId, next, false), 250);
     },
-    [max, min, span, onBet, roundId],
+    [max, min, span, onBet, roundId, sendDrafts],
   );
 
   const valueFromPointer = (clientY: number) => {
@@ -180,7 +195,7 @@ export function BetTower({
       <div className={styles.topRow}>
         <div className={styles.amount} data-testid="phone-bet-amount">
           {chips(amount)}
-          <span className={styles.amountUnit}>צ׳יפים</span>
+          <span className={styles.amountUnit}>{labels?.unit ?? 'צ׳יפים'}</span>
         </div>
         {secondsLeft !== null && (
           <div className={styles.timer} data-urgent={secondsLeft <= 5 ? '' : undefined}>
@@ -219,7 +234,7 @@ export function BetTower({
         }}
       >
         <div className={styles.capMarker}>
-          <span>{allIn ? 'ALL-IN' : `תקרה ${chips(max)}`}</span>
+          <span>{allIn ? 'ALL-IN' : (labels?.cap ?? `תקרה ${chips(max)}`)}</span>
         </div>
         <div className={styles.glow} style={{ opacity: 0.25 + fraction * 0.75 }} />
         <div className={styles.tower}>
@@ -247,18 +262,35 @@ export function BetTower({
       </div>
 
       <div className={styles.quick}>
-        <button type="button" onClick={() => setValue(min + span * 0.25)}>
-          25%
-        </button>
-        <button type="button" onClick={() => setValue(min + span * 0.5)}>
-          50%
-        </button>
-        <button type="button" onClick={() => setValue(max)} data-max="">
-          {isFinalGame ? 'מקס׳ 🔥' : 'מקסימום'}
-        </button>
-        <button type="button" onClick={() => confirm(0)} data-skip="">
-          לא מהמר
-        </button>
+        {quick ? (
+          quick.map((q) => (
+            <button
+              key={q.label}
+              type="button"
+              onClick={() => setValue(q.value)}
+              data-max={q.value >= max ? '' : undefined}
+            >
+              {q.label}
+            </button>
+          ))
+        ) : (
+          <>
+            <button type="button" onClick={() => setValue(min + span * 0.25)}>
+              25%
+            </button>
+            <button type="button" onClick={() => setValue(min + span * 0.5)}>
+              50%
+            </button>
+            <button type="button" onClick={() => setValue(max)} data-max="">
+              {isFinalGame ? 'מקס׳ 🔥' : 'מקסימום'}
+            </button>
+          </>
+        )}
+        {skip && (
+          <button type="button" onClick={() => confirm(0)} data-skip="">
+            {skip.label}
+          </button>
+        )}
       </div>
 
       {rejected && (
@@ -267,33 +299,48 @@ export function BetTower({
         </p>
       )}
 
-      <button
-        type="button"
-        className={styles.holdButton}
-        onPointerDown={startHold}
-        onPointerUp={cancelHold}
-        onPointerLeave={cancelHold}
-        onPointerCancel={cancelHold}
-        onContextMenu={(e) => e.preventDefault()}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') confirm(amount);
-        }}
-        aria-label={`החזיקו כדי לנעול הימור של ${amount}`}
-      >
-        <svg viewBox="0 0 100 100" className={styles.holdRing}>
-          <circle cx="50" cy="50" r="46" className={styles.holdTrack} />
-          <circle
-            cx="50"
-            cy="50"
-            r="46"
-            className={styles.holdFill}
-            strokeDasharray={`${holdProgress * ringLen} ${ringLen}`}
-          />
-        </svg>
-        <span className={styles.holdLabel}>
-          {holdProgress > 0 ? 'ממשיכים להחזיק...' : '🔒 החזק לנעילה'}
-        </span>
-      </button>
+      {tapBelowMax && !atCap ? (
+        <button
+          type="button"
+          className={styles.holdButton}
+          data-tap=""
+          onClick={() => confirm(amount)}
+        >
+          <span className={styles.holdLabel}>{labels?.lock ?? '🔒 נעילה'}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className={styles.holdButton}
+          onPointerDown={startHold}
+          onPointerUp={cancelHold}
+          onPointerLeave={cancelHold}
+          onPointerCancel={cancelHold}
+          onContextMenu={(e) => e.preventDefault()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') confirm(amount);
+          }}
+          aria-label={`החזיקו כדי לנעול הימור של ${amount}`}
+        >
+          <svg viewBox="0 0 100 100" className={styles.holdRing}>
+            <circle cx="50" cy="50" r="46" className={styles.holdTrack} />
+            <circle
+              cx="50"
+              cy="50"
+              r="46"
+              className={styles.holdFill}
+              strokeDasharray={`${holdProgress * ringLen} ${ringLen}`}
+            />
+          </svg>
+          <span className={styles.holdLabel}>
+            {holdProgress > 0
+              ? 'ממשיכים להחזיק...'
+              : tapBelowMax
+                ? '🔥 החזק ל-ALL-IN'
+                : (labels?.lock ?? '🔒 החזק לנעילה')}
+          </span>
+        </button>
+      )}
     </div>
   );
 }

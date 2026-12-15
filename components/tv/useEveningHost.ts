@@ -3,8 +3,12 @@
 import { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   cancelGame,
-  chooseGame,
   coinGuess,
+  gameAction,
+  isCoinFlip,
+  setBuyIn,
+  toGamePrivate,
+  voteGame,
   placeAudienceBet,
   respondChallenge,
   sendChallenge,
@@ -28,6 +32,7 @@ import {
   ActionChannelMessage,
   BetAckMessage,
   EveningStateMessage,
+  GamePrivateMessage,
   getPlayerPrivateChannel,
   PROTOCOL_VERSION,
   WalletStateMessage,
@@ -37,6 +42,15 @@ import { joinChannel, RealtimeChannelHandle, send } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
 
 const TICK_MS = 250;
+
+/** Timers tick every frame; leave them out of the "did it change" digest. */
+function stripTimers(view: unknown): unknown {
+  if (!view || typeof view !== 'object') return view;
+  const { turnRemainingMs: _a, remainingMs: _b, ...rest } = view as Record<string, unknown>;
+  void _a;
+  void _b;
+  return rest;
+}
 /** How long the dummy game "plays" before reporting a random ranking. */
 const DUMMY_GAME_MS = 3500;
 
@@ -99,7 +113,11 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   }, [roomCode]);
 
   const sendPrivate = useCallback(
-    async (playerId: string, event: string, payload: WalletStateMessage | BetAckMessage) => {
+    async (
+      playerId: string,
+      event: string,
+      payload: WalletStateMessage | BetAckMessage | GamePrivateMessage,
+    ) => {
       const room = roomRef.current;
       const player = room?.players.find((p) => p.id === playerId);
       if (!room || !player) return;
@@ -177,12 +195,24 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   const pushWallets = useCallback(() => {
     const s = eveningRef.current;
     if (s.phase === 'lobby') return;
+    const now = Date.now();
     for (const playerId of s.playerIds) {
       const msg = toWalletState(s, playerId);
       const digest = JSON.stringify(msg);
-      if (lastWalletDigestRef.current.get(playerId) === digest) continue;
-      lastWalletDigestRef.current.set(playerId, digest);
-      void sendPrivate(playerId, 'WALLET_STATE', msg);
+      if (lastWalletDigestRef.current.get(playerId) !== digest) {
+        lastWalletDigestRef.current.set(playerId, digest);
+        void sendPrivate(playerId, 'WALLET_STATE', msg);
+      }
+      // Secret game view (poker hole cards): only on this player's private channel.
+      const game = toGamePrivate(s, playerId, now);
+      if (game) {
+        const gameDigest = JSON.stringify({ ...game, view: stripTimers(game.view) });
+        const key = `game:${playerId}`;
+        if (lastWalletDigestRef.current.get(key) !== gameDigest) {
+          lastWalletDigestRef.current.set(key, gameDigest);
+          void sendPrivate(playerId, 'GAME_PRIVATE', game);
+        }
+      }
     }
   }, [sendPrivate]);
 
@@ -194,6 +224,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   const resyncPlayer = useCallback(
     (playerId: string) => {
       lastWalletDigestRef.current.delete(playerId);
+      lastWalletDigestRef.current.delete(`game:${playerId}`);
       setTimeout(() => {
         void broadcastEvening();
         pushWallets();
@@ -228,12 +259,34 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           confirm: msg.confirm,
         });
         if (msg.confirm && !err) soundManager.play('click');
-      } else if (msg.type === 'GAME_CHOICE') {
+      } else if (msg.type === 'GAME_CHOICE' || msg.type === 'GAME_VOTE') {
         if (!authorized(msg.playerId, msg.token)) return;
-        commit((s) => chooseGame(s, msg.playerId, msg.gameId as GameId, now));
+        commit((s) =>
+          voteGame(s, msg.playerId, msg.gameId as GameId, now, cryptoRandom, isConnected),
+        );
+      } else if (msg.type === 'BUY_IN_REQUEST') {
+        if (!authorized(msg.playerId, msg.token)) return;
+        if (eveningRef.current.table?.id !== msg.tableId) return;
+        const err = commit((s) =>
+          setBuyIn(
+            s,
+            msg.playerId,
+            Number(msg.amount),
+            !!msg.confirm,
+            now,
+            cryptoRandom,
+            isConnected,
+          ),
+        );
+        if (msg.confirm && !err) soundManager.play('click');
+      } else if (msg.type === 'GAME_ACTION') {
+        if (!authorized(msg.playerId, msg.token)) return;
+        if (eveningRef.current.gameNumber !== msg.gameNumber) return;
+        commit((s) => gameAction(s, msg.playerId, msg.action, now, cryptoRandom, isConnected));
       } else if (msg.type === 'COIN_GUESS') {
         if (!authorized(msg.playerId, msg.token)) return;
-        if (eveningRef.current.game?.flip !== msg.flip) return;
+        const game = eveningRef.current.game;
+        if (!isCoinFlip(game) || game.flip !== msg.flip) return;
         commit((s) => coinGuess(s, msg.playerId, msg.side, now, cryptoRandom, isConnected));
       } else if (msg.type === 'CHALLENGE_SEND') {
         if (!authorized(msg.playerId, msg.token)) return;

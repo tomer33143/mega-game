@@ -8,8 +8,16 @@ import {
   refundSidePool,
   settleSidePool,
   stakeSide,
+  appendLedger,
   BANKRUPT_WHEEL_PRIZES,
   BET_TIMER_SECONDS,
+  BUY_IN_MAX,
+  BUY_IN_MIN,
+  BUY_IN_SECONDS,
+  buyIn,
+  cashOutTable,
+  FINAL_GAME_BUY_IN_MULTIPLIER,
+  GAME_VOTE_SECONDS,
   CHALLENGE_AMOUNTS,
   BettingRound,
   confirmBet,
@@ -29,16 +37,12 @@ import {
   refundRound,
   settleRankedRound,
 } from '@/lib/economy';
-import {
-  CoinFlipState,
-  CoinSide,
-  coinFlipRanking,
-  guessCoin,
-  startCoinFlip,
-  tickCoinFlip,
-} from '@/lib/games/coinFlip';
+import { CoinFlipState, CoinSide } from '@/lib/games/coinFlip';
+import { DummyPureState } from '@/lib/games/dummyPure';
+import { getGameModule } from '@/lib/games/registry';
+import { GameOutcome } from '@/lib/games/types';
 import { Rng } from '@/lib/random';
-import { GAME_CATALOG, GameId, getPlayableGames, pickGameOptions } from './games';
+import { GAME_CATALOG, GameId, getPlayableGames, unavailableReason, wheelPick } from './games';
 import {
   audiencePoolId,
   Challenge,
@@ -55,14 +59,30 @@ import { isWheelEligible, pickWheelPrize } from './wheel';
 /**
  * Evening state machine (host only, pure):
  *
- *   lobby → choosing → betting → reveal → playing → results → [wheel] → choosing … → finished
+ *   lobby → choosing ─┬─ ranked: betting → reveal ─┬→ playing → results → [wheel] → choosing … → finished
+ *                     └─ pure:   buyin ────────────┘
+ *
+ * In `choosing` everyone votes on the next game (stage 3). Ranked games take
+ * secret bets into a pot split by ranking; pure gambling games (poker) take a
+ * buy-in from the wallet and cash out each player's final stack.
  *
  * Every timed phase stores an absolute `phaseEndsAt` on the host clock; the host
  * calls `tick()` a few times a second and the machine advances on deadlines.
  * The whole state is JSON so it is backed up to localStorage after every change.
  */
 export type EveningPhase =
-  'lobby' | 'choosing' | 'betting' | 'reveal' | 'playing' | 'results' | 'wheel' | 'finished';
+  | 'lobby'
+  | 'choosing'
+  | 'betting'
+  | 'buyin'
+  | 'reveal'
+  | 'playing'
+  | 'results'
+  | 'wheel'
+  | 'finished';
+
+/** State of the running game: every game state carries its GameId as `kind`. */
+export type AnyGameState = CoinFlipState | DummyPureState | { kind: string };
 
 export interface EveningConfig {
   /** Number of games in the evening (the last one doubles the stakes). */
@@ -77,28 +97,68 @@ export interface EveningConfig {
   wheelResultSeconds: number;
   /** How long the picked game stays on screen before betting opens. */
   pickedHoldSeconds: number;
+  /** How long the game wheel spins when it decides (tie, or nobody voted). */
+  wheelPickSeconds: number;
+  /** Buy-in phase of pure gambling games. */
+  buyinSeconds: number;
+  /** Pure games: how long spectators may place audience bets after the start. */
+  pureAudienceSeconds: number;
+  /** Block picking the same game twice in a row (only when more than 2 games are offered). */
+  noRepeat: boolean;
+  /** Override of the offered games (tests and simulations); default: every available game. */
+  gamePool?: GameId[];
 }
 
 export const DEFAULT_EVENING_CONFIG: EveningConfig = {
   totalGames: 5,
-  choiceSeconds: 12,
+  choiceSeconds: GAME_VOTE_SECONDS,
   betSeconds: BET_TIMER_SECONDS,
   revealSeconds: 4,
   resultsSeconds: 8,
   wheelSeconds: 15,
   wheelResultSeconds: 12,
   pickedHoldSeconds: 2.5,
+  wheelPickSeconds: 4.5,
+  buyinSeconds: BUY_IN_SECONDS,
+  pureAudienceSeconds: 30,
+  noRepeat: true,
 };
 
 export const MIN_EVENING_GAMES = 1;
 export const MAX_EVENING_GAMES = 10;
 
+/** The vote on the next game (stage 3: everyone votes, the wheel breaks ties). */
 export interface GameChoice {
+  /** Every game of the build, in catalog order. */
   options: GameId[];
-  /** Previous pot winner, or null when the wheel picks right away. */
-  chooserId: string | null;
+  /** Games that cannot be picked right now, with the reason shown on the card. */
+  disabled: Partial<Record<GameId, string>>;
+  /** playerId → game. A player may change the vote until the timer ends. */
+  votes: Record<string, GameId>;
   picked: GameId | null;
-  pickedBy: 'player' | 'wheel' | null;
+  pickedBy: 'vote' | 'wheel' | null;
+  /** The games the wheel chose between (a tie, or nobody voted). */
+  wheelFrom: GameId[] | null;
+}
+
+/** Seating of a pure gambling game (buy-in phase and while it runs). */
+export interface PureTable {
+  /** Escrow bucket of the table in the economy. */
+  id: string;
+  gameId: GameId;
+  /** Players offered a seat (chips in the wallet, the richest when the table is full). */
+  seated: string[];
+  /** Players without a seat this game. */
+  spectators: string[];
+  /** Buy-in limits per seated player. */
+  min: Record<string, number>;
+  max: Record<string, number>;
+  /** Slider values (not final). */
+  drafts: Record<string, number>;
+  /** Locked buy-ins (final). */
+  confirmed: Record<string, number>;
+  /** Chips actually bought in, once the buy-in closed. */
+  buyIns: Record<string, number>;
 }
 
 export interface GameResult {
@@ -111,6 +171,8 @@ export interface GameResult {
   potTotal: number;
   potWinnerId: string | null;
   refunded: boolean;
+  /** A pure gambling game: bets = buy-ins, payouts = final stacks. */
+  pure?: boolean;
   /** Near misses, audience bets and challenges of this game (M6). */
   extras?: ExtrasResult;
 }
@@ -147,7 +209,11 @@ export interface EveningState {
   lastPotWinnerId: string | null;
   wheel: WheelState;
   /** State of the running game (null for the dummy game). Backed up with the evening. */
-  game: CoinFlipState | null;
+  game: AnyGameState | null;
+  /** Pure gambling games: the table (buy-ins). */
+  table?: PureTable | null;
+  /** The game played last (for "no repeat"). */
+  lastPlayed?: GameId | null;
   /** M6 extras. Optional so evenings backed up before M6 still restore. */
   extras?: EveningExtras;
   /** Players who joined mid-evening; they enter at the next betting phase. */
@@ -174,6 +240,8 @@ export class EveningError extends Error {
       | 'ALREADY_PLACED'
       | 'NOT_ALLOWED'
       | 'UNKNOWN_CHALLENGE'
+      | 'GAME_DISABLED'
+      | 'NOT_SEATED'
       | 'CLOSED',
   ) {
     super(code);
@@ -229,55 +297,99 @@ export function startEvening(
   fresh.config.totalGames = clampTotalGames(fresh.config.totalGames);
   let economy = fresh.economy;
   for (const id of playerIds) economy = addPlayer(economy, id, now);
-  return enterChoosing({ ...fresh, playerIds: [...playerIds], economy }, now, rng);
+  void rng;
+  return enterChoosing({ ...fresh, playerIds: [...playerIds], economy }, now);
 }
 
-function enterChoosing(state: EveningState, now: number, rng: Rng): EveningState {
-  const options = pickGameOptions(rng, getPlayableGames());
-  const chooserId =
-    state.lastPotWinnerId && state.playerIds.includes(state.lastPotWinnerId)
-      ? state.lastPotWinnerId
-      : null;
-  const next: EveningState = {
+/** The games offered by this evening (catalog, or the config override). */
+export function gamePool(state: EveningState): GameId[] {
+  return state.config.gamePool ?? getPlayableGames();
+}
+
+function enterChoosing(state: EveningState, now: number): EveningState {
+  const options = gamePool(state);
+  const withChips = state.playerIds.filter((id) => (state.economy.wallets[id] ?? 0) > 0).length;
+  const blockedRepeat =
+    state.config.noRepeat && options.length > 2 ? (state.lastPlayed ?? null) : null;
+  const disabled: Partial<Record<GameId, string>> = {};
+  for (const id of options) {
+    const reason = unavailableReason(id, {
+      players: state.playerIds.length,
+      withChips,
+      blockedRepeat,
+    });
+    if (reason) disabled[id] = reason;
+  }
+  // Never leave nothing to pick: fall back to the ranked games.
+  if (options.every((id) => disabled[id])) {
+    for (const id of options) if (GAME_CATALOG[id].kind === 'ranked') delete disabled[id];
+  }
+  return {
     ...state,
     phase: 'choosing',
     gameNumber: state.gameNumber + 1,
     round: null,
+    table: null,
     currentGame: null,
     game: null,
-    choice: { options, chooserId, picked: null, pickedBy: null },
+    choice: { options, disabled, votes: {}, picked: null, pickedBy: null, wheelFrom: null },
     phaseEndsAt: now + sec(state.config.choiceSeconds),
   };
-  // No previous pot winner (first game, or nobody bet): the wheel decides now.
-  return chooserId ? next : wheelPicksGame(next, now, rng);
 }
 
-function wheelPicksGame(state: EveningState, now: number, rng: Rng): EveningState {
+/** Games that can be picked right now. */
+export function enabledGames(choice: GameChoice): GameId[] {
+  const disabled = choice.disabled ?? {};
+  return choice.options.filter((id) => !disabled[id]);
+}
+
+/** Count the votes: most votes wins; a tie (or no vote at all) goes to the wheel. */
+function resolveChoice(state: EveningState, now: number, rng: Rng): EveningState {
   const choice = state.choice!;
-  const picked = choice.options[Math.floor(rng() * choice.options.length)];
+  const enabled = enabledGames(choice);
+  const counts = new Map<GameId, number>();
+  for (const [voter, gameId] of Object.entries(choice.votes ?? {})) {
+    if (state.playerIds.includes(voter) && enabled.includes(gameId))
+      counts.set(gameId, (counts.get(gameId) ?? 0) + 1);
+  }
+  const top = Math.max(0, ...counts.values());
+  const leaders = top > 0 ? enabled.filter((id) => counts.get(id) === top) : enabled;
+  const pool = leaders.length ? leaders : choice.options;
+  if (pool.length === 1) {
+    return {
+      ...state,
+      choice: { ...choice, picked: pool[0], pickedBy: top > 0 ? 'vote' : 'wheel', wheelFrom: null },
+      phaseEndsAt: now + sec(state.config.pickedHoldSeconds),
+    };
+  }
   return {
     ...state,
-    choice: { ...choice, picked, pickedBy: 'wheel' },
-    phaseEndsAt: now + sec(state.config.pickedHoldSeconds),
+    choice: { ...choice, picked: wheelPick(rng, pool), pickedBy: 'wheel', wheelFrom: pool },
+    phaseEndsAt: now + sec(state.config.wheelPickSeconds),
   };
 }
 
-/** The previous pot winner picks one of the offered games. */
-export function chooseGame(
+/**
+ * A vote for the next game from a phone. A player may change it until the
+ * timer ends; when every connected player has voted, the count happens at once.
+ */
+export function voteGame(
   state: EveningState,
   playerId: string,
   gameId: GameId,
   now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
   if (state.phase !== 'choosing' || !state.choice) throw new EveningError('WRONG_PHASE');
   if (state.choice.picked) throw new EveningError('ALREADY_PICKED');
-  if (state.choice.chooserId !== playerId) throw new EveningError('NOT_CHOOSER');
+  if (!state.playerIds.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
   if (!state.choice.options.includes(gameId)) throw new EveningError('BAD_OPTION');
-  return {
-    ...state,
-    choice: { ...state.choice, picked: gameId, pickedBy: 'player' },
-    phaseEndsAt: now + sec(state.config.pickedHoldSeconds),
-  };
+  if (state.choice.disabled?.[gameId]) throw new EveningError('GAME_DISABLED');
+  const votes = { ...(state.choice.votes ?? {}), [playerId]: gameId };
+  const next = { ...state, choice: { ...state.choice, votes } };
+  const everyone = state.playerIds.every((id) => !isConnected(id) || id in votes);
+  return everyone ? resolveChoice(next, now, rng) : next;
 }
 
 /** Wallet for a mid-evening joiner: the table average, between the min and the cap. */
@@ -318,6 +430,11 @@ function admitLateJoiners(state: EveningState, now: number): EveningState {
   return { ...state, economy, playerIds, pendingIds: [] };
 }
 
+function enterGame(state: EveningState, now: number): EveningState {
+  const gameId = state.choice!.picked!;
+  return GAME_CATALOG[gameId].kind === 'pure' ? enterBuyIn(state, now) : enterBetting(state, now);
+}
+
 function enterBetting(prev: EveningState, now: number): EveningState {
   const state = admitLateJoiners(prev, now);
   const gameId = state.choice!.picked!;
@@ -336,10 +453,135 @@ function enterBetting(prev: EveningState, now: number): EveningState {
     ...state,
     phase: 'betting',
     currentGame: gameId,
+    lastPlayed: gameId,
     economy,
     round,
     extras: { ...getExtras(state), challenges: [], audience: {}, audienceClosesAt: null },
     phaseEndsAt: now + sec(state.config.betSeconds),
+  };
+}
+
+export const tableIdOf = (gameNumber: number) => `t${gameNumber}`;
+
+/**
+ * Pure gambling game: everyone with chips is offered a seat (the richest when
+ * the table is full) and picks a buy-in. The rest watch.
+ */
+function enterBuyIn(prev: EveningState, now: number): EveningState {
+  const state = admitLateJoiners(prev, now);
+  const gameId = state.choice!.picked!;
+  const mod = getGameModule(gameId);
+  const maxSeats = mod?.maxPlayers ?? 10;
+  const wallets = state.economy.wallets;
+  const withChips = state.playerIds.filter((id) => (wallets[id] ?? 0) > 0);
+  const chosen = new Set([...withChips].sort((a, b) => wallets[b] - wallets[a]).slice(0, maxSeats));
+  const seated = state.playerIds.filter((id) => chosen.has(id));
+  const mult = isFinalGame(state) ? FINAL_GAME_BUY_IN_MULTIPLIER : 1;
+  const min: Record<string, number> = {};
+  const max: Record<string, number> = {};
+  for (const id of seated) {
+    min[id] = Math.min(BUY_IN_MIN * mult, wallets[id]);
+    max[id] = Math.min(BUY_IN_MAX * mult, wallets[id]);
+  }
+  const next: EveningState = {
+    ...state,
+    phase: 'buyin',
+    currentGame: gameId,
+    lastPlayed: gameId,
+    round: null,
+    table: {
+      id: tableIdOf(state.gameNumber),
+      gameId,
+      seated,
+      spectators: state.playerIds.filter((id) => !chosen.has(id)),
+      min,
+      max,
+      drafts: {},
+      confirmed: {},
+      buyIns: {},
+    },
+    extras: { ...getExtras(state), challenges: [], audience: {}, audienceClosesAt: null },
+    phaseEndsAt: now + sec(state.config.buyinSeconds),
+  };
+  if (seated.length < (mod?.minPlayers ?? 2)) return cancelGame(next, now);
+  return next;
+}
+
+/**
+ * A buy-in from a phone: `confirm: false` moves the slider, `confirm: true`
+ * locks it. When every connected seated player has locked, the game starts.
+ */
+export function setBuyIn(
+  state: EveningState,
+  playerId: string,
+  amount: number,
+  confirm: boolean,
+  now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean = () => true,
+): EveningState {
+  const table = state.table;
+  if (state.phase !== 'buyin' || !table) throw new EveningError('WRONG_PHASE');
+  if (!table.seated.includes(playerId)) throw new EveningError('NOT_SEATED');
+  if (playerId in table.confirmed) throw new EveningError('ALREADY_PLACED');
+  if (!Number.isInteger(amount) || amount < table.min[playerId] || amount > table.max[playerId])
+    throw new EveningError('BAD_AMOUNT');
+  const nextTable = confirm
+    ? { ...table, confirmed: { ...table.confirmed, [playerId]: amount } }
+    : { ...table, drafts: { ...table.drafts, [playerId]: amount } };
+  const next = { ...state, table: nextTable };
+  const everyone = nextTable.seated.every((id) => !isConnected(id) || id in nextTable.confirmed);
+  return confirm && everyone ? closeBuyIn(next, now, rng, isConnected) : next;
+}
+
+/**
+ * End of the buy-in: locked amounts count; a connected player who did not lock
+ * enters with the slider value (or the minimum); a disconnected one watches.
+ */
+export function closeBuyIn(
+  state: EveningState,
+  now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean,
+): EveningState {
+  const table = state.table;
+  if (state.phase !== 'buyin' || !table) throw new EveningError('WRONG_PHASE');
+  let economy = state.economy;
+  const buyIns: Record<string, number> = {};
+  for (const id of table.seated) {
+    const wanted =
+      table.confirmed[id] ?? (isConnected(id) ? (table.drafts[id] ?? table.min[id]) : 0);
+    // A duel accepted meanwhile may have spent some of the wallet.
+    const amount = Math.min(wanted, economy.wallets[id] ?? 0);
+    if (amount <= 0) continue;
+    economy = buyIn(economy, table.id, id, amount, now);
+    buyIns[id] = amount;
+  }
+  const seated = table.seated.filter((id) => id in buyIns);
+  const spectators = state.playerIds.filter((id) => !seated.includes(id));
+  const nextTable: PureTable = { ...table, buyIns, seated, spectators };
+  const mod = getGameModule(table.gameId);
+  const next: EveningState = { ...state, economy, table: nextTable };
+  if (!mod || seated.length < mod.minPlayers) return cancelGame(next, now);
+  const extras = getExtras(state);
+  return {
+    ...next,
+    phase: 'playing',
+    phaseEndsAt: null,
+    game: mod.start({
+      playerIds: seated,
+      now,
+      rng,
+      stacks: { ...buyIns },
+      finalGame: isFinalGame(state),
+    }),
+    extras: {
+      ...extras,
+      challenges: extras.challenges.map((c) =>
+        c.status === 'pending' ? { ...c, status: 'expired' as const } : c,
+      ),
+      audienceClosesAt: now + sec(state.config.pureAudienceSeconds),
+    },
   };
 }
 
@@ -392,6 +634,27 @@ export function lockBets(
   };
 }
 
+/**
+ * A phone action for the running game (any game on the common interface).
+ * Throws the game's own error (with a `code`) when it is not allowed.
+ */
+export function gameAction(
+  state: EveningState,
+  playerId: string,
+  action: unknown,
+  now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean = () => true,
+): EveningState {
+  if (state.phase !== 'playing' || !state.game) throw new EveningError('WRONG_PHASE');
+  const mod = getGameModule(state.game.kind);
+  if (!mod) throw new EveningError('WRONG_PHASE');
+  const game = mod.onAction(state.game, playerId, action, { now, rng, isConnected });
+  if (game === state.game) return state;
+  const next = { ...state, game };
+  return mod.isDone(game) ? finishWithOutcome(next, mod.outcome(game), now) : next;
+}
+
 /** A coin-flip guess from a phone (secret, final). */
 export function coinGuess(
   state: EveningState,
@@ -401,8 +664,19 @@ export function coinGuess(
   rng: Rng,
   isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
-  if (state.phase !== 'playing' || !state.game) throw new EveningError('WRONG_PHASE');
-  return { ...state, game: guessCoin(state.game, playerId, side, now, rng, isConnected) };
+  const flip = (state.game as CoinFlipState | null)?.flip;
+  return gameAction(state, playerId, { type: 'guess', flip, side }, now, rng, isConnected);
+}
+
+/** A game reported its outcome: settle the pot (ranked) or cash out the table (pure). */
+export function finishWithOutcome(
+  state: EveningState,
+  outcome: GameOutcome,
+  now: number,
+): EveningState {
+  return outcome.kind === 'ranked'
+    ? finishGame(state, outcome.ranking, now)
+    : finishPureGame(state, outcome.stacks, now, outcome.stats);
 }
 
 // --- M6 extras: head-to-head challenges & audience bets ----------------------
@@ -414,7 +688,7 @@ export function sendChallenge(
   toId: string,
   amount: number,
 ): EveningState {
-  if (state.phase !== 'betting') throw new EveningError('WRONG_PHASE');
+  if (state.phase !== 'betting' && state.phase !== 'buyin') throw new EveningError('WRONG_PHASE');
   if (!state.playerIds.includes(fromId)) throw new EveningError('UNKNOWN_PLAYER');
   if (fromId === toId || !state.playerIds.includes(toId)) throw new EveningError('BAD_TARGET');
   if (!CHALLENGE_AMOUNTS.includes(amount)) throw new EveningError('BAD_AMOUNT');
@@ -446,7 +720,7 @@ export function respondChallenge(
   accept: boolean,
   now: number,
 ): EveningState {
-  if (state.phase !== 'betting') throw new EveningError('WRONG_PHASE');
+  if (state.phase !== 'betting' && state.phase !== 'buyin') throw new EveningError('WRONG_PHASE');
   const extras = getExtras(state);
   const c = extras.challenges.find((x) => x.id === challengeId);
   if (!c || c.toId !== playerId || c.status !== 'pending')
@@ -498,6 +772,7 @@ export function canAudienceBet(state: EveningState, playerId: string, now: numbe
     state.playerIds.includes(playerId) &&
     !(playerId in extras.audience) &&
     (state.round?.locked[playerId] ?? 0) === 0 &&
+    !(state.table && playerId in state.table.buyIns) &&
     (state.economy.wallets[playerId] ?? 0) >= AUDIENCE_BET_MIN
   );
 }
@@ -621,11 +896,83 @@ export function finishGame(state: EveningState, ranking: Ranking, now: number): 
   };
 }
 
-/** Host aborts the running game: every bet is refunded. */
+/** Ranking by profit, ties grouped (pure games: who "won" the table). */
+export function rankByNet(net: Readonly<Record<string, number>>): string[][] {
+  const byNet = new Map<number, string[]>();
+  for (const [id, n] of Object.entries(net)) byNet.set(n, [...(byNet.get(n) ?? []), id]);
+  return [...byNet.entries()].sort((a, b) => b[0] - a[0]).map(([, g]) => g);
+}
+
+/**
+ * A pure gambling game ended: each seated player's final stack goes back to the
+ * wallet through cashOutTable (which throws if the chips do not add up).
+ * Audience bets and duels are decided by profit; streaks count profit too.
+ */
+export function finishPureGame(
+  state: EveningState,
+  stacks: Readonly<Record<string, number>>,
+  now: number,
+  stats?: Record<string, Record<string, number>>,
+): EveningState {
+  const table = state.table;
+  if (state.phase !== 'playing' || !table) throw new EveningError('WRONG_PHASE');
+  let economy = cashOutTable(state.economy, table.id, stacks, now);
+  if (stats) {
+    economy = appendLedger(
+      economy,
+      Object.entries(stats).map(([playerId, meta]) => ({
+        type: 'game_stat' as const,
+        playerId,
+        amount: 0,
+        roundId: table.id,
+        meta: { gameId: table.gameId, ...meta },
+      })),
+      now,
+    );
+  }
+  const bets = { ...table.buyIns };
+  const payouts = Object.fromEntries(Object.keys(bets).map((id) => [id, stacks[id] ?? 0]));
+  const net = Object.fromEntries(Object.keys(bets).map((id) => [id, payouts[id] - bets[id]]));
+  const ranking = rankByNet(net);
+  const best = ranking[0]?.filter((id) => net[id] > 0) ?? [];
+  const potWinnerId = best.length ? best.reduce((a, b) => (payouts[b] > payouts[a] ? b : a)) : null;
+  const side = settleExtras({ ...state, economy }, ranking, now);
+  const extras = getExtras(state);
+  return {
+    ...state,
+    economy: side.economy,
+    extras: {
+      ...extras,
+      streaks: updateStreaks(extras.streaks, state.playerIds, net),
+      challenges: side.challenges,
+      audienceClosesAt: null,
+    },
+    phase: 'results',
+    phaseEndsAt: now + sec(state.config.resultsSeconds),
+    lastPotWinnerId: potWinnerId,
+    lastResult: {
+      gameNumber: state.gameNumber,
+      gameId: state.currentGame!,
+      ranking,
+      bets,
+      payouts,
+      net,
+      potTotal: Object.values(bets).reduce((a, b) => a + b, 0),
+      potWinnerId,
+      refunded: false,
+      pure: true,
+      extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
+    },
+  };
+}
+
+/** Host aborts the running game: every bet (or buy-in) is refunded. */
 export function cancelGame(state: EveningState, now: number): EveningState {
+  if (state.table && ['buyin', 'playing'].includes(state.phase)) return cancelPureGame(state, now);
   if (!state.round || !['betting', 'reveal', 'playing'].includes(state.phase)) {
     throw new EveningError('WRONG_PHASE');
   }
+
   let { economy, round } = state;
   if (round.status === 'open')
     ({ state: economy, round } = lockRound(economy, round, now, () => false));
@@ -654,6 +1001,42 @@ export function cancelGame(state: EveningState, now: number): EveningState {
       potTotal: 0,
       potWinnerId: null,
       refunded: true,
+      extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
+    },
+  };
+}
+
+/** Cancel a pure game: every buy-in goes back exactly as it was. */
+function cancelPureGame(state: EveningState, now: number): EveningState {
+  const table = state.table!;
+  let economy = state.economy;
+  if (economy.escrow[table.id]) economy = cashOutTable(economy, table.id, table.buyIns, now);
+  const side = settleExtras({ ...state, economy }, null, now);
+  const bets = { ...table.buyIns };
+  return {
+    ...state,
+    economy: side.economy,
+    game: null,
+    extras: {
+      ...getExtras(state),
+      challenges: side.challenges.map((c) =>
+        c.status === 'pending' ? { ...c, status: 'expired' as const } : c,
+      ),
+      audienceClosesAt: null,
+    },
+    phase: 'results',
+    phaseEndsAt: now + sec(state.config.resultsSeconds),
+    lastResult: {
+      gameNumber: state.gameNumber,
+      gameId: state.currentGame!,
+      ranking: [],
+      bets,
+      payouts: bets,
+      net: Object.fromEntries(Object.keys(bets).map((id) => [id, 0])),
+      potTotal: 0,
+      potWinnerId: null,
+      refunded: true,
+      pure: true,
       extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
     },
   };
@@ -762,30 +1145,44 @@ function nextGameOrFinish(state: EveningState, now: number, rng: Rng): EveningSt
   if (state.gameNumber >= state.config.totalGames) {
     return { ...cleared, phase: 'finished', phaseEndsAt: null, round: null, choice: null };
   }
-  return enterChoosing(cleared, now, rng);
+  void rng;
+  return enterChoosing(cleared, now);
 }
 
 /** Advances the machine on deadlines. Safe to call as often as you like. */
 export function tick(state: EveningState, now: number, ctx: TickContext): EveningState {
   if (state.phase === 'playing' && state.game) {
-    const game = tickCoinFlip(state.game, now, ctx.rng);
-    if (game.stage === 'done') return finishGame({ ...state, game }, coinFlipRanking(game), now);
+    const mod = getGameModule(state.game.kind);
+    if (!mod) return state;
+    const game = mod.onTick(state.game, { now, rng: ctx.rng, isConnected: ctx.isConnected });
+    if (mod.isDone(game)) return finishWithOutcome({ ...state, game }, mod.outcome(game), now);
     return game === state.game ? state : { ...state, game };
   }
   if (state.phaseEndsAt === null || now < state.phaseEndsAt) return state;
   switch (state.phase) {
     case 'choosing':
-      return state.choice?.picked ? enterBetting(state, now) : wheelPicksGame(state, now, ctx.rng);
+      return state.choice?.picked ? enterGame(state, now) : resolveChoice(state, now, ctx.rng);
     case 'betting':
       return lockBets(state, now, ctx.isConnected);
-    case 'reveal':
-      // The game itself now runs until it reports a ranking (finishGame).
+    case 'buyin':
+      return closeBuyIn(state, now, ctx.rng, ctx.isConnected);
+    case 'reveal': {
+      // The game itself now runs until it reports its outcome.
+      const mod = state.currentGame ? getGameModule(state.currentGame) : null;
       return {
         ...state,
         phase: 'playing',
         phaseEndsAt: null,
-        game: state.currentGame === 'coin_flip' ? startCoinFlip(state.playerIds, now) : null,
+        game: mod
+          ? mod.start({
+              playerIds: state.playerIds,
+              now,
+              rng: ctx.rng,
+              finalGame: isFinalGame(state),
+            })
+          : null,
       };
+    }
     case 'results':
       return afterResults(state, now, ctx.rng);
     case 'wheel': {
@@ -800,10 +1197,18 @@ export function tick(state: EveningState, now: number, ctx: TickContext): Evenin
   }
 }
 
+/** Next deadline of the evening or of the running game (host clock), or null. */
+export function nextDeadline(state: EveningState): number | null {
+  if (state.phase === 'playing' && state.game) {
+    return getGameModule(state.game.kind)?.nextDeadline(state.game) ?? null;
+  }
+  return state.phaseEndsAt;
+}
+
 /** Run `tick` until nothing changes (used after a TV refresh with stale deadlines). */
 export function catchUp(state: EveningState, now: number, ctx: TickContext): EveningState {
   let current = state;
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 400; i++) {
     const next = tick(current, now, ctx);
     if (next === current) return current;
     current = next;

@@ -365,6 +365,9 @@ export function TvLobby() {
       'CHALLENGE_SEND',
       'CHALLENGE_RESPOND',
       'AUDIENCE_BET',
+      'GAME_VOTE',
+      'BUY_IN_REQUEST',
+      'GAME_ACTION',
     ] as const) {
       onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
         if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;

@@ -1,7 +1,7 @@
 /**
  * Test/simulation driver: plays a whole evening exactly like the TV host does
  * (timers, phone actions, TV refreshes) and checks the economy is balanced after
- * every single step. Used by the M7 scenario tests and the tuning simulation.
+ * every single step. Used by the scenario tests and the tuning simulations.
  * Not imported by the app.
  */
 import { checkBalance } from '@/lib/economy';
@@ -10,12 +10,20 @@ import { Rng } from '@/lib/random';
 import {
   coinGuess,
   createEvening,
+  enabledGames,
+  EveningConfig,
   EveningState,
+  gameAction,
+  GameId,
+  isCoinFlip,
+  nextDeadline,
   placeBet,
+  setBuyIn,
   spinWheel,
   startEvening,
   tick,
   toWalletState,
+  voteGame,
 } from './index';
 
 const T0 = 1_700_000_000_000;
@@ -33,9 +41,32 @@ export function seeded(seed: number): Rng {
 export const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
 export const refresh = (s: EveningState): EveningState => JSON.parse(JSON.stringify(s));
 
+/**
+ * A bot for a game on the common interface: given the running game state, the
+ * actions phones would send right now (usually the player whose turn it is).
+ */
+export type GameBot = (
+  game: NonNullable<EveningState['game']>,
+  rng: Rng,
+  isConnected: (id: string) => boolean,
+) => Array<{ playerId: string; action: unknown }>;
+
+const BOTS: Record<string, GameBot> = {};
+
+/** Plug a bot for a game kind into the simulator (poker registers one). */
+export function registerBot(kind: string, bot: GameBot): void {
+  BOTS[kind] = bot;
+}
+
 export interface Script {
+  /** Evening config; default offers only the coin flip (the stage 2 tests). */
+  config?: Partial<EveningConfig>;
   /** Bet for a player at the start of betting: a number (clamped to the limits), 'max', or null (no bet). */
   bet?: (id: string, s: EveningState) => number | 'max' | null;
+  /** Vote for the next game, or null (no vote). Default: a random enabled game. */
+  vote?: (id: string, s: EveningState) => GameId | null;
+  /** Buy-in for a pure game (clamped to the limits), or null (do not lock). Default: random. */
+  buyIn?: (id: string, s: EveningState) => number | null;
   /** Guess for a player on a flip, or null (no guess). */
   guess?: (id: string, flip: number, s: EveningState) => CoinSide | null;
   connected?: (id: string, s: EveningState) => boolean;
@@ -61,7 +92,11 @@ export function playEvening(
   const actRng = seeded(seed * 7 + 1);
   const isConnected = (id: string) => script.connected?.(id, s) ?? true;
   let now = T0;
-  let s = startEvening(createEvening(), players, now, rng, { totalGames: games });
+  let s = startEvening(createEvening(), players, now, rng, {
+    gamePool: ['coin_flip'],
+    ...script.config,
+    totalGames: games,
+  });
   const history: EveningState[] = [];
   const handled = new Set<string>();
 
@@ -74,12 +109,24 @@ export function playEvening(
     if (script.refreshEveryStep) s = refresh(s);
   };
 
-  for (let step = 0; step < 2000 && s.phase !== 'finished'; step++) {
+  for (let step = 0; step < 20000 && s.phase !== 'finished'; step++) {
     // --- phone actions for the current phase (once per phase/flip) ---------------
-    const key = `${s.gameNumber}:${s.phase}:${s.game?.flip ?? 0}:${s.game?.stage ?? ''}`;
+    const coin = isCoinFlip(s.game) ? s.game : null;
+    const key = `${s.gameNumber}:${s.phase}:${coin?.flip ?? 0}:${coin?.stage ?? ''}`;
     if (!handled.has(key)) {
       handled.add(key);
-      if (s.phase === 'betting') {
+      if (s.phase === 'choosing' && s.choice && !s.choice.picked) {
+        for (const id of s.playerIds) {
+          if (!isConnected(id) || s.phase !== 'choosing' || s.choice?.picked) continue;
+          const enabled = enabledGames(s.choice!);
+          const want = script.vote
+            ? script.vote(id, s)
+            : enabled[Math.floor(actRng() * enabled.length)];
+          if (!want || !enabled.includes(want)) continue;
+          s = voteGame(s, id, want, now, rng, isConnected);
+          check();
+        }
+      } else if (s.phase === 'betting') {
         for (const id of s.playerIds) {
           if (!isConnected(id) || id in s.round!.locked) continue;
           const want = script.bet ? script.bet(id, s) : Math.round(actRng() * 300);
@@ -89,15 +136,36 @@ export function playEvening(
           s = placeBet(s, id, amount, true, now, isConnected);
           check();
         }
-      } else if (s.phase === 'playing' && s.game?.stage === 'guessing') {
-        for (const id of [...s.game.playerIds]) {
+      } else if (s.phase === 'buyin' && s.table) {
+        for (const id of [...s.table.seated]) {
+          if (!isConnected(id) || s.phase !== 'buyin' || id in s.table!.confirmed) continue;
+          const t = s.table!;
+          const want = script.buyIn
+            ? script.buyIn(id, s)
+            : t.min[id] + Math.round(actRng() * (t.max[id] - t.min[id]));
+          if (want === null) continue;
+          s = setBuyIn(
+            s,
+            id,
+            Math.min(t.max[id], Math.max(t.min[id], want)),
+            true,
+            now,
+            rng,
+            isConnected,
+          );
+          check();
+        }
+      } else if (s.phase === 'playing' && coin?.stage === 'guessing') {
+        for (const id of [...coin.playerIds]) {
           if (!isConnected(id)) continue;
+          const g = isCoinFlip(s.game) ? s.game : null;
+          if (s.phase !== 'playing' || g?.stage !== 'guessing') continue;
           const side = script.guess
-            ? script.guess(id, s.game!.flip, s)
+            ? script.guess(id, g.flip, s)
             : actRng() < 0.5
               ? 'heads'
               : 'tails';
-          if (side === null || s.phase !== 'playing' || s.game?.stage !== 'guessing') continue;
+          if (side === null) continue;
           s = coinGuess(s, id, side, now, rng, isConnected);
           check();
         }
@@ -107,10 +175,20 @@ export function playEvening(
       }
     }
 
+    // --- other games: their bot acts as many times as the game asks ----------------
+    if (s.phase === 'playing' && s.game && !coin && BOTS[s.game.kind]) {
+      let acted = false;
+      for (const { playerId, action } of BOTS[s.game.kind](s.game, actRng, isConnected)) {
+        if (s.phase !== 'playing') break;
+        s = gameAction(s, playerId, action, now, rng, isConnected);
+        acted = true;
+        check();
+      }
+      if (acted) continue;
+    }
+
     // --- time passes to the next deadline -----------------------------------------
-    const deadline =
-      s.phase === 'playing' && s.game?.stageEndsAt ? s.game.stageEndsAt : s.phaseEndsAt;
-    now = Math.max(now, deadline ?? now);
+    now = Math.max(now, nextDeadline(s) ?? now);
     s = tick(s, now, { rng, isConnected });
     check();
   }

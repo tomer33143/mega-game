@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkBalance } from '@/lib/economy';
 import {
   catchUp,
+  voteGame,
   coinGuess,
   createEvening,
   EveningState,
@@ -10,7 +11,7 @@ import {
   tick,
   toPublicEvening,
 } from '@/lib/evening';
-import { toPublicCoinFlip } from '@/lib/evening/public';
+import { toPublicCoinFlip } from '@/lib/games/coinFlipModule';
 import { Rng } from '@/lib/random';
 import {
   coinFlipRanking,
@@ -111,16 +112,18 @@ describe('coin flip inside the evening', () => {
     const rng = seeded(5);
     let now = T0;
     let s: EveningState = startEvening(createEvening(), ['a', 'b', 'c', 'd'], T0, rng, {
+      gamePool: ['coin_flip'],
       totalGames: 1,
     });
     const ctx = { rng, isConnected: () => true };
+    for (const id of ['a', 'b', 'c', 'd']) s = voteGame(s, id, 'coin_flip', now, rng);
     s = catchUp(s, (now = s.phaseEndsAt!), ctx);
     expect(s.phase).toBe('betting');
     expect(s.currentGame).toBe('coin_flip');
     for (const id of ['a', 'b', 'c', 'd']) s = placeBet(s, id, 100, true, now);
     s = tick(s, (now = s.phaseEndsAt!), ctx);
     expect(s.phase).toBe('playing');
-    expect(s.game?.stage).toBe('guessing');
+    expect((s.game as CoinFlipState).stage).toBe('guessing');
 
     for (let flip = 1; flip <= 3; flip++) {
       s = coinGuess(s, 'a', 'heads', now, rng);
@@ -128,10 +131,10 @@ describe('coin flip inside the evening', () => {
       s = JSON.parse(JSON.stringify(s)); // TV refresh with guesses in flight
       s = coinGuess(s, 'c', 'heads', now, rng);
       s = coinGuess(s, 'd', 'tails', now, rng);
-      expect(s.game?.stage).toBe('flipping');
+      expect((s.game as CoinFlipState).stage).toBe('flipping');
       expect(toPublicEvening(s, now).coinFlip?.guessed).toHaveLength(4);
-      s = tick(s, (now = s.game!.stageEndsAt!), ctx); // reveal
-      s = tick(s, (now = s.game!.stageEndsAt!), ctx); // next flip or done → results
+      s = tick(s, (now = (s.game as CoinFlipState).stageEndsAt!), ctx); // reveal
+      s = tick(s, (now = (s.game as CoinFlipState).stageEndsAt!), ctx); // next flip or done → results
     }
 
     expect(s.phase).toBe('results');

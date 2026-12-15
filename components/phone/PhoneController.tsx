@@ -16,6 +16,7 @@ import {
 import {
   ActionChannelMessage,
   BetAckMessage,
+  GamePrivateMessage,
   getHandshakeChannel,
   getPlayerPrivateChannel,
   getRoomActionsChannel,
@@ -77,6 +78,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   } | null>(null);
   const [wallet, setWallet] = useState<WalletStateMessage | null>(null);
   const [lastAck, setLastAck] = useState<BetAckMessage | null>(null);
+  const [gamePrivate, setGamePrivate] = useState<GamePrivateMessage | null>(null);
 
   const sessionIdRef = useRef<string>(createRandomToken(16));
   const publicChRef = useRef<RealtimeChannelHandle | null>(null);
@@ -181,6 +183,11 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         onMessage<PrivateChannelMessage>(privCh, 'WALLET_STATE', (msg) => {
           if (!isValidProtocolMessage(msg) || msg.type !== 'WALLET_STATE') return;
           if (msg.playerId === playerId) setWallet(msg);
+        });
+
+        onMessage<PrivateChannelMessage>(privCh, 'GAME_PRIVATE', (msg) => {
+          if (!isValidProtocolMessage(msg) || msg.type !== 'GAME_PRIVATE') return;
+          if (msg.playerId === playerId) setGamePrivate(msg);
         });
 
         onMessage<PrivateChannelMessage>(privCh, 'BET_ACK', (msg) => {
@@ -476,7 +483,24 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       confirm,
     }));
   const handleChoose = (gameId: string) =>
-    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'GAME_CHOICE', ...c, gameId }));
+    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'GAME_VOTE', ...c, gameId }));
+  const handleBuyIn = (tableId: string, amount: number, confirm: boolean) =>
+    sendAction((c) => ({
+      v: PROTOCOL_VERSION,
+      type: 'BUY_IN_REQUEST',
+      ...c,
+      tableId,
+      amount,
+      confirm,
+    }));
+  const handleGameAction = (action: unknown) =>
+    sendAction((c) => ({
+      v: PROTOCOL_VERSION,
+      type: 'GAME_ACTION',
+      ...c,
+      gameNumber: evening?.state.gameNumber ?? 0,
+      action,
+    }));
   const handleGuess = (flip: number, side: 'heads' | 'tails') =>
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'COIN_GUESS', ...c, flip, side }));
   const handleChallenge = (toId: string, amount: number) =>
@@ -697,7 +721,12 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
                 lastAck={lastAck}
                 me={me}
                 players={roster}
+                gamePrivate={
+                  gamePrivate?.gameNumber === evening.state.gameNumber ? gamePrivate : null
+                }
                 onBet={handleBet}
+                onBuyIn={handleBuyIn}
+                onGameAction={handleGameAction}
                 onChoose={handleChoose}
                 onGuess={handleGuess}
                 onSpin={handleSpin}

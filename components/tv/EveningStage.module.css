@@ -438,3 +438,8 @@
     background: rgba(255, 184, 0, 0.32);
   }
 }
+
+.spectators {
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+}

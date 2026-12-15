@@ -6,10 +6,12 @@ import {
   getBetCap,
   getMinBet,
 } from '@/lib/economy';
-import { correctGuessers, CoinFlipState } from '@/lib/games/coinFlip';
+import { CoinFlipState } from '@/lib/games/coinFlip';
+import { toPublicCoinFlip } from '@/lib/games/coinFlipModule';
+import { getGameModule } from '@/lib/games/registry';
 import {
+  GamePrivateMessage,
   PROTOCOL_VERSION,
-  PublicCoinFlipState,
   PublicEveningState,
   PublicGameInfo,
   WalletStateMessage,
@@ -17,9 +19,12 @@ import {
 import { EveningState, getExtras, lateJoinChips, wheelResultMs } from './evening';
 import { GAME_CATALOG, GameId } from './games';
 
+export { toPublicCoinFlip };
+
 const PHASE_SECONDS_KEY: Partial<Record<EveningState['phase'], keyof EveningState['config']>> = {
   choosing: 'choiceSeconds',
   betting: 'betSeconds',
+  buyin: 'buyinSeconds',
   reveal: 'revealSeconds',
   results: 'resultsSeconds',
 };
@@ -69,7 +74,11 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
   const secondsKey = PHASE_SECONDS_KEY[state.phase];
   let phaseDurationMs = secondsKey ? Math.round((state.config[secondsKey] as number) * 1000) : null;
   if (state.phase === 'choosing' && state.choice?.picked) {
-    phaseDurationMs = Math.round(state.config.pickedHoldSeconds * 1000);
+    phaseDurationMs = Math.round(
+      (state.choice.pickedBy === 'wheel' && state.choice.wheelFrom
+        ? state.config.wheelPickSeconds
+        : state.config.pickedHoldSeconds) * 1000,
+    );
   }
   if (state.phase === 'wheel') {
     phaseDurationMs =
@@ -90,12 +99,17 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
     pendingIds: state.pendingIds ?? [],
     lateJoinChips: lateJoinChips(state),
     currentGame: state.currentGame ? gameInfo(state.currentGame) : null,
-    choice: state.choice
+    choice: state.choice ? toPublicChoice(state.choice) : null,
+    table: state.table
       ? {
-          options: state.choice.options.map(gameInfo),
-          chooserId: state.choice.chooserId,
-          picked: state.choice.picked,
-          pickedBy: state.choice.pickedBy,
+          tableId: state.table.id,
+          gameId: state.table.gameId,
+          seated: [...state.table.seated],
+          spectators: [...state.table.spectators],
+          locked: Object.fromEntries(
+            state.table.seated.map((id) => [id, id in state.table!.confirmed]),
+          ),
+          buyIns: state.phase === 'buyin' ? null : { ...state.table.buyIns },
         }
       : null,
     betting,
@@ -111,6 +125,7 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
             potTotal: r.potTotal,
             potWinnerId: r.potWinnerId,
             refunded: r.refunded,
+            pure: !!r.pure,
             extras: r.extras ?? null,
           }
         : null,
@@ -123,8 +138,64 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
             chances: BANKRUPT_WHEEL_PRIZES.map((p) => p.chance),
           }
         : null,
-    coinFlip: state.phase === 'playing' && state.game ? toPublicCoinFlip(state.game, now) : null,
+    coinFlip:
+      state.phase === 'playing' && isCoinFlip(state.game)
+        ? toPublicCoinFlip(state.game, now)
+        : null,
+    game: state.phase === 'playing' && state.game ? toPublicGame(state, now) : null,
     extras: toPublicExtras(state, now),
+  };
+}
+
+export function isCoinFlip(game: EveningState['game']): game is CoinFlipState {
+  return !!game && game.kind === 'coin_flip';
+}
+
+function toPublicChoice(choice: NonNullable<EveningState['choice']>): PublicEveningState['choice'] {
+  const votes = { ...(choice.votes ?? {}) };
+  const disabled = choice.disabled ?? {};
+  return {
+    options: choice.options.map((id) => {
+      const g = GAME_CATALOG[id];
+      return {
+        ...gameInfo(id),
+        kind: g.kind,
+        minPlayers: g.minPlayers,
+        blurb: g.blurb,
+        disabled: disabled[id] ?? null,
+        votes: Object.values(votes).filter((v) => v === id).length,
+      };
+    }),
+    votes,
+    picked: choice.picked,
+    pickedBy: choice.pickedBy,
+    wheelFrom: choice.wheelFrom ?? null,
+  };
+}
+
+function toPublicGame(state: EveningState, now: number): PublicEveningState['game'] {
+  const mod = state.game ? getGameModule(state.game.kind) : null;
+  if (!state.game || !mod) return null;
+  return { kind: state.game.kind, view: mod.publicView(state.game, now) };
+}
+
+/** Private game view for one player (poker hole cards), or null. */
+export function toGamePrivate(
+  state: EveningState,
+  playerId: string,
+  now: number,
+): GamePrivateMessage | null {
+  if (state.phase !== 'playing' || !state.game) return null;
+  const mod = getGameModule(state.game.kind);
+  const view = mod?.privateView(state.game, playerId, now) ?? null;
+  if (view === null) return null;
+  return {
+    v: PROTOCOL_VERSION,
+    type: 'GAME_PRIVATE',
+    playerId,
+    gameNumber: state.gameNumber,
+    kind: state.game.kind,
+    view,
   };
 }
 
@@ -149,31 +220,6 @@ function toPublicExtras(state: EveningState, now: number): PublicEveningState['e
   };
 }
 
-const COIN_STAGE_SECONDS = {
-  guessing: 'guessSeconds',
-  flipping: 'flipSeconds',
-  reveal: 'revealSeconds',
-} as const;
-
-export function toPublicCoinFlip(game: CoinFlipState, now: number): PublicCoinFlipState {
-  const landed = game.stage === 'reveal' || game.stage === 'done';
-  const results = landed ? game.results : game.results.slice(0, game.flip - 1);
-  const key = game.stage === 'done' ? null : COIN_STAGE_SECONDS[game.stage];
-  return {
-    flip: game.flip,
-    totalFlips: game.config.totalFlips,
-    stage: game.stage,
-    remainingMs: game.stageEndsAt === null ? null : Math.max(0, game.stageEndsAt - now),
-    stageDurationMs: key ? Math.round(game.config[key] * 1000) : null,
-    guessed: Object.keys(game.guesses),
-    guesses: landed ? { ...game.guesses } : null,
-    result: landed ? (game.results[game.flip - 1] ?? null) : null,
-    results,
-    correct: correctGuessers(game),
-    scores: { ...game.scores },
-  };
-}
-
 /** Private wallet view for one player. */
 export function toWalletState(state: EveningState, playerId: string): WalletStateMessage {
   const round = state.phase === 'betting' ? state.round : null;
@@ -190,5 +236,15 @@ export function toWalletState(state: EveningState, playerId: string): WalletStat
     maxBet: getBetCap(betBase, multiplier),
     lockedBet: state.round && playerId in state.round.locked ? state.round.locked[playerId] : null,
     draft: round?.drafts[playerId] ?? null,
+    buyIn:
+      state.phase === 'buyin' && state.table?.seated.includes(playerId)
+        ? {
+            tableId: state.table.id,
+            min: state.table.min[playerId],
+            max: state.table.max[playerId],
+            draft: state.table.drafts[playerId] ?? null,
+            locked: state.table.confirmed[playerId] ?? null,
+          }
+        : null,
   };
 }

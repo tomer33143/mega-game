@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui';
 import {
   BetAckMessage,
+  GamePrivateMessage,
   PublicEveningState,
   PublicPlayer,
   WalletStateMessage,
@@ -24,7 +25,11 @@ interface EveningPanelProps {
   lastAck: BetAckMessage | null;
   me: PublicPlayer;
   players: PublicPlayer[];
+  /** My secret view of the running game (poker cards), if any. */
+  gamePrivate: GamePrivateMessage | null;
   onBet: (roundId: string, amount: number, confirm: boolean) => void;
+  onBuyIn: (tableId: string, amount: number, confirm: boolean) => void;
+  onGameAction: (action: unknown) => void;
   onChoose: (gameId: string) => void;
   onGuess: (flip: number, side: 'heads' | 'tails') => void;
   onSpin: (power: number) => void;
@@ -62,7 +67,10 @@ export function EveningPanel({
   wallet,
   lastAck,
   me,
+  gamePrivate,
   onBet,
+  onBuyIn,
+  onGameAction,
   onChoose,
   onGuess,
   onSpin,
@@ -132,19 +140,42 @@ export function EveningPanel({
       </div>
 
       {evening.phase === 'choosing' && evening.choice && (
-        <ChoosingView evening={evening} meId={me.id} nameOf={nameOf} onChoose={onChoose} />
+        <ChoosingView evening={evening} meId={me.id} onChoose={onChoose} />
       )}
 
-      {evening.phase === 'betting' && evening.betting && evening.extras && players.length > 1 && (
-        <ChallengeBox
+      {evening.phase === 'buyin' && evening.table && (
+        <BuyInView
           evening={evening}
           meId={me.id}
-          players={players}
-          balance={rawBalance}
-          onSend={onChallenge}
-          onRespond={onChallengeRespond}
+          wallet={wallet}
+          deadline={deadline}
+          onBuyIn={onBuyIn}
         />
       )}
+
+      {evening.phase === 'playing' && evening.game && evening.game.kind !== 'coin_flip' && (
+        <PureGamePanel
+          evening={evening}
+          meId={me.id}
+          gamePrivate={gamePrivate}
+          players={players}
+          onAction={onGameAction}
+        />
+      )}
+
+      {(evening.phase === 'betting' || evening.phase === 'buyin') &&
+        (evening.betting || evening.table) &&
+        evening.extras &&
+        players.length > 1 && (
+          <ChallengeBox
+            evening={evening}
+            meId={me.id}
+            players={players}
+            balance={rawBalance}
+            onSend={onChallenge}
+            onRespond={onChallengeRespond}
+          />
+        )}
 
       {evening.phase === 'betting' && evening.betting && (
         <BettingView
@@ -163,7 +194,8 @@ export function EveningPanel({
         <CoinPanel coin={evening.coinFlip} meId={me.id} onGuess={onGuess} />
       )}
 
-      {(evening.phase === 'reveal' || (evening.phase === 'playing' && !evening.coinFlip)) &&
+      {(evening.phase === 'reveal' ||
+        (evening.phase === 'playing' && !evening.coinFlip && !evening.game)) &&
         evening.betting?.amounts && (
           <div className={styles.center}>
             <p className={styles.big}>
@@ -180,7 +212,26 @@ export function EveningPanel({
       {evening.phase === 'results' && evening.result && (
         <div className={styles.center}>
           {evening.result.refunded ? (
-            <p className={styles.big}>המשחק בוטל, ההימור הוחזר</p>
+            <p className={styles.big}>
+              {evening.result.pure ? 'המשחק בוטל, הכניסה הוחזרה' : 'המשחק בוטל, ההימור הוחזר'}
+            </p>
+          ) : evening.result.pure ? (
+            me.id in evening.result.bets ? (
+              <>
+                <p
+                  className={styles.big}
+                  data-sign={evening.result.net[me.id] >= 0 ? 'up' : 'down'}
+                >
+                  {signed(evening.result.net[me.id])} 🪙
+                </p>
+                <p className={styles.sub}>
+                  נכנסת עם {chips(evening.result.bets[me.id])}, יצאת עם{' '}
+                  {chips(evening.result.payouts[me.id])}
+                </p>
+              </>
+            ) : (
+              <p className={styles.big}>צפית מהצד הפעם</p>
+            )
           ) : me.id in evening.result.bets ? (
             <>
               <p className={styles.big} data-sign={evening.result.net[me.id] >= 0 ? 'up' : 'down'}>
@@ -195,7 +246,9 @@ export function EveningPanel({
             <p className={styles.big}>לא הימרת על הקופה</p>
           )}
           {evening.result.potWinnerId === me.id && (
-            <p className={styles.crown}>👑 זכית בקופה — תבחר/י את המשחק הבא!</p>
+            <p className={styles.crown}>
+              👑 {evening.result.pure ? 'הרווח הכי גדול בשולחן!' : 'זכית בקופה!'}
+            </p>
           )}
         </div>
       )}
@@ -243,15 +296,14 @@ export function EveningPanel({
 function ChoosingView({
   evening,
   meId,
-  nameOf,
   onChoose,
 }: {
   evening: PublicEveningState;
   meId: string;
-  nameOf: (id: string | null) => string;
   onChoose: (gameId: string) => void;
 }) {
   const choice = evening.choice!;
+  const myVote = choice.votes[meId] ?? null;
   if (choice.picked) {
     const game = choice.options.find((g) => g.id === choice.picked);
     return (
@@ -259,27 +311,133 @@ function ChoosingView({
         <p className={styles.big}>
           {game?.emoji} {game?.name}
         </p>
-        <p className={styles.sub}>{choice.pickedBy === 'wheel' ? 'הגלגל בחר' : 'נבחר!'}</p>
-      </div>
-    );
-  }
-  if (choice.chooserId !== meId) {
-    return (
-      <div className={styles.center}>
-        <p className={styles.sub}>👑 {nameOf(choice.chooserId)} בוחר/ת את המשחק הבא...</p>
+        <p className={styles.sub}>
+          {choice.pickedBy === 'wheel'
+            ? choice.wheelFrom
+              ? '🎡 תיקו בהצבעה, הגלגל הכריע'
+              : '🎡 אף אחד לא הצביע, הגלגל בחר'
+            : 'נבחר בהצבעה!'}
+        </p>
       </div>
     );
   }
   return (
-    <div className={styles.center}>
-      <p className={styles.big}>👑 בחר/י את המשחק הבא</p>
-      <div className={styles.options}>
+    <div className={styles.voteRoot}>
+      <p className={styles.big}>🗳️ מה משחקים עכשיו?</p>
+      <p className={styles.sub}>
+        {myVote ? 'הצבעת! אפשר לשנות עד סוף הזמן' : 'הצביעו, הרוב קובע. בתיקו, הגלגל'}
+      </p>
+      <div className={styles.voteGrid}>
         {choice.options.map((g) => (
-          <Button key={g.id} variant="primary" size="lg" fullWidth onClick={() => onChoose(g.id)}>
-            {g.emoji} {g.name}
-          </Button>
+          <button
+            key={g.id}
+            type="button"
+            className={styles.voteCard}
+            data-mine={myVote === g.id ? '' : undefined}
+            disabled={!!g.disabled}
+            onClick={() => {
+              triggerSuccessHaptic();
+              onChoose(g.id);
+            }}
+          >
+            <span className={styles.voteEmoji}>{g.emoji}</span>
+            <span className={styles.voteName}>{g.name}</span>
+            <span className={styles.voteTag} data-kind={g.kind}>
+              {g.kind === 'pure' ? 'הימור חובה' : 'הימור אופציונלי'}
+            </span>
+            <span className={styles.voteMeta}>{g.disabled ?? `${g.minPlayers}+ שחקנים`}</span>
+            {g.votes > 0 && <span className={styles.voteCount}>{g.votes}</span>}
+          </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Buy-in of a pure gambling game: the chip tower picks how much to bring to the table. */
+function BuyInView({
+  evening,
+  meId,
+  wallet,
+  deadline,
+  onBuyIn,
+}: {
+  evening: PublicEveningState;
+  meId: string;
+  wallet: WalletStateMessage | null;
+  deadline: number | null;
+  onBuyIn: (tableId: string, amount: number, confirm: boolean) => void;
+}) {
+  const table = evening.table!;
+  const game = evening.currentGame;
+  if (!table.seated.includes(meId)) {
+    return (
+      <div className={styles.center}>
+        <p className={styles.big}>👀 צופים מהצד</p>
+        <p className={styles.sub}>
+          {(evening.wallets[meId] ?? 0) === 0
+            ? `אין צ׳יפים בארנק, אז הפעם צופים ב${game?.name ?? 'משחק'}.`
+            : 'השולחן מלא הפעם. אפשר להמר מהצד על מי ירוויח הכי הרבה!'}
+        </p>
+      </div>
+    );
+  }
+  const buy = wallet?.buyIn?.tableId === table.tableId ? wallet.buyIn : null;
+  if (!buy) return <p className={styles.sub}>טוען...</p>;
+  if (buy.locked !== null) {
+    return (
+      <div className={styles.center}>
+        <p className={styles.big}>🔒 נכנסת עם {chips(buy.locked)} 🪙</p>
+        <p className={styles.sub}>ממתינים לשאר השחקנים...</p>
+      </div>
+    );
+  }
+  return (
+    <>
+      <p className={styles.buyInTitle}>{game?.emoji} כמה צ׳יפים מביאים לשולחן?</p>
+      <BetTower
+        roundId={table.tableId}
+        wallet={{
+          ...wallet!,
+          betBase: wallet!.balance,
+          minBet: buy.min,
+          maxBet: buy.max,
+          draft: buy.draft,
+          lockedBet: null,
+        }}
+        deadline={deadline}
+        totalSeconds={Math.round((evening.phaseDurationMs ?? 20000) / 1000)}
+        lastAck={null}
+        isFinalGame={false}
+        onBet={onBuyIn}
+        labels={{ cap: `מקס׳ ${chips(buy.max)}`, lock: '🔒 החזק לקנייה' }}
+        skip={null}
+        quick={[
+          { label: chips(buy.min), value: buy.min },
+          { label: chips(Math.round((buy.min + buy.max) / 2)), value: (buy.min + buy.max) / 2 },
+          { label: chips(buy.max), value: buy.max },
+        ]}
+      />
+    </>
+  );
+}
+
+/** A pure game on the common interface. Poker has its own screen (M4). */
+function PureGamePanel({
+  evening,
+}: {
+  evening: PublicEveningState;
+  meId: string;
+  gamePrivate: GamePrivateMessage | null;
+  players: PublicPlayer[];
+  onAction: (action: unknown) => void;
+}) {
+  return (
+    <div className={styles.center}>
+      <p className={styles.big}>
+        {evening.currentGame?.emoji} {evening.currentGame?.name}
+      </p>
+      <p className={styles.sub}>המשחק רץ. הביטו בטלוויזיה!</p>
     </div>
   );
 }

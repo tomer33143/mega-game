@@ -121,12 +121,37 @@ export interface PlayerKickedMessage {
 // ---------------------------------------------------------------------------
 
 export type EveningPhaseName =
-  'lobby' | 'choosing' | 'betting' | 'reveal' | 'playing' | 'results' | 'wheel' | 'finished';
+  | 'lobby'
+  | 'choosing'
+  | 'betting'
+  | 'buyin'
+  | 'reveal'
+  | 'playing'
+  | 'results'
+  | 'wheel'
+  | 'finished';
 
 export interface PublicGameInfo {
   id: string;
   name: string;
   emoji: string;
+}
+
+/** A card on the game-vote screen (stage 3). */
+export interface PublicGameOption extends PublicGameInfo {
+  kind: 'ranked' | 'pure';
+  minPlayers: number;
+  blurb: string;
+  /** Why it cannot be picked now (greyed card), or null. */
+  disabled: string | null;
+  /** Live vote count. */
+  votes: number;
+}
+
+/** Public view of the running game, by game (`kind` = GameId). */
+export interface PublicGameView {
+  kind: string;
+  view: unknown;
 }
 
 /** Public view of a running coin-flip game (M4). Guesses stay secret until the reveal. */
@@ -164,11 +189,26 @@ export interface PublicEveningState {
   /** What a late joiner would start with right now. */
   lateJoinChips: number;
   currentGame: PublicGameInfo | null;
+  /** The vote on the next game (stage 3). */
   choice: {
-    options: PublicGameInfo[];
-    chooserId: string | null;
+    options: PublicGameOption[];
+    /** playerId → gameId (votes are public: everyone sees who leads). */
+    votes: Record<string, string>;
     picked: string | null;
-    pickedBy: 'player' | 'wheel' | null;
+    pickedBy: 'vote' | 'wheel' | null;
+    /** The games the wheel chose between (a tie, or nobody voted). */
+    wheelFrom: string[] | null;
+  } | null;
+  /** Pure gambling game seating (buy-in phase and while it runs). */
+  table: {
+    tableId: string;
+    gameId: string;
+    seated: string[];
+    spectators: string[];
+    /** Who locked a buy-in (amounts stay private until the game starts). */
+    locked: Record<string, boolean>;
+    /** Chips bought in, once the buy-in closed. */
+    buyIns: Record<string, number> | null;
   } | null;
   betting: {
     roundId: string;
@@ -189,6 +229,8 @@ export interface PublicEveningState {
     potTotal: number;
     potWinnerId: string | null;
     refunded: boolean;
+    /** Pure gambling game: bets = buy-ins, payouts = final stacks. */
+    pure: boolean;
     /** M6: near misses, audience bets and duels of this game. */
     extras: PublicExtrasResult | null;
   } | null;
@@ -208,6 +250,8 @@ export interface PublicEveningState {
   } | null;
   /** Running coin-flip game, while phase is 'playing'. */
   coinFlip: PublicCoinFlipState | null;
+  /** Running game on the common interface (coin flip, poker...), while phase is 'playing'. */
+  game: PublicGameView | null;
 }
 
 export interface PublicChallenge {
@@ -269,6 +313,55 @@ export interface WalletStateMessage {
   lockedBet: number | null;
   /** Last accepted unconfirmed slider value. */
   draft: number | null;
+  /** Pure game buy-in (only while the buy-in is open and I have a seat). */
+  buyIn: {
+    tableId: string;
+    min: number;
+    max: number;
+    draft: number | null;
+    locked: number | null;
+  } | null;
+}
+
+/** Player → host: vote for the next game (stage 3). */
+export interface GameVoteMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'GAME_VOTE';
+  playerId: string;
+  token: string;
+  gameId: string;
+}
+
+/** Player → host: buy-in slider (confirm=false) or lock (confirm=true) for a pure game. */
+export interface BuyInRequestMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'BUY_IN_REQUEST';
+  playerId: string;
+  token: string;
+  tableId: string;
+  amount: number;
+  confirm: boolean;
+}
+
+/** Player → host: an action in the running game (poker move, pre-action...). */
+export interface GameActionMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'GAME_ACTION';
+  playerId: string;
+  token: string;
+  /** The evening's game number, so a late message never hits the next game. */
+  gameNumber: number;
+  action: unknown;
+}
+
+/** Host → one player (private channel): that player's secret view of the game (poker cards). */
+export interface GamePrivateMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'GAME_PRIVATE';
+  playerId: string;
+  gameNumber: number;
+  kind: string;
+  view: unknown;
 }
 
 /** Player → host (actions channel). confirm=false is a slider draft, true is hold-to-lock. */
@@ -372,7 +465,11 @@ export type ProtocolMessage =
   | CoinGuessMessage
   | ChallengeSendMessage
   | ChallengeRespondMessage
-  | AudienceBetMessage;
+  | AudienceBetMessage
+  | GameVoteMessage
+  | BuyInRequestMessage
+  | GameActionMessage
+  | GamePrivateMessage;
 
 export type PublicChannelMessage =
   PlayerListMessage | HostStateMessage | EveningStateMessage | PingMessage | PongMessage;
@@ -386,6 +483,9 @@ export type ActionChannelMessage =
   | ChallengeSendMessage
   | ChallengeRespondMessage
   | AudienceBetMessage
+  | GameVoteMessage
+  | BuyInRequestMessage
+  | GameActionMessage
   | PingMessage
   | PongMessage;
 
@@ -397,6 +497,7 @@ export type PrivateChannelMessage =
   | PlayerKickedMessage
   | WalletStateMessage
   | BetAckMessage
+  | GamePrivateMessage
   | PingMessage
   | PongMessage;
 
