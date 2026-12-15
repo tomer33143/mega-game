@@ -42,6 +42,8 @@ import { joinChannel, RealtimeChannelHandle, send } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
 
 const TICK_MS = 250;
+/** After a TV refresh, phones count as connected for this long (presence re-syncs). */
+const HOST_START_GRACE_MS = 10_000;
 
 /** Timers tick every frame; leave them out of the "did it change" digest. */
 function stripTimers(view: unknown): unknown {
@@ -120,7 +122,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     ) => {
       const room = roomRef.current;
       const player = room?.players.find((p) => p.id === playerId);
-      if (!room || !player) return;
+      if (!room || !player) return false;
       let entry = privateChannelsRef.current.get(player.secret);
       if (!entry) {
         entry = {
@@ -131,15 +133,20 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       }
       const wait = entry.readyAt - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      await send(entry.handle, event, payload);
+      return send(entry.handle, event, payload);
     },
     [roomRef],
   );
 
   // --- Timer: advance on deadlines --------------------------------------------
+  // Right after the TV (re)starts every phone looks disconnected until presence
+  // syncs: give them a grace period so nobody is auto-folded / benched for it.
+  const hostStartedAt = useRef(Date.now());
   useEffect(() => {
+    const connectedOrGrace = (playerId: string) =>
+      Date.now() - hostStartedAt.current < HOST_START_GRACE_MS || isConnected(playerId);
     const timer = setInterval(() => {
-      commit((s) => tick(s, Date.now(), { rng: cryptoRandom, isConnected }));
+      commit((s) => tick(s, Date.now(), { rng: cryptoRandom, isConnected: connectedOrGrace }));
     }, TICK_MS);
     return () => clearInterval(timer);
   }, [commit, isConnected]);
@@ -192,29 +199,45 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   }, [publicDigest, channelReady, broadcastEvening]);
 
   // --- Private wallet state, only to players whose view changed ---------------
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pushWallets = useCallback(() => {
     const s = eveningRef.current;
     if (s.phase === 'lobby') return;
     const now = Date.now();
+    const digests = lastWalletDigestRef.current;
+    /** Send only if changed; a failed send (rate limit, timeout) clears the digest and retries. */
+    const deliver = (
+      key: string,
+      digest: string,
+      playerId: string,
+      event: string,
+      msg: WalletStateMessage | GamePrivateMessage,
+    ) => {
+      if (digests.get(key) === digest) return;
+      digests.set(key, digest);
+      void sendPrivate(playerId, event, msg).then((ok) => {
+        if (ok || digests.get(key) !== digest) return;
+        digests.delete(key);
+        if (!retryTimer.current)
+          retryTimer.current = setTimeout(() => {
+            retryTimer.current = null;
+            pushWalletsRef.current();
+          }, 500);
+      });
+    };
     for (const playerId of s.playerIds) {
       const msg = toWalletState(s, playerId);
-      const digest = JSON.stringify(msg);
-      if (lastWalletDigestRef.current.get(playerId) !== digest) {
-        lastWalletDigestRef.current.set(playerId, digest);
-        void sendPrivate(playerId, 'WALLET_STATE', msg);
-      }
+      deliver(playerId, JSON.stringify(msg), playerId, 'WALLET_STATE', msg);
       // Secret game view (poker hole cards): only on this player's private channel.
       const game = toGamePrivate(s, playerId, now);
       if (game) {
-        const gameDigest = JSON.stringify({ ...game, view: stripTimers(game.view) });
-        const key = `game:${playerId}`;
-        if (lastWalletDigestRef.current.get(key) !== gameDigest) {
-          lastWalletDigestRef.current.set(key, gameDigest);
-          void sendPrivate(playerId, 'GAME_PRIVATE', game);
-        }
+        const digest = JSON.stringify({ ...game, view: stripTimers(game.view) });
+        deliver(`game:${playerId}`, digest, playerId, 'GAME_PRIVATE', game);
       }
     }
   }, [sendPrivate]);
+  const pushWalletsRef = useRef(pushWallets);
+  pushWalletsRef.current = pushWallets;
 
   useEffect(() => {
     if (channelReady) pushWallets();
@@ -282,7 +305,14 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       } else if (msg.type === 'GAME_ACTION') {
         if (!authorized(msg.playerId, msg.token)) return;
         if (eveningRef.current.gameNumber !== msg.gameNumber) return;
-        commit((s) => gameAction(s, msg.playerId, msg.action, now, cryptoRandom, isConnected));
+        const err = commit((s) =>
+          gameAction(s, msg.playerId, msg.action, now, cryptoRandom, isConnected),
+        );
+        if (err) {
+          // The phone acted on a stale view (e.g. a lost update): send it the current one.
+          lastWalletDigestRef.current.delete(`game:${msg.playerId}`);
+          pushWalletsRef.current();
+        }
       } else if (msg.type === 'COIN_GUESS') {
         if (!authorized(msg.playerId, msg.token)) return;
         const game = eveningRef.current.game;

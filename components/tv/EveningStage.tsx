@@ -3,9 +3,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Card } from '@/components/ui';
 import { EveningState, isCoinFlip, toPublicEvening } from '@/lib/evening';
-import { PublicPlayer } from '@/lib/protocol';
+import { PublicPlayer, PublicPokerState } from '@/lib/protocol';
 import { TowerCard } from './BetReveal';
 import { GameVote } from './GameVote';
+import { PokerStage } from './poker/PokerStage';
 import { PotPile, payoutLandAt } from './PotPile';
 import { useCountUp } from './BetReveal';
 import { FINAL_INTRO_MS, StageLights, FinalIntro, FinalPodium } from './StageFx';
@@ -207,6 +208,14 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
             <ChallengeStrip challenges={pub.extras.challenges} byId={byId} />
             <AudienceStrip audience={pub.extras.audience} byId={byId} />
           </div>
+        )}
+
+        {pub.phase === 'playing' && pub.game?.kind === 'poker' && (
+          <PokerStage
+            key={pub.gameNumber}
+            view={pub.game.view as PublicPokerState}
+            players={players}
+          />
         )}
 
         {pub.phase === 'playing' && evening.game?.kind === 'dummy_pure' && pub.table?.buyIns && (

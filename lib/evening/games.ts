@@ -50,7 +50,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     name: 'פוקר',
     emoji: '🃏',
     kind: 'pure',
-    available: false,
+    available: true,
     minPlayers: 2,
     blurb: 'טקסס הולדם, 10 ידיים',
   },

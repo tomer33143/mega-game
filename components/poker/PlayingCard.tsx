@@ -1,0 +1,48 @@
+'use client';
+
+import React from 'react';
+import styles from './PlayingCard.module.css';
+
+const SUIT: Record<string, string> = { s: '♠', h: '♥', d: '♦', c: '♣' };
+const RANK: Record<string, string> = { T: '10', J: 'J', Q: 'Q', K: 'K', A: 'A' };
+
+export const cardRank = (card: string) => RANK[card[0]] ?? card[0];
+export const cardSuit = (card: string) => SUIT[card[1]] ?? '';
+export const isRed = (card: string) => card[1] === 'h' || card[1] === 'd';
+
+/** One playing card, face up (`card`) or face down (`card` null). */
+export function PlayingCard({
+  card,
+  size = 'md',
+  highlight = false,
+  dim = false,
+  style,
+}: {
+  card: string | null;
+  size?: 'sm' | 'md' | 'lg';
+  highlight?: boolean;
+  dim?: boolean;
+  style?: React.CSSProperties;
+}) {
+  if (!card) {
+    return <div className={styles.card} data-size={size} data-back="" style={style} />;
+  }
+  return (
+    <div
+      className={styles.card}
+      data-size={size}
+      data-red={isRed(card) ? '' : undefined}
+      data-hl={highlight ? '' : undefined}
+      data-dim={dim ? '' : undefined}
+      style={style}
+      aria-label={`${cardRank(card)}${cardSuit(card)}`}
+    >
+      <span className={styles.corner}>
+        {cardRank(card)}
+        <br />
+        {cardSuit(card)}
+      </span>
+      <span className={styles.pip}>{cardSuit(card)}</span>
+    </div>
+  );
+}

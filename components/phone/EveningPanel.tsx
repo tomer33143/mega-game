@@ -5,6 +5,8 @@ import { Button } from '@/components/ui';
 import {
   BetAckMessage,
   GamePrivateMessage,
+  PrivatePokerState,
+  PublicPokerState,
   PublicEveningState,
   PublicPlayer,
   WalletStateMessage,
@@ -15,6 +17,7 @@ import { CoinGuess } from './CoinGuess';
 import { AudienceBox, ChallengeBox, ExtrasResultLines, StreakBadge } from './ExtrasPhone';
 import { WheelPull, isPhonePrizeHidden } from './WheelPull';
 import { WalletCounter } from './WalletCounter';
+import { PokerPhone } from './PokerPhone';
 import styles from './EveningPanel.module.css';
 
 interface EveningPanelProps {
@@ -422,9 +425,13 @@ function BuyInView({
   );
 }
 
-/** A pure game on the common interface. Poker has its own screen (M4). */
+/** A pure game on the common interface: poker has its own screen. */
 function PureGamePanel({
   evening,
+  meId,
+  gamePrivate,
+  players,
+  onAction,
 }: {
   evening: PublicEveningState;
   meId: string;
@@ -432,6 +439,17 @@ function PureGamePanel({
   players: PublicPlayer[];
   onAction: (action: unknown) => void;
 }) {
+  if (evening.game?.kind === 'poker') {
+    return (
+      <PokerPhone
+        meId={meId}
+        table={evening.game.view as PublicPokerState}
+        me={gamePrivate?.kind === 'poker' ? (gamePrivate.view as PrivatePokerState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
   return (
     <div className={styles.center}>
       <p className={styles.big}>

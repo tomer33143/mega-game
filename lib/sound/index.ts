@@ -144,6 +144,26 @@ class SoundManager {
     osc.stop(t0 + opts.duration + 0.02);
   }
 
+  /** Filtered white noise burst (card swish). */
+  private noise(duration: number, gain: number, cutoff: number): void {
+    if (this.muted) return;
+    const ctx = this.getAudioContext();
+    if (!ctx) return;
+    const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = cutoff;
+    const amp = ctx.createGain();
+    amp.gain.value = gain;
+    src.connect(filter).connect(amp).connect(ctx.destination);
+    src.start();
+  }
+
   /** Clack of chips; `level` 0..1 raises the pitch as the bet grows. */
   public chip(level = 0): void {
     const base = 1800 + level * 1400;
@@ -169,9 +189,46 @@ class SoundManager {
   }
 
   public effect(
-    name: 'lock' | 'whoosh' | 'shimmer' | 'land' | 'win' | 'lose' | 'reveal' | 'fire',
+    name:
+      | 'lock'
+      | 'whoosh'
+      | 'shimmer'
+      | 'land'
+      | 'win'
+      | 'lose'
+      | 'reveal'
+      | 'fire'
+      | 'card'
+      | 'knock'
+      | 'heartbeat'
+      | 'turn',
   ): void {
     switch (name) {
+      case 'card':
+        // Card snapping on felt: a short noisy swish.
+        this.noise(0.07, 0.16, 2400);
+        break;
+      case 'knock':
+        // Check: two knocks on the table.
+        this.blip({ freq: 160, endFreq: 90, duration: 0.07, gain: 0.35, type: 'triangle' });
+        this.blip({
+          freq: 160,
+          endFreq: 90,
+          duration: 0.07,
+          gain: 0.3,
+          type: 'triangle',
+          delay: 0.13,
+        });
+        break;
+      case 'heartbeat':
+        this.blip({ freq: 70, endFreq: 45, duration: 0.16, gain: 0.5, type: 'sine' });
+        this.blip({ freq: 62, endFreq: 40, duration: 0.2, gain: 0.38, type: 'sine', delay: 0.24 });
+        break;
+      case 'turn':
+        [880, 1318.5].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.22, gain: 0.16, type: 'triangle', delay: i * 0.11 }),
+        );
+        break;
       case 'lock':
         this.blip({ freq: 420, endFreq: 840, duration: 0.12, gain: 0.2, type: 'square' });
         this.blip({ freq: 1260, duration: 0.18, gain: 0.12, delay: 0.1 });

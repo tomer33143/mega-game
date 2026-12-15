@@ -432,6 +432,12 @@ export function CoinScene(props: CoinSceneProps) {
           degraded = true;
           renderer.setPixelRatio(1);
           renderer.shadowMap.enabled = false;
+          key.castShadow = false;
+          // Recompile so no material keeps sampling the frozen shadow map.
+          scene.traverse((o) => {
+            const m = (o as THREE.Mesh).material;
+            for (const mat of Array.isArray(m) ? m : m ? [m] : []) mat.needsUpdate = true;
+          });
           dust.visible = false;
           p.onQualityDrop();
         }

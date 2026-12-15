@@ -1,0 +1,368 @@
+.root {
+  position: relative;
+  width: 100%;
+  height: min(calc(100vh - 250px), 880px);
+  border-radius: 28px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #1a1440, #05060f 70%);
+}
+
+.hud {
+  position: absolute;
+  top: 16px;
+  inset-inline: 20px;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  font-weight: 800;
+  font-size: 1.25rem;
+  pointer-events: none;
+}
+
+.handNo {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+
+.blinds {
+  color: var(--neon-cyan);
+}
+
+.nextBlinds {
+  color: var(--neon-amber);
+  animation: blink 0.9s infinite alternate;
+}
+
+.dealerTag {
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+}
+
+.lowQ {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.pot,
+.seat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.pot {
+  font-size: 1.5rem;
+  font-weight: 800;
+  padding: 4px 16px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--neon-amber);
+  white-space: nowrap;
+}
+
+.pot:empty {
+  display: none;
+}
+
+.pot[data-hot] {
+  color: #fff;
+  background: linear-gradient(90deg, #ff4d00, #ff2e93);
+  box-shadow: 0 0 26px rgba(255, 80, 0, 0.8);
+  animation: throb 0.8s infinite alternate;
+}
+
+.seat {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 10px;
+  border-radius: 999px;
+  background: rgba(8, 10, 24, 0.82);
+  border: 3px solid var(--c);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  transition:
+    opacity 0.3s,
+    box-shadow 0.3s;
+  min-width: 190px;
+}
+
+.seat[data-active] {
+  box-shadow:
+    0 0 0 4px rgba(255, 246, 200, 0.6),
+    0 0 36px rgba(255, 230, 120, 0.8);
+}
+
+.seat[data-folded] {
+  opacity: 0.45;
+}
+
+.seat[data-out] {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
+
+.seat[data-won] {
+  box-shadow:
+    0 0 0 4px var(--neon-lime),
+    var(--glow-lime);
+}
+
+.avatar {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  background: color-mix(in srgb, var(--c) 30%, #111);
+}
+
+.btn {
+  position: absolute;
+  bottom: -6px;
+  inset-inline-end: -8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #111;
+  background: #fff;
+  border: 2px solid #111;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.name {
+  font-weight: 900;
+  font-size: 1.2rem;
+}
+
+.stack {
+  color: var(--neon-amber);
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.allin {
+  position: absolute;
+  top: -16px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 0.85rem;
+  background: var(--neon-pink);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(255, 46, 147, 0.8);
+}
+
+.bubble {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 6px 16px;
+  border-radius: 16px;
+  background: #fff;
+  color: #111;
+  font-weight: 900;
+  font-size: 1.25rem;
+  white-space: nowrap;
+  animation: bubble 2.6s ease forwards;
+}
+
+.bubble[data-kind='fold'] {
+  background: #ff5d7a;
+}
+
+.bubble[data-kind='raise'],
+.bubble[data-kind='bet'] {
+  background: var(--neon-amber);
+}
+
+.bubble[data-kind='allin'] {
+  background: var(--neon-pink);
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.faceUp {
+  display: flex;
+  gap: 4px;
+  direction: ltr;
+}
+
+.handName {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-weight: 900;
+  color: var(--neon-lime);
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.9);
+  font-size: 1.1rem;
+}
+
+.won {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.4rem;
+  color: var(--neon-lime);
+  animation: bubble 3s ease;
+}
+
+.runout {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  translate: -50% 0;
+  font-family: var(--font-display);
+  font-size: 3.4rem;
+  font-weight: 900;
+  color: #fff;
+  text-shadow:
+    0 0 20px #ff2e93,
+    0 0 40px #ff4d00;
+  animation: throb 0.45s infinite alternate;
+}
+
+.showdown {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: slam 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.9s both;
+}
+
+.mainPot,
+.sidePot {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+  padding: 8px 26px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.7);
+  font-weight: 800;
+  font-size: 1.3rem;
+}
+
+.mainPot {
+  border: 3px solid var(--neon-lime);
+  box-shadow: var(--glow-lime);
+}
+
+.sidePot {
+  font-size: 1.05rem;
+  opacity: 0.9;
+}
+
+.winners {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+
+.bigHand {
+  font-family: var(--font-display);
+  font-size: 2.3rem;
+  color: var(--neon-amber);
+  text-shadow: var(--glow-amber);
+}
+
+.sidePot .bigHand {
+  font-size: 1.2rem;
+}
+
+.subtitle {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 10px 26px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.72);
+  font-size: 1.5rem;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: sub 3.8s ease forwards;
+}
+
+.done {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 900;
+  background: rgba(5, 6, 15, 0.55);
+}
+
+@keyframes bubble {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes sub {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  10%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes slam {
+  from {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+@keyframes throb {
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.5;
+  }
+}

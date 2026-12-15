@@ -184,14 +184,19 @@ export async function send(
   handle: RealtimeChannelHandle,
   event: string,
   payload: unknown,
-): Promise<void> {
+): Promise<boolean> {
   if (handle.mode === 'supabase' && handle._supabaseChannel) {
-    await handle._supabaseChannel.send({
-      type: 'broadcast',
-      event,
-      payload,
-    });
-    return;
+    try {
+      const status = await handle._supabaseChannel.send({
+        type: 'broadcast',
+        event,
+        payload,
+      });
+      // 'ok' | 'timed out' | 'rate limited' | 'error': the caller may retry.
+      return status === 'ok';
+    } catch {
+      return false;
+    }
   }
 
   handle._localChannel?.postMessage({
@@ -199,6 +204,7 @@ export async function send(
     event,
     payload,
   });
+  return true;
 }
 
 export function onMessage<T = unknown>(

@@ -1,0 +1,69 @@
+.card {
+  --w: 64px;
+  position: relative;
+  width: var(--w);
+  aspect-ratio: 5 / 7;
+  border-radius: calc(var(--w) * 0.1);
+  background: linear-gradient(160deg, #ffffff, #eef0f6);
+  color: #17171f;
+  box-shadow:
+    0 2px 0 #c9ccd8,
+    0 8px 18px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-display);
+  font-weight: 900;
+  direction: ltr;
+  user-select: none;
+  flex: none;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    opacity 0.2s;
+}
+
+.card[data-size='sm'] {
+  --w: 40px;
+}
+
+.card[data-size='lg'] {
+  --w: 120px;
+}
+
+.card[data-red] {
+  color: #e0193f;
+}
+
+.card[data-hl] {
+  box-shadow:
+    0 0 0 3px var(--neon-amber),
+    0 0 22px rgba(255, 184, 0, 0.7);
+  transform: translateY(-4px);
+}
+
+.card[data-dim] {
+  opacity: 0.45;
+}
+
+.card[data-back] {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.09) 0 4px, transparent 4px 9px),
+    radial-gradient(circle at 50% 40%, #ff4fa8, #a1125d 70%);
+  border: calc(var(--w) * 0.05) solid #fff;
+}
+
+.corner {
+  position: absolute;
+  top: 5%;
+  left: 9%;
+  font-size: calc(var(--w) * 0.26);
+  line-height: 0.95;
+  text-align: center;
+}
+
+.pip {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-top: 18%;
+  font-size: calc(var(--w) * 0.55);
+}

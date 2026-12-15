@@ -165,7 +165,9 @@ export function AudienceBox({
 }: Common & { onBet: (targetId: string, amount: number) => void }) {
   const a = evening.extras.audience;
   const myBet = a.bets[meId];
-  const iBetOnGame = (evening.betting?.amounts?.[meId] ?? 0) > 0;
+  const seated = evening.table?.buyIns ? Object.keys(evening.table.buyIns) : null;
+  const iBetOnGame =
+    (evening.betting?.amounts?.[meId] ?? 0) > 0 || (seated?.includes(meId) ?? false);
   const [target, setTarget] = useState<string | null>(null);
   const [amount, setAmount] = useState(a.min);
   const closesAt = useMemo(
@@ -197,23 +199,26 @@ export function AudienceBox({
   return (
     <div className={styles.box} data-audience="">
       <p className={styles.title}>
-        🎟️ לא הימרת? נחשו מי ינצח! <span className={styles.timer}>{secondsLeft}</span>
+        🎟️ {seated ? 'צופים? נחשו מי ירוויח הכי הרבה!' : 'לא הימרת? נחשו מי ינצח!'}{' '}
+        <span className={styles.timer}>{secondsLeft}</span>
       </p>
       <div className={styles.players}>
-        {others(players, meId).map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            data-on={target === p.id ? '' : undefined}
-            style={{ ['--c' as string]: p.color }}
-            onClick={() => {
-              vibrate(8);
-              setTarget(p.id);
-            }}
-          >
-            {p.avatar} {p.name}
-          </button>
-        ))}
+        {others(players, meId)
+          .filter((p) => !seated || seated.includes(p.id))
+          .map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              data-on={target === p.id ? '' : undefined}
+              style={{ ['--c' as string]: p.color }}
+              onClick={() => {
+                vibrate(8);
+                setTarget(p.id);
+              }}
+            >
+              {p.avatar} {p.name}
+            </button>
+          ))}
       </div>
       <div className={styles.row}>
         {[a.min, Math.round((a.min + max) / 2), max]
