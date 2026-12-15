@@ -27,7 +27,7 @@
    ```bash
    cp .env.example .env.local
    ```
-   > ללא מפתחות Supabase, האפליקציה פועלת ב**מצב הדגמה מקומי** דרך `BroadcastChannel` בין לשוניות באותו דפדפן. לחיבור טלפונים אמיתיים חובה להגדיר `NEXT_PUBLIC_SUPABASE_URL` ו-`NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+   > `NEXT_PUBLIC_SUPABASE_URL` חייב להיות כתובת הבסיס של הפרויקט, למשל `https://<project-ref>.supabase.co` — בלי `/rest/v1`. ללא מפתחות Supabase, האפליקציה פועלת ב**מצב הדגמה מקומי** דרך `BroadcastChannel` בין לשוניות באותו דפדפן. לחיבור טלפונים אמיתיים חובה להגדיר `NEXT_PUBLIC_SUPABASE_URL` ו-`NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 3. הפעילו שרת פיתוח:
    ```bash
    npm run dev
@@ -46,7 +46,7 @@
 1. חברו את הריפו ל-Vercel (Framework Preset: Next.js).
 2. הגדירו ב-Vercel, בסביבת **Production**, את משתני הסביבה `NEXT_PUBLIC_SUPABASE_URL` ו-`NEXT_PUBLIC_SUPABASE_ANON_KEY`.
    `.env.local` משמש רק לפיתוח מקומי ואינו מועלה אוטומטית ל-Vercel. בלי המשתנים האלה האתר עובר למצב הדגמה,
-   שבו `BroadcastChannel` אינו מחבר טלפון וטלוויזיה במכשירים שונים. לאחר הוספת המשתנים יש לבצע פריסה מחדש.
+   שבו `BroadcastChannel` אינו מחבר טלפון וטלוויזיה במכשירים שונים. ה-URL חייב להיות כתובת הבסיס של הפרויקט (ללא `/rest/v1`). לאחר שינוי המשתנים יש לבצע פריסה מחדש.
 3. `next.config.js` מוגדר עם `output: 'export'`, ו-`vercel.json` דואג ל-rewrite של `/j/:code` אל הדף הסטטי.
 
 ## מגבלות שכבת חינם ידועות ודרכי התמודדות
