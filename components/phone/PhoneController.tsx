@@ -58,8 +58,7 @@ import { PhoneSheet } from './PhoneSheet';
 import { EveningPanel } from './EveningPanel';
 import styles from './PhoneController.module.css';
 
-type PhoneStep =
-  'code' | 'name' | 'look' | 'connecting' | 'pending_approval' | 'joined' | 'replaced';
+type PhoneStep = 'code' | 'name' | 'connecting' | 'pending_approval' | 'joined' | 'replaced';
 
 /** The look and name the player picked last time, so the next evening starts with it. */
 const LOOK_KEY = 'mega_game_player_look_v1';
@@ -117,6 +116,17 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   const [lastAck, setLastAck] = useState<BetAckMessage | null>(null);
   const [gamePrivate, setGamePrivate] = useState<GamePrivateMessage | null>(null);
   const [editingLook, setEditingLook] = useState(false);
+  /** Set when joining from the name screen: the look editor opens once we are in. */
+  const openLookOnJoinRef = useRef(false);
+  useEffect(() => {
+    if (step !== 'joined' || !me || !openLookOnJoinRef.current) return;
+    openLookOnJoinRef.current = false;
+    // Joined in the middle of an evening: no pop-up over the game.
+    if (evening && evening.state.phase !== 'lobby') return;
+    setSelectedAvatar(me.avatar);
+    setSelectedColor(me.color);
+    setEditingLook(true);
+  }, [step, me]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const sessionIdRef = useRef<string>(createRandomToken(16));
   const publicChRef = useRef<RealtimeChannelHandle | null>(null);
@@ -575,16 +585,15 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     }));
   const handleGuess = (flip: number, side: 'heads' | 'tails') =>
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'COIN_GUESS', ...c, flip, side }));
-  const handleChallenge = (toId: string, amount: number) =>
-    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'CHALLENGE_SEND', ...c, toId, amount }));
-  const handleChallengeRespond = (challengeId: string, accept: boolean) =>
+  const handleReady = () => {
+    soundManager.play('click');
     sendAction((c) => ({
       v: PROTOCOL_VERSION,
-      type: 'CHALLENGE_RESPOND',
+      type: 'READY_NEXT',
       ...c,
-      challengeId,
-      accept,
+      gameNumber: evening?.state.gameNumber ?? 0,
     }));
+  };
   const handleAudienceBet = (targetId: string, amount: number) =>
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'AUDIENCE_BET', ...c, targetId, amount }));
   const profileTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -628,12 +637,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     }
     soundManager.play('click');
     setError(null);
-    setStep('look');
-  };
-
-  const handleJoinSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    soundManager.play('click');
+    // The look is picked in the lobby: open the editor once we are in.
+    openLookOnJoinRef.current = true;
     void connectAndJoin({
       roomCode: code,
       playerName: name,
@@ -760,7 +765,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
               />
 
               <Button type="submit" variant="primary" size="xl" fullWidth disabled={!name.trim()}>
-                הבא: המראה שלי ✨
+                כניסה לחדר 🚀
               </Button>
 
               {!normalizedInitial && (
@@ -768,33 +773,6 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
                   שינוי קוד חדר
                 </Button>
               )}
-            </div>
-          </form>
-        )}
-
-        {step === 'look' && (
-          <form onSubmit={handleJoinSubmit} className={styles.screen} data-screen="look">
-            <AvatarStudio
-              name={name}
-              avatar={selectedAvatar}
-              color={selectedColor}
-              onChange={(n) => {
-                setSelectedAvatar(n.avatar);
-                setSelectedColor(n.color);
-              }}
-            />
-            {error && (
-              <div className={styles.errorBox} role="alert">
-                {error}
-              </div>
-            )}
-            <div className={styles.lookActions}>
-              <Button variant="ghost" size="md" onClick={() => setStep('name')}>
-                → חזרה
-              </Button>
-              <Button type="submit" variant="primary" size="lg" fullWidth>
-                כניסה לחדר 🚀
-              </Button>
             </div>
           </form>
         )}
@@ -843,9 +821,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
               onChoose={handleChoose}
               onGuess={handleGuess}
               onSpin={handleSpin}
-              onChallenge={handleChallenge}
-              onChallengeRespond={handleChallengeRespond}
               onAudienceBet={handleAudienceBet}
+              onReady={handleReady}
             />
           </Card>
         )}

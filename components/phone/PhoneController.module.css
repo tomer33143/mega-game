@@ -223,17 +223,6 @@
   font-weight: 800;
 }
 
-.lookActions {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.lookActions > button:first-child {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
 .sheetStudio {
   display: flex;
   flex-direction: column;

@@ -2,11 +2,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PlayingCard } from '@/components/poker/PlayingCard';
-import { PublicPlayer, PublicPokerState } from '@/lib/protocol';
-import { speakDealer } from './dealerVoice';
+import { PublicPlayer, PublicPokerPot, PublicPokerState } from '@/lib/protocol';
+import { MusicSting, tableMusic } from '@/lib/sound/music';
 import { PokerScene } from './PokerScene';
 import styles from './PokerStage.module.css';
 import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
+import { evaluateHand } from '@/lib/games/poker/evaluate';
+import { currentLeaders, winOdds } from '@/lib/games/poker/odds';
 
 const chips = (n: number) => n.toLocaleString('he-IL');
 
@@ -21,7 +23,28 @@ const ACTION_TEXT: Record<string, string> = {
   bb: 'בליינד גדול',
 };
 
-/** What the dealer says for each table event. */
+/** The music sting for a table event, if any. */
+function stingFor(v: PublicPokerState, prev: PublicPokerState | null): MusicSting | null {
+  const ev = v.event;
+  switch (ev.type) {
+    case 'hand':
+      return prev && prev.blinds.bb !== v.blinds.bb ? 'blinds' : 'hand';
+    case 'action':
+      if (ev.action === 'allin') return 'allin';
+      if ((ev.action === 'raise' || ev.action === 'bet') && (ev.amount ?? 0) >= v.blinds.bb * 8)
+        return 'raise';
+      return null;
+    case 'street':
+      return v.runout && v.street === 'river' ? 'river' : null;
+    case 'showdown':
+    case 'win':
+      return 'win';
+    default:
+      return null;
+  }
+}
+
+/** The dealer's caption for each table event (text only). */
 function dealerLine(
   v: PublicPokerState,
   prev: PublicPokerState | null,
@@ -74,7 +97,14 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
   const nameOf = (id: string) => byId.get(id)?.name ?? '';
   const colors = useMemo(() => Object.fromEntries(players.map((p) => [p.id, p.color])), [players]);
 
-  // Dealer voice + subtitle, once per event.
+  // Music: lounge loop at the table, a tense pulse during an all-in run-out.
+  const mood = view.done ? 'off' : view.runout ? 'tension' : 'lounge';
+  useEffect(() => {
+    tableMusic.setMood(mood);
+  }, [mood]);
+  useEffect(() => () => tableMusic.stop(), []);
+
+  // Dealer subtitle + a musical sting, once per event.
   const [line, setLine] = useState<{ text: string; seq: number } | null>(null);
   const prevRef = useRef<PublicPokerState | null>(null);
   const lastSeq = useRef(-1);
@@ -83,10 +113,12 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
     const first = lastSeq.current === -1;
     lastSeq.current = view.event.seq;
     const text = dealerLine(view, prevRef.current, (id) => byId.get(id)?.name ?? '');
+    const prev = prevRef.current;
     prevRef.current = view;
+    const sting = stingFor(view, prev);
+    if (sting && (!first || view.event.type === 'hand')) tableMusic.sting(sting);
     if (!text || (first && view.event.type !== 'hand')) return;
     setLine({ text, seq: view.event.seq });
-    speakDealer(text, view.dealer);
   }, [view, byId]);
   useEffect(() => {
     if (!line) return;
@@ -95,6 +127,9 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
   }, [line]);
 
   const showdown = view.step === 'showdown' && view.lastHand;
+  // Everyone's cards in a bar at the bottom: all-in run-out and real showdowns.
+  const barSeats = view.seats.filter((s) => s.cards && s.cards.length === 2 && !s.folded);
+  const showBar = barSeats.length >= 2 && (view.runout || (!!showdown && view.lastHand!.showdown));
   const bubbleFor = (id: string) =>
     view.event.type === 'action' && view.event.seatId === id ? view.event : null;
 
@@ -121,7 +156,7 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
           </span>
         )}
         <span className={styles.dealerTag}>
-          {view.dealer === 'female' ? '👩‍💼 הדילרית' : '🤵 הדילר'}
+          {view.dealer === 'female' ? '👩‍💼 הדילרית שלכם: מאיה' : '🤵 הדילר שלכם: רון'}
         </span>
         {lowQuality && <span className={styles.lowQ}>איכות חסכונית</span>}
       </div>
@@ -175,7 +210,7 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
               <span className={styles.stack}>{s.out ? 'בחוץ' : `${chips(s.stack)} 🪙`}</span>
             </div>
             {s.allIn && !s.out && <span className={styles.allin}>ALL-IN</span>}
-            {s.cards && (
+            {s.cards && !showBar && (
               <div className={styles.faceUp}>
                 {s.cards.map((c) => (
                   <PlayingCard key={c} card={c} size="sm" />
@@ -210,13 +245,130 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
         </div>
       )}
 
-      {line && (
+      {showBar && (
+        <CardsBar
+          seats={barSeats}
+          board={view.board}
+          byId={byId}
+          finished={!!showdown}
+          won={showdown ? contestedWins(view.lastHand!.pots) : {}}
+        />
+      )}
+
+      {line && !showBar && (
         <div className={styles.subtitle} key={line.seq}>
           {view.dealer === 'female' ? '👩‍💼' : '🤵'} {line.text}
         </div>
       )}
 
       {view.done && <div className={styles.done}>🏁 המושב נגמר! סופרים צ׳יפים...</div>}
+    </div>
+  );
+}
+
+/** What each player took from pots someone else could win too (not uncalled chips coming back). */
+function contestedWins(pots: PublicPokerPot[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const pot of pots) {
+    if (pot.eligible.length < 2) continue;
+    for (const [id, amount] of Object.entries(pot.shares)) out[id] = (out[id] ?? 0) + amount;
+  }
+  return out;
+}
+
+/**
+ * Bottom bar with every live player's cards (all-in run-out and showdown): the
+ * hand each one holds right now, the chance to win while cards are still to
+ * come, who leads, and at the end who takes the pot.
+ */
+function CardsBar({
+  seats,
+  board,
+  byId,
+  finished,
+  won,
+}: {
+  seats: PublicPokerState['seats'];
+  board: string[];
+  byId: Map<string, PublicPlayer>;
+  finished: boolean;
+  won: Record<string, number>;
+}) {
+  const hands = useMemo(
+    () => Object.fromEntries(seats.map((s) => [s.id, s.cards ?? []])),
+    // Recompute only when the cards or the board change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [seats.map((s) => s.id + (s.cards ?? []).join('')).join('|')],
+  );
+  const boardKey = board.join('');
+  const odds = useMemo(
+    () => (finished || board.length >= 5 ? null : winOdds(hands, board)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hands, boardKey, finished],
+  );
+  const leaders = useMemo(
+    () => (finished ? [] : currentLeaders(hands, board)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hands, boardKey, finished],
+  );
+  const winners = finished
+    ? seats.filter((s) => (won[s.id] ?? 0) > 0).map((s) => s.id)
+    : board.length >= 5
+      ? leaders
+      : [];
+  return (
+    <div className={styles.cardsBar} data-finished={finished ? '' : undefined}>
+      <span className={styles.cardsBarTitle}>
+        {finished ? '🃏 הקלפים של כולם' : board.length >= 5 ? '🏁 הריבר!' : '🔥 אול-אין: מי ינצח?'}
+      </span>
+      {seats.map((s) => {
+        const p = byId.get(s.id);
+        const value = evaluateHand([...(s.cards ?? []), ...board]);
+        const isWinner = winners.includes(s.id);
+        const isLeader = !finished && leaders.includes(s.id);
+        const lost = (finished || board.length >= 5) && !isWinner;
+        const pct = odds ? Math.round((odds[s.id] ?? 0) * 100) : null;
+        return (
+          <div
+            key={s.id}
+            className={styles.barHand}
+            data-win={isWinner ? '' : undefined}
+            data-lead={isLeader && !isWinner ? '' : undefined}
+            data-lost={lost ? '' : undefined}
+            style={{ ['--c' as string]: p?.color ?? '#888' }}
+          >
+            <div className={styles.barWho}>
+              <Avatar value={p?.avatar} color={p?.color} />
+              <span className={styles.barName}>{p?.name}</span>
+            </div>
+            <div className={styles.barCards}>
+              {(s.cards ?? []).map((c) => (
+                <PlayingCard
+                  key={c}
+                  card={c}
+                  size="md"
+                  highlight={board.length >= 3 && value.best.includes(c) && !lost}
+                />
+              ))}
+            </div>
+            <div className={styles.barInfo}>
+              <span className={styles.barHandName}>{value.name}</span>
+              {pct !== null && (
+                <span className={styles.barOdds}>
+                  <span className={styles.barOddsFill} style={{ width: `${pct}%` }} />
+                  <b>{pct}%</b> לנצח
+                </span>
+              )}
+              {isWinner && (
+                <span className={styles.barWon}>
+                  🏆 {finished && won[s.id] ? `לוקח/ת ${chips(won[s.id])}` : 'מנצח/ת!'}
+                </span>
+              )}
+              {isLeader && !isWinner && <span className={styles.barLead}>👑 מוביל/ה כרגע</span>}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

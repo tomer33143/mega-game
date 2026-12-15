@@ -140,9 +140,8 @@ const TIPS = [
   '💡 כל אחד מתחיל עם 1,000 צ׳יפים. מי שמסיים עם הכי הרבה, מנצח את הערב',
   '🗳️ לפני כל משחק כולם מצביעים מה משחקים. בתיקו, הגלגל מכריע',
   '🃏 בפוקר הקלפים שלכם רק בטלפון: גוררים למעלה כדי להציץ',
-  '⚔️ אפשר לאתגר חבר לדו-קרב על צ׳יפים בזמן ההימורים',
   '🎡 נגמרו הצ׳יפים? גלגל פושטי הרגל נותן הזדמנות שנייה',
-  '🔥 המשחק האחרון הוא "הכל או כלום": התקרה מוכפלת',
+  '♾️ משחקים כמה שרוצים. "המשחק הבא הוא האחרון" מסיים בהכל או כלום',
   '✏️ אפשר לשנות אווטאר וצבע מהטלפון גם אחרי שנכנסתם',
 ];
 
@@ -158,34 +157,6 @@ export function TipsTicker() {
       <span key={i} className={styles.tickerText}>
         {TIPS[i]}
       </span>
-    </div>
-  );
-}
-
-/** Evening length as big chips instead of a dropdown. */
-export function GamesCountPicker({
-  value,
-  onChange,
-}: {
-  value: number;
-  onChange: (n: number) => void;
-}) {
-  return (
-    <div className={styles.count} role="radiogroup" aria-label="מספר משחקים בערב">
-      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-        <button
-          key={n}
-          type="button"
-          role="radio"
-          aria-checked={value === n}
-          className={styles.countChip}
-          data-on={value === n ? '' : undefined}
-          data-final={n === value ? '' : undefined}
-          onClick={() => onChange(n)}
-        >
-          {n}
-        </button>
-      ))}
     </div>
   );
 }

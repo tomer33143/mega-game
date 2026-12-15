@@ -366,3 +366,160 @@
     opacity: 0.5;
   }
 }
+
+/* --- everyone's cards (all-in run-out and showdown) ------------------------------- */
+
+.cardsBar {
+  position: absolute;
+  inset-inline: 16px;
+  bottom: 14px;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(8, 6, 24, 0.82), rgba(3, 3, 10, 0.94));
+  border: 2px solid rgba(255, 46, 147, 0.55);
+  box-shadow:
+    0 0 30px rgba(255, 46, 147, 0.35),
+    0 -10px 40px rgba(0, 0, 0, 0.6);
+  animation: barIn 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  z-index: 3;
+}
+
+.cardsBar[data-finished] {
+  border-color: rgba(57, 255, 20, 0.5);
+  box-shadow: 0 0 30px rgba(57, 255, 20, 0.25);
+}
+
+.cardsBarTitle {
+  align-self: center;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1rem;
+  color: var(--neon-pink);
+  white-space: nowrap;
+}
+
+.cardsBar[data-finished] .cardsBarTitle {
+  color: var(--neon-lime);
+}
+
+.barHand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 2px solid color-mix(in srgb, var(--c) 45%, transparent);
+  transition:
+    opacity 0.4s,
+    transform 0.4s,
+    border-color 0.4s;
+}
+
+.barHand[data-lead] {
+  border-color: var(--neon-amber);
+  box-shadow: 0 0 18px rgba(255, 184, 0, 0.4);
+}
+
+.barHand[data-win] {
+  border-color: var(--neon-lime);
+  box-shadow: 0 0 26px rgba(57, 255, 20, 0.55);
+  transform: translateY(-6px) scale(1.04);
+}
+
+.barHand[data-lost] {
+  opacity: 0.5;
+  filter: saturate(0.5);
+}
+
+.barWho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 2rem;
+}
+
+.barName {
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--c);
+  max-width: 7em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barCards {
+  display: flex;
+  gap: 6px;
+  direction: ltr;
+}
+
+.barInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 9.5em;
+}
+
+.barHandName {
+  font-weight: 900;
+  font-size: 1.15rem;
+  color: #fff;
+}
+
+.barOdds {
+  position: relative;
+  overflow: hidden;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.barOdds b {
+  position: relative;
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.barOddsFill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 70%, transparent), transparent);
+  transition: width 0.8s ease;
+}
+
+.barWon {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.2rem;
+  color: var(--neon-lime);
+  text-shadow: 0 0 12px rgba(57, 255, 20, 0.6);
+}
+
+.barLead {
+  font-weight: 900;
+  color: var(--neon-amber);
+}
+
+@keyframes barIn {
+  from {
+    transform: translateY(120%);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

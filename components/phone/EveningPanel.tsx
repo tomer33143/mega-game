@@ -14,7 +14,7 @@ import {
 import { triggerSuccessHaptic } from '@/lib/sound';
 import { BetTower, LockedTower } from './BetTower';
 import { CoinGuess } from './CoinGuess';
-import { AudienceBox, ChallengeBox, ExtrasResultLines, StreakBadge } from './ExtrasPhone';
+import { AudienceBox, ExtrasResultLines, StreakBadge } from './ExtrasPhone';
 import { WheelPull, isPhonePrizeHidden } from './WheelPull';
 import { WalletCounter } from './WalletCounter';
 import { PokerPhone } from './PokerPhone';
@@ -37,9 +37,9 @@ interface EveningPanelProps {
   onChoose: (gameId: string) => void;
   onGuess: (flip: number, side: 'heads' | 'tails') => void;
   onSpin: (power: number) => void;
-  onChallenge: (toId: string, amount: number) => void;
-  onChallengeRespond: (challengeId: string, accept: boolean) => void;
   onAudienceBet: (targetId: string, amount: number) => void;
+  /** "Continue" on the results screen (no timer between games). */
+  onReady: () => void;
 }
 
 const chips = (n: number) => n.toLocaleString('he-IL');
@@ -78,9 +78,8 @@ export function EveningPanel({
   onChoose,
   onGuess,
   onSpin,
-  onChallenge,
-  onChallengeRespond,
   onAudienceBet,
+  onReady,
   players: roomPlayers,
 }: EveningPanelProps) {
   const secondsLeft = useSecondsLeft(deadline);
@@ -103,9 +102,7 @@ export function EveningPanel({
           <span>
             <PlayerTag player={me} />
           </span>
-          <span className={styles.balance}>
-            משחק {evening.gameNumber}/{evening.totalGames}
-          </span>
+          <span className={styles.balance}>{gameLabel(evening)}</span>
         </div>
         <div className={styles.center} data-testid="late-join">
           <p className={styles.big}>הצטרפת באמצע ערב 🎉</p>
@@ -132,9 +129,7 @@ export function EveningPanel({
 
         <div className={styles.meta}>
           <span>
-            {evening.phase === 'finished'
-              ? 'הערב הסתיים'
-              : `משחק ${evening.gameNumber}/${evening.totalGames}`}
+            {evening.phase === 'finished' ? 'הערב הסתיים' : gameLabel(evening)}
             {evening.isFinalGame && evening.phase !== 'finished' ? ' · 🔥 הכל או כלום' : ''}
           </span>
           {secondsLeft !== null && evening.phase !== 'betting' && (
@@ -169,20 +164,6 @@ export function EveningPanel({
             onAction={onGameAction}
           />
         )}
-
-        {(evening.phase === 'betting' || evening.phase === 'buyin') &&
-          (evening.betting || evening.table) &&
-          evening.extras &&
-          players.length > 1 && (
-            <ChallengeBox
-              evening={evening}
-              meId={me.id}
-              players={players}
-              balance={rawBalance}
-              onSend={onChallenge}
-              onRespond={onChallengeRespond}
-            />
-          )}
 
         {evening.phase === 'betting' && evening.betting && (
           <BettingView
@@ -275,6 +256,26 @@ export function EveningPanel({
 
         {evening.phase === 'results' && evening.extras && (
           <ExtrasResultLines evening={evening} meId={me.id} players={players} />
+        )}
+
+        {evening.phase === 'results' && evening.waitForPlayers && (
+          <div className={styles.readyBox}>
+            {evening.readyIds.includes(me.id) ? (
+              <p className={styles.readyWait}>
+                ✓ מוכן/ה! מחכים לעוד{' '}
+                {Math.max(
+                  0,
+                  players.filter((p) => p.connected && p.id in evening.wallets).length -
+                    evening.readyIds.length,
+                )}
+                ...
+              </p>
+            ) : (
+              <Button variant="primary" size="lg" fullWidth onClick={onReady}>
+                {evening.isFinalGame ? 'לפודיום 🏆' : 'המשך למשחק הבא ▶'}
+              </Button>
+            )}
+          </div>
         )}
 
         {evening.phase === 'wheel' && evening.wheel?.current && (
@@ -525,4 +526,10 @@ function CoinPanel({
     [coin],
   );
   return <CoinGuess coin={coin} deadline={deadline} meId={meId} onGuess={onGuess} />;
+}
+
+/** "משחק 3", or "משחק 3/5" once the last game is known. */
+function gameLabel(evening: PublicEveningState): string {
+  const last = evening.finalAt ?? (evening.totalGames > 0 ? evening.totalGames : null);
+  return last ? `משחק ${evening.gameNumber}/${last}` : `משחק ${evening.gameNumber}`;
 }

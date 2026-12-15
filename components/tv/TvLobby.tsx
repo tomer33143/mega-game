@@ -46,7 +46,7 @@ import {
   trackPresence,
 } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
-import { clampTotalGames, DEFAULT_EVENING_CONFIG, EveningState } from '@/lib/evening';
+import { EveningState } from '@/lib/evening';
 import { clearHostRoomBackup, loadHostRoomBackup, saveHostRoomBackup } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
 import { PixiBackdrop } from './PixiBackdrop';
@@ -54,7 +54,6 @@ import { EveningStage } from './EveningStage';
 import { EmptyPlayerSlot, PlayerTile } from './PlayerTile';
 import { QrDisplay } from './QrDisplay';
 import {
-  GamesCountPicker,
   GamesStrip,
   nicknameFor,
   QrFrame,
@@ -71,7 +70,6 @@ export function TvLobby() {
     room: HostRoomState;
     evening?: EveningState;
   } | null>(null);
-  const [totalGames, setTotalGames] = useState(DEFAULT_EVENING_CONFIG.totalGames);
   const [channelReady, setChannelReady] = useState(false);
   const [muted, setMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -387,12 +385,11 @@ export function TvLobby() {
       'GAME_CHOICE',
       'WHEEL_SPIN_REQUEST',
       'COIN_GUESS',
-      'CHALLENGE_SEND',
-      'CHALLENGE_RESPOND',
       'AUDIENCE_BET',
       'GAME_VOTE',
       'BUY_IN_REQUEST',
       'GAME_ACTION',
+      'READY_NEXT',
     ] as const) {
       onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
         if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;
@@ -541,9 +538,10 @@ export function TvLobby() {
   const handleStartEvening = () => {
     if (!room || !canStartGame(room)) return;
     animateStage();
+    // No fixed length: the host marks the last game from the TV when it's time.
     eveningHost.start(
       room.players.map((p) => p.id),
-      totalGames,
+      0,
     );
   };
 
@@ -713,13 +711,10 @@ export function TvLobby() {
 
                 <div className={styles.lobbyFooter}>
                   <div className={styles.lengthBox}>
-                    <span className={styles.lengthLabel}>
-                      כמה משחקים הערב? <em>(האחרון: 🔥 הכל או כלום)</em>
+                    <span className={styles.lengthLabel}>♾️ משחקים כמה שבא לכם</span>
+                    <span className={styles.lengthHint}>
+                      כשמתחשק לסיים: &quot;המשחק הבא הוא האחרון&quot; בטלוויזיה, ואז 🔥 הכל או כלום
                     </span>
-                    <GamesCountPicker
-                      value={totalGames}
-                      onChange={(n) => setTotalGames(clampTotalGames(n))}
-                    />
                   </div>
                   <div className={styles.startBox}>
                     <span className={styles.minPlayersNote}>
@@ -746,6 +741,8 @@ export function TvLobby() {
                 evening={evening}
                 players={room.players}
                 onCancelGame={eveningHost.cancelCurrentGame}
+                onAdvance={eveningHost.advance}
+                onToggleFinal={eveningHost.toggleFinal}
                 onEndEvening={handleEndEvening}
               />
             )}
@@ -763,7 +760,7 @@ export function TvLobby() {
               חדר <strong>{backupPrompt.room.code}</strong> עם {backupPrompt.room.players.length}{' '}
               שחקנים נשמר בדפדפן
               {backupPrompt.evening && backupPrompt.evening.phase !== 'lobby'
-                ? ` (באמצע ערב: משחק ${backupPrompt.evening.gameNumber} מתוך ${backupPrompt.evening.config.totalGames}, כולל ארנקים והימורים נעולים)`
+                ? ` (באמצע ערב: משחק ${backupPrompt.evening.gameNumber}, כולל ארנקים והימורים נעולים)`
                 : ''}
               . המשך יחזיר את כולם אוטומטית בלי סריקה מחדש.
             </p>

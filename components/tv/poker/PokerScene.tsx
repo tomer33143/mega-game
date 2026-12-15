@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { PublicPokerState } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
+import { cardDataUrl } from '@/components/poker/cardSvg';
+import { buildDealer } from './dealerModel';
 
 /**
  * The 3D poker table (stage 3, M5): an oval of dark green felt with a neon rim
@@ -49,8 +51,6 @@ const onOval = (angle: number, scale: number, y = 0) =>
   new THREE.Vector3(Math.sin(angle) * RX * scale, y, Math.cos(angle) * RZ * scale);
 
 // --- textures -------------------------------------------------------------------------
-const SUIT: Record<string, string> = { s: '♠', h: '♥', d: '♦', c: '♣' };
-const RANK: Record<string, string> = { T: '10' };
 
 function cardTexture(card: string | null): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -84,24 +84,22 @@ function cardTexture(card: string | null): THREE.CanvasTexture {
     g.textBaseline = 'middle';
     g.fillText('MG', 128, 178);
   } else {
-    g.fillStyle = '#fbfbff';
+    // Plain white until the real face (same SVG as the phones) has loaded.
+    g.fillStyle = '#fdfdfb';
     g.fill();
-    const red = card[1] === 'h' || card[1] === 'd';
-    g.fillStyle = red ? '#e0193f' : '#15151d';
-    const rank = RANK[card[0]] ?? card[0];
-    const suit = SUIT[card[1]];
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = '900 92px sans-serif';
-    g.fillText(rank, 62, 70);
-    g.font = '900 70px sans-serif';
-    g.fillText(suit, 62, 150);
-    g.font = '900 170px sans-serif';
-    g.fillText(suit, 150, 250);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  if (card) {
+    const img = new Image();
+    img.onload = () => {
+      g.clearRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
+      tex.needsUpdate = true;
+    };
+    img.src = cardDataUrl(card);
+  }
   return tex;
 }
 
@@ -265,90 +263,12 @@ export function PokerScene(props: PokerSceneProps) {
     turnSpot.position.set(0, 9, 2);
     scene.add(turnSpot, turnSpot.target);
 
-    // --- dealer (procedural, original) ------------------------------------------------------
-    const dealer = new THREE.Group();
-    dealer.position.copy(DEALER_POS);
-    const skin = new THREE.MeshStandardMaterial({ color: 0xe0a77f, roughness: 0.7 });
-    const shirt = new THREE.MeshStandardMaterial({ color: 0xf4f4f8, roughness: 0.8 });
-    const vest = new THREE.MeshStandardMaterial({ color: 0x141420, roughness: 0.5 });
-    const red = new THREE.MeshStandardMaterial({ color: 0xe8173f, roughness: 0.4 });
+    // --- dealer (procedural, see dealerModel.ts) ---------------------------------------------
     const female = propsRef.current.view.dealer === 'female';
-    const hairMat = new THREE.MeshStandardMaterial({
-      color: female ? 0x5a2a12 : 0x1d140e,
-      roughness: 0.8,
-    });
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 1.25, 24), shirt);
-    torso.position.y = 0.45;
-    const vestMesh = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.435, 0.535, 1.0, 24, 1, true, -1.2, 2.4 + Math.PI),
-      vest,
-    );
-    vestMesh.position.y = 0.36;
-    vestMesh.rotation.y = Math.PI;
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.2, 12), skin);
-    neck.position.y = 1.14;
-    const head = new THREE.Group();
-    head.position.y = 1.48;
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.31, 32, 24), skin);
-    skull.scale.set(0.95, 1.08, 0.98);
-    head.add(skull);
-    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 });
-    for (const x of [-0.1, 0.1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), eyeMat);
-      eye.position.set(x, 0.04, 0.28);
-      head.add(eye);
-    }
-    const smile = new THREE.Mesh(
-      new THREE.TorusGeometry(0.08, 0.012, 6, 16, Math.PI),
-      new THREE.MeshStandardMaterial({ color: 0x8a2a2a }),
-    );
-    smile.position.set(0, -0.1, 0.285);
-    smile.rotation.z = Math.PI;
-    head.add(smile);
-    const hairTop = new THREE.Mesh(
-      new THREE.SphereGeometry(0.33, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-      hairMat,
-    );
-    hairTop.position.y = 0.06;
-    hairTop.rotation.x = -0.25;
-    head.add(hairTop);
-    if (female) {
-      const long = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.3, 0.36, 0.7, 24, 1, true, Math.PI / 2, Math.PI),
-        hairMat,
-      );
-      long.position.set(0, -0.2, -0.04);
-      head.add(long);
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), hairMat);
-      bun.position.set(0, 0.28, -0.2);
-      head.add(bun);
-    }
-    const bow = new THREE.Group();
-    for (const s of [-1, 1]) {
-      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.14, 4), red);
-      wing.rotation.z = (s * Math.PI) / 2;
-      wing.position.x = s * 0.07;
-      bow.add(wing);
-    }
-    bow.position.set(0, 1.03, 0.36);
-    const arms: THREE.Group[] = [];
-    for (const s of [-1, 1]) {
-      const shoulder = new THREE.Group();
-      shoulder.position.set(s * 0.5, 0.95, 0);
-      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.5, 6, 12), shirt);
-      upper.position.y = -0.3;
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), skin);
-      hand.position.y = -0.66;
-      shoulder.add(upper, hand);
-      shoulder.rotation.x = -0.9;
-      shoulder.rotation.z = s * 0.2;
-      arms.push(shoulder);
-      dealer.add(shoulder);
-    }
-    dealer.add(torso, vestMesh, neck, head, bow);
-    dealer.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) o.castShadow = !low;
-    });
+    const rig = buildDealer(female, low);
+    const dealer = rig.root;
+    const { head, arms } = rig;
+    dealer.position.copy(DEALER_POS);
     scene.add(dealer);
     let dealPulse = 0; // seconds of "dealing" arm motion left
 
@@ -793,6 +713,7 @@ export function PokerScene(props: PokerSceneProps) {
       // Dealer: breathing, looks at the player to act, deals with the right arm.
       const time = t / 1000;
       dealer.scale.y = 1 + Math.sin(time * 1.6) * 0.012;
+      rig.blink(time);
       dealPulse = Math.max(0, dealPulse - dt);
       const toAct = v.toActId ? seats.find((s) => s.id === v.toActId) : null;
       const lookYaw = toAct ? Math.sin(toAct.angle) * 0.5 : Math.sin(time * 0.4) * 0.12;

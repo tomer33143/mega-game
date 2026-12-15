@@ -411,3 +411,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+.lengthHint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}

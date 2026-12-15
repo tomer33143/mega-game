@@ -4,7 +4,7 @@
   width: var(--w);
   aspect-ratio: 5 / 7;
   border-radius: calc(var(--w) * 0.1);
-  background: linear-gradient(160deg, #ffffff, #eef0f6);
+  background: #fdfdfb;
   color: #17171f;
   box-shadow:
     0 2px 0 #c9ccd8,
@@ -50,20 +50,11 @@
   border: calc(var(--w) * 0.05) solid #fff;
 }
 
-.corner {
-  position: absolute;
-  top: 5%;
-  left: 9%;
-  font-size: calc(var(--w) * 0.26);
-  line-height: 0.95;
-  text-align: center;
-}
-
-.pip {
+.face {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding-top: 18%;
-  font-size: calc(var(--w) * 0.55);
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
 }

@@ -38,37 +38,6 @@ export function FireAvatar({
 
 const name = (byId: ById, id: string) => <PlayerTag player={byId.get(id)} />;
 
-/** Head-to-head duels of the current game. */
-export function ChallengeStrip({
-  challenges,
-  byId,
-}: {
-  challenges: PublicEveningState['extras']['challenges'];
-  byId: ById;
-}) {
-  const shown = challenges.filter((c) => c.status === 'pending' || c.status === 'accepted');
-  if (shown.length === 0) return null;
-  return (
-    <div className={styles.strip}>
-      {shown.map((c) => (
-        <div
-          key={c.id}
-          className={styles.duel}
-          data-live={c.status === 'accepted' ? '' : undefined}
-        >
-          <span>{name(byId, c.fromId)}</span>
-          <span className={styles.vs}>⚔️</span>
-          <span>{name(byId, c.toId)}</span>
-          <strong>{chips(c.amount)} 🪙</strong>
-          <span className={styles.duelState}>
-            {c.status === 'accepted' ? 'דו-קרב!' : 'ממתין לתשובה...'}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** Audience bets of the current game (who bet on whom). */
 export function AudienceStrip({
   audience,

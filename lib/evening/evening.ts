@@ -85,8 +85,17 @@ export type EveningPhase =
 export type AnyGameState = CoinFlipState | DummyPureState | { kind: string };
 
 export interface EveningConfig {
-  /** Number of games in the evening (the last one doubles the stakes). */
+  /**
+   * Number of games in the evening (the last one doubles the stakes).
+   * 0 = no limit: the evening runs until the host marks a last game or ends it.
+   */
   totalGames: number;
+  /**
+   * No countdown between games: the vote closes when every connected player voted,
+   * and the results stay until every connected player tapped "continue" (or the
+   * host moves on). The TV uses this; tests and simulations keep the timers.
+   */
+  waitForPlayers?: boolean;
   choiceSeconds: number;
   betSeconds: number;
   revealSeconds: number;
@@ -218,6 +227,10 @@ export interface EveningState {
   extras?: EveningExtras;
   /** Players who joined mid-evening; they enter at the next betting phase. */
   pendingIds?: string[];
+  /** The host marked this game number as the last one ("all or nothing"). */
+  finalAt?: number | null;
+  /** Players who tapped "continue" on the results of `game` (waitForPlayers mode). */
+  ready?: { game: number; ids: string[] } | null;
 }
 
 export interface TickContext {
@@ -275,12 +288,79 @@ export function getExtras(state: EveningState): EveningExtras {
   return state.extras ?? emptyExtras();
 }
 
+/** 0 stays 0 (no limit); anything else is clamped to the allowed range. */
 export function clampTotalGames(n: number): number {
+  if (n === 0) return 0;
   return Math.min(MAX_EVENING_GAMES, Math.max(MIN_EVENING_GAMES, Math.round(n)));
 }
 
+/** The game number that ends the evening, or null while there is no end yet. */
+export function lastGameNumber(state: EveningState): number | null {
+  if (state.finalAt) return state.finalAt;
+  return state.config.totalGames > 0 ? state.config.totalGames : null;
+}
+
 export function isFinalGame(state: EveningState): boolean {
-  return state.gameNumber > 0 && state.gameNumber === state.config.totalGames;
+  return state.gameNumber > 0 && state.gameNumber === lastGameNumber(state);
+}
+
+/**
+ * Host: "the next game is the last one" (all or nothing). While the vote for a game
+ * is still open, that game becomes the last; otherwise the one after it.
+ * Calling it again cancels.
+ */
+export function toggleFinalGame(state: EveningState): EveningState {
+  if (state.phase === 'lobby' || state.phase === 'finished') return state;
+  if (state.finalAt) return { ...state, finalAt: null };
+  const target =
+    state.phase === 'choosing' && !state.choice?.picked ? state.gameNumber : state.gameNumber + 1;
+  return { ...state, finalAt: target };
+}
+
+const waiting = (state: EveningState) => !!state.config.waitForPlayers;
+
+/** Results stay up until everyone continues (waitForPlayers) or for `resultsSeconds`. */
+function resultsDeadline(state: EveningState, now: number): number | null {
+  return waiting(state) ? null : now + sec(state.config.resultsSeconds);
+}
+
+/** A player tapped "continue" on the results screen. */
+export function readyNext(
+  state: EveningState,
+  playerId: string,
+  now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean = () => true,
+): EveningState {
+  if (state.phase !== 'results') throw new EveningError('WRONG_PHASE');
+  if (!state.playerIds.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
+  const prev = state.ready?.game === state.gameNumber ? state.ready.ids : [];
+  if (prev.includes(playerId)) return state;
+  const next = { ...state, ready: { game: state.gameNumber, ids: [...prev, playerId] } };
+  return everyoneReady(next, isConnected) ? afterResults(next, now, rng) : next;
+}
+
+function everyoneReady(state: EveningState, isConnected: (id: string) => boolean): boolean {
+  const ids = state.ready?.game === state.gameNumber ? state.ready.ids : [];
+  const online = state.playerIds.filter(isConnected);
+  return online.length > 0 && online.every((id) => ids.includes(id));
+}
+
+function everyoneVoted(state: EveningState, isConnected: (id: string) => boolean): boolean {
+  const votes = state.choice?.votes ?? {};
+  const online = state.playerIds.filter(isConnected);
+  return online.length > 0 && Object.keys(votes).length > 0 && online.every((id) => id in votes);
+}
+
+/**
+ * Host: move on without waiting (close the vote now, or leave the results).
+ * Does nothing in phases that run on their own.
+ */
+export function hostAdvance(state: EveningState, now: number, rng: Rng): EveningState {
+  if (state.phase === 'choosing' && state.choice && !state.choice.picked)
+    return resolveChoice(state, now, rng);
+  if (state.phase === 'results') return afterResults(state, now, rng);
+  return state;
 }
 
 /** Lobby → first game choice. Every player gets a fresh 1,000-chip wallet. */
@@ -333,7 +413,8 @@ function enterChoosing(state: EveningState, now: number): EveningState {
     currentGame: null,
     game: null,
     choice: { options, disabled, votes: {}, picked: null, pickedBy: null, wheelFrom: null },
-    phaseEndsAt: now + sec(state.config.choiceSeconds),
+    ready: null,
+    phaseEndsAt: waiting(state) ? null : now + sec(state.config.choiceSeconds),
   };
 }
 
@@ -875,7 +956,7 @@ export function finishGame(state: EveningState, ranking: Ranking, now: number): 
       audienceClosesAt: null,
     },
     phase: 'results',
-    phaseEndsAt: now + sec(state.config.resultsSeconds),
+    phaseEndsAt: resultsDeadline(state, now),
     lastPotWinnerId: potWinnerId,
     lastResult: {
       gameNumber: state.gameNumber,
@@ -948,7 +1029,7 @@ export function finishPureGame(
       audienceClosesAt: null,
     },
     phase: 'results',
-    phaseEndsAt: now + sec(state.config.resultsSeconds),
+    phaseEndsAt: resultsDeadline(state, now),
     lastPotWinnerId: potWinnerId,
     lastResult: {
       gameNumber: state.gameNumber,
@@ -990,7 +1071,7 @@ export function cancelGame(state: EveningState, now: number): EveningState {
       audienceClosesAt: null,
     },
     phase: 'results',
-    phaseEndsAt: now + sec(state.config.resultsSeconds),
+    phaseEndsAt: resultsDeadline(state, now),
     lastResult: {
       gameNumber: state.gameNumber,
       gameId: state.currentGame!,
@@ -1025,7 +1106,7 @@ function cancelPureGame(state: EveningState, now: number): EveningState {
       audienceClosesAt: null,
     },
     phase: 'results',
-    phaseEndsAt: now + sec(state.config.resultsSeconds),
+    phaseEndsAt: resultsDeadline(state, now),
     lastResult: {
       gameNumber: state.gameNumber,
       gameId: state.currentGame!,
@@ -1142,7 +1223,8 @@ export function spinWheel(
 
 function nextGameOrFinish(state: EveningState, now: number, rng: Rng): EveningState {
   const cleared: EveningState = { ...state, wheel: { ...state.wheel, queue: [], current: null } };
-  if (state.gameNumber >= state.config.totalGames) {
+  const last = lastGameNumber(state);
+  if (last !== null && state.gameNumber >= last) {
     return { ...cleared, phase: 'finished', phaseEndsAt: null, round: null, choice: null };
   }
   void rng;
@@ -1157,6 +1239,14 @@ export function tick(state: EveningState, now: number, ctx: TickContext): Evenin
     const game = mod.onTick(state.game, { now, rng: ctx.rng, isConnected: ctx.isConnected });
     if (mod.isDone(game)) return finishWithOutcome({ ...state, game }, mod.outcome(game), now);
     return game === state.game ? state : { ...state, game };
+  }
+  // Waiting mode: the vote and the results move on as soon as everyone online is done
+  // (also when the last player who had not answered disconnects).
+  if (waiting(state) && state.phaseEndsAt === null) {
+    if (state.phase === 'choosing' && state.choice && !state.choice.picked)
+      return everyoneVoted(state, ctx.isConnected) ? resolveChoice(state, now, ctx.rng) : state;
+    if (state.phase === 'results')
+      return everyoneReady(state, ctx.isConnected) ? afterResults(state, now, ctx.rng) : state;
   }
   if (state.phaseEndsAt === null || now < state.phaseEndsAt) return state;
   switch (state.phase) {

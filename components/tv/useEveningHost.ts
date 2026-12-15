@@ -4,14 +4,15 @@ import { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } f
 import {
   cancelGame,
   coinGuess,
+  hostAdvance,
+  readyNext,
+  toggleFinalGame,
   gameAction,
   isCoinFlip,
   setBuyIn,
   toGamePrivate,
   voteGame,
   placeAudienceBet,
-  respondChallenge,
-  sendChallenge,
   createEvening,
   EveningState,
   finishGame,
@@ -282,6 +283,10 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           confirm: msg.confirm,
         });
         if (msg.confirm && !err) soundManager.play('click');
+      } else if (msg.type === 'READY_NEXT') {
+        if (!authorized(msg.playerId, msg.token)) return;
+        if (eveningRef.current.gameNumber !== msg.gameNumber) return;
+        commit((s) => readyNext(s, msg.playerId, now, cryptoRandom, isConnected));
       } else if (msg.type === 'GAME_CHOICE' || msg.type === 'GAME_VOTE') {
         if (!authorized(msg.playerId, msg.token)) return;
         commit((s) =>
@@ -318,12 +323,6 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         const game = eveningRef.current.game;
         if (!isCoinFlip(game) || game.flip !== msg.flip) return;
         commit((s) => coinGuess(s, msg.playerId, msg.side, now, cryptoRandom, isConnected));
-      } else if (msg.type === 'CHALLENGE_SEND') {
-        if (!authorized(msg.playerId, msg.token)) return;
-        commit((s) => sendChallenge(s, msg.playerId, msg.toId, Number(msg.amount)));
-      } else if (msg.type === 'CHALLENGE_RESPOND') {
-        if (!authorized(msg.playerId, msg.token)) return;
-        commit((s) => respondChallenge(s, msg.playerId, msg.challengeId, !!msg.accept, now));
       } else if (msg.type === 'AUDIENCE_BET') {
         if (!authorized(msg.playerId, msg.token)) return;
         commit((s) => placeAudienceBet(s, msg.playerId, msg.targetId, Number(msg.amount), now));
@@ -339,11 +338,20 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   const start = useCallback(
     (playerIds: string[], totalGames: number) =>
       commit((s) =>
-        startEvening(resetToLobby(s), playerIds, Date.now(), cryptoRandom, { totalGames }),
+        startEvening(resetToLobby(s), playerIds, Date.now(), cryptoRandom, {
+          totalGames,
+          waitForPlayers: true,
+        }),
       ),
     [commit],
   );
   const cancelCurrentGame = useCallback(() => commit((s) => cancelGame(s, Date.now())), [commit]);
+  /** Close the vote now / leave the results without waiting for everyone. */
+  const advance = useCallback(
+    () => commit((s) => hostAdvance(s, Date.now(), cryptoRandom)),
+    [commit],
+  );
+  const toggleFinal = useCallback(() => commit((s) => toggleFinalGame(s)), [commit]);
   const queueJoin = useCallback(
     (playerId: string) => commit((s) => queueLateJoin(s, playerId)),
     [commit],
@@ -367,6 +375,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     resyncPlayer,
     start,
     cancelCurrentGame,
+    advance,
+    toggleFinal,
     backToLobby,
     restore,
     queueJoin,

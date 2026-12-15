@@ -16,7 +16,14 @@ import {
   PublicGameInfo,
   WalletStateMessage,
 } from '@/lib/protocol';
-import { EveningState, getExtras, lateJoinChips, wheelResultMs } from './evening';
+import {
+  EveningState,
+  getExtras,
+  isFinalGame,
+  lastGameNumber,
+  lateJoinChips,
+  wheelResultMs,
+} from './evening';
 import { GAME_CATALOG, GameId } from './games';
 
 export { toPublicCoinFlip };
@@ -92,7 +99,13 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
     phase: state.phase,
     gameNumber: state.gameNumber,
     totalGames: state.config.totalGames,
-    isFinalGame: state.gameNumber === state.config.totalGames,
+    isFinalGame: isFinalGame(state),
+    finalAt: lastGameNumber(state),
+    waitForPlayers: !!state.config.waitForPlayers,
+    readyIds:
+      state.phase === 'results' && state.ready?.game === state.gameNumber
+        ? [...state.ready.ids]
+        : [],
     remainingMs: state.phaseEndsAt === null ? null : Math.max(0, state.phaseEndsAt - now),
     phaseDurationMs,
     wallets,

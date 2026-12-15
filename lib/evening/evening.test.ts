@@ -7,6 +7,10 @@ import {
   EveningState,
   finishGame,
   generateDummyRanking,
+  hostAdvance,
+  isFinalGame,
+  readyNext,
+  toggleFinalGame,
   isWheelEligible,
   pickPotWinner,
   pickWheelPrize,
@@ -413,5 +417,90 @@ describe('M2 acceptance: a full evening with a random-ranking dummy game', () =>
     // The stale "picked" hold expires; betting then opens with a full fresh timer.
     expect(s.phase).toBe('betting');
     expect(s.phaseEndsAt).toBe(late + s.config.betSeconds * 1000);
+  });
+});
+
+describe('no game limit, no timer between games (waitForPlayers)', () => {
+  const play = (s: EveningState, now: { t: number }, rng: Rng) => {
+    s = advanceUntil(s, 'betting', now, rng);
+    s = placeBet(s, 'a', 10, true, now.t);
+    s = placeBet(s, 'b', 10, true, now.t);
+    s = advanceUntil(s, 'playing', now, rng);
+    const ranking = s.gameNumber % 2 ? [['a'], ['b']] : [['b'], ['a']];
+    return finishGame({ ...s, game: null }, ranking, now.t);
+  };
+
+  it('the vote and the results wait for everyone; the evening never ends by itself', () => {
+    const rng = seeded(11);
+    const now = { t: T0 };
+    let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
+      totalGames: 0,
+      waitForPlayers: true,
+      gamePool: ['coin_flip'],
+    });
+    expect(s.phase).toBe('choosing');
+    expect(s.phaseEndsAt).toBeNull();
+    // An hour later, still waiting for the vote.
+    expect(tick(s, T0 + 3_600_000, ctx(rng)).phase).toBe('choosing');
+    for (let game = 1; game <= 12; game++) {
+      s = voteGame(s, 'a', 'coin_flip', now.t, rng);
+      s = voteGame(s, 'b', 'coin_flip', now.t, rng);
+      s = play(s, now, rng);
+      expect(s.phase).toBe('results');
+      expect(s.phaseEndsAt).toBeNull();
+      expect(tick(s, now.t + 3_600_000, ctx(rng)).phase).toBe('results');
+      s = readyNext(s, 'a', now.t, rng);
+      expect(s.phase).toBe('results');
+      s = readyNext(s, 'b', now.t, rng);
+      expect(['choosing', 'wheel']).toContain(s.phase);
+      s = advanceUntil(s, 'choosing', now, rng);
+      expect(s.gameNumber).toBe(game + 1);
+      expect(checkBalance(s.economy).ok).toBe(true);
+    }
+  });
+
+  it('a disconnected player is not waited for; the host can move on anyway', () => {
+    const rng = seeded(12);
+    const now = { t: T0 };
+    let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
+      totalGames: 0,
+      waitForPlayers: true,
+      gamePool: ['coin_flip'],
+    });
+    s = voteGame(s, 'a', 'coin_flip', now.t, rng);
+    // b dropped: the next tick counts the vote.
+    s = tick(
+      s,
+      now.t,
+      ctx(rng, (id) => id === 'a'),
+    );
+    expect(s.choice?.picked).toBe('coin_flip');
+    s = play(s, now, rng);
+    s = hostAdvance(s, now.t, rng);
+    expect(s.phase).not.toBe('results');
+  });
+
+  it('"the next game is the last one" ends the evening after that game', () => {
+    const rng = seeded(13);
+    const now = { t: T0 };
+    let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
+      totalGames: 0,
+      waitForPlayers: true,
+      gamePool: ['coin_flip'],
+    });
+    // Marked while the vote of game 1 is open: game 1 is the last.
+    s = toggleFinalGame(s);
+    expect(s.finalAt).toBe(1);
+    expect(isFinalGame(s)).toBe(true);
+    expect(toPublicEvening(s, now.t).finalAt).toBe(1);
+    s = toggleFinalGame(s);
+    expect(s.finalAt).toBeNull();
+    s = toggleFinalGame(s);
+    s = voteGame(s, 'a', 'coin_flip', now.t, rng);
+    s = voteGame(s, 'b', 'coin_flip', now.t, rng);
+    s = play(s, now, rng);
+    s = readyNext(s, 'a', now.t, rng);
+    s = readyNext(s, 'b', now.t, rng);
+    expect(s.phase).toBe('finished');
   });
 });

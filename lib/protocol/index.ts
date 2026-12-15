@@ -176,8 +176,15 @@ export interface PublicCoinFlipState {
 export interface PublicEveningState {
   phase: EveningPhaseName;
   gameNumber: number;
+  /** 0 = no limit (the host decides when the evening ends). */
   totalGames: number;
   isFinalGame: boolean;
+  /** The host marked the next (or current) game as the last one. */
+  finalAt: number | null;
+  /** No countdown between games: the vote and results wait for everyone. */
+  waitForPlayers: boolean;
+  /** Players who tapped "continue" on the current results. */
+  readyIds: string[];
   /** Milliseconds left in the current timed phase when the message was sent. */
   remainingMs: number | null;
   /** Full length of the current timed phase, for progress rings. */
@@ -333,6 +340,15 @@ export interface ProfileUpdateMessage {
   color?: string;
 }
 
+/** Player → host: "continue" on the results screen (no timer between games). */
+export interface ReadyNextMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'READY_NEXT';
+  playerId: string;
+  token: string;
+  gameNumber: number;
+}
+
 /** Player → host: vote for the next game (stage 3). */
 export interface GameVoteMessage {
   v: typeof PROTOCOL_VERSION;
@@ -480,6 +496,7 @@ export type ProtocolMessage =
   | BuyInRequestMessage
   | GameActionMessage
   | ProfileUpdateMessage
+  | ReadyNextMessage
   | GamePrivateMessage;
 
 export type PublicChannelMessage =
@@ -498,6 +515,7 @@ export type ActionChannelMessage =
   | BuyInRequestMessage
   | GameActionMessage
   | ProfileUpdateMessage
+  | ReadyNextMessage
   | PingMessage
   | PongMessage;
 

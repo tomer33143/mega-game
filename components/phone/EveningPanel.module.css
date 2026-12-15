@@ -273,3 +273,15 @@
     font-size: 2rem;
   }
 }
+
+.readyBox {
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.readyWait {
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
+  color: var(--neon-lime);
+}

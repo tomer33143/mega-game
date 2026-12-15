@@ -328,37 +328,3 @@
 }
 
 /* --- evening length chips ---------------------------------------------------- */
-
-.count {
-  display: flex;
-  gap: 0.35rem;
-}
-
-.countChip {
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-subtle);
-  background: rgba(11, 14, 30, 0.8);
-  color: var(--text-secondary);
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 1rem;
-  cursor: pointer;
-  transition:
-    transform 0.15s,
-    background 0.2s;
-}
-
-.countChip:hover {
-  transform: translateY(-2px);
-  color: var(--text-primary);
-}
-
-.countChip[data-on] {
-  background: linear-gradient(135deg, var(--neon-pink), var(--neon-amber));
-  color: #1a0710;
-  border-color: transparent;
-  box-shadow: 0 0 18px rgba(255, 46, 147, 0.6);
-  transform: scale(1.12);
-}

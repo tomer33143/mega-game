@@ -11,16 +11,20 @@ import { PotPile, payoutLandAt } from './PotPile';
 import { useCountUp } from './BetReveal';
 import { FINAL_INTRO_MS, StageLights, FinalIntro, FinalPodium } from './StageFx';
 import { CoinFlipStage } from './CoinFlipStage';
-import { AudienceStrip, ChallengeStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
+import { AudienceStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
 import styles from './EveningStage.module.css';
-import { joinNodes, PlayerTag } from '@/components/avatar';
+import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
 
 interface EveningStageProps {
   evening: EveningState;
   players: PublicPlayer[];
   onCancelGame: () => void;
   onEndEvening: () => void;
+  /** Close the vote / leave the results without waiting for everyone. */
+  onAdvance?: () => void;
+  /** Toggle "the next game is the last one". */
+  onToggleFinal?: () => void;
 }
 
 function useNow(intervalMs = 200): number {
@@ -41,7 +45,14 @@ function LandingAmount({ amount, landAt }: { amount: number; landAt: number | nu
   return <>{chips(landAt === null ? amount : shown)}</>;
 }
 
-export function EveningStage({ evening, players, onCancelGame, onEndEvening }: EveningStageProps) {
+export function EveningStage({
+  evening,
+  players,
+  onCancelGame,
+  onEndEvening,
+  onAdvance,
+  onToggleFinal,
+}: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
   const towerRowRef = useRef<HTMLDivElement | null>(null);
@@ -96,7 +107,9 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
         <div className={styles.gameCounter}>
           {pub.phase === 'finished'
             ? 'הערב הסתיים'
-            : `משחק ${pub.gameNumber} מתוך ${pub.totalGames}`}
+            : pub.finalAt
+              ? `משחק ${pub.gameNumber} מתוך ${pub.finalAt}`
+              : `משחק ${pub.gameNumber}`}
           {pub.currentGame && pub.phase !== 'finished' && (
             <span className={styles.gameName}>
               {pub.currentGame.emoji} {pub.currentGame.name}
@@ -125,6 +138,20 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
 
       <section className={styles.body}>
         {pub.phase === 'choosing' && pub.choice && <GameVote choice={pub.choice} byId={byId} />}
+        {pub.waitForPlayers &&
+          ((pub.phase === 'choosing' && pub.choice && !pub.choice.picked) ||
+            pub.phase === 'results') && (
+            <WaitBar
+              title={
+                pub.phase === 'choosing'
+                  ? 'מצביעים בטלפון. כשכולם הצביעו, ממשיכים'
+                  : 'לוחצים "המשך" בטלפון כשמוכנים למשחק הבא'
+              }
+              done={pub.phase === 'choosing' ? Object.keys(pub.choice?.votes ?? {}) : pub.readyIds}
+              players={players.filter((p) => p.id in pub.wallets)}
+              onAdvance={onAdvance}
+            />
+          )}
 
         {pub.phase === 'buyin' && pub.table && (
           <>
@@ -151,7 +178,6 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
                 )}
               </p>
             )}
-            <ChallengeStrip challenges={pub.extras.challenges} byId={byId} />
           </>
         )}
 
@@ -171,7 +197,6 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
                 />
               ))}
             </div>
-            <ChallengeStrip challenges={pub.extras.challenges} byId={byId} />
           </>
         )}
 
@@ -190,7 +215,6 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
                 />
               ))}
             </div>
-            <ChallengeStrip challenges={pub.extras.challenges} byId={byId} />
             <AudienceStrip audience={pub.extras.audience} byId={byId} />
           </>
         )}
@@ -207,7 +231,6 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
 
         {pub.phase === 'playing' && (
           <div className={styles.extrasRow}>
-            <ChallengeStrip challenges={pub.extras.challenges} byId={byId} />
             <AudienceStrip audience={pub.extras.audience} byId={byId} />
           </div>
         )}
@@ -365,6 +388,18 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
           )}
         </div>
         <div className={styles.hostControls}>
+          {onToggleFinal && pub.phase !== 'finished' && (
+            <Button
+              variant={pub.finalAt ? 'danger' : 'ghost'}
+              size="sm"
+              onClick={onToggleFinal}
+              title="המשחק האחרון: הכל או כלום, תקרה כפולה, ואז הפודיום"
+            >
+              {pub.finalAt
+                ? `🔥 משחק ${pub.finalAt} הוא האחרון (ביטול)`
+                : '🔥 המשחק הבא הוא האחרון'}
+            </Button>
+          )}
           {canCancel && (
             <Button variant="ghost" size="sm" onClick={onCancelGame}>
               ביטול משחק (החזר הימורים)
@@ -384,5 +419,47 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
         </div>
       </footer>
     </Card>
+  );
+}
+
+/** Who we are still waiting for (no timer between games), with a host "go now" button. */
+function WaitBar({
+  title,
+  done,
+  players,
+  onAdvance,
+}: {
+  title: string;
+  done: string[];
+  players: PublicPlayer[];
+  onAdvance?: () => void;
+}) {
+  return (
+    <div className={styles.waitBar}>
+      <span className={styles.waitTitle}>{title}</span>
+      <div className={styles.waitPlayers}>
+        {players.map((p) => {
+          const ok = done.includes(p.id);
+          return (
+            <span
+              key={p.id}
+              className={styles.waitPlayer}
+              data-done={ok ? '' : undefined}
+              data-off={p.connected ? undefined : ''}
+              style={{ ['--c' as string]: p.color }}
+              title={p.name}
+            >
+              <Avatar value={p.avatar} color={p.color} />
+              <i>{ok ? '✓' : '…'}</i>
+            </span>
+          );
+        })}
+      </div>
+      {onAdvance && (
+        <Button variant="secondary" size="sm" onClick={onAdvance}>
+          ⏭ להמשיך עכשיו
+        </Button>
+      )}
+    </div>
   );
 }
