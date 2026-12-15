@@ -103,3 +103,17 @@ export const TRIVIA_LEVEL_INTRO_SECONDS = 3.5;
 export const TRIVIA_REVEAL_SECONDS = 6;
 export const TRIVIA_BOARD_SECONDS = 4.5;
 export const TRIVIA_FINAL_SECONDS = 6;
+
+/** Crash (stage 4): rounds per session, and phase lengths (seconds). */
+export const CRASH_ROUNDS = 5;
+export const CRASH_BET_SECONDS = 15;
+export const CRASH_LAUNCH_SECONDS = 2.5;
+export const CRASH_RESULT_SECONDS = 4.5;
+/** Return to player: P(reach x) = CRASH_RTP / x, so the house edge is 3% and 3% of rounds crash at 1.00x. */
+export const CRASH_RTP = 0.97;
+/** Hard cap: whoever is still in at this multiplier gets it. */
+export const CRASH_MAX_MULTIPLIER = 50;
+/** Exponential growth per second: 2× after ~8.7 s, 10× after 29 s. */
+export const CRASH_GROWTH_PER_SECOND = Math.log(10) / 29;
+/** Lowest auto cash-out target. */
+export const CRASH_MIN_AUTO = 1.01;

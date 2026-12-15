@@ -7,6 +7,8 @@ import {
   GamePrivateMessage,
   PrivatePokerState,
   PrivateTriviaState,
+  PrivateCrashState,
+  PublicCrashState,
   PublicTriviaState,
   PublicPokerState,
   PublicEveningState,
@@ -21,6 +23,7 @@ import { WheelPull, isPhonePrizeHidden } from './WheelPull';
 import { WalletCounter } from './WalletCounter';
 import { PokerPhone } from './PokerPhone';
 import { TriviaPhone } from './TriviaPhone';
+import { CrashPhone } from './house/CrashPhone';
 import styles from './EveningPanel.module.css';
 import { PlayerTag } from '@/components/avatar';
 
@@ -499,6 +502,17 @@ function PureGamePanel({
   players: PublicPlayer[];
   onAction: (action: unknown) => void;
 }) {
+  if (evening.game?.kind === 'crash') {
+    return (
+      <CrashPhone
+        meId={meId}
+        balance={evening.wallets[meId] ?? 0}
+        view={evening.game.view as PublicCrashState}
+        me={gamePrivate?.kind === 'crash' ? (gamePrivate.view as PrivateCrashState) : null}
+        onAction={onAction}
+      />
+    );
+  }
   if (evening.game?.kind === 'trivia') {
     return (
       <TriviaPhone

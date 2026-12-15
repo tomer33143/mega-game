@@ -3,12 +3,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Card } from '@/components/ui';
 import { EveningState, isCoinFlip, toPublicEvening } from '@/lib/evening';
-import { PublicPlayer, PublicPokerState, PublicTriviaState } from '@/lib/protocol';
+import {
+  PublicCrashState,
+  PublicPlayer,
+  PublicPokerState,
+  PublicTriviaState,
+} from '@/lib/protocol';
 import { TowerCard } from './BetReveal';
 import { GameVote } from './GameVote';
 import { GamePicker } from './GamePicker';
 import { PokerStage } from './poker/PokerStage';
 import { TriviaStage } from './trivia/TriviaStage';
+import { CrashStage } from './house/CrashStage';
 import { PotPile, payoutLandAt } from './PotPile';
 import { useCountUp } from './BetReveal';
 import { StageLights, FinalPodium } from './StageFx';
@@ -224,6 +230,10 @@ export function EveningStage({
           <div className={styles.extrasRow}>
             <AudienceStrip audience={pub.extras.audience} byId={byId} />
           </div>
+        )}
+
+        {pub.phase === 'playing' && pub.game?.kind === 'crash' && (
+          <CrashStage view={pub.game.view as PublicCrashState} players={players} />
         )}
 
         {pub.phase === 'playing' && pub.game?.kind === 'trivia' && (

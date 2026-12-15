@@ -7,6 +7,7 @@
 import { DummyHouseState } from '@/lib/games/dummyHouse';
 import { pokerBotMove } from '@/lib/games/poker/bot';
 import type { TriviaState } from '@/lib/games/trivia/module';
+import type { CrashState } from '@/lib/games/crash/module';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
 import { CoinSide } from '@/lib/games/coinFlip';
@@ -99,6 +100,27 @@ registerBot('trivia', (game, rng, isConnected) => {
               );
       return { playerId, action: { type: 'answer', index: g.index, value } };
     });
+});
+
+registerBot('crash', (game, rng, isConnected) => {
+  const g = game as CrashState;
+  if (g.stage === 'betting')
+    return Object.entries(g.limits)
+      .filter(([id]) => isConnected(id) && !(id in g.bets) && rng() < 0.8)
+      .map(([playerId, l]) => ({
+        playerId,
+        action: {
+          type: 'bet',
+          amount: l.min + Math.floor(rng() * (l.max - l.min + 1)),
+          auto: rng() < 0.5 ? Math.round((1.1 + rng() * 4) * 100) / 100 : null,
+        },
+      }));
+  if (g.stage === 'flying')
+    // Some players cash out by hand at a random moment (the simulator jumps between deadlines).
+    return Object.keys(g.bets)
+      .filter((id) => isConnected(id) && !(id in g.cashed) && !(id in g.autos) && rng() < 0.3)
+      .map((playerId) => ({ playerId, action: { type: 'cashout' } }));
+  return [];
 });
 
 registerBot('poker', (game, rng, isConnected) => {
