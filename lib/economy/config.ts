@@ -25,14 +25,18 @@ export const BET_TIMER_SECONDS = 18;
 /** Stake multiplier for the final "all or nothing" game of the evening. */
 export const FINAL_GAME_CAP_MULTIPLIER = 2;
 
-/** Bankrupt wheel prizes (used by Milestone 5). Chances must sum to 1. */
+/**
+ * Bankrupt wheel prizes. Chances must sum to 1. Expected value 66 chips, as the
+ * plan's text asks (M7 tuning: the plan's original table gave only 55.25, and the
+ * simulation showed the wheel cannot inflate the economy, so we raised it).
+ */
 export const BANKRUPT_WHEEL_PRIZES: ReadonlyArray<{ chips: number; chance: number }> = [
-  { chips: 0, chance: 0.3 },
-  { chips: 25, chance: 0.25 },
+  { chips: 0, chance: 0.25 },
+  { chips: 25, chance: 0.24 },
   { chips: 50, chance: 0.2 },
-  { chips: 100, chance: 0.15 },
-  { chips: 200, chance: 0.08 },
-  { chips: 400, chance: 0.02 },
+  { chips: 100, chance: 0.18 },
+  { chips: 200, chance: 0.1 },
+  { chips: 400, chance: 0.03 },
 ];
 
 export const MAX_WHEEL_SPINS_PER_EVENING = 3;

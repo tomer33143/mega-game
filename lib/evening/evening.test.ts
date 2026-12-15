@@ -178,17 +178,16 @@ describe('betting phase', () => {
 });
 
 describe('bankrupt wheel rules', () => {
-  it("expected value of the plan's prize table", () => {
-    // The plan text says "about 66", but its own table works out to 55.25. Tune in config.ts.
-    expect(wheelExpectedValue()).toBeCloseTo(55.25, 2);
+  it('expected value is 66, as the plan asks', () => {
+    expect(wheelExpectedValue()).toBeCloseTo(66, 2);
   });
 
   it('prize picking follows the weights', () => {
     const rng = seeded(21);
     const counts = [0, 0, 0, 0, 0, 0];
     for (let i = 0; i < 20000; i++) counts[pickWheelPrize(rng)]++;
-    expect(counts[0] / 20000).toBeCloseTo(0.3, 1);
-    expect(counts[5] / 20000).toBeCloseTo(0.02, 1);
+    expect(counts[0] / 20000).toBeCloseTo(0.25, 1);
+    expect(counts[5] / 20000).toBeCloseTo(0.03, 1);
   });
 
   it('eligibility: bankrupt only, max 3, one per between-games window', () => {
