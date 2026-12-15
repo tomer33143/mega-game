@@ -4,11 +4,11 @@
   "rewrites": [
     {
       "source": "/j/:code",
-      "destination": "/j/join/index.html"
+      "destination": "/j/join/"
     },
     {
       "source": "/j/:code/",
-      "destination": "/j/join/index.html"
+      "destination": "/j/join/"
     }
   ]
 }
