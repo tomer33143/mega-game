@@ -465,7 +465,9 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
       {!supabaseConfigured && (
         <div className={styles.warningBox}>
-          מצב הדגמה מקומי — התחברו באותו דפדפן שבו פתוח מסך הטלוויזיה
+          מצב הדגמה בלבד — החיבור פועל רק באותו דפדפן. כדי לחבר לטלוויזיה, הגדירו ב־Vercel את{' '}
+          <code>NEXT_PUBLIC_SUPABASE_URL</code> ואת <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> עבור
+          Production, ואז פרסו מחדש.
         </div>
       )}
 

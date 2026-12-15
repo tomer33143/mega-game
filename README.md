@@ -44,7 +44,9 @@
 ## פרסום ל-Vercel (Hobby — 0 ₪)
 
 1. חברו את הריפו ל-Vercel (Framework Preset: Next.js).
-2. הגדירו ב-Vercel את משתני הסביבה `NEXT_PUBLIC_SUPABASE_URL` ו-`NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+2. הגדירו ב-Vercel, בסביבת **Production**, את משתני הסביבה `NEXT_PUBLIC_SUPABASE_URL` ו-`NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+   `.env.local` משמש רק לפיתוח מקומי ואינו מועלה אוטומטית ל-Vercel. בלי המשתנים האלה האתר עובר למצב הדגמה,
+   שבו `BroadcastChannel` אינו מחבר טלפון וטלוויזיה במכשירים שונים. לאחר הוספת המשתנים יש לבצע פריסה מחדש.
 3. `next.config.js` מוגדר עם `output: 'export'`, ו-`vercel.json` דואג ל-rewrite של `/j/:code` אל הדף הסטטי.
 
 ## מגבלות שכבת חינם ידועות ודרכי התמודדות

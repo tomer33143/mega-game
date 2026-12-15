@@ -492,6 +492,7 @@ export function TvLobby() {
     : 6;
   const emptySlotsCount = room ? Math.max(0, visibleSlotsCount - room.players.length) : 0;
   const firstPendingTakeover = room?.pendingTakeovers[0] ?? null;
+  const realtimeReady = channelReady && supabaseConfigured;
 
   return (
     <>
@@ -521,11 +522,11 @@ export function TvLobby() {
               <span
                 className={styles.statusDot}
                 style={{
-                  backgroundColor: channelReady ? 'var(--neon-lime)' : 'var(--neon-amber)',
-                  boxShadow: channelReady ? '0 0 8px var(--neon-lime)' : 'none',
+                  backgroundColor: realtimeReady ? 'var(--neon-lime)' : 'var(--neon-amber)',
+                  boxShadow: realtimeReady ? '0 0 8px var(--neon-lime)' : 'none',
                 }}
               />
-              {channelReady ? 'החדר חי' : 'מתחבר...'}
+              {realtimeReady ? 'החדר חי' : !supabaseConfigured ? 'הדגמה מקומית' : 'מתחבר...'}
             </span>
             {lowQuality && <span className={styles.statusPill}>איכות חסכונית</span>}
           </div>
@@ -545,8 +546,9 @@ export function TvLobby() {
 
         {!supabaseConfigured && (
           <div className={styles.demoBanner}>
-            מצב הדגמה מקומי (BroadcastChannel בין לשוניות באותו דפדפן). לחיבור טלפונים אמיתיים
-            הגדירו את משתני Supabase ב-<code>.env.local</code>.
+            מצב הדגמה בלבד — החיבור פועל בין לשוניות באותו דפדפן ואינו מחבר טלפונים. הגדירו ב־Vercel
+            את <code>NEXT_PUBLIC_SUPABASE_URL</code> ואת <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{' '}
+            עבור Production, ואז פרסו מחדש.
           </div>
         )}
 
