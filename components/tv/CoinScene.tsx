@@ -16,6 +16,8 @@ export interface CoinSceneProps {
   flip: number;
   lowQuality: boolean;
   onQualityDrop: () => void;
+  /** Chips in the pot: drawn as 3D chip stacks around the landing spot. */
+  pot: number;
 }
 
 // Toss timeline, as fractions of the toss duration.
@@ -92,6 +94,72 @@ function edgeTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+// --- pot: 3D casino chips ------------------------------------------------------------
+const CHIP_R = 0.5;
+const CHIP_H = 0.11;
+const POT_COLORS = ['#ffb800', '#ff2e5b', '#00c8e0', '#9b5cff', '#2bd977', '#ff8a1f'];
+/** Stacks around the landing spot: four behind the coin in an arc, two at the front sides. */
+const POT_STACKS = [
+  { x: -1.95, z: -1.25, h: 0.9 },
+  { x: -0.72, z: -2.05, h: 1.3 },
+  { x: 0.72, z: -2.05, h: 1.1 },
+  { x: 1.95, z: -1.25, h: 0.85 },
+  { x: -2.5, z: 0.75, h: 0.5 },
+  { x: 2.5, z: 0.7, h: 0.55 },
+];
+
+/** How many chips the pile shows for a pot (log scale: 50 and 5,000 both look right). */
+function potChipCount(amount: number): number {
+  if (amount <= 0) return 0;
+  return Math.round(Math.min(90, 18 + 26 * Math.log10(1 + amount / 15)));
+}
+
+function chipEdgeTexture(color: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 16;
+  const g = c.getContext('2d')!;
+  g.fillStyle = color;
+  g.fillRect(0, 0, 256, 16);
+  g.fillStyle = '#f4f4f4';
+  for (let i = 0; i < 8; i++) g.fillRect(i * 32 + 10, 0, 12, 16);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function chipTopTexture(color: string): THREE.CanvasTexture {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d')!;
+  const m = size / 2;
+  g.fillStyle = color;
+  g.fillRect(0, 0, size, size);
+  // edge spots
+  g.fillStyle = '#f4f4f4';
+  for (let i = 0; i < 8; i++) {
+    const a0 = (i / 8) * Math.PI * 2;
+    g.beginPath();
+    g.moveTo(m, m);
+    g.arc(m, m, m, a0, a0 + 0.28);
+    g.fill();
+  }
+  // inlay
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(m, m, m * 0.72, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.9)';
+  g.lineWidth = 4;
+  g.beginPath();
+  g.arc(m, m, m * 0.58, 0, Math.PI * 2);
+  g.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
@@ -112,6 +180,10 @@ export function CoinScene(props: CoinSceneProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
+  const buildPotRef = useRef<((amount: number) => void) | null>(null);
+  useEffect(() => {
+    buildPotRef.current?.(props.pot);
+  }, [props.pot]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -192,6 +264,64 @@ export function CoinScene(props: CoinSceneProps) {
     const coinPivot = new THREE.Group();
     coinPivot.add(coin);
     scene.add(coinPivot);
+
+    // --- pot: chip stacks that rain down when the game starts ----------------------
+    const chipGeo = new THREE.CylinderGeometry(CHIP_R, CHIP_R, CHIP_H, 48, 1);
+    const chipMats = POT_COLORS.map((color) => {
+      const edgeTex = chipEdgeTexture(color);
+      const topTex = chipTopTexture(color);
+      // Self-lit from the texture so the colors stay saturated under the spotlights.
+      const side = new THREE.MeshStandardMaterial({
+        map: edgeTex,
+        emissiveMap: edgeTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.18,
+        roughness: 0.45,
+        metalness: 0.1,
+      });
+      const top = new THREE.MeshStandardMaterial({
+        map: topTex,
+        emissiveMap: topTex,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.22,
+        roughness: 0.35,
+        metalness: 0.15,
+      });
+      return [side, top, top];
+    });
+    const potGroup = new THREE.Group();
+    scene.add(potGroup);
+    let potChips: Array<{ mesh: THREE.Mesh; y: number; at: number }> = [];
+    let builtPot = -1;
+    const buildPot = (amount: number) => {
+      if (amount === builtPot) return;
+      builtPot = amount;
+      potGroup.clear();
+      potChips = [];
+      const total = potChipCount(amount);
+      const weight = POT_STACKS.reduce((a, s) => a + s.h, 0);
+      const start = performance.now() + 250;
+      let order = 0;
+      POT_STACKS.forEach((s, si) => {
+        const n = Math.round((total * s.h) / weight);
+        for (let i = 0; i < n; i++) {
+          const mesh = new THREE.Mesh(chipGeo, chipMats[si % chipMats.length]);
+          const y = CHIP_H / 2 + i * CHIP_H;
+          mesh.position.set(
+            s.x + (Math.random() - 0.5) * 0.06,
+            y + 6,
+            s.z + (Math.random() - 0.5) * 0.06,
+          );
+          mesh.rotation.y = Math.random() * Math.PI * 2;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          potGroup.add(mesh);
+          potChips.push({ mesh, y, at: start + (order++ / Math.max(1, total)) * 1600 });
+        }
+      });
+    };
+    buildPot(propsRef.current.pot);
+    buildPotRef.current = buildPot;
 
     const glow = new THREE.Mesh(
       new THREE.CircleGeometry(1.9, 64),
@@ -389,6 +519,19 @@ export function CoinScene(props: CoinSceneProps) {
         dustGeo.attributes.position.needsUpdate = true;
       }
 
+      // pot chips raining into their stacks
+      for (const c of potChips) {
+        const k = clamp01((frameTime - c.at) / 420);
+        if (k >= 1) {
+          if (c.mesh.position.y !== c.y) c.mesh.position.y = c.y;
+          continue;
+        }
+        // fall with a little bounce at the end
+        const fall = Math.pow(1 - k, 2) * 6;
+        const bounce = k > 0.8 ? Math.sin(((k - 0.8) / 0.2) * Math.PI) * 0.05 : 0;
+        c.mesh.position.y = c.y + fall + bounce;
+      }
+
       // landing burst
       if (burstAt > 0) {
         const age = (frameTime - burstAt) / 1000;
@@ -410,6 +553,7 @@ export function CoinScene(props: CoinSceneProps) {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      buildPotRef.current = null;
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         mesh.geometry?.dispose();

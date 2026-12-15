@@ -2,11 +2,13 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { PublicPlayer } from '@/lib/protocol';
+import chip3d from '@/components/chips/Chip3D.module.css';
 import styles from './BetReveal.module.css';
 import { FireAvatar } from './ExtrasTv';
 
 const chips = (n: number) => n.toLocaleString('he-IL');
-const TOWER_MAX_CHIPS = 18;
+const TOWER_MAX_CHIPS = 15;
+const CHIP_T = 9;
 
 /** Counts up from 0 to `target` with an ease-out over `durationMs`. */
 export function useCountUp(target: number, durationMs = 1400, delayMs = 0): number {
@@ -68,13 +70,17 @@ export function TowerCard({
         ['--player' as string]: player?.color ?? '#00f0ff',
       }}
     >
-      <div className={styles.towerZone}>
+      <div
+        className={styles.towerZone}
+        data-tower={revealed && amount > 0 ? Math.max(1, Math.round(fraction * 4)) : undefined}
+        data-color={player?.color}
+      >
         {Array.from({ length: count }, (_, i) => (
           <div
             key={`${mode}-${i}`}
-            className={styles.chip}
+            className={`${styles.chip} ${chip3d.chip}`}
             style={{
-              bottom: `${i * 8}px`,
+              bottom: `${i * CHIP_T}px`,
               animationDelay: revealed ? `${i * 35}ms` : `${i * 0.15}s`,
             }}
           />
@@ -103,38 +109,4 @@ export function TowerCard({
 function RevealAmount({ amount }: { amount: number }) {
   const v = useCountUp(amount, 1100, 150);
   return <>{chips(v)} 🪙</>;
-}
-
-/** The pot in the middle, building up like a fireball. */
-export function FireballPot({ amount, compact = false }: { amount: number; compact?: boolean }) {
-  const shown = useCountUp(amount, 1600, 300);
-  // Size grows with the pot (log scale so 50 and 5,000 both look right).
-  const size =
-    (compact ? 90 : 150) +
-    Math.min(compact ? 60 : 130, Math.log10(1 + amount) * (compact ? 18 : 38));
-  return (
-    <div
-      className={styles.fireball}
-      style={{ width: size, height: size }}
-      data-compact={compact ? '' : undefined}
-    >
-      <div className={styles.fireCore} />
-      <div className={styles.fireRing} />
-      <div className={styles.potText}>
-        <span className={styles.potLabel}>הקופה</span>
-        <span className={styles.potAmount}>{chips(shown)}</span>
-      </div>
-      {!compact &&
-        Array.from({ length: 14 }, (_, i) => (
-          <span
-            key={i}
-            className={styles.ember}
-            style={{
-              ['--a' as string]: `${(i / 14) * 360}deg`,
-              animationDelay: `${(i % 7) * 0.18}s`,
-            }}
-          />
-        ))}
-    </div>
-  );
 }

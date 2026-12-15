@@ -1,0 +1,202 @@
+.root {
+  --cw: 84px; /* chip width */
+  --ce: 26px; /* top ellipse */
+  --ct: 9px; /* thickness */
+  --row-gap: 22px; /* how much lower the front row stands */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: calc(var(--cw) * 4.4);
+  animation: arrive 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.root[data-size='medium'] {
+  --cw: 62px;
+  --ce: 20px;
+  --ct: 7px;
+  --row-gap: 16px;
+}
+
+/* --- light behind the pile ------------------------------------------------------ */
+
+.rays {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: calc(var(--cw) * 6);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 200, 60, 0.28) 0 7deg,
+    rgba(255, 200, 60, 0) 7deg 22deg
+  );
+  mask-image: radial-gradient(closest-side, #000 15%, transparent 72%);
+  -webkit-mask-image: radial-gradient(closest-side, #000 15%, transparent 72%);
+  animation: spin 18s linear infinite;
+  pointer-events: none;
+}
+
+.halo {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: calc(var(--cw) * 4);
+  height: calc(var(--cw) * 2.2);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 184, 0, 0.45), transparent);
+  animation: breathe 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* --- the pile ---------------------------------------------------------------------- */
+
+.pile {
+  position: relative;
+  width: 100%;
+  height: calc(var(--ct) * 22 + var(--ce) + var(--row-gap));
+}
+
+.chip {
+  position: absolute;
+  left: calc(50% + var(--x) * var(--cw) - var(--cw) / 2 + var(--jit));
+  bottom: calc((1 - var(--row)) * var(--row-gap) + var(--i) * var(--ct));
+  --w: var(--cw);
+  --e: var(--ce);
+  --t: var(--ct);
+  animation: drop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+/* chips flying from the bet towers into the pile */
+.flyer {
+  position: absolute;
+  left: calc(50% - var(--cw) * 0.35);
+  bottom: calc(var(--row-gap) + var(--ct) * 6);
+  --w: calc(var(--cw) * 0.7);
+  --e: calc(var(--ce) * 0.7);
+  --t: calc(var(--ct) * 0.8);
+  z-index: 999;
+  opacity: 0;
+  animation: fly 0.75s cubic-bezier(0.5, 0, 0.6, 1) both;
+}
+
+.sparkle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  z-index: 1000;
+  background: #fff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: twinkle 2.2s ease-in-out infinite;
+  scale: 2;
+}
+
+/* --- plaque ------------------------------------------------------------------------- */
+
+.plaque {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 26px 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, rgba(40, 26, 0, 0.92), rgba(12, 8, 0, 0.92));
+  border: 2px solid #ffcf4a;
+  box-shadow:
+    0 0 0 4px rgba(255, 184, 0, 0.15),
+    0 0 30px rgba(255, 184, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.label {
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #ffe9a8;
+}
+
+.amount {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 2.6rem;
+  line-height: 1;
+  background: linear-gradient(180deg, #fff6cf, #ffcf4a 45%, #ff9d00);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(255, 184, 0, 0.6));
+  font-variant-numeric: tabular-nums;
+}
+
+.root[data-size='medium'] .amount {
+  font-size: 1.9rem;
+}
+
+.root[data-size='medium'] .label {
+  font-size: 0.95rem;
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(-140px);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes fly {
+  0% {
+    transform: translate(var(--dx), var(--dy)) scale(1.1);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.6;
+    scale: 1.08;
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+.plaque[data-floating] {
+  animation: arrive 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}

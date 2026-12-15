@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { COIN_SIDE_LABEL, CoinFlipState, correctGuessers } from '@/lib/games/coinFlip';
 import { PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
-import { FireballPot } from './BetReveal';
+import { PotPlaque } from './PotPile';
 import styles from './CoinFlipStage.module.css';
 import { FireAvatar } from './ExtrasTv';
 
@@ -87,6 +87,7 @@ export function CoinFlipStage({ game, players, pot, bets, streaks = {} }: CoinFl
           tossStartedAt={tossStartedAt}
           tossDurationMs={game.config.flipSeconds * 1000}
           flip={game.flip}
+          pot={pot}
           lowQuality={lowQuality}
           onQualityDrop={() => setLowQuality(true)}
         />
@@ -102,8 +103,8 @@ export function CoinFlipStage({ game, players, pot, bets, streaks = {} }: CoinFl
               ))}
             </span>
           </div>
-          <div className={styles.potCorner}>
-            <FireballPot amount={pot} compact />
+          <div className={styles.potTop}>
+            <PotPlaque amount={pot} />
           </div>
           {lowQuality && <div className={styles.lowQ}>איכות חסכונית</div>}
         </div>

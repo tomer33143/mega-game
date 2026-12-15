@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Button, Card } from '@/components/ui';
 import { EveningState, toPublicEvening } from '@/lib/evening';
 import { PublicPlayer } from '@/lib/protocol';
-import { FireballPot, TowerCard } from './BetReveal';
+import { TowerCard } from './BetReveal';
+import { PotPile } from './PotPile';
 import { CoinFlipStage } from './CoinFlipStage';
 import { AudienceStrip, ChallengeStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
@@ -32,6 +33,7 @@ const signed = (n: number) => (n > 0 ? `+${chips(n)}` : n < 0 ? `−${chips(-n)}
 export function EveningStage({ evening, players, onCancelGame, onEndEvening }: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
+  const towerRowRef = useRef<HTMLDivElement | null>(null);
   const byId = new Map(players.map((p) => [p.id, p]));
   const nameOf = (id: string | null) => (id ? (byId.get(id)?.name ?? '?') : '');
   const secondsLeft = pub.remainingMs === null ? null : Math.ceil(pub.remainingMs / 1000);
@@ -145,8 +147,8 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
 
         {pub.phase === 'reveal' && pub.betting?.amounts && (
           <>
-            <FireballPot amount={pub.betting.pot ?? 0} />
-            <div className={styles.towerRow}>
+            <PotPile amount={pub.betting.pot ?? 0} flyFrom={towerRowRef} />
+            <div className={styles.towerRow} ref={towerRowRef}>
               {evening.playerIds.map((id) => (
                 <TowerCard
                   key={id}
@@ -182,7 +184,7 @@ export function EveningStage({ evening, players, onCancelGame, onEndEvening }: E
 
         {pub.phase === 'playing' && !evening.game && pub.betting?.amounts && (
           <>
-            <FireballPot amount={pub.betting.pot ?? 0} compact />
+            <PotPile amount={pub.betting.pot ?? 0} size="medium" />
             <p className={styles.playing}>🎲 המשחק רץ... (משחק דמה עם דירוג אקראי)</p>
           </>
         )}

@@ -152,25 +152,16 @@
   left: 50%;
   width: 0;
   height: 100%;
-  transform: rotateX(18deg);
-  transform-origin: bottom center;
   pointer-events: none;
 }
 
+/* Look comes from components/chips/Chip3D.module.css. */
 .chip {
   position: absolute;
   left: 50%;
-  width: 92px;
-  height: 22px;
-  border-radius: 50%;
-  background:
-    repeating-conic-gradient(from 0deg, #fff 0 8deg, transparent 8deg 30deg) center / 100% 100%,
-    radial-gradient(ellipse at 50% 40%, #fff6 0, transparent 60%),
-    var(--heat);
-  border: 2px solid rgba(255, 255, 255, 0.55);
-  box-shadow:
-    0 4px 0 rgba(0, 0, 0, 0.45),
-    0 0 12px var(--heat-soft);
+  --w: 96px;
+  --e: 30px;
+  --t: 10px;
   animation:
     pop 0.18s ease-out,
     sparkle 1.6s ease-in-out infinite;
@@ -190,6 +181,7 @@
   left: 50%;
   width: 46px;
   height: 80px;
+  margin-left: -23px;
   border-radius: 50% 50% 35% 35%;
   background: radial-gradient(
     ellipse at 50% 85%,
@@ -205,13 +197,13 @@
 }
 
 .flames span:nth-child(2) {
-  margin-left: -46px;
+  margin-left: -58px;
   height: 60px;
   animation-delay: 0.12s;
 }
 
 .flames span:nth-child(3) {
-  margin-left: 6px;
+  margin-left: 12px;
   height: 66px;
   animation-delay: 0.22s;
 }
@@ -338,8 +330,7 @@
 .lockedTower {
   position: relative;
   width: 0;
-  height: 200px;
-  transform: rotateX(18deg);
+  height: 240px;
 }
 
 .lockedText {

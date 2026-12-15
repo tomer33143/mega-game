@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BetAckMessage, WalletStateMessage } from '@/lib/protocol';
 import { isLowFx } from '@/lib/device/phoneFx';
 import { soundManager, vibrate } from '@/lib/sound';
+import chip3d from '@/components/chips/Chip3D.module.css';
 import styles from './BetTower.module.css';
 
 interface BetTowerProps {
@@ -16,7 +17,9 @@ interface BetTowerProps {
   onBet: (roundId: string, amount: number, confirm: boolean) => void;
 }
 
-const FULL_CHIPS = 26;
+const FULL_CHIPS = 20;
+/** Chip thickness in px (stack spacing). */
+const CHIP_T = 10;
 /** Weak phones draw a shorter tower (see lib/device/phoneFx.ts). */
 const maxChips = () => (isLowFx() ? 12 : FULL_CHIPS);
 const HOLD_MS = 900;
@@ -223,16 +226,16 @@ export function BetTower({
           {Array.from({ length: chipCount }, (_, i) => (
             <div
               key={i}
-              className={styles.chip}
+              className={`${styles.chip} ${chip3d.chip}`}
               style={{
-                bottom: `${i * 9}px`,
+                bottom: `${i * CHIP_T}px`,
                 transform: `translateX(-50%) translateX(${((i * 37) % 7) - 3}px)`,
                 animationDelay: `${(i % 6) * 0.25}s`,
               }}
             />
           ))}
           {atCap && (
-            <div className={styles.flames} style={{ bottom: `${chipCount * 9 - 6}px` }}>
+            <div className={styles.flames} style={{ bottom: `${chipCount * CHIP_T + 14}px` }}>
               <span />
               <span />
               <span />
@@ -305,8 +308,8 @@ export function LockedTower({ amount, betBase }: { amount: number; betBase: numb
         {Array.from({ length: count }, (_, i) => (
           <div
             key={i}
-            className={styles.chip}
-            style={{ bottom: `${i * 7}px`, transform: 'translateX(-50%)' }}
+            className={`${styles.chip} ${chip3d.chip}`}
+            style={{ bottom: `${i * CHIP_T}px`, transform: 'translateX(-50%)' }}
           />
         ))}
       </div>

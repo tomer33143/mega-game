@@ -48,10 +48,12 @@
   color: var(--neon-amber);
 }
 
-.potCorner {
+.potTop {
   position: absolute;
-  top: 12px;
-  inset-inline-end: 16px;
+  top: 14px;
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
 }
 
 .lowQ {
