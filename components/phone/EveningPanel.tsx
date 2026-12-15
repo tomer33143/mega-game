@@ -128,10 +128,7 @@ export function EveningPanel({
         </div>
 
         <div className={styles.meta}>
-          <span>
-            {evening.phase === 'finished' ? 'הערב הסתיים' : gameLabel(evening)}
-            {evening.isFinalGame && evening.phase !== 'finished' ? ' · 🔥 הכל או כלום' : ''}
-          </span>
+          <span>{evening.phase === 'finished' ? 'הערב הסתיים' : gameLabel(evening)}</span>
           {secondsLeft !== null && evening.phase !== 'betting' && (
             <span className={styles.timer} data-urgent={secondsLeft <= 5 ? '' : undefined}>
               ⏱ {secondsLeft}
@@ -203,6 +200,37 @@ export function EveningPanel({
               <p className={styles.big}>
                 {evening.result.pure ? 'המשחק בוטל, הכניסה הוחזרה' : 'המשחק בוטל, ההימור הוחזר'}
               </p>
+            ) : evening.result.mode === 'prize' ? (
+              <>
+                <p
+                  className={styles.big}
+                  data-sign={(evening.result.payouts[me.id] ?? 0) > 0 ? 'up' : undefined}
+                >
+                  {(evening.result.payouts[me.id] ?? 0) > 0
+                    ? `+${chips(evening.result.payouts[me.id])} 🪙`
+                    : 'הפעם בלי פרס'}
+                </p>
+                <p className={styles.sub}>
+                  צברת {chips(evening.result.scores?.[me.id] ?? 0)} נקודות
+                </p>
+              </>
+            ) : evening.result.mode === 'house' ? (
+              (evening.result.bets[me.id] ?? 0) > 0 ? (
+                <>
+                  <p
+                    className={styles.big}
+                    data-sign={evening.result.net[me.id] >= 0 ? 'up' : 'down'}
+                  >
+                    {signed(evening.result.net[me.id])} 🪙
+                  </p>
+                  <p className={styles.sub}>
+                    הימרת {chips(evening.result.bets[me.id])} נגד הבית, חזרו{' '}
+                    {chips(evening.result.payouts[me.id])}
+                  </p>
+                </>
+              ) : (
+                <p className={styles.big}>לא הימרת הפעם</p>
+              )
             ) : evening.result.pure ? (
               me.id in evening.result.bets ? (
                 <>
@@ -238,7 +266,14 @@ export function EveningPanel({
             )}
             {evening.result.potWinnerId === me.id && (
               <p className={styles.crown}>
-                👑 {evening.result.pure ? 'הרווח הכי גדול בשולחן!' : 'זכית בקופה!'}
+                👑{' '}
+                {evening.result.mode === 'prize'
+                  ? 'הכי הרבה נקודות!'
+                  : evening.result.mode === 'house'
+                    ? 'שובר/ת את הקופה של הבית!'
+                    : evening.result.pure
+                      ? 'הרווח הכי גדול בשולחן!'
+                      : 'זכית בקופה!'}
               </p>
             )}
           </div>
@@ -324,11 +359,24 @@ function ChoosingView({
           {game?.emoji} {game?.name}
         </p>
         <p className={styles.sub}>
-          {choice.pickedBy === 'wheel'
-            ? choice.wheelFrom
-              ? '🎡 תיקו בהצבעה, הגלגל הכריע'
-              : '🎡 אף אחד לא הצביע, הגלגל בחר'
-            : 'נבחר בהצבעה!'}
+          {choice.pickedBy === 'host'
+            ? 'המארח בחר! מתחילים עוד רגע'
+            : choice.pickedBy === 'wheel'
+              ? choice.wheelFrom
+                ? '🎡 תיקו בהצבעה, הגלגל הכריע'
+                : '🎡 אף אחד לא הצביע, הגלגל בחר'
+              : 'נבחר בהצבעה!'}
+        </p>
+      </div>
+    );
+  }
+  if (choice.chooser === 'host') {
+    return (
+      <div className={styles.center} data-testid="host-picking">
+        <p className={styles.hostPicking}>🎮</p>
+        <p className={styles.big}>המארח בוחר משחק...</p>
+        <p className={styles.sub}>
+          בינתיים הביטו בטלוויזיה. יש לך {chips(evening.wallets[meId] ?? 0)} 🪙
         </p>
       </div>
     );

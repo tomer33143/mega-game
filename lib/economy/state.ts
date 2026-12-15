@@ -27,10 +27,23 @@ export type LedgerEntryType =
   | 'wheel_injection' // chips minted by the wheel
   | 'side_stake' // wallet → side pool (audience bet / head-to-head challenge)
   | 'side_payout' // side pool → wallet
-  | 'game_stat'; // no chips move: per-player game stats for stage 8 (amount 0, data in meta)
+  | 'game_stat' // no chips move: per-player game stats for stage 8 (amount 0, data in meta)
+  | 'house_bet' // wallet → escrow: a bet locked against the house (casino games)
+  | 'house_take' // the locked stake goes to the house (logged for every settled house bet)
+  | 'house_payout' // the house pays the player: stake back + winnings (only when > 0)
+  | 'trivia_prize'; // new chips from the trivia prize
 
-/** Ledger types that create chips out of nothing. Everything else only moves chips. */
-export const MINTING_TYPES: ReadonlyArray<LedgerEntryType> = ['grant', 'wheel_injection'];
+/**
+ * Ledger types that create chips out of nothing (the house paying is one of
+ * them). `house_take` is the only type that destroys chips.
+ */
+export const MINTING_TYPES: ReadonlyArray<LedgerEntryType> = [
+  'grant',
+  'wheel_injection',
+  'trivia_prize',
+  'house_payout',
+];
+export const BURNING_TYPES: ReadonlyArray<LedgerEntryType> = ['house_take'];
 
 export interface LedgerEntry {
   seq: number;
@@ -119,10 +132,16 @@ export function totalChips(state: EconomyState): number {
   return sum;
 }
 
-/** Chips that should exist according to the ledger (grants + wheel injections). */
+/**
+ * Chips that should exist according to the ledger: grants + wheel injections +
+ * trivia prizes + what the house paid − what the house took.
+ */
 export function mintedChips(state: EconomyState): number {
   let sum = 0;
-  for (const e of state.ledger) if (MINTING_TYPES.includes(e.type)) sum += e.amount;
+  for (const e of state.ledger) {
+    if (MINTING_TYPES.includes(e.type)) sum += e.amount;
+    else if (BURNING_TYPES.includes(e.type)) sum -= e.amount;
+  }
   return sum;
 }
 

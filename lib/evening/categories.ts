@@ -1,0 +1,39 @@
+/**
+ * Game categories (stage 4). A category sets a game's colour and mood on the
+ * screens, and whether betting is allowed in it. New categories go here only.
+ */
+export type CategoryId = 'casino' | 'trivia';
+
+export interface CategoryDefinition {
+  id: CategoryId;
+  name: string;
+  emoji: string;
+  /** Neon colour of the category's row, cards and stage. */
+  color: string;
+  /** Betting is allowed in this category's games. */
+  betting: boolean;
+  /** One line under the row title on the TV picker. */
+  tagline: string;
+}
+
+export const CATEGORIES: Readonly<Record<CategoryId, CategoryDefinition>> = {
+  casino: {
+    id: 'casino',
+    name: 'קזינו',
+    emoji: '🎰',
+    color: '#ffb800',
+    betting: true,
+    tagline: 'מהמרים נגד הבית ונגד החברים',
+  },
+  trivia: {
+    id: 'trivia',
+    name: 'טריוויה',
+    emoji: '🧠',
+    color: '#00f0ff',
+    betting: false,
+    tagline: 'בלי הימורים: עונים נכון ומתחלקים בפרס',
+  },
+};
+
+/** Row order on the picker. */
+export const CATEGORY_ORDER: CategoryId[] = ['casino', 'trivia'];

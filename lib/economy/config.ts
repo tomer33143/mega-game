@@ -22,8 +22,11 @@ export const BET_CAP_TIERS: ReadonlyArray<{ minWallet: number; capRatio: number 
 /** Bet timer length on the host (seconds). */
 export const BET_TIMER_SECONDS = 18;
 
-/** Stake multiplier for the final "all or nothing" game of the evening. */
-export const FINAL_GAME_CAP_MULTIPLIER = 2;
+/**
+ * Stake multiplier for the final game. Stage 4: the "all or nothing" final game is
+ * off (the host ends the evening with a button), so 1 = no doubling.
+ */
+export const FINAL_GAME_CAP_MULTIPLIER = 1;
 
 /**
  * Bankrupt wheel prizes. Chances must sum to 1. Expected value 66 chips, as the
@@ -74,3 +77,8 @@ export const BUY_IN_SECONDS = 20;
  * in the stage 3 plan; 1 = no doubling until decided after a real evening.
  */
 export const FINAL_GAME_BUY_IN_MULTIPLIER = 1;
+
+// --- Stage 4: casino (against the house) and trivia ------------------------------
+
+/** Trivia prize: this many chips per participant, split by score. */
+export const TRIVIA_PRIZE_PER_PLAYER = 200;

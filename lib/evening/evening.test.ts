@@ -223,11 +223,11 @@ describe('betting phase', () => {
     expect(revealed.betting?.pot).toBe(250);
   });
 
-  it('the final game doubles the cap', () => {
+  it('stage 4: the final game no longer doubles the cap', () => {
     const rng = seeded(17);
     const { s } = bettingState(rng, 1);
-    expect(s.round?.capMultiplier).toBe(2);
-    expect(toWalletState(s, 'a').maxBet).toBe(600);
+    expect(s.round?.capMultiplier).toBe(1);
+    expect(toWalletState(s, 'a').maxBet).toBe(300);
     expect(toPublicEvening(s, T0).isFinalGame).toBe(true);
   });
 });

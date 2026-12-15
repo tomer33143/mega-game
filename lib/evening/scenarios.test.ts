@@ -22,15 +22,15 @@ describe('M7: full evenings', () => {
     }
   });
 
-  it('10 phones, 6 games (with the "all or nothing" final): balanced and nobody below zero', () => {
+  it('10 phones, 6 games: balanced and nobody below zero', () => {
     for (let seed = 1; seed <= 15; seed++) {
       const { final, history } = playEvening(ids(10), 6, seed);
       for (const h of history)
         for (const w of Object.values(h.economy.wallets)) expect(w).toBeGreaterThanOrEqual(0);
       expect(totalChips(final)).toBe(granted(final) + injected(final));
-      // The final game really doubles the cap.
+      // Stage 4: no "all or nothing" doubling in the last game.
       const finalBetting = history.find((h) => h.phase === 'betting' && h.gameNumber === 6)!;
-      expect(finalBetting.round!.capMultiplier).toBe(2);
+      expect(finalBetting.round!.capMultiplier).toBe(1);
     }
   });
 

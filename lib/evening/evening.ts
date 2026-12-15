@@ -36,11 +36,16 @@ import {
   Ranking,
   refundRound,
   settleRankedRound,
+  awardTriviaPrize,
+  houseBet,
+  houseSettle,
+  openHouseStakes,
+  TRIVIA_PRIZE_PER_PLAYER,
 } from '@/lib/economy';
 import { CoinFlipState, CoinSide } from '@/lib/games/coinFlip';
 import { DummyPureState } from '@/lib/games/dummyPure';
 import { getGameModule } from '@/lib/games/registry';
-import { GameOutcome } from '@/lib/games/types';
+import { GameOutcome, HouseEffect } from '@/lib/games/types';
 import { Rng } from '@/lib/random';
 import { GAME_CATALOG, GameId, getPlayableGames, unavailableReason, wheelPick } from './games';
 import {
@@ -60,9 +65,11 @@ import { isWheelEligible, pickWheelPrize } from './wheel';
  * Evening state machine (host only, pure):
  *
  *   lobby → choosing ─┬─ ranked: betting → reveal ─┬→ playing → results → [wheel] → choosing … → finished
- *                     └─ pure:   buyin ────────────┘
+ *                     ├─ pure:   buyin ────────────┤
+ *                     └─ house / prize ────────────┘
  *
- * In `choosing` everyone votes on the next game (stage 3). Ranked games take
+ * In `choosing` the host picks the next game (stage 4; `chooser: 'vote'` keeps
+ * the stage 3 vote with the wheel for ties). Ranked games take
  * secret bets into a pot split by ranking; pure gambling games (poker) take a
  * buy-in from the wallet and cash out each player's final stack.
  *
@@ -116,6 +123,11 @@ export interface EveningConfig {
   noRepeat: boolean;
   /** Override of the offered games (tests and simulations); default: every available game. */
   gamePool?: GameId[];
+  /**
+   * Who picks the next game: 'host' (stage 4, the TV) or 'vote' (stage 3: everyone
+   * votes, the wheel breaks ties). Missing = 'vote', so old backups and tests keep it.
+   */
+  chooser?: 'host' | 'vote';
 }
 
 export const DEFAULT_EVENING_CONFIG: EveningConfig = {
@@ -145,7 +157,7 @@ export interface GameChoice {
   /** playerId → game. A player may change the vote until the timer ends. */
   votes: Record<string, GameId>;
   picked: GameId | null;
-  pickedBy: 'vote' | 'wheel' | null;
+  pickedBy: 'vote' | 'wheel' | 'host' | null;
   /** The games the wheel chose between (a tie, or nobody voted). */
   wheelFrom: GameId[] | null;
 }
@@ -182,6 +194,13 @@ export interface GameResult {
   refunded: boolean;
   /** A pure gambling game: bets = buy-ins, payouts = final stacks. */
   pure?: boolean;
+  /**
+   * Stage 4: how the chips moved. 'house': bets = everything wagered against the
+   * house, payouts = everything it paid back. 'prize': bets = 0, payouts = prize shares.
+   */
+  mode?: 'ranked' | 'pure' | 'house' | 'prize';
+  /** Prize games: points per player. */
+  scores?: Record<string, number>;
   /** Near misses, audience bets and challenges of this game (M6). */
   extras?: ExtrasResult;
 }
@@ -255,6 +274,7 @@ export class EveningError extends Error {
       | 'UNKNOWN_CHALLENGE'
       | 'GAME_DISABLED'
       | 'NOT_SEATED'
+      | 'NOT_HOST_PICK'
       | 'CLOSED',
   ) {
     super(code);
@@ -357,10 +377,28 @@ function everyoneVoted(state: EveningState, isConnected: (id: string) => boolean
  * Does nothing in phases that run on their own.
  */
 export function hostAdvance(state: EveningState, now: number, rng: Rng): EveningState {
-  if (state.phase === 'choosing' && state.choice && !state.choice.picked)
+  if (state.phase === 'choosing' && state.choice && !state.choice.picked && !hostPicks(state))
     return resolveChoice(state, now, rng);
   if (state.phase === 'results') return afterResults(state, now, rng);
   return state;
+}
+
+const hostPicks = (state: EveningState) => state.config.chooser === 'host';
+
+/**
+ * Stage 4: the host picks the next game on the TV (mouse or keyboard). The pick
+ * stays on screen for a moment, then the game starts.
+ */
+export function hostPickGame(state: EveningState, gameId: GameId, now: number): EveningState {
+  if (state.phase !== 'choosing' || !state.choice) throw new EveningError('WRONG_PHASE');
+  if (state.choice.picked) throw new EveningError('ALREADY_PICKED');
+  if (!state.choice.options.includes(gameId)) throw new EveningError('BAD_OPTION');
+  if (state.choice.disabled?.[gameId]) throw new EveningError('GAME_DISABLED');
+  return {
+    ...state,
+    choice: { ...state.choice, picked: gameId, pickedBy: 'host', wheelFrom: null },
+    phaseEndsAt: now + sec(state.config.pickedHoldSeconds),
+  };
 }
 
 /** Lobby → first game choice. Every player gets a fresh 1,000-chip wallet. */
@@ -400,9 +438,10 @@ function enterChoosing(state: EveningState, now: number): EveningState {
     });
     if (reason) disabled[id] = reason;
   }
-  // Never leave nothing to pick: fall back to the ranked games.
+  // Never leave nothing to pick: fall back to the games without a wallet requirement.
   if (options.every((id) => disabled[id])) {
-    for (const id of options) if (GAME_CATALOG[id].kind === 'ranked') delete disabled[id];
+    for (const id of options)
+      if (['ranked', 'prize'].includes(GAME_CATALOG[id].kind)) delete disabled[id];
   }
   return {
     ...state,
@@ -416,6 +455,12 @@ function enterChoosing(state: EveningState, now: number): EveningState {
     ready: null,
     phaseEndsAt: waiting(state) ? null : now + sec(state.config.choiceSeconds),
   };
+}
+
+/** Timer ran out in host mode (simulations only; the TV waits): a random enabled game. */
+function autoHostPick(state: EveningState, now: number, rng: Rng): EveningState {
+  const enabled = enabledGames(state.choice!);
+  return hostPickGame(state, wheelPick(rng, enabled.length ? enabled : state.choice!.options), now);
 }
 
 /** Games that can be picked right now. */
@@ -464,6 +509,7 @@ export function voteGame(
 ): EveningState {
   if (state.phase !== 'choosing' || !state.choice) throw new EveningError('WRONG_PHASE');
   if (state.choice.picked) throw new EveningError('ALREADY_PICKED');
+  if (hostPicks(state)) throw new EveningError('NOT_HOST_PICK');
   if (!state.playerIds.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
   if (!state.choice.options.includes(gameId)) throw new EveningError('BAD_OPTION');
   if (state.choice.disabled?.[gameId]) throw new EveningError('GAME_DISABLED');
@@ -511,9 +557,231 @@ function admitLateJoiners(state: EveningState, now: number): EveningState {
   return { ...state, economy, playerIds, pendingIds: [] };
 }
 
-function enterGame(state: EveningState, now: number): EveningState {
+function enterGame(state: EveningState, now: number, rng: Rng): EveningState {
   const gameId = state.choice!.picked!;
-  return GAME_CATALOG[gameId].kind === 'pure' ? enterBuyIn(state, now) : enterBetting(state, now);
+  const kind = GAME_CATALOG[gameId].kind;
+  if (kind === 'house' || kind === 'prize') return enterDirectGame(state, now, rng);
+  return kind === 'pure' ? enterBuyIn(state, now) : enterBetting(state, now);
+}
+
+// --- Stage 4: house games (against the house) and prize games (trivia) ---------
+
+/** Escrow bucket of a house game's round: unique per evening game. */
+export const houseRoundId = (gameNumber: number, round: string) => `h${gameNumber}:${round}`;
+const housePrefix = (gameNumber: number) => `h${gameNumber}:`;
+
+/**
+ * House and prize games start right away with everyone: no evening-level bets
+ * and no buy-in. House games take their bets round by round inside the game.
+ */
+function enterDirectGame(prev: EveningState, now: number, rng: Rng): EveningState {
+  const state = admitLateJoiners(prev, now);
+  const gameId = state.choice!.picked!;
+  const mod = getGameModule(gameId);
+  const base: EveningState = {
+    ...state,
+    phase: 'playing',
+    phaseEndsAt: null,
+    currentGame: gameId,
+    lastPlayed: gameId,
+    round: null,
+    table: null,
+    extras: { ...getExtras(state), challenges: [], audience: {}, audienceClosesAt: null },
+    game: null,
+  };
+  if (!mod) return finishDirectGame(base, { kind: 'house' }, now);
+  const game = mod.start({
+    playerIds: state.playerIds,
+    now,
+    rng,
+    finalGame: false,
+    wallets: { ...state.economy.wallets },
+  });
+  return withGame(base, game, now);
+}
+
+/**
+ * Puts a new game state in place: applies the chip moves a house game asked for
+ * (bets into escrow, settlements from the house; any invalid move throws and the
+ * whole action is rejected), then finishes the game when it is done.
+ */
+function withGame(state: EveningState, game: AnyGameState, now: number): EveningState {
+  const effects = (game as { effects?: HouseEffect[] }).effects;
+  let next: EveningState = state;
+  if (effects && effects.length > 0) {
+    let economy = state.economy;
+    const gameId = state.currentGame;
+    for (const e of effects) {
+      const roundId = houseRoundId(state.gameNumber, e.round);
+      const meta = { gameId, gameNumber: state.gameNumber, ...e.meta };
+      economy =
+        e.op === 'bet'
+          ? houseBet(economy, roundId, e.playerId, e.amount, now, meta)
+          : houseSettle(economy, roundId, e.playerId, e.amount, now, meta);
+    }
+    next = { ...state, economy };
+    game = { ...game, effects: [] } as unknown as AnyGameState;
+  }
+  next = { ...next, game };
+  const mod = getGameModule(game.kind);
+  return mod && mod.isDone(game) ? finishWithOutcome(next, mod.outcome(game), now) : next;
+}
+
+/** What each player wagered against the house in this game, and what came back. */
+function houseTotals(state: EveningState): {
+  bets: Record<string, number>;
+  payouts: Record<string, number>;
+} {
+  const prefix = housePrefix(state.gameNumber);
+  const bets: Record<string, number> = {};
+  const payouts: Record<string, number> = {};
+  for (const e of state.economy.ledger) {
+    if (!e.roundId?.startsWith(prefix)) continue;
+    if (e.type === 'house_bet') {
+      bets[e.playerId] = (bets[e.playerId] ?? 0) + e.amount;
+      payouts[e.playerId] = payouts[e.playerId] ?? 0;
+    } else if (e.type === 'house_payout')
+      payouts[e.playerId] = (payouts[e.playerId] ?? 0) + e.amount;
+  }
+  return { bets, payouts };
+}
+
+/** Any stake still locked when a house game ends (or is cancelled) goes back. */
+function refundOpenHouseStakes(state: EveningState, now: number): EveningState['economy'] {
+  let economy = state.economy;
+  for (const { roundId, playerId, stake } of openHouseStakes(
+    economy,
+    housePrefix(state.gameNumber),
+  ))
+    economy = houseSettle(economy, roundId, playerId, stake, now, {
+      gameId: state.currentGame,
+      refund: true,
+    });
+  return economy;
+}
+
+/** Splits `total` by score, rounded down; the remainder goes to first place. No points, no prize. */
+export function splitPrize(
+  scores: Readonly<Record<string, number>>,
+  total: number,
+): Record<string, number> {
+  const ids = Object.keys(scores);
+  const sum = ids.reduce((a, id) => a + Math.max(0, scores[id]), 0);
+  const shares: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
+  if (sum <= 0 || total <= 0) return shares;
+  let given = 0;
+  for (const id of ids) {
+    shares[id] = Math.floor((total * Math.max(0, scores[id])) / sum);
+    given += shares[id];
+  }
+  const best = ids.reduce((a, b) => (scores[b] > scores[a] ? b : a));
+  shares[best] += total - given;
+  return shares;
+}
+
+/** Trivia prize for this evening's game: per player × everyone who took part. */
+export function triviaPrizeTotal(participants: number): number {
+  return TRIVIA_PRIZE_PER_PLAYER * participants;
+}
+
+function finishDirectGame(
+  state: EveningState,
+  outcome: Extract<GameOutcome, { kind: 'house' | 'prize' }>,
+  now: number,
+): EveningState {
+  if (state.phase !== 'playing') throw new EveningError('WRONG_PHASE');
+  let economy = state.economy;
+  let bets: Record<string, number>;
+  let payouts: Record<string, number>;
+  let scores: Record<string, number> | undefined;
+  let ranking: string[][];
+  if (outcome.kind === 'house') {
+    economy = refundOpenHouseStakes(state, now);
+    ({ bets, payouts } = houseTotals({ ...state, economy }));
+    ranking = rankByNet(
+      Object.fromEntries(Object.keys(bets).map((id) => [id, payouts[id] - bets[id]])),
+    );
+  } else {
+    scores = { ...outcome.scores };
+    const participants = Object.keys(scores);
+    payouts = splitPrize(scores, triviaPrizeTotal(participants.length));
+    economy = awardTriviaPrize(economy, payouts, now, {
+      gameId: state.currentGame,
+      gameNumber: state.gameNumber,
+    });
+    bets = Object.fromEntries(participants.map((id) => [id, 0]));
+    ranking = rankByNet(scores);
+  }
+  if (outcome.stats) {
+    economy = appendLedger(
+      economy,
+      Object.entries(outcome.stats).map(([playerId, meta]) => ({
+        type: 'game_stat' as const,
+        playerId,
+        amount: 0,
+        roundId: `g${state.gameNumber}`,
+        meta: { gameId: state.currentGame, ...meta },
+      })),
+      now,
+    );
+  }
+  const net = Object.fromEntries(Object.keys(bets).map((id) => [id, payouts[id] - bets[id]]));
+  const best = ranking[0]?.filter((id) => net[id] > 0) ?? [];
+  const potWinnerId = best.length ? best.reduce((a, b) => (net[b] > net[a] ? b : a)) : null;
+  const extras = getExtras(state);
+  return {
+    ...state,
+    economy,
+    extras: {
+      ...extras,
+      streaks: updateStreaks(extras.streaks, state.playerIds, net),
+      audienceClosesAt: null,
+    },
+    phase: 'results',
+    phaseEndsAt: resultsDeadline(state, now),
+    lastPotWinnerId: potWinnerId,
+    lastResult: {
+      gameNumber: state.gameNumber,
+      gameId: state.currentGame!,
+      ranking,
+      bets,
+      payouts,
+      net,
+      potTotal: Object.values(payouts).reduce((a, b) => a + b, 0),
+      potWinnerId,
+      refunded: false,
+      mode: outcome.kind,
+      scores,
+      extras: { nearMiss: [], audience: null, challenges: [] },
+    },
+  };
+}
+
+/** Host cancels a house or prize game: open bets go back, no prize. */
+function cancelDirectGame(state: EveningState, now: number): EveningState {
+  const economy = refundOpenHouseStakes(state, now);
+  const { bets, payouts } = houseTotals({ ...state, economy });
+  const kind = state.currentGame ? GAME_CATALOG[state.currentGame].kind : 'house';
+  return {
+    ...state,
+    economy,
+    game: null,
+    phase: 'results',
+    phaseEndsAt: resultsDeadline(state, now),
+    lastResult: {
+      gameNumber: state.gameNumber,
+      gameId: state.currentGame!,
+      ranking: [],
+      bets,
+      payouts,
+      net: Object.fromEntries(Object.keys(bets).map((id) => [id, payouts[id] - bets[id]])),
+      potTotal: 0,
+      potWinnerId: null,
+      refunded: true,
+      mode: kind === 'prize' ? 'prize' : 'house',
+      extras: { nearMiss: [], audience: null, challenges: [] },
+    },
+  };
 }
 
 function enterBetting(prev: EveningState, now: number): EveningState {
@@ -730,10 +998,14 @@ export function gameAction(
   if (state.phase !== 'playing' || !state.game) throw new EveningError('WRONG_PHASE');
   const mod = getGameModule(state.game.kind);
   if (!mod) throw new EveningError('WRONG_PHASE');
-  const game = mod.onAction(state.game, playerId, action, { now, rng, isConnected });
+  const game = mod.onAction(state.game, playerId, action, {
+    now,
+    rng,
+    isConnected,
+    wallets: state.economy.wallets,
+  });
   if (game === state.game) return state;
-  const next = { ...state, game };
-  return mod.isDone(game) ? finishWithOutcome(next, mod.outcome(game), now) : next;
+  return withGame(state, game, now);
 }
 
 /** A coin-flip guess from a phone (secret, final). */
@@ -755,6 +1027,8 @@ export function finishWithOutcome(
   outcome: GameOutcome,
   now: number,
 ): EveningState {
+  if (outcome.kind === 'house' || outcome.kind === 'prize')
+    return finishDirectGame(state, outcome, now);
   return outcome.kind === 'ranked'
     ? finishGame(state, outcome.ranking, now)
     : finishPureGame(state, outcome.stacks, now, outcome.stats);
@@ -1042,6 +1316,7 @@ export function finishPureGame(
       potWinnerId,
       refunded: false,
       pure: true,
+      mode: 'pure',
       extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
     },
   };
@@ -1049,6 +1324,9 @@ export function finishPureGame(
 
 /** Host aborts the running game: every bet (or buy-in) is refunded. */
 export function cancelGame(state: EveningState, now: number): EveningState {
+  const kind = state.currentGame ? GAME_CATALOG[state.currentGame].kind : null;
+  if (state.phase === 'playing' && (kind === 'house' || kind === 'prize'))
+    return cancelDirectGame(state, now);
   if (state.table && ['buyin', 'playing'].includes(state.phase)) return cancelPureGame(state, now);
   if (!state.round || !['betting', 'reveal', 'playing'].includes(state.phase)) {
     throw new EveningError('WRONG_PHASE');
@@ -1236,22 +1514,32 @@ export function tick(state: EveningState, now: number, ctx: TickContext): Evenin
   if (state.phase === 'playing' && state.game) {
     const mod = getGameModule(state.game.kind);
     if (!mod) return state;
-    const game = mod.onTick(state.game, { now, rng: ctx.rng, isConnected: ctx.isConnected });
-    if (mod.isDone(game)) return finishWithOutcome({ ...state, game }, mod.outcome(game), now);
-    return game === state.game ? state : { ...state, game };
+    const game = mod.onTick(state.game, {
+      now,
+      rng: ctx.rng,
+      isConnected: ctx.isConnected,
+      wallets: state.economy.wallets,
+    });
+    if (game === state.game) return state;
+    return withGame(state, game, now);
   }
   // Waiting mode: the vote and the results move on as soon as everyone online is done
   // (also when the last player who had not answered disconnects).
   if (waiting(state) && state.phaseEndsAt === null) {
     if (state.phase === 'choosing' && state.choice && !state.choice.picked)
-      return everyoneVoted(state, ctx.isConnected) ? resolveChoice(state, now, ctx.rng) : state;
+      return !hostPicks(state) && everyoneVoted(state, ctx.isConnected)
+        ? resolveChoice(state, now, ctx.rng)
+        : state;
     if (state.phase === 'results')
       return everyoneReady(state, ctx.isConnected) ? afterResults(state, now, ctx.rng) : state;
   }
   if (state.phaseEndsAt === null || now < state.phaseEndsAt) return state;
   switch (state.phase) {
     case 'choosing':
-      return state.choice?.picked ? enterGame(state, now) : resolveChoice(state, now, ctx.rng);
+      if (state.choice?.picked) return enterGame(state, now, ctx.rng);
+      return hostPicks(state)
+        ? autoHostPick(state, now, ctx.rng)
+        : resolveChoice(state, now, ctx.rng);
     case 'betting':
       return lockBets(state, now, ctx.isConnected);
     case 'buyin':
@@ -1304,6 +1592,31 @@ export function catchUp(state: EveningState, now: number, ctx: TickContext): Eve
     current = next;
   }
   return current;
+}
+
+/**
+ * Stage 4: the host ends the evening whenever they like ("סיום ערב"). A running
+ * game is cancelled first (every bet goes back), then the podium.
+ */
+export function finishEvening(state: EveningState, now: number): EveningState {
+  if (state.phase === 'lobby' || state.phase === 'finished') return state;
+  let s = state;
+  if (['betting', 'buyin', 'reveal', 'playing'].includes(s.phase)) {
+    try {
+      s = cancelGame(s, now);
+    } catch {
+      // Nothing to refund (e.g. the dummy ranked game before bets).
+    }
+  }
+  return {
+    ...s,
+    phase: 'finished',
+    phaseEndsAt: null,
+    round: null,
+    choice: null,
+    game: null,
+    wheel: { ...s.wheel, queue: [], current: null },
+  };
 }
 
 /**

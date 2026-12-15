@@ -17,7 +17,12 @@ import { checkBetAmount } from './wallet';
  * Pure gambling games (poker, crash): need chips to enter at all and play from
  * a buy-in — see table.ts.
  */
-export type GameKind = 'ranked' | 'pure';
+/**
+ * How a game handles chips: 'ranked' (pot split by ranking), 'pure' (buy-in and
+ * cash-out between players), 'house' (bets against the house, stage 4),
+ * 'prize' (no bets; a minted prize split by score, stage 4 trivia).
+ */
+export type GameKind = 'ranked' | 'pure' | 'house' | 'prize';
 
 export type RoundStatus = 'open' | 'locked' | 'settled' | 'refunded';
 

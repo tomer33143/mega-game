@@ -6,7 +6,8 @@ import {
   coinGuess,
   hostAdvance,
   readyNext,
-  toggleFinalGame,
+  finishEvening,
+  hostPickGame,
   gameAction,
   isCoinFlip,
   setBuyIn,
@@ -341,6 +342,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         startEvening(resetToLobby(s), playerIds, Date.now(), cryptoRandom, {
           totalGames,
           waitForPlayers: true,
+          // Stage 4: the host picks every game on the TV.
+          chooser: 'host',
         }),
       ),
     [commit],
@@ -351,7 +354,16 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     () => commit((s) => hostAdvance(s, Date.now(), cryptoRandom)),
     [commit],
   );
-  const toggleFinal = useCallback(() => commit((s) => toggleFinalGame(s)), [commit]);
+  /** Stage 4: the host picks the next game on the TV. */
+  const pickGame = useCallback(
+    (gameId: string) => {
+      const err = commit((s) => hostPickGame(s, gameId as GameId, Date.now()));
+      if (!err) soundManager.effect('shimmer');
+    },
+    [commit],
+  );
+  /** "סיום ערב": cancel a running game (bets go back) and show the podium. */
+  const endEvening = useCallback(() => commit((s) => finishEvening(s, Date.now())), [commit]);
   const queueJoin = useCallback(
     (playerId: string) => commit((s) => queueLateJoin(s, playerId)),
     [commit],
@@ -376,7 +388,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     start,
     cancelCurrentGame,
     advance,
-    toggleFinal,
+    pickGame,
+    endEvening,
     backToLobby,
     restore,
     queueJoin,

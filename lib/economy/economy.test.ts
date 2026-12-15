@@ -65,9 +65,10 @@ describe('M1.1 wallets and caps', () => {
     expect(getBetCap(0)).toBe(0);
   });
 
-  it('raises the cap in the final game but never above the wallet', () => {
-    expect(getBetCap(1000, FINAL_GAME_CAP_MULTIPLIER)).toBe(600);
-    expect(getBetCap(500, FINAL_GAME_CAP_MULTIPLIER)).toBe(500);
+  it('stage 4: the final game no longer raises the cap', () => {
+    expect(FINAL_GAME_CAP_MULTIPLIER).toBe(1);
+    expect(getBetCap(1000, FINAL_GAME_CAP_MULTIPLIER)).toBe(300);
+    expect(getBetCap(500, 2)).toBe(500);
   });
 
   it('min bet is 10, or the whole wallet below 10', () => {

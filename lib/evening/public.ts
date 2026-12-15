@@ -38,7 +38,7 @@ const PHASE_SECONDS_KEY: Partial<Record<EveningState['phase'], keyof EveningStat
 
 function gameInfo(id: GameId): PublicGameInfo {
   const g = GAME_CATALOG[id];
-  return { id: g.id, name: g.name, emoji: g.emoji };
+  return { id: g.id, name: g.name, emoji: g.emoji, category: g.category, kind: g.kind };
 }
 
 /** Chips a player had before the current round's bet (what the cap is based on). */
@@ -112,7 +112,7 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
     pendingIds: state.pendingIds ?? [],
     lateJoinChips: lateJoinChips(state),
     currentGame: state.currentGame ? gameInfo(state.currentGame) : null,
-    choice: state.choice ? toPublicChoice(state.choice) : null,
+    choice: state.choice ? toPublicChoice(state.choice, state.config.chooser ?? 'vote') : null,
     table: state.table
       ? {
           tableId: state.table.id,
@@ -139,6 +139,8 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
             potWinnerId: r.potWinnerId,
             refunded: r.refunded,
             pure: !!r.pure,
+            mode: r.mode ?? (r.pure ? 'pure' : 'ranked'),
+            scores: r.scores ?? null,
             extras: r.extras ?? null,
           }
         : null,
@@ -164,10 +166,14 @@ export function isCoinFlip(game: EveningState['game']): game is CoinFlipState {
   return !!game && game.kind === 'coin_flip';
 }
 
-function toPublicChoice(choice: NonNullable<EveningState['choice']>): PublicEveningState['choice'] {
+function toPublicChoice(
+  choice: NonNullable<EveningState['choice']>,
+  chooser: 'host' | 'vote',
+): PublicEveningState['choice'] {
   const votes = { ...(choice.votes ?? {}) };
   const disabled = choice.disabled ?? {};
   return {
+    chooser,
     options: choice.options.map((id) => {
       const g = GAME_CATALOG[id];
       return {

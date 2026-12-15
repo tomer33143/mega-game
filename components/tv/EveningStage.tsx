@@ -6,10 +6,11 @@ import { EveningState, isCoinFlip, toPublicEvening } from '@/lib/evening';
 import { PublicPlayer, PublicPokerState } from '@/lib/protocol';
 import { TowerCard } from './BetReveal';
 import { GameVote } from './GameVote';
+import { GamePicker } from './GamePicker';
 import { PokerStage } from './poker/PokerStage';
 import { PotPile, payoutLandAt } from './PotPile';
 import { useCountUp } from './BetReveal';
-import { FINAL_INTRO_MS, StageLights, FinalIntro, FinalPodium } from './StageFx';
+import { StageLights, FinalPodium } from './StageFx';
 import { CoinFlipStage } from './CoinFlipStage';
 import { AudienceStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
@@ -23,8 +24,8 @@ interface EveningStageProps {
   onEndEvening: () => void;
   /** Close the vote / leave the results without waiting for everyone. */
   onAdvance?: () => void;
-  /** Toggle "the next game is the last one". */
-  onToggleFinal?: () => void;
+  /** Stage 4: the host picks the next game. */
+  onPickGame?: (gameId: string) => void;
 }
 
 function useNow(intervalMs = 200): number {
@@ -51,7 +52,7 @@ export function EveningStage({
   onCancelGame,
   onEndEvening,
   onAdvance,
-  onToggleFinal,
+  onPickGame,
 }: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
@@ -72,13 +73,6 @@ export function EveningStage({
   const standings = [...evening.playerIds].sort((a, b) => pub.wallets[b] - pub.wallets[a]);
   const canCancel = ['betting', 'buyin', 'reveal', 'playing'].includes(pub.phase);
   const streaks = pub.extras.streaks;
-  // The last game opens with a dramatic "all or nothing" moment.
-  const showIntro =
-    pub.isFinalGame &&
-    pub.phase === 'betting' &&
-    pub.remainingMs !== null &&
-    !!pub.phaseDurationMs &&
-    pub.phaseDurationMs - pub.remainingMs < FINAL_INTRO_MS;
 
   const PlayerChip = ({ id, children }: { id: string; children?: React.ReactNode }) => {
     const p = byId.get(id);
@@ -97,28 +91,17 @@ export function EveningStage({
   };
 
   return (
-    <Card
-      glow={pub.isFinalGame ? 'pink' : 'cyan'}
-      className={`${styles.stage} ${showIntro ? styles.shake : ''}`}
-    >
-      <StageLights phase={pub.phase} final={pub.isFinalGame && pub.phase !== 'finished'} />
-      {showIntro && <FinalIntro />}
+    <Card glow="cyan" className={styles.stage}>
+      <StageLights phase={pub.phase} final={false} />
       <header className={styles.header}>
         <div className={styles.gameCounter}>
-          {pub.phase === 'finished'
-            ? 'הערב הסתיים'
-            : pub.finalAt
-              ? `משחק ${pub.gameNumber} מתוך ${pub.finalAt}`
-              : `משחק ${pub.gameNumber}`}
+          {pub.phase === 'finished' ? 'הערב הסתיים' : `משחק ${pub.gameNumber}`}
           {pub.currentGame && pub.phase !== 'finished' && (
             <span className={styles.gameName}>
               {pub.currentGame.emoji} {pub.currentGame.name}
             </span>
           )}
         </div>
-        {pub.isFinalGame && pub.phase !== 'finished' && (
-          <div className={styles.finalBadge}>🔥 הכל או כלום — תקרה כפולה</div>
-        )}
         {secondsLeft !== null && (
           <div className={styles.timer} data-urgent={secondsLeft <= 5 ? '' : undefined}>
             <svg viewBox="0 0 36 36" className={styles.timerRing}>
@@ -137,9 +120,18 @@ export function EveningStage({
       </header>
 
       <section className={styles.body}>
-        {pub.phase === 'choosing' && pub.choice && <GameVote choice={pub.choice} byId={byId} />}
+        {pub.phase === 'choosing' &&
+          pub.choice &&
+          (pub.choice.chooser === 'host' ? (
+            <GamePicker choice={pub.choice} onPick={onPickGame} />
+          ) : (
+            <GameVote choice={pub.choice} byId={byId} />
+          ))}
         {pub.waitForPlayers &&
-          ((pub.phase === 'choosing' && pub.choice && !pub.choice.picked) ||
+          ((pub.phase === 'choosing' &&
+            pub.choice &&
+            !pub.choice.picked &&
+            pub.choice.chooser !== 'host') ||
             pub.phase === 'results') && (
             <WaitBar
               title={
@@ -183,9 +175,7 @@ export function EveningStage({
 
         {pub.phase === 'betting' && pub.betting && (
           <>
-            <h2 className={styles.phaseTitle}>
-              💰 הימרו בטלפון!{pub.isFinalGame ? ' התקרה כפולה 🔥' : ''}
-            </h2>
+            <h2 className={styles.phaseTitle}>💰 הימרו בטלפון!</h2>
             <div className={styles.towerRow}>
               {evening.playerIds.map((id) => (
                 <TowerCard
@@ -264,6 +254,8 @@ export function EveningStage({
           pub.result &&
           (() => {
             const result = pub.result;
+            const isHouse = result.mode === 'house';
+            const isPrize = result.mode === 'prize';
             const paid = !result.refunded && result.potTotal > 0;
             // Payees in table order: their chips leave the pile one after the other.
             const payees = result.ranking.flat().filter((id) => paid && result.payouts[id] > 0);
@@ -275,9 +267,20 @@ export function EveningStage({
                   <h2 className={styles.phaseTitle}>
                     {result.refunded
                       ? '↩️ המשחק בוטל — ההימורים הוחזרו'
-                      : result.pure
-                        ? `${result.game.emoji} השולחן נסגר: כל אחד לוקח את הערימה שלו`
-                        : `🏆 חלוקת הקופה (${chips(result.potTotal)} 🪙)`}
+                      : isPrize
+                        ? `${result.game.emoji} חלוקת הפרס (${chips(result.potTotal)} 🪙)`
+                        : isHouse
+                          ? result.ranking.length === 0
+                            ? `${result.game.emoji} אף אחד לא הימר הפעם`
+                            : `🏦 סיכום מול הבית: ${(() => {
+                                const n = Object.values(result.net).reduce((a, b) => a + b, 0);
+                                return n >= 0
+                                  ? `השחקנים לקחו ${chips(n)} 🪙`
+                                  : `הבית לקח ${chips(-n)} 🪙`;
+                              })()}`
+                          : result.pure
+                            ? `${result.game.emoji} השולחן נסגר: כל אחד לוקח את הערימה שלו`
+                            : `🏆 חלוקת הקופה (${chips(result.potTotal)} 🪙)`}
                   </h2>
                 </div>
                 <table className={styles.resultsTable} data-dense={dense ? '' : undefined}>
@@ -285,8 +288,10 @@ export function EveningStage({
                     <tr>
                       <th>מקום</th>
                       <th>שחקן</th>
-                      <th>{result.pure ? 'כניסה' : 'הימור'}</th>
-                      <th>{result.pure ? 'יציאה' : 'זכייה'}</th>
+                      <th>
+                        {isPrize ? 'ניקוד' : isHouse ? 'הימורים' : result.pure ? 'כניסה' : 'הימור'}
+                      </th>
+                      <th>{isPrize ? 'פרס' : isHouse ? 'חזר' : result.pure ? 'יציאה' : 'זכייה'}</th>
                       <th>רווח</th>
                       <th>ארנק</th>
                     </tr>
@@ -323,19 +328,21 @@ export function EveningStage({
                               {result.potWinnerId === id ? ' 👑' : ''}
                               {result.extras?.nearMiss.includes(id) ? ' 😱' : ''}
                             </td>
-                            <td>{bet ? chips(bet) : '—'}</td>
+                            <td>
+                              {isPrize ? chips(result.scores?.[id] ?? 0) : bet ? chips(bet) : '—'}
+                            </td>
                             <td
                               data-payee={landAt !== null ? result.payouts[id] : undefined}
                               data-color={byId.get(id)?.color}
                             >
-                              {bet ? (
+                              {bet || isPrize ? (
                                 <LandingAmount amount={result.payouts[id]} landAt={landAt} />
                               ) : (
                                 '—'
                               )}
                             </td>
                             <td data-sign={net > 0 ? 'up' : net < 0 ? 'down' : undefined}>
-                              {bet ? signed(net) : '—'}
+                              {bet || isPrize ? signed(net) : '—'}
                             </td>
                             <td>{chips(pub.wallets[id])}</td>
                           </tr>
@@ -388,18 +395,6 @@ export function EveningStage({
           )}
         </div>
         <div className={styles.hostControls}>
-          {onToggleFinal && pub.phase !== 'finished' && (
-            <Button
-              variant={pub.finalAt ? 'danger' : 'ghost'}
-              size="sm"
-              onClick={onToggleFinal}
-              title="המשחק האחרון: הכל או כלום, תקרה כפולה, ואז הפודיום"
-            >
-              {pub.finalAt
-                ? `🔥 משחק ${pub.finalAt} הוא האחרון (ביטול)`
-                : '🔥 המשחק הבא הוא האחרון'}
-            </Button>
-          )}
           {canCancel && (
             <Button variant="ghost" size="sm" onClick={onCancelGame}>
               ביטול משחק (החזר הימורים)
@@ -409,7 +404,10 @@ export function EveningStage({
             variant="ghost"
             size="sm"
             onClick={() => {
-              if (pub.phase === 'finished' || window.confirm('לסיים את הערב ולחזור ללובי?')) {
+              if (
+                pub.phase === 'finished' ||
+                window.confirm('לסיים את הערב? משחק שרץ מתבטל וההימורים חוזרים, ואז הפודיום')
+              ) {
                 onEndEvening();
               }
             }}

@@ -4,6 +4,7 @@
  * every single step. Used by the scenario tests and the tuning simulations.
  * Not imported by the app.
  */
+import { DummyHouseState } from '@/lib/games/dummyHouse';
 import { pokerBotMove } from '@/lib/games/poker/bot';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
@@ -17,6 +18,7 @@ import {
   EveningState,
   gameAction,
   GameId,
+  hostPickGame,
   isCoinFlip,
   nextDeadline,
   placeBet,
@@ -59,6 +61,17 @@ const BOTS: Record<string, GameBot> = {};
 export function registerBot(kind: string, bot: GameBot): void {
   BOTS[kind] = bot;
 }
+
+registerBot('dummy_house', (game, rng, isConnected) => {
+  const g = game as DummyHouseState;
+  if (g.done) return [];
+  return Object.entries(g.limits)
+    .filter(([id]) => isConnected(id) && !(id in g.bets) && rng() < 0.85)
+    .map(([playerId, l]) => ({
+      playerId,
+      action: { type: 'bet', amount: l.min + Math.floor(rng() * (l.max - l.min + 1)) },
+    }));
+});
 
 registerBot('poker', (game, rng, isConnected) => {
   const move = pokerBotMove(game as PokerState, rng);
@@ -122,7 +135,17 @@ export function playEvening(
     const key = `${s.gameNumber}:${s.phase}:${coin?.flip ?? 0}:${coin?.stage ?? ''}`;
     if (!handled.has(key)) {
       handled.add(key);
-      if (s.phase === 'choosing' && s.choice && !s.choice.picked) {
+      if (s.phase === 'choosing' && s.choice && !s.choice.picked && s.config.chooser === 'host') {
+        // Stage 4: the host picks (the script's `vote` of the first player, or random).
+        const enabled = enabledGames(s.choice);
+        const want = script.vote
+          ? script.vote(s.playerIds[0], s)
+          : enabled[Math.floor(actRng() * enabled.length)];
+        if (want && enabled.includes(want)) {
+          s = hostPickGame(s, want, now);
+          check();
+        }
+      } else if (s.phase === 'choosing' && s.choice && !s.choice.picked) {
         for (const id of s.playerIds) {
           if (!isConnected(id) || s.phase !== 'choosing' || s.choice?.picked) continue;
           const enabled = enabledGames(s.choice!);

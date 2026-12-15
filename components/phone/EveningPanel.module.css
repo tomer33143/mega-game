@@ -285,3 +285,15 @@
   font-weight: 800;
   color: var(--neon-lime);
 }
+
+.hostPicking {
+  font-size: 4rem;
+  margin: 0;
+  animation: hostBob 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes hostBob {
+  to {
+    transform: translateY(-10px) rotate(-8deg);
+  }
+}

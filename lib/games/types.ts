@@ -9,8 +9,27 @@ import { Rng } from '@/lib/random';
  * object when nothing changed). States are plain JSON so the TV backs them up.
  */
 
-/** 'ranked': free entry, the pot is split by ranking. 'pure': buy-in from the wallet, cash out at the end. */
-export type GameKindName = 'ranked' | 'pure';
+/**
+ * 'ranked': free entry, the pot is split by ranking. 'pure': buy-in from the wallet,
+ * cash out at the end. 'house' (stage 4): every player bets against the house,
+ * round by round. 'prize' (stage 4): no bets; minted prize chips split by score.
+ */
+export type GameKindName = 'ranked' | 'pure' | 'house' | 'prize';
+
+/**
+ * A chip move a house game asks for (stage 4). The game puts them in
+ * `state.effects`; the evening applies them through lib/economy/house.ts (which
+ * logs and checks the balance) and empties the list. `round` is local to the
+ * game; one `settle` per player and round pays everything back at once
+ * (0 = lost, the stake = push, more = won).
+ */
+export interface HouseEffect {
+  op: 'bet' | 'settle';
+  round: string;
+  playerId: string;
+  amount: number;
+  meta?: Record<string, unknown>;
+}
 
 export interface GameStartContext {
   /** Players in the game (for pure games: only the seated ones, in seat order). */
@@ -21,12 +40,16 @@ export interface GameStartContext {
   stacks?: Record<string, number>;
   /** The evening's last game ("all or nothing"). */
   finalGame: boolean;
+  /** House and prize games: every player's wallet when the game starts. */
+  wallets?: Readonly<Record<string, number>>;
 }
 
 export interface GameTickContext {
   now: number;
   rng: Rng;
   isConnected: (playerId: string) => boolean;
+  /** House games: wallets right now (what a new bet may take). */
+  wallets?: Readonly<Record<string, number>>;
 }
 
 /** How a finished game reports back to the evening. */
@@ -36,6 +59,14 @@ export type GameOutcome =
   | {
       kind: 'pure';
       stacks: Record<string, number>;
+      stats?: Record<string, Record<string, number>>;
+    }
+  /** Every bet was already settled through effects; the evening reads the ledger. */
+  | { kind: 'house'; stats?: Record<string, Record<string, number>> }
+  /** Points per participant; the evening splits the prize by them. */
+  | {
+      kind: 'prize';
+      scores: Record<string, number>;
       stats?: Record<string, Record<string, number>>;
     };
 

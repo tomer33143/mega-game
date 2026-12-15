@@ -201,9 +201,43 @@ class SoundManager {
       | 'card'
       | 'knock'
       | 'heartbeat'
-      | 'turn',
+      | 'turn'
+      | 'boom'
+      | 'cashout'
+      | 'correct'
+      | 'wrong'
+      | 'ball'
+      | 'jackpot',
   ): void {
     switch (name) {
+      case 'boom':
+        // Rocket explosion: a deep thump under a burst of noise.
+        this.blip({ freq: 120, endFreq: 30, duration: 0.9, gain: 0.55, type: 'sine' });
+        this.noise(0.8, 0.4, 900);
+        break;
+      case 'cashout':
+        [1046.5, 1318.5, 1568, 2093].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.16, gain: 0.12, type: 'square', delay: i * 0.05 }),
+        );
+        break;
+      case 'correct':
+        [659.25, 987.77].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.28, gain: 0.18, type: 'triangle', delay: i * 0.12 }),
+        );
+        break;
+      case 'wrong':
+        this.blip({ freq: 196, endFreq: 150, duration: 0.35, gain: 0.16, type: 'square' });
+        break;
+      case 'ball':
+        // Roulette ball rattling over a pocket divider.
+        this.blip({ freq: 3200, endFreq: 2600, duration: 0.02, gain: 0.07, type: 'triangle' });
+        break;
+      case 'jackpot':
+        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.3, gain: 0.14, type: 'square', delay: i * 0.07 }),
+        );
+        this.noise(1.2, 0.05, 6000);
+        break;
       case 'card':
         // Card snapping on felt: a short noisy swish.
         this.noise(0.07, 0.16, 2400);

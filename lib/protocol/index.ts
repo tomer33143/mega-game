@@ -135,11 +135,13 @@ export interface PublicGameInfo {
   id: string;
   name: string;
   emoji: string;
+  /** Stage 4 category ('casino' | 'trivia'). */
+  category: string;
+  kind: 'ranked' | 'pure' | 'house' | 'prize';
 }
 
 /** A card on the game-vote screen (stage 3). */
 export interface PublicGameOption extends PublicGameInfo {
-  kind: 'ranked' | 'pure';
   minPlayers: number;
   blurb: string;
   /** Why it cannot be picked now (greyed card), or null. */
@@ -198,11 +200,13 @@ export interface PublicEveningState {
   currentGame: PublicGameInfo | null;
   /** The vote on the next game (stage 3). */
   choice: {
+    /** Stage 4: 'host' = the host picks on the TV, phones wait. */
+    chooser: 'host' | 'vote';
     options: PublicGameOption[];
     /** playerId → gameId (votes are public: everyone sees who leads). */
     votes: Record<string, string>;
     picked: string | null;
-    pickedBy: 'vote' | 'wheel' | null;
+    pickedBy: 'vote' | 'wheel' | 'host' | null;
     /** The games the wheel chose between (a tie, or nobody voted). */
     wheelFrom: string[] | null;
   } | null;
@@ -238,6 +242,10 @@ export interface PublicEveningState {
     refunded: boolean;
     /** Pure gambling game: bets = buy-ins, payouts = final stacks. */
     pure: boolean;
+    /** Stage 4: 'house' (bets = wagered vs the house), 'prize' (payouts = trivia prize). */
+    mode: 'ranked' | 'pure' | 'house' | 'prize';
+    /** Prize games: points per player. */
+    scores: Record<string, number> | null;
     /** M6: near misses, audience bets and duels of this game. */
     extras: PublicExtrasResult | null;
   } | null;

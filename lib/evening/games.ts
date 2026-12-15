@@ -1,14 +1,27 @@
 import { GameKind } from '@/lib/economy';
 import { Rng, shuffle } from '@/lib/random';
+import { CategoryId } from './categories';
 
 export type GameId =
-  'dummy' | 'dummy_pure' | 'coin_flip' | 'trivia' | 'crash' | 'impostor' | 'poker' | 'mafia';
+  | 'dummy'
+  | 'dummy_pure'
+  | 'dummy_house'
+  | 'coin_flip'
+  | 'trivia'
+  | 'crash'
+  | 'roulette'
+  | 'blackjack'
+  | 'impostor'
+  | 'poker'
+  | 'mafia';
 
 export interface GameDefinition {
   id: GameId;
   name: string;
   emoji: string;
   kind: GameKind;
+  /** Stage 4: the picker row it belongs to (colour, mood, betting). */
+  category: CategoryId;
   /** Playable in the current build. */
   available: boolean;
   /** Fewest players with chips needed to start it (pure games) or players at all (ranked). */
@@ -23,6 +36,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     name: 'משחק דמה',
     emoji: '🎲',
     kind: 'ranked',
+    category: 'casino',
     available: false,
     minPlayers: 1,
     blurb: 'דירוג אקראי',
@@ -32,6 +46,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     name: 'שולחן דמה',
     emoji: '🎰',
     kind: 'pure',
+    category: 'casino',
     available: false,
     minPlayers: 2,
     blurb: 'הצ׳יפים מתערבבים באקראי',
@@ -41,6 +56,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     name: 'הטלת מטבע',
     emoji: '🪙',
     kind: 'ranked',
+    category: 'casino',
     available: true,
     minPlayers: 1,
     blurb: '3 הטלות, נחשו עץ או פלי',
@@ -50,24 +66,27 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     name: 'פוקר',
     emoji: '🃏',
     kind: 'pure',
+    category: 'casino',
     available: true,
     minPlayers: 2,
     blurb: 'טקסס הולדם, 10 ידיים',
   },
   trivia: {
     id: 'trivia',
-    name: 'טריוויה',
+    name: 'טריוויה כללית',
     emoji: '🧠',
-    kind: 'ranked',
+    kind: 'prize',
+    category: 'trivia',
     available: false,
     minPlayers: 1,
-    blurb: '',
+    blurb: '10 שאלות, פרס לפי הניקוד',
   },
   impostor: {
     id: 'impostor',
     name: 'אימפוסטר',
     emoji: '🕵️',
     kind: 'ranked',
+    category: 'trivia',
     available: false,
     minPlayers: 3,
     blurb: '',
@@ -77,6 +96,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     name: 'מאפיה',
     emoji: '🔪',
     kind: 'ranked',
+    category: 'trivia',
     available: false,
     minPlayers: 5,
     blurb: '',
@@ -85,10 +105,41 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     id: 'crash',
     name: 'קראש',
     emoji: '🚀',
-    kind: 'pure',
+    kind: 'house',
+    category: 'casino',
     available: false,
-    minPlayers: 2,
-    blurb: '',
+    minPlayers: 1,
+    blurb: 'הרקטה עולה. קחו לפני הפיצוץ!',
+  },
+  roulette: {
+    id: 'roulette',
+    name: 'רולטה',
+    emoji: '🎡',
+    kind: 'house',
+    category: 'casino',
+    available: false,
+    minPlayers: 1,
+    blurb: 'רולטה אירופית, 6 סיבובים',
+  },
+  blackjack: {
+    id: 'blackjack',
+    name: 'בלאק ג׳ק',
+    emoji: '🂡',
+    kind: 'house',
+    category: 'casino',
+    available: false,
+    minPlayers: 1,
+    blurb: 'כולם נגד הדילר, 8 ידיים',
+  },
+  dummy_house: {
+    id: 'dummy_house',
+    name: 'בית דמה',
+    emoji: '🏦',
+    kind: 'house',
+    category: 'casino',
+    available: false,
+    minPlayers: 1,
+    blurb: 'הימורים אקראיים נגד הבית (בדיקות)',
   },
 };
 
@@ -113,9 +164,12 @@ export function unavailableReason(
 ): string | null {
   const g = GAME_CATALOG[gameId];
   if (gameId === ctx.blockedRepeat) return 'שוחק עכשיו';
-  if (g.kind === 'pure' && ctx.withChips < g.minPlayers)
-    return `צריך לפחות ${g.minPlayers} שחקנים עם צ׳יפים`;
-  if (g.kind === 'ranked' && ctx.players < g.minPlayers) return `צריך לפחות ${g.minPlayers} שחקנים`;
+  if ((g.kind === 'pure' || g.kind === 'house') && ctx.withChips < g.minPlayers)
+    return g.minPlayers === 1
+      ? 'אין לאף אחד צ׳יפים'
+      : `צריך לפחות ${g.minPlayers} שחקנים עם צ׳יפים`;
+  if ((g.kind === 'ranked' || g.kind === 'prize') && ctx.players < g.minPlayers)
+    return `צריך לפחות ${g.minPlayers} שחקנים`;
   return null;
 }
 

@@ -538,7 +538,7 @@ export function TvLobby() {
   const handleStartEvening = () => {
     if (!room || !canStartGame(room)) return;
     animateStage();
-    // No fixed length: the host marks the last game from the TV when it's time.
+    // No fixed length: the host ends the evening from the TV when it's time.
     eveningHost.start(
       room.players.map((p) => p.id),
       0,
@@ -547,7 +547,9 @@ export function TvLobby() {
 
   const handleEndEvening = () => {
     animateStage();
-    eveningHost.backToLobby();
+    // "סיום ערב" → the podium; "ערב חדש" on the podium → back to the lobby.
+    if (eveningHost.evening.phase === 'finished') eveningHost.backToLobby();
+    else eveningHost.endEvening();
   };
 
   const handleStartFresh = () => {
@@ -713,7 +715,7 @@ export function TvLobby() {
                   <div className={styles.lengthBox}>
                     <span className={styles.lengthLabel}>♾️ משחקים כמה שבא לכם</span>
                     <span className={styles.lengthHint}>
-                      כשמתחשק לסיים: &quot;המשחק הבא הוא האחרון&quot; בטלוויזיה, ואז 🔥 הכל או כלום
+                      המארח בוחר כל משחק מהטלוויזיה, ו&quot;סיום ערב&quot; מביא לפודיום
                     </span>
                   </div>
                   <div className={styles.startBox}>
@@ -742,7 +744,7 @@ export function TvLobby() {
                 players={room.players}
                 onCancelGame={eveningHost.cancelCurrentGame}
                 onAdvance={eveningHost.advance}
-                onToggleFinal={eveningHost.toggleFinal}
+                onPickGame={eveningHost.pickGame}
                 onEndEvening={handleEndEvening}
               />
             )}
