@@ -1,0 +1,53 @@
+/** Trivia views (stage 4). The correct answer is public only from the reveal on. */
+export type TriviaStage = 'level' | 'question' | 'reveal' | 'board' | 'final';
+export type TriviaAnswerValue = number | boolean;
+
+export interface PublicTriviaQuestion {
+  type: 'mc' | 'tf' | 'slider';
+  text: string;
+  topic: string;
+  level: 1 | 2 | 3;
+  /** Multiple choice: the 4 options in this game's (shuffled) order. */
+  options: string[] | null;
+  /** Slider range and unit. */
+  min: number | null;
+  max: number | null;
+  unit: string | null;
+}
+
+export interface PublicTriviaState {
+  stage: TriviaStage;
+  /** 0-based question number. */
+  index: number;
+  total: number;
+  level: 1 | 2 | 3;
+  remainingMs: number | null;
+  stageDurationMs: number | null;
+  question: PublicTriviaQuestion | null;
+  /** Who already answered the open question (not what). */
+  answered: string[];
+  /** Only from the reveal on. */
+  reveal: {
+    /** mc: option index; tf: true/false; slider: the number. */
+    correct: TriviaAnswerValue;
+    answers: Record<string, TriviaAnswerValue>;
+    points: Record<string, number>;
+    /** Slider: the closest guess(es). */
+    closest: string[];
+  } | null;
+  scores: Record<string, number>;
+  /** Scores before the last question (for the animated leaderboard). */
+  prevScores: Record<string, number>;
+  playerIds: string[];
+}
+
+export interface PrivateTriviaState {
+  index: number;
+  stage: TriviaStage;
+  /** My locked answer to the current question, or null. */
+  answer: TriviaAnswerValue | null;
+  /** On the reveal: my points for this question and whether I got it. */
+  points: number | null;
+  correct: boolean | null;
+  score: number;
+}

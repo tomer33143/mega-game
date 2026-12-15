@@ -6,6 +6,8 @@ import {
   BetAckMessage,
   GamePrivateMessage,
   PrivatePokerState,
+  PrivateTriviaState,
+  PublicTriviaState,
   PublicPokerState,
   PublicEveningState,
   PublicPlayer,
@@ -18,6 +20,7 @@ import { AudienceBox, ExtrasResultLines, StreakBadge } from './ExtrasPhone';
 import { WheelPull, isPhonePrizeHidden } from './WheelPull';
 import { WalletCounter } from './WalletCounter';
 import { PokerPhone } from './PokerPhone';
+import { TriviaPhone } from './TriviaPhone';
 import styles from './EveningPanel.module.css';
 import { PlayerTag } from '@/components/avatar';
 
@@ -496,6 +499,16 @@ function PureGamePanel({
   players: PublicPlayer[];
   onAction: (action: unknown) => void;
 }) {
+  if (evening.game?.kind === 'trivia') {
+    return (
+      <TriviaPhone
+        meId={meId}
+        view={evening.game.view as PublicTriviaState}
+        me={gamePrivate?.kind === 'trivia' ? (gamePrivate.view as PrivateTriviaState) : null}
+        onAction={onAction}
+      />
+    );
+  }
   if (evening.game?.kind === 'poker') {
     return (
       <PokerPhone

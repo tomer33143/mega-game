@@ -42,6 +42,8 @@ import {
 import { cryptoRandom } from '@/lib/random';
 import { joinChannel, RealtimeChannelHandle, send } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
+import { setTriviaHistory } from '@/lib/games/trivia/module';
+import { loadTriviaAsked, saveTriviaAsked } from '@/lib/storage';
 
 const TICK_MS = 250;
 /** After a TV refresh, phones count as connected for this long (presence re-syncs). */
@@ -84,6 +86,12 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   const eveningRef = useRef<EveningState>(evening);
   const privateChannelsRef = useRef<Map<string, PrivateChannelEntry>>(new Map());
   const lastWalletDigestRef = useRef<Map<string, string>>(new Map());
+
+  // Trivia remembers which questions this TV already asked (no repeats between evenings).
+  useEffect(() => {
+    setTriviaHistory({ load: () => loadTriviaAsked(), save: (ids) => saveTriviaAsked(ids) });
+    return () => setTriviaHistory(null);
+  }, []);
 
   const commit = useCallback((update: (s: EveningState) => EveningState): unknown => {
     try {

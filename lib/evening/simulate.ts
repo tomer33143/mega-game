@@ -6,6 +6,7 @@
  */
 import { DummyHouseState } from '@/lib/games/dummyHouse';
 import { pokerBotMove } from '@/lib/games/poker/bot';
+import type { TriviaState } from '@/lib/games/trivia/module';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
 import { CoinSide } from '@/lib/games/coinFlip';
@@ -71,6 +72,33 @@ registerBot('dummy_house', (game, rng, isConnected) => {
       playerId,
       action: { type: 'bet', amount: l.min + Math.floor(rng() * (l.max - l.min + 1)) },
     }));
+});
+
+registerBot('trivia', (game, rng, isConnected) => {
+  const g = game as TriviaState;
+  if (g.stage !== 'question') return [];
+  const q = g.questions[g.index];
+  return g.playerIds
+    .filter((id) => isConnected(id) && !(id in g.answers) && rng() < 0.9)
+    .map((playerId) => {
+      const value =
+        q.type === 'mc'
+          ? rng() < 0.5
+            ? (q.correct as number)
+            : Math.floor(rng() * 4)
+          : q.type === 'tf'
+            ? rng() < 0.6
+              ? (q.correct as boolean)
+              : !(q.correct as boolean)
+            : Math.max(
+                q.min!,
+                Math.min(
+                  q.max!,
+                  Math.round((q.correct as number) + (rng() - 0.5) * (q.max! - q.min!) * 0.2),
+                ),
+              );
+      return { playerId, action: { type: 'answer', index: g.index, value } };
+    });
 });
 
 registerBot('poker', (game, rng, isConnected) => {

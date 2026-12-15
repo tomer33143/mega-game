@@ -77,7 +77,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     emoji: '🧠',
     kind: 'prize',
     category: 'trivia',
-    available: false,
+    available: true,
     minPlayers: 1,
     blurb: '10 שאלות, פרס לפי הניקוד',
   },

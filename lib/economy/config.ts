@@ -82,3 +82,24 @@ export const FINAL_GAME_BUY_IN_MULTIPLIER = 1;
 
 /** Trivia prize: this many chips per participant, split by score. */
 export const TRIVIA_PRIZE_PER_PLAYER = 200;
+
+/** Trivia (stage 4): points by level (easy / medium / hard). */
+export const TRIVIA_LEVEL_POINTS: Readonly<Record<1 | 2 | 3, number>> = { 1: 100, 2: 200, 3: 300 };
+/** A correct answer gets up to this much extra for speed (0.5 = +50% when instant). */
+export const TRIVIA_SPEED_BONUS = 0.5;
+/** Levels of the 10 questions, in order. */
+export const TRIVIA_LEVELS: ReadonlyArray<1 | 2 | 3> = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3];
+/** How many slider and true/false questions each game has (the rest are multiple choice). */
+export const TRIVIA_SLIDER_COUNT = 2;
+export const TRIVIA_TF_COUNT = 2;
+/** Answer time (seconds). */
+export const TRIVIA_ANSWER_SECONDS = 20;
+export const TRIVIA_SLIDER_SECONDS = 25;
+/** An inexact slider answer gets at most this share, down to 0 at `TRIVIA_SLIDER_ZERO_AT` of the range. */
+export const TRIVIA_SLIDER_NEAR_SHARE = 0.5;
+export const TRIVIA_SLIDER_ZERO_AT = 0.1;
+/** Screen times between questions (seconds). */
+export const TRIVIA_LEVEL_INTRO_SECONDS = 3.5;
+export const TRIVIA_REVEAL_SECONDS = 6;
+export const TRIVIA_BOARD_SECONDS = 4.5;
+export const TRIVIA_FINAL_SECONDS = 6;

@@ -137,3 +137,28 @@ export function clearPlayerSession(storage: Storage | null = getLocalStorage()):
     // Ignore
   }
 }
+
+/**
+ * Trivia (stage 4): ids of questions already asked on this TV, so the next
+ * evenings prefer fresh ones. Kept without expiry (unlike the backups).
+ */
+export const TRIVIA_ASKED_KEY = 'mega_game_trivia_asked_v1';
+
+export function loadTriviaAsked(storage: Storage | null = getLocalStorage()): string[] {
+  if (!storage) return [];
+  try {
+    const raw = JSON.parse(storage.getItem(TRIVIA_ASKED_KEY) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveTriviaAsked(ids: string[], storage: Storage | null = getLocalStorage()): void {
+  if (!storage) return;
+  try {
+    storage.setItem(TRIVIA_ASKED_KEY, JSON.stringify([...new Set(ids)]));
+  } catch {
+    // Storage full or blocked: trivia still works, it may just repeat questions.
+  }
+}
