@@ -164,6 +164,16 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **`game`** — `{ kind, view }`: התצוגה הציבורית של המשחק שרץ. בפוקר זה `PublicPokerState` (`lib/protocol/poker.ts`). קלפי יד מופיעים בה רק בהצגה, בהרצה של אול-אין, או כשהזוכה בחר להראות. בדיקה אוטומטית מוודאת את זה.
 - **`result.pure`** — `true` במשחק טהור. אז `bets` הם ה-buy-ins ו-`payouts` הם הערימות בסוף.
 
+## 8.4 שלב 4: המארח בוחר, הבית והפרס
+
+- **בחירת משחק:** כש-`config.chooser` הוא `'host'`, הטלפונים לא מצביעים (`GAME_VOTE` נזרק). המארח בוחר בטלוויזיה (`hostPickGame`), ו-`choice.pickedBy` הוא `'host'`.
+- **משחק נגד הבית** (`kind: 'house'`: `crash`, `roulette`, `blackjack`) ו**משחק פרס** (`kind: 'prize'`: `trivia`) עוברים מ-choosing ישר ל-playing, עם כל השחקנים. אין betting ואין buyin.
+- **הפעולות** עוברות ב-`GAME_ACTION` הרגיל. הרשימה המלאה של המשחקים נגד הבית ב-[`docs/casino.md`](casino.md). בטריוויה: `{type:'answer', index, value}`, כאשר `index` הוא מספר השאלה ו-`value` הוא אינדקס התשובה, `true`/`false` או מספר בסליידר (ראו [`docs/trivia.md`](trivia.md)).
+- **`GAME_PRIVATE`:** `PrivateCrashState`, `PrivateRouletteState`, `PrivateBlackjackState` ו-`PrivateTriviaState` (`lib/protocol/`). בתוכם הגבולות של השחקן לסיבוב (`min`/`max`), ההימור שלו והמצב שלו. הארנק עצמו מגיע כרגיל ב-`WALLET_STATE`.
+- **מה סודי:** נקודת הפיצוץ, המספר ברולטה לפני הנחיתה, הקלף הסגור של הדילר והתשובה הנכונה בטריוויה לא יוצאים מהמארח לפני הזמן. בדיקות אוטומטיות מוודאות את זה.
+- **`result.mode`:** `'house'` בסיום משחק נגד הבית (`bets` = כמה כל אחד הימר, `payouts` = כמה חזר), `'prize'` בטריוויה.
+- **סיום ערב:** פעולת מארח בטלוויזיה (`finishEvening`), בלי הודעה מהטלפון.
+
 ## 9. מראה השחקן
 
 - **`JOIN_REQUEST.avatar`** — אימוג'י מהקטלוג (`lib/avatar`) או דמות בנויה `c:<גוף>-<עיניים>-<פה>-<ראש>` (כל חלק 0–7). ערך אחר נזרק, והמארח בוחר אווטאר פנוי.

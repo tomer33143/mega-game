@@ -116,13 +116,15 @@ registerBot('crash', (game, rng, isConnected) => {
         action: {
           type: 'bet',
           amount: l.min + Math.floor(rng() * (l.max - l.min + 1)),
-          auto: rng() < 0.5 ? Math.round((1.1 + rng() * 4) * 100) / 100 : null,
+          // Always a target: the simulator jumps between deadlines, so a bot that
+          // waits to cash by hand would only ever ride to the crash.
+          auto: Math.round((1.1 + rng() * 4) * 100) / 100,
         },
       }));
   if (g.stage === 'flying')
-    // Some players cash out by hand at a random moment (the simulator jumps between deadlines).
+    // Now and then a player grabs early by hand, below the target.
     return Object.keys(g.bets)
-      .filter((id) => isConnected(id) && !(id in g.cashed) && !(id in g.autos) && rng() < 0.3)
+      .filter((id) => isConnected(id) && !(id in g.cashed) && rng() < 0.1)
       .map((playerId) => ({ playerId, action: { type: 'cashout' } }));
   return [];
 });
@@ -338,13 +340,20 @@ export function playEvening(
     // --- other games: their bot acts as many times as the game asks ----------------
     if (s.phase === 'playing' && s.game && !coin && BOTS[s.game.kind]) {
       let acted = false;
+      // A batch is planned for one moment of the game: once its stage or round moves
+      // (e.g. everyone said "done" and the wheel spins), the rest is stale.
+      const moment = (g: unknown) => {
+        const x = g as { stage?: unknown; round?: unknown; hand?: unknown } | null;
+        return `${x?.stage}:${x?.round}:${x?.hand}`;
+      };
+      const at = moment(s.game);
       for (const { playerId, action } of BOTS[s.game.kind](
         s.game,
         actRng,
         isConnected,
         s.economy.wallets,
       )) {
-        if (s.phase !== 'playing') break;
+        if (s.phase !== 'playing' || moment(s.game) !== at) break;
         s = gameAction(s, playerId, action, now, rng, isConnected);
         acted = true;
         check();

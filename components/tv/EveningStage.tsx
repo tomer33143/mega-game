@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Card } from '@/components/ui';
+import { houseProfit, triviaMinted } from '@/lib/economy';
 import { EveningState, isCoinFlip, toPublicEvening } from '@/lib/evening';
 import {
   PublicBlackjackState,
@@ -404,6 +405,12 @@ export function EveningStage({
             }))}
           />
         )}
+        {pub.phase === 'finished' && (
+          <EveningSummary
+            house={houseProfit(evening.economy)}
+            trivia={triviaMinted(evening.economy)}
+          />
+        )}
       </section>
 
       <footer className={styles.footer}>
@@ -488,6 +495,26 @@ function WaitBar({
         <Button variant="secondary" size="sm" onClick={onAdvance}>
           ⏭ להמשיך עכשיו
         </Button>
+      )}
+    </div>
+  );
+}
+
+/** Under the podium: how the house did tonight and what trivia added (stage 4 M6). */
+function EveningSummary({ house, trivia }: { house: number; trivia: number }) {
+  if (house === 0 && trivia === 0) return null;
+  return (
+    <div className={styles.eveningSummary}>
+      {house !== 0 && (
+        <span>
+          🏦 {house > 0 ? 'הבית הרוויח הערב' : 'הבית הפסיד הערב'}{' '}
+          <strong>{Math.abs(house).toLocaleString('he-IL')}</strong> 🪙
+        </span>
+      )}
+      {trivia > 0 && (
+        <span>
+          🧠 הטריוויה הוסיפה <strong>{trivia.toLocaleString('he-IL')}</strong> 🪙
+        </span>
       )}
     </div>
   );

@@ -517,3 +517,16 @@
   background: var(--neon-lime);
   color: #062100;
 }
+
+.eveningSummary {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  margin-top: 12px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.eveningSummary strong {
+  color: var(--neon-amber);
+}
