@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useMemo, useState } from 'react';
 import { FortuneWheel, WHEEL_SPIN_MS, WheelSpinView } from '@/components/wheel/FortuneWheel';
 import { EveningState, wheelResultMs } from '@/lib/evening';
@@ -76,7 +77,7 @@ export function WheelStage({ evening, players, prizes, chances }: WheelStageProp
             {won > 0 ? (
               <>
                 {jackpot && <span className={styles.jackpot}>💰 ג׳קפוט! 💰</span>}
-                <span className={styles.amount}>+{won.toLocaleString('he-IL')} 🪙</span>
+                <span className={styles.amount}>{ltr(`+${won.toLocaleString('he-IL')}`)} 🪙</span>
                 <span className={styles.back}>חוזר/ת למשחק!</span>
               </>
             ) : (

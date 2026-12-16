@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui';
 import {
@@ -58,7 +59,7 @@ interface EveningPanelProps {
 }
 
 const chips = (n: number) => n.toLocaleString('he-IL');
-const signed = (n: number) => (n > 0 ? `+${chips(n)}` : n < 0 ? `−${chips(-n)}` : '0');
+const signed = (n: number) => (n > 0 ? ltr(`+${chips(n)}`) : n < 0 ? ltr(`−${chips(-n)}`) : '0');
 
 const ACK_REASONS: Record<string, string> = {
   BELOW_MIN_BET: 'מתחת להימור המינימלי',

@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:screens": "vitest run --config vitest.e2e.config.ts",
     "trivia:media": "node scripts/build-trivia-media.mjs"
   },
   "dependencies": {
@@ -38,6 +39,7 @@
     "eslint-config-prettier": "^9.1.0",
     "flag-icons": "^7.8.0",
     "i18n-iso-countries": "^7.14.0",
+    "playwright-core": "^1.40.1",
     "prettier": "^3.2.5",
     "topojson-client": "^3.1.0",
     "typescript": "^5.3.3",

@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Card } from '@/components/ui';
 import { houseProfit, triviaMinted } from '@/lib/economy';
@@ -60,7 +61,7 @@ function useNow(intervalMs = 200): number {
 }
 
 const chips = (n: number) => n.toLocaleString('he-IL');
-const signed = (n: number) => (n > 0 ? `+${chips(n)}` : n < 0 ? `−${chips(-n)}` : '0');
+const signed = (n: number) => (n > 0 ? ltr(`+${chips(n)}`) : n < 0 ? ltr(`−${chips(-n)}`) : '0');
 
 /** A payout that counts up when its chips land in the row. */
 function LandingAmount({ amount, landAt }: { amount: number; landAt: number | null }) {

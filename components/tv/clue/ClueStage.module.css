@@ -9,7 +9,7 @@
 .stage {
   position: relative;
   width: 100%;
-  height: calc(min(72vh, 820px) - var(--tv-safe-y, 0vh));
+  height: calc(min(68vh, 820px) - var(--tv-safe-y, 0vh));
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(240px, 19vw, 360px);
   gap: clamp(14px, 1.4vw, 26px);

@@ -127,6 +127,8 @@
   background: linear-gradient(180deg, #fff6cf, #ffcf4a 45%, #ff9d00);
   -webkit-background-clip: text;
   background-clip: text;
+  /* Room for italic / wide last letters: the gradient only paints inside the box (stage 5.5). */
+  padding-inline: 0.12em;
   color: transparent;
   filter: drop-shadow(0 0 10px rgba(255, 184, 0, 0.6));
   font-variant-numeric: tabular-nums;

@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { PublicPlayer, PublicPokerPot, PublicPokerState } from '@/lib/protocol';
@@ -238,7 +239,7 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
               </div>
             )}
             {s.handName && <span className={styles.handName}>{s.handName}</span>}
-            {won > 0 && <span className={styles.won}>+{chips(won)}</span>}
+            {won > 0 && <span className={styles.won}>{ltr(`+${chips(won)}`)}</span>}
           </div>
         );
       })}

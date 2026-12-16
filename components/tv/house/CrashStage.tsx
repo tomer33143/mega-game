@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr, multText } from '@/lib/ltr';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { multAt, multColor } from '@/components/phone/house/CrashPhone';
@@ -355,7 +356,7 @@ export function CrashStage({ view, players }: { view: PublicCrashState; players:
                 <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
               </span>
               <span className={styles.chuteLabel}>
-                {c.mult.toFixed(2)}× · +{fmt(c.payout)}
+                {multText(c.mult)} · {ltr(`+${fmt(c.payout)}`)}
               </span>
             </div>
           );
@@ -414,7 +415,7 @@ export function CrashStage({ view, players }: { view: PublicCrashState; players:
               <span className={styles.pName}>{p?.name ?? id}</span>
               <span className={styles.pBet}>
                 {c
-                  ? `+${fmt(c.payout)}`
+                  ? ltr(`+${fmt(c.payout)}`)
                   : bet
                     ? `${fmt(bet)} 🪙`
                     : view.stage === 'betting'

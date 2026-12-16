@@ -103,9 +103,13 @@
   font-size: clamp(5rem, 11vw, 12rem);
   font-weight: 900;
   font-style: italic;
-  letter-spacing: 0.02em;
   line-height: 1;
   direction: ltr;
+  /* The italic N leans out of the box and background-clip: text paints only
+     inside it: pad both sides (em grows with the font), a bit more at the end. */
+  width: fit-content;
+  padding: 0.04em 0.12em;
+  padding-inline-end: 0.2em;
   background: linear-gradient(180deg, #fff 0%, var(--g1) 40%, var(--g2) 100%);
   -webkit-background-clip: text;
   background-clip: text;

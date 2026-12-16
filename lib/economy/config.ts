@@ -174,7 +174,14 @@ export const CLUE_PRIZE_PER_PLAYER = 100;
 export const CLUE_VOTE_SECONDS = 25;
 /** The whole key stays on the TV this long after the game ends. */
 export const CLUE_OVER_SECONDS = 9;
-/** The board's own turn when one team plays alone (3+ players): one of its cards flips. */
+/** The board's own turn when a whole team dropped out mid-game: one of the missing team's cards flips. */
 export const CLUE_BOARD_TURN_SECONDS = 2.5;
 /** Recently used words are kept out of the next boards (localStorage). */
 export const CLUE_RECENT_WORDS = 200;
+
+// --- TV screen (stage 5.5) -------------------------------------------------------------
+/**
+ * The TV content shrinks to fit the screen (FitBox) down to this scale; below it
+ * the screen is logged in ?debug=1 so its layout gets fixed.
+ */
+export const TV_MIN_SCALE = 0.35;

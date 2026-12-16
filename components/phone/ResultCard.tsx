@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { PublicEveningState, PublicPlayer } from '@/lib/protocol';
@@ -10,7 +11,7 @@ import styles from './ResultCard.module.css';
 type Result = NonNullable<PublicEveningState['result']>;
 
 const chips = (n: number) => Math.round(n).toLocaleString('he-IL');
-const signed = (n: number) => (n > 0 ? `+${chips(n)}` : n < 0 ? `−${chips(-n)}` : '0');
+const signed = (n: number) => (n > 0 ? ltr(`+${chips(n)}`) : n < 0 ? ltr(`−${chips(-n)}`) : '0');
 
 /** BIG / MEGA / EPIC with a vibration that grows with it. */
 const TIER_BUZZ = {
@@ -168,7 +169,7 @@ export function ResultCard({
                   data-sign={n > 0 ? 'up' : n < 0 ? 'down' : undefined}
                   dir="ltr"
                 >
-                  {isPrize ? `+${chips(n)}` : signed(n)}
+                  {isPrize ? ltr(`+${chips(n)}`) : signed(n)}
                 </span>
               </li>
             );

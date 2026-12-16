@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { RESULT_TEXT } from '@/components/phone/house/BlackjackPhone';
@@ -228,7 +229,7 @@ export function BlackjackStage({
               >
                 {seat?.hands.map((h) => (h.result ? RESULT_TEXT[h.result] : '')).join(' · ')}{' '}
                 {res.returned > res.staked
-                  ? `+${fmt(res.returned - res.staked)}`
+                  ? ltr(`+${fmt(res.returned - res.staked)}`)
                   : res.returned < res.staked
                     ? `−${fmt(res.staked - res.returned)}`
                     : ''}

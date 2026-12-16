@@ -149,6 +149,8 @@
   background-size: 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
+  /* Room for italic / wide last letters: the gradient only paints inside the box (stage 5.5). */
+  padding-inline: 0.12em;
   color: transparent;
   animation: shine 5s linear infinite;
 }

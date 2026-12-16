@@ -3,7 +3,7 @@
   grid-template-columns: 0.9fr 1.25fr;
   gap: 24px;
   width: 100%;
-  height: min(68vh, 720px);
+  height: min(64vh, 720px);
   direction: ltr;
 }
 

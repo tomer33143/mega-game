@@ -69,19 +69,46 @@ describe('מבצע רמז: board and key', () => {
 });
 
 describe('מבצע רמז: teams', () => {
-  it('needs a commander and an agent in every team that has players', () => {
+  it('needs two teams, each with a commander and an agent', () => {
     let s = startClue(['a', 'b', 'c', 'd'], T0, seeded(1));
     expect(teamsProblem(s)).not.toBeNull();
     s = clueAction(s, 'a', { type: 'team', team: 'red', captain: true }, T0, on);
-    expect(teamsProblem(s)).toMatch(/סוכן/);
     s = clueAction(s, 'b', { type: 'team', team: 'red' }, T0, on);
-    expect(teamsProblem(s)).toBeNull(); // one team against the board
+    expect(teamsProblem(s)).toBe('כולם באותה קבוצה, צריך להתחלק לשתיים');
     s = clueAction(s, 'c', { type: 'team', team: 'blue' }, T0, on);
     expect(teamsProblem(s)).toMatch(/מפקד/);
     expect(() => clueAction(s, HOST_ID, { type: 'start' }, T0, on)).toThrow('TEAMS_NOT_READY');
     expect(() => clueAction(s, 'd', { type: 'team', team: 'red', captain: true }, T0, on)).toThrow(
       'CAPTAIN_TAKEN',
     );
+    s = clueAction(s, 'c', { type: 'team', team: 'blue', captain: true }, T0, on);
+    expect(teamsProblem(s)).toMatch(/סוכן/);
+    s = clueAction(s, 'd', { type: 'team', team: 'blue' }, T0, on);
+    expect(teamsProblem(s)).toBeNull();
+  });
+
+  it('3 players cannot start, 4 split 2-2 can, 4 all in red cannot', () => {
+    const three = setup(['a', 'b', 'c'], {
+      a: ['red', true],
+      b: ['red', false],
+      c: ['blue', true],
+    });
+    expect(() => clueAction(three, HOST_ID, { type: 'start' }, T0, on)).toThrow('TEAMS_NOT_READY');
+    const lone = setup(['a', 'b', 'c'], {
+      a: ['blue', true],
+      b: ['blue', false],
+      c: ['blue', false],
+    });
+    expect(() => clueAction(lone, 'b', { type: 'start' }, T0, on)).toThrow('TEAMS_NOT_READY');
+    expect(four().stage).toBe('clue');
+    const allRed = setup(['a', 'b', 'c', 'd'], {
+      a: ['red', true],
+      b: ['red', false],
+      c: ['red', false],
+      d: ['red', false],
+    });
+    expect(teamsProblem(allRed)).toBe('כולם באותה קבוצה, צריך להתחלק לשתיים');
+    expect(() => clueAction(allRed, HOST_ID, { type: 'start' }, T0, on)).toThrow('TEAMS_NOT_READY');
   });
 
   it('a player who leaves a team stops being its commander', () => {
@@ -252,37 +279,44 @@ describe('מבצע רמז: secrets', () => {
   });
 });
 
-describe('מבצע רמז: against the board (3 players)', () => {
-  it('the lone team owns the 9 words and the board flips one of its own after each turn', () => {
-    let s = setup(
-      ['a', 'b', 'c'],
-      { a: ['blue', true], b: ['blue', false], c: ['blue', false] },
-      7,
-    );
-    s = clueAction(s, 'b', { type: 'start' }, T0, on);
-    expect(s.solo).toBe('blue');
-    expect(s.turn).toBe('blue');
-    expect(s.key.filter((c) => c === 'blue')).toHaveLength(9);
-    s = clueAction(s, 'a', { type: 'clue', word: 'רמז', count: 1 }, T0, on);
-    s = clueAction(s, 'b', { type: 'propose', target: idxOf(s, 'neutral') }, T0, on);
-    s = clueAction(s, 'c', { type: 'vote', yes: true }, T0, on);
+describe('מבצע רמז: a team drops out mid-game', () => {
+  it('the other team goes on against the board, which plays the missing words', () => {
+    let s = four(7);
+    const out = s.turn === 'red' ? 'blue' : 'red';
+    const gone = new Set(out === 'red' ? ['a', 'b'] : ['c', 'd']);
+    const isOn = (id: string) => !gone.has(id);
+    // The team that stays gives a clue and ends its turn: the board flips one of the missing team's words.
+    s = clueTick(s, T0 + 1000, seeded(1), isOn);
+    expect(s.solo).toBe(s.turn);
+    s = clueAction(s, captainOf(s), { type: 'clue', word: 'רמז', count: 1 }, T0, isOn);
+    s = clueAction(s, agentOf(s), { type: 'propose', target: idxOf(s, 'neutral') }, T0, isOn);
     expect(s.stage).toBe('board');
-    s = clueTick(s, T0 + 10_000, seeded(1), on);
-    expect(s.revealed.filter((r, i) => r && s.key[i] === 'red')).toHaveLength(1);
+    s = clueTick(s, T0 + 20_000, seeded(1), isOn);
+    expect(s.revealed.filter((r, i) => r && s.key[i] === out)).toHaveLength(1);
     expect(s.stage).toBe('clue');
+    expect(s.turn).toBe(s.solo);
   });
 
-  it('is open from 3 players on the picker', () => {
-    expect(GAME_CATALOG.clue.minPlayers).toBe(3);
-    expect(unavailableReason('clue', { players: 2, withChips: 2, blockedRepeat: null })).toMatch(
-      /3/,
+  it("on the missing team's turn, the board takes it", () => {
+    let s = four(7);
+    const out = s.turn;
+    const gone = new Set(out === 'red' ? ['a', 'b'] : ['c', 'd']);
+    s = clueTick(s, T0 + 1000, seeded(1), (id) => !gone.has(id));
+    expect(s.stage).toBe('board');
+    expect(s.solo).not.toBe(out);
+  });
+
+  it('is open from 4 players on the picker', () => {
+    expect(GAME_CATALOG.clue.minPlayers).toBe(4);
+    expect(unavailableReason('clue', { players: 3, withChips: 3, blockedRepeat: null })).toBe(
+      'צריך לפחות 4 שחקנים',
     );
-    expect(unavailableReason('clue', { players: 3, withChips: 3, blockedRepeat: null })).toBeNull();
+    expect(unavailableReason('clue', { players: 4, withChips: 4, blockedRepeat: null })).toBeNull();
   });
 });
 
 describe('מבצע רמז: whole evenings', () => {
-  for (const n of [3, 4, 7]) {
+  for (const n of [4, 5, 7]) {
     it(`${n} players, balanced, the winners share the prize`, () => {
       const { final } = playEvening(
         Array.from({ length: n }, (_, i) => `p${i + 1}`),

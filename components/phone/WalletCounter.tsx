@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useEffect, useRef, useState } from 'react';
 import styles from './WalletCounter.module.css';
 
@@ -51,7 +52,7 @@ export function WalletCounter({ balance }: { balance: number }) {
       </span>
       {delta && (
         <span key={`d${delta.key}`} className={styles.delta} data-dir={dir} aria-hidden>
-          {delta.amount > 0 ? `+${chips(delta.amount)}` : `−${chips(-delta.amount)}`}
+          {delta.amount > 0 ? ltr(`+${chips(delta.amount)}`) : ltr(`−${chips(-delta.amount)}`)}
         </span>
       )}
       {delta &&

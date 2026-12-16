@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { GAME_CATALOG, getPlayableGames } from '@/lib/evening';
+import { CATEGORIES, CATEGORY_ORDER } from '@/lib/evening/categories';
 import { PublicPlayer } from '@/lib/protocol';
 import styles from './LobbyFx.module.css';
 
@@ -112,26 +113,32 @@ export function WelcomeToast({ players }: { players: PublicPlayer[] }) {
 
 /** The games that can be voted on tonight. */
 export function GamesStrip() {
+  // Stage 5.5: one chip per category (with its games as a line under it) keeps the
+  // lobby to one row, however many trivia categories there are.
   const games = getPlayableGames().map((id) => GAME_CATALOG[id]);
   return (
     <div className={styles.games}>
       <span className={styles.gamesTitle}>🎮 משחקים הערב</span>
-      {games.map((g, i) => (
-        <div key={g.id} className={styles.game} style={{ animationDelay: `${i * 0.6}s` }}>
-          <span className={styles.gameEmoji}>{g.emoji}</span>
-          <span className={styles.gameText}>
-            <strong>{g.name}</strong>
-            <em data-kind={g.kind}>{g.kind === 'pure' ? 'הימור חובה' : 'הימור אופציונלי'}</em>
-          </span>
-        </div>
-      ))}
-      <div className={styles.game} data-soon="">
-        <span className={styles.gameEmoji}>✨</span>
-        <span className={styles.gameText}>
-          <strong>ועוד בקרוב</strong>
-          <em>טריוויה, מאפיה ועוד</em>
-        </span>
-      </div>
+      {CATEGORY_ORDER.map((cat, i) => {
+        const mine = games.filter((g) => g.category === cat);
+        if (!mine.length) return null;
+        const c = CATEGORIES[cat];
+        return (
+          <div
+            key={cat}
+            className={styles.game}
+            style={{ animationDelay: `${i * 0.6}s`, borderColor: c.color }}
+          >
+            <span className={styles.gameEmoji}>{c.emoji}</span>
+            <span className={styles.gameText}>
+              <strong>
+                {c.name} · {mine.length}
+              </strong>
+              <em>{mine.map((g) => g.emoji).join(' ')}</em>
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

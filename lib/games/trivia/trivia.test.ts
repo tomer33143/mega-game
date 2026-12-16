@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkBalance, TRIVIA_LEVELS, TRIVIA_PRIZE_PER_PLAYER, triviaMinted } from '@/lib/economy';
 import { createEvening, hostPickGame, startEvening, tick } from '@/lib/evening';
 import { playEvening, refresh, seeded } from '@/lib/evening/simulate';
+import DIFFICULTY from '@/scripts/difficulty-5.5.json';
 import { TRIVIA_BANKS } from './questions';
 import { startTrivia, triviaModule, TriviaState } from './module';
 import { answerPoints, sliderShare } from './scoring';
@@ -53,6 +54,71 @@ describe('trivia question banks', () => {
         if (q.fact !== undefined) expect(q.fact.length, where).toBeGreaterThan(0);
       }
     }
+  });
+});
+
+describe('slider ranges (stage 5.5)', () => {
+  const zone = (q: { answer: number; min: number; max: number }) =>
+    Math.min(4, Math.floor(((q.answer - q.min) / (q.max - q.min)) * 5));
+
+  it('the answer is not in the middle: under 30% in 40-60%, and every fifth is used', () => {
+    for (const [bank, pool] of Object.entries(TRIVIA_BANKS)) {
+      const sliders = pool.filter((q) => q.type === 'slider') as Array<{
+        answer: number;
+        min: number;
+        max: number;
+      }>;
+      const zones = [0, 0, 0, 0, 0];
+      for (const q of sliders) zones[zone(q)]++;
+      expect(zones[2] / sliders.length, `${bank} ${zones.join('/')}`).toBeLessThan(0.3);
+      for (const [z, n] of zones.entries())
+        expect(n, `${bank}: zone ${z} is empty`).toBeGreaterThan(0);
+    }
+  });
+
+  it('ranges are sane: at least 10 steps, counts not below 0, years not past this year', () => {
+    const year = new Date().getFullYear();
+    for (const pool of Object.values(TRIVIA_BANKS))
+      for (const q of pool) {
+        if (q.type !== 'slider') continue;
+        expect(q.max - q.min, q.id).toBeGreaterThanOrEqual(10);
+        if (q.answer >= 0 && !/צלזיוס/.test(q.q)) expect(q.min, q.id).toBeGreaterThanOrEqual(0);
+        if (/באיזו שנה/.test(q.q) && q.answer <= year)
+          expect(q.max, q.id).toBeLessThanOrEqual(year);
+      }
+  });
+
+  it('putting the slider in the middle without knowing anything earns almost nothing', () => {
+    const sliders = Object.values(TRIVIA_BANKS)
+      .flat()
+      .filter((q) => q.type === 'slider') as Array<{ answer: number; min: number; max: number }>;
+    const avg =
+      sliders.reduce(
+        (a, q) => a + sliderShare(Math.round((q.min + q.max) / 2), q.answer, q.min, q.max),
+        0,
+      ) / sliders.length;
+    expect(avg).toBeLessThan(0.08);
+  });
+});
+
+describe('difficulty levels (stage 5.5)', () => {
+  it('every bank keeps at least 15% of each level', () => {
+    for (const [bank, pool] of Object.entries(TRIVIA_BANKS)) {
+      for (const level of [1, 2, 3]) {
+        const share = pool.filter((q) => q.level === level).length / pool.length;
+        expect(share, `${bank} level ${level}`).toBeGreaterThanOrEqual(0.15);
+      }
+    }
+  });
+
+  it('the reviewed questions keep their new level (e.g. Tu BiShvat in winter is easy)', () => {
+    const all = Object.values(TRIVIA_BANKS).flat();
+    const byId = new Map(all.map((q) => [q.id, q]));
+    expect(byId.get('ISR-L3-160')?.level).toBe(1);
+    for (const [id, level] of Object.entries(DIFFICULTY.byId))
+      expect(byId.get(id)?.level, id).toBe(level);
+    // True/false at level 3 only where the fact itself surprises.
+    expect(all.filter((q) => q.type === 'tf' && q.level === 3).length).toBeLessThan(60);
   });
 });
 
@@ -155,7 +221,11 @@ describe('trivia game', () => {
       if (id === 'c') return null;
       if (q.type === 'mc') return ((q.correct as number) + 1) % 4;
       if (q.type === 'tf') return !q.correct;
-      return q.correct === q.max ? q.min : q.max; // far away
+      // The far end of the range.
+      const c = q.correct as number;
+      const lo = q.min ?? 0;
+      const hi = q.max ?? 0;
+      return c - lo > hi - c ? lo : hi;
     });
     expect(s.scores).toEqual({ a: 0, b: 0, c: 0 });
   });

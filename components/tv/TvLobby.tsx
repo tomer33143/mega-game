@@ -5,7 +5,7 @@ import { DebugLog } from '@/components/ui/DebugLog';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
-import { Button, Card } from '@/components/ui';
+import { Button, Card, FitBox } from '@/components/ui';
 import {
   addOrReconnectPlayer,
   approveTakeoverRequest,
@@ -50,6 +50,7 @@ import {
   trackPresence,
 } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
+import { TV_MIN_SCALE } from '@/lib/economy/config';
 import { EveningState } from '@/lib/evening';
 import { clearHostRoomBackup, loadHostRoomBackup, saveHostRoomBackup } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
@@ -734,105 +735,111 @@ export function TvLobby() {
         )}
 
         {room && (
-          <div
-            ref={stageRef}
-            className={styles.mainGrid}
-            style={eveningActive ? { gridTemplateColumns: '1fr' } : undefined}
+          <FitBox
+            className={styles.fit}
+            minScale={TV_MIN_SCALE}
+            label={eveningActive ? `tv:${evening.phase}` : 'tv:lobby'}
           >
-            {!eveningActive && (
-              <Card glow="cyan" className={styles.joinPanel}>
-                <div className={styles.joinSteps}>
-                  <span className={styles.stepNum}>1</span>
-                  <span>סרקו עם המצלמה</span>
-                </div>
-
-                <QrFrame>
-                  <QrDisplay joinUrl={fullJoinUrl} />
-                </QrFrame>
-
-                <div className={styles.joinSteps}>
-                  <span className={styles.stepNum}>2</span>
-                  <span>או הקלידו את הקוד באתר</span>
-                </div>
-                <RoomCodeTiles code={room.code} />
-                <div className={styles.shortLink}>{displayShortUrl || joinPath}</div>
-              </Card>
-            )}
-
-            {!eveningActive ? (
-              <Card className={styles.lobbyPanel}>
-                <div className={styles.lobbyHeader}>
-                  <h1 className={styles.lobbyTitle}>
-                    מי בא <span className={styles.titleShine}>לשחק?</span>
-                  </h1>
-                  <div className={styles.playerCounter}>
-                    <strong>{room.players.length}</strong>
-                    <span>/ {room.maxPlayers}</span>
-                    <em>
-                      {connectedCount === room.players.length
-                        ? 'כולם מחוברים'
-                        : `${connectedCount} מחוברים`}
-                    </em>
+            <div
+              ref={stageRef}
+              className={styles.mainGrid}
+              style={eveningActive ? { gridTemplateColumns: '1fr' } : undefined}
+            >
+              {!eveningActive && (
+                <Card glow="cyan" className={styles.joinPanel}>
+                  <div className={styles.joinSteps}>
+                    <span className={styles.stepNum}>1</span>
+                    <span>סרקו עם המצלמה</span>
                   </div>
-                </div>
 
-                <div className={styles.playersGrid}>
-                  {room.players.map((player) => (
-                    <PlayerTile
-                      key={player.id}
-                      player={player}
-                      nickname={nicknameFor(player.id)}
-                      onRemove={handleRemovePlayer}
-                    />
-                  ))}
-                  {Array.from({ length: emptySlotsCount }).map((_, idx) => (
-                    <EmptyPlayerSlot key={`empty-${idx}`} index={room.players.length + idx + 1} />
-                  ))}
-                </div>
+                  <QrFrame>
+                    <QrDisplay joinUrl={fullJoinUrl} />
+                  </QrFrame>
 
-                <GamesStrip />
-
-                <div className={styles.lobbyFooter}>
-                  <div className={styles.lengthBox}>
-                    <span className={styles.lengthLabel}>♾️ משחקים כמה שבא לכם</span>
-                    <span className={styles.lengthHint}>
-                      המארח בוחר כל משחק מהטלוויזיה, ו&quot;סיום ערב&quot; מביא לפודיום
-                    </span>
+                  <div className={styles.joinSteps}>
+                    <span className={styles.stepNum}>2</span>
+                    <span>או הקלידו את הקוד באתר</span>
                   </div>
-                  <div className={styles.startBox}>
-                    <span className={styles.minPlayersNote}>
-                      {canStartGame(room)
-                        ? 'הכול מוכן!'
-                        : `צריך עוד ${Math.max(1, room.minPlayers - room.players.length)} כדי להתחיל`}
-                    </span>
-                    <Button
-                      variant="success"
-                      size="xl"
-                      disabled={!canStartGame(room)}
-                      onClick={handleStartEvening}
-                      className={canStartGame(room) ? styles.startReady : undefined}
-                    >
-                      יאללה, מתחילים! 🚀
-                    </Button>
-                  </div>
-                </div>
+                  <RoomCodeTiles code={room.code} />
+                  <div className={styles.shortLink}>{displayShortUrl || joinPath}</div>
+                </Card>
+              )}
 
-                <TipsTicker />
-              </Card>
-            ) : (
-              <EveningStage
-                evening={evening}
-                players={room.players}
-                onCancelGame={eveningHost.cancelCurrentGame}
-                onExitGame={eveningHost.exitGame}
-                onAdvance={eveningHost.advance}
-                onPickGame={eveningHost.pickGame}
-                onHostGameAction={eveningHost.hostGameAction}
-                reactions={eveningHost.reactions}
-                onEndEvening={handleEndEvening}
-              />
-            )}
-          </div>
+              {!eveningActive ? (
+                <Card className={styles.lobbyPanel}>
+                  <div className={styles.lobbyHeader}>
+                    <h1 className={styles.lobbyTitle}>
+                      מי בא <span className={styles.titleShine}>לשחק?</span>
+                    </h1>
+                    <div className={styles.playerCounter}>
+                      <strong>{room.players.length}</strong>
+                      <span>/ {room.maxPlayers}</span>
+                      <em>
+                        {connectedCount === room.players.length
+                          ? 'כולם מחוברים'
+                          : `${connectedCount} מחוברים`}
+                      </em>
+                    </div>
+                  </div>
+
+                  <div className={styles.playersGrid}>
+                    {room.players.map((player) => (
+                      <PlayerTile
+                        key={player.id}
+                        player={player}
+                        nickname={nicknameFor(player.id)}
+                        onRemove={handleRemovePlayer}
+                      />
+                    ))}
+                    {Array.from({ length: emptySlotsCount }).map((_, idx) => (
+                      <EmptyPlayerSlot key={`empty-${idx}`} index={room.players.length + idx + 1} />
+                    ))}
+                  </div>
+
+                  <GamesStrip />
+
+                  <div className={styles.lobbyFooter}>
+                    <div className={styles.lengthBox}>
+                      <span className={styles.lengthLabel}>♾️ משחקים כמה שבא לכם</span>
+                      <span className={styles.lengthHint}>
+                        המארח בוחר כל משחק מהטלוויזיה, ו&quot;סיום ערב&quot; מביא לפודיום
+                      </span>
+                    </div>
+                    <div className={styles.startBox}>
+                      <span className={styles.minPlayersNote}>
+                        {canStartGame(room)
+                          ? 'הכול מוכן!'
+                          : `צריך עוד ${Math.max(1, room.minPlayers - room.players.length)} כדי להתחיל`}
+                      </span>
+                      <Button
+                        variant="success"
+                        size="xl"
+                        disabled={!canStartGame(room)}
+                        onClick={handleStartEvening}
+                        className={canStartGame(room) ? styles.startReady : undefined}
+                      >
+                        יאללה, מתחילים! 🚀
+                      </Button>
+                    </div>
+                  </div>
+
+                  <TipsTicker />
+                </Card>
+              ) : (
+                <EveningStage
+                  evening={evening}
+                  players={room.players}
+                  onCancelGame={eveningHost.cancelCurrentGame}
+                  onExitGame={eveningHost.exitGame}
+                  onAdvance={eveningHost.advance}
+                  onPickGame={eveningHost.pickGame}
+                  onHostGameAction={eveningHost.hostGameAction}
+                  reactions={eveningHost.reactions}
+                  onEndEvening={handleEndEvening}
+                />
+              )}
+            </div>
+          </FitBox>
         )}
       </main>
 

@@ -168,7 +168,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     kind: 'prize',
     category: 'board',
     available: true,
-    minPlayers: 3,
+    minPlayers: 4,
     blurb: 'שתי קבוצות, מפקד/ת אחד/ת ורמז של מילה אחת',
   },
   dummy_house: {

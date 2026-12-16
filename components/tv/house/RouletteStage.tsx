@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import {
@@ -266,7 +267,7 @@ export function RouletteStage({
                 <span className={styles.pAmount}>
                   {pay
                     ? pay.returned > 0
-                      ? `+${fmt(pay.returned)}`
+                      ? ltr(`+${fmt(pay.returned)}`)
                       : `−${fmt(pay.staked)}`
                     : staked > 0
                       ? `${fmt(staked)} 🪙`

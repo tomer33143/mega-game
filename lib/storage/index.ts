@@ -200,3 +200,48 @@ export function addTriviaReport(
   }
   return next;
 }
+
+/**
+ * Stage 5.5: players rate a question from the phone after its reveal ("too easy",
+ * "too hard", "mistake"). Kept on the TV, downloaded from the final board, so the
+ * levels can be tuned from real evenings and not guesses.
+ */
+export const TRIVIA_FEEDBACK_KEY = 'mega_game_trivia_feedback_v1';
+
+export type TriviaFeedbackKind = 'easy' | 'hard' | 'wrong';
+
+export interface TriviaFeedback {
+  id: string;
+  text: string;
+  category: string;
+  level: number;
+  kind: TriviaFeedbackKind;
+  by: string;
+  at: number;
+}
+
+export function loadTriviaFeedback(storage: Storage | null = getLocalStorage()): TriviaFeedback[] {
+  if (!storage) return [];
+  try {
+    const raw = JSON.parse(storage.getItem(TRIVIA_FEEDBACK_KEY) ?? '[]');
+    return Array.isArray(raw) ? raw.filter((r) => r && typeof r.id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Adds one rating (one per player and question: a second tap replaces the first). */
+export function addTriviaFeedback(
+  entry: TriviaFeedback,
+  storage: Storage | null = getLocalStorage(),
+): TriviaFeedback[] {
+  const list = loadTriviaFeedback(storage).filter((r) => !(r.id === entry.id && r.by === entry.by));
+  // Bounded: the oldest go first.
+  const next = [...list, entry].slice(-2000);
+  try {
+    storage?.setItem(TRIVIA_FEEDBACK_KEY, JSON.stringify(next));
+  } catch {
+    // Storage full or blocked: the rating is lost, nothing else breaks.
+  }
+  return next;
+}

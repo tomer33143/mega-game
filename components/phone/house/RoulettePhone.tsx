@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useEffect, useState } from 'react';
 import {
   colOf,
@@ -154,7 +155,7 @@ export function RoulettePhone({
               </p>
               {pay ? (
                 pay.returned > 0 ? (
-                  <p className={styles.won}>+{fmt(pay.returned)} 🪙</p>
+                  <p className={styles.won}>{ltr(`+${fmt(pay.returned)}`)} 🪙</p>
                 ) : (
                   <p className={styles.lost}>הפסדת {fmt(pay.staked)} 🪙</p>
                 )

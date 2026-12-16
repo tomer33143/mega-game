@@ -39,6 +39,8 @@
   background: linear-gradient(120deg, #ffffff 10%, var(--neon-cyan) 52%, var(--neon-pink) 92%);
   -webkit-background-clip: text;
   background-clip: text;
+  /* Room for italic / wide last letters: the gradient only paints inside the box (stage 5.5). */
+  padding-inline: 0.12em;
   color: transparent;
   text-shadow: 0 0 40px rgba(0, 240, 255, 0.25);
 }

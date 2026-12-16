@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createRoomState } from '@/lib/host';
 import {
+  addTriviaFeedback,
+  loadTriviaFeedback,
   BACKUP_TTL_MS,
   clearHostRoomBackup,
   clearPlayerSession,
@@ -73,5 +75,22 @@ describe('Storage backup & player session (M2.4 / M4.2)', () => {
 
     clearPlayerSession(storage);
     expect(loadPlayerSession(undefined, t0 + 1000, storage)).toBeNull();
+  });
+});
+
+describe('trivia ratings from the phones (stage 5.5)', () => {
+  it('keeps one rating per player and question', () => {
+    const mem = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => void mem.set(k, v),
+      removeItem: (k: string) => void mem.delete(k),
+    } as unknown as Storage;
+    const base = { id: 'Q1', text: 't', category: 'general', level: 3, at: 1 };
+    addTriviaFeedback({ ...base, kind: 'easy', by: 'a' }, storage);
+    addTriviaFeedback({ ...base, kind: 'hard', by: 'b' }, storage);
+    const list = addTriviaFeedback({ ...base, kind: 'wrong', by: 'a' }, storage);
+    expect(list.map((r) => `${r.by}:${r.kind}`)).toEqual(['b:hard', 'a:wrong']);
+    expect(loadTriviaFeedback(storage)).toHaveLength(2);
   });
 });

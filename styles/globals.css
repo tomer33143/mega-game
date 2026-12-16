@@ -12,6 +12,8 @@ body {
   background-color: var(--bg-void);
   color: var(--text-primary);
   font-family: var(--font-body);
+  /* Stage 5.5: digits of equal width, so a counter going 999 → 1,000 does not shake what is next to it. */
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -94,6 +96,13 @@ html[data-fx='low'] body {
  */
 html.tv-screen {
   font-size: clamp(16px, 1.25vw, 30px);
+}
+
+/* Stage 5.5: the TV never scrolls, even if something overflows (it shrinks instead). */
+html.tv-screen,
+html.tv-screen body {
+  height: 100dvh;
+  overflow: hidden;
 }
 
 /*

@@ -204,6 +204,8 @@
   background: linear-gradient(180deg, #fff6cf, #ffcf4a 35%, #ff5a1f 75%, #c80000);
   -webkit-background-clip: text;
   background-clip: text;
+  /* Room for italic / wide last letters: the gradient only paints inside the box (stage 5.5). */
+  padding-inline: 0.12em;
   color: transparent;
   filter: drop-shadow(0 0 30px rgba(255, 80, 0, 0.8));
   animation: slam 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) 0.35s both;
@@ -275,6 +277,8 @@
   background: linear-gradient(180deg, #fff6cf, #ffcf4a 50%, #ff9d00);
   -webkit-background-clip: text;
   background-clip: text;
+  /* Room for italic / wide last letters: the gradient only paints inside the box (stage 5.5). */
+  padding-inline: 0.12em;
   color: transparent;
   filter: drop-shadow(0 0 16px rgba(255, 184, 0, 0.6));
   animation: slam 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) both;

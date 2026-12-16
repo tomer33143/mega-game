@@ -413,10 +413,15 @@
 
 .towerRow {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 14px;
   width: 100%;
+}
+
+/* Stage 5.5: one row however many bet (up to 12): the towers narrow instead of wrapping. */
+.towerRow > * {
+  flex: 0 1 150px;
+  min-width: 0;
 }
 
 .extrasRow {

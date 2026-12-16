@@ -114,15 +114,13 @@ registerBot('clue', (game, rng, isConnected) => {
   if (g.done || g.stage === 'over' || g.stage === 'board') return [];
   if (g.stage === 'teams') {
     // Split in two, the first of each team commands; then someone starts.
-    // Fewer than 4: one team against the board.
-    const solo = g.playerIds.length < 4;
-    const team = (i: number): Team => (solo || i % 2 === 0 ? 'red' : 'blue');
+    const team = (i: number): Team => (i % 2 === 0 ? 'red' : 'blue');
     const acts: Array<{ playerId: string; action: unknown }> = [];
     g.playerIds.forEach((id, i) => {
       if (!g.teams[id])
         acts.push({
           playerId: id,
-          action: { type: 'team', team: team(i), captain: solo ? i === 0 : i < 2 },
+          action: { type: 'team', team: team(i), captain: i < 2 },
         });
     });
     if (!acts.length) acts.push({ playerId: g.playerIds[0], action: { type: 'start' } });

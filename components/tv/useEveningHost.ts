@@ -50,7 +50,13 @@ import { setTriviaHistory } from '@/lib/games/trivia/module';
 import { HOST_ID, setClueHistory } from '@/lib/games/clue/module';
 
 const CLUE_WORDS_KEY = 'mega_game_clue_words_v1';
-import { loadTriviaAsked, loadTriviaReports, saveTriviaAsked } from '@/lib/storage';
+import {
+  addTriviaFeedback,
+  loadTriviaAsked,
+  loadTriviaReports,
+  saveTriviaAsked,
+  TriviaFeedbackKind,
+} from '@/lib/storage';
 
 const TICK_MS = 250;
 /** After a TV refresh, phones count as connected for this long (presence re-syncs). */
@@ -220,6 +226,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   }, [playingKey, commit]);
 
   // --- Phase sounds ------------------------------------------------------------
+  // A new game (or a new step of the evening) gets the game-show swoosh; a new
+  // round inside a game only a short, gentle tick (stage 5.5).
   const phaseKey = `${evening.phase}:${evening.gameNumber}`;
   const firstPhaseRef = useRef(true);
   useEffect(() => {
@@ -229,6 +237,13 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     }
     soundManager.play('transition');
   }, [phaseKey]);
+  const roundKey = evening.phase === 'playing' ? roundOf(evening.game) : null;
+  const lastRoundRef = useRef<string | null>(null);
+  useEffect(() => {
+    const prev = lastRoundRef.current;
+    lastRoundRef.current = roundKey;
+    if (prev !== null && roundKey !== null && prev !== roundKey) soundManager.play('round');
+  }, [roundKey]);
 
   // --- Public broadcast (only when the public view really changes) ------------
   const broadcastEvening = useCallback(async () => {
@@ -362,6 +377,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       } else if (msg.type === 'GAME_ACTION') {
         if (!authorized(msg.playerId, msg.token)) return;
         if (eveningRef.current.gameNumber !== msg.gameNumber) return;
+        // Stage 5.5: a player's rating of a trivia question is a note for the bank, not a move.
+        if (saveTriviaFeedback(eveningRef.current.game, msg.playerId, msg.action, now)) return;
         const err = commit((s) =>
           gameAction(s, msg.playerId, msg.action, now, cryptoRandom, isConnected),
         );
@@ -472,4 +489,56 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     queueJoin,
     dropJoin,
   };
+}
+
+/** The round counter of a running game, whatever it is called (null when none). */
+function roundOf(game: unknown): string | null {
+  if (!game || typeof game !== 'object') return null;
+  const g = game as Record<string, unknown>;
+  for (const k of ['round', 'hand', 'handNo', 'index']) {
+    if (typeof g[k] === 'number') return `${String(g.kind)}:${k}:${g[k] as number}`;
+  }
+  if (Array.isArray(g.history)) return `${String(g.kind)}:h:${g.history.length}`;
+  return null;
+}
+
+/**
+ * A "too easy / too hard / mistake" tap on a revealed trivia question: saved on
+ * this TV. True when the action was one (handled), false otherwise.
+ */
+function saveTriviaFeedback(
+  game: unknown,
+  playerId: string,
+  action: unknown,
+  now: number,
+): boolean {
+  const a = action as { type?: string; index?: number; kind?: string } | null;
+  if (!a || a.type !== 'feedback') return false;
+  const g = game as {
+    kind?: string;
+    index?: number;
+    stage?: string;
+    playerIds?: string[];
+    questions?: Array<{ id: string; text: string; category: string; level: number }>;
+  } | null;
+  if (!g || !String(g.kind).startsWith('trivia') || !g.questions) return true;
+  const kinds: TriviaFeedbackKind[] = ['easy', 'hard', 'wrong'];
+  if (!kinds.includes(a.kind as TriviaFeedbackKind)) return true;
+  const i = Number(a.index);
+  // Only a question that was already revealed, and only by a player of this game.
+  if (!Number.isInteger(i) || i < 0 || g.index === undefined) return true;
+  if (i > g.index || (i === g.index && g.stage === 'question')) return true;
+  if (!g.playerIds?.includes(playerId)) return true;
+  const q = g.questions[i];
+  if (!q) return true;
+  addTriviaFeedback({
+    id: q.id,
+    text: q.text,
+    category: q.category,
+    level: q.level,
+    kind: a.kind as TriviaFeedbackKind,
+    by: playerId,
+    at: now,
+  });
+  return true;
 }

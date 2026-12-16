@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr, multText } from '@/lib/ltr';
 import React, { useEffect, useRef, useState } from 'react';
 import { PrivateCrashState, PublicCrashState } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
@@ -148,7 +149,7 @@ export function CrashPhone({
                 vibrate(8);
               }}
             >
-              {a === null ? 'ידני' : `${a}×`}
+              {a === null ? 'ידני' : ltr(`${a}×`)}
             </button>
           ))}
         </div>
@@ -177,7 +178,7 @@ export function CrashPhone({
           <p className={styles.sub}>ההימור נעול</p>
           <p className={styles.big}>{fmt(myBet)} 🪙</p>
           <p className={styles.sub}>
-            {me?.auto ? `🤖 קח אוטומטית ב-${me.auto}×` : 'לוקחים ביד, בזמן!'}
+            {me?.auto ? `🤖 קח אוטומטית ב-${ltr(`${me.auto}×`)}` : 'לוקחים ביד, בזמן!'}
           </p>
           {view.stage === 'launch' && secs !== null && (
             <p className={styles.countdown}>{secs > 0 ? secs : '🚀'}</p>
@@ -207,9 +208,9 @@ export function CrashPhone({
         <div className={styles.root}>
           {head}
           <div className={styles.center}>
-            <p className={styles.won}>+{fmt(cashed.payout)} 🪙</p>
+            <p className={styles.won}>{ltr(`+${fmt(cashed.payout)}`)} 🪙</p>
             <p className={styles.sub}>
-              לקחת ב-{cashed.mult.toFixed(2)}× · הרקטה עוד באוויר ({live.toFixed(2)}×)
+              לקחת ב-{multText(cashed.mult)} · הרקטה עוד באוויר ({multText(live)})
             </p>
           </div>
         </div>
@@ -251,13 +252,13 @@ export function CrashPhone({
           💥 {view.crashedAt?.toFixed(2)}×
         </p>
         {cashed ? (
-          <p className={styles.won}>+{fmt(cashed.payout)} 🪙</p>
+          <p className={styles.won}>{ltr(`+${fmt(cashed.payout)}`)} 🪙</p>
         ) : myBet ? (
           <p className={styles.lost}>הפסדת {fmt(myBet)} 🪙</p>
         ) : (
           <p className={styles.sub}>לא הימרת בסיבוב הזה</p>
         )}
-        {cashed && <p className={styles.sub}>לקחת בזמן, ב-{cashed.mult.toFixed(2)}×</p>}
+        {cashed && <p className={styles.sub}>לקחת בזמן, ב-{multText(cashed.mult)}</p>}
       </div>
     </div>
   );

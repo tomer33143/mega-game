@@ -156,19 +156,18 @@ export const agentsOf = (s: ClueState, team: Team) =>
   membersOf(s, team).filter((id) => s.captains[team] !== id);
 
 /**
- * Can the game start? Each team with players needs a commander and an agent;
- * one team alone plays against the board.
+ * Can the game start? Two teams, each with a commander and at least one agent.
+ * (A game against the board only happens when a whole team drops out mid-game.)
  */
 export function teamsProblem(s: ClueState): string | null {
-  const ok = (t: Team) => s.captains[t] !== null && agentsOf(s, t).length >= 1;
   const red = membersOf(s, 'red').length;
   const blue = membersOf(s, 'blue').length;
   if (red === 0 && blue === 0) return 'עוד אף אחד לא בחר קבוצה';
+  if (red === 0 || blue === 0) return 'כולם באותה קבוצה, צריך להתחלק לשתיים';
   for (const t of ['red', 'blue'] as Team[]) {
-    const n = t === 'red' ? red : blue;
-    if (n === 0) continue;
-    if (s.captains[t] === null) return `לקבוצה ה${t === 'red' ? 'אדומה' : 'כחולה'} אין מפקד/ת`;
-    if (!ok(t)) return `לקבוצה ה${t === 'red' ? 'אדומה' : 'כחולה'} צריך עוד סוכן/ת`;
+    const name = t === 'red' ? 'אדומה' : 'כחולה';
+    if (s.captains[t] === null) return `לקבוצה ה${name} אין מפקד/ת`;
+    if (agentsOf(s, t).length < 1) return `לקבוצה ה${name} צריך עוד סוכן/ת`;
   }
   return null;
 }
@@ -312,21 +311,23 @@ function boardFlip(s: ClueState, rng: Rng, now: number): ClueState {
 function startPlay(s: ClueState, now: number): ClueState {
   const problem = teamsProblem(s);
   if (problem) throw new ClueError('TEAMS_NOT_READY');
-  const red = membersOf(s, 'red').length;
-  const blue = membersOf(s, 'blue').length;
-  // One team alone: it starts, with the 9 words.
-  const solo: Team | null = red && !blue ? 'red' : blue && !red ? 'blue' : null;
-  let next: ClueState = { ...s, solo };
-  if (solo && solo !== s.starting) {
-    // Swap the colours of the key so the lone team owns the 9.
-    next = {
-      ...next,
-      starting: solo,
-      key: s.key.map((c) => (c === 'red' ? 'blue' : c === 'blue' ? 'red' : c)),
-    };
-  }
   // Players who did not pick a team watch.
-  return beginTurn(next, next.starting, now);
+  return beginTurn({ ...s, solo: null }, s.starting, now);
+}
+
+/**
+ * A whole team dropped out mid-game: the other team goes on against the board,
+ * which plays the missing team's words. Never on entry, only mid-game.
+ */
+function goSolo(s: ClueState, isConnected: (id: string) => boolean, now: number): ClueState {
+  if (s.solo || (s.stage !== 'clue' && s.stage !== 'guess')) return s;
+  const gone = (t: Team) => membersOf(s, t).every((id) => !isConnected(id));
+  const here = (t: Team) => membersOf(s, t).some(isConnected);
+  const out = (['red', 'blue'] as Team[]).find((t) => gone(t) && here(other(t)));
+  if (!out) return s;
+  const solo = other(out);
+  if (s.turn === out) return endTurn({ ...s, solo }, now);
+  return { ...s, solo };
 }
 
 export function clueAction(
@@ -465,6 +466,8 @@ export function clueTick(
     return s.stageEndsAt !== null && now >= s.stageEndsAt ? { ...s, done: true } : s;
   if (s.stage === 'board' && s.stageEndsAt !== null && now >= s.stageEndsAt)
     return boardFlip(s, rng, now);
+  const alone = goSolo(s, isConnected, now);
+  if (alone !== s) return alone;
   if (s.vote) {
     // A voter who dropped out may have been the one missing: settle again.
     const settled = settleVote(s, isConnected, now);

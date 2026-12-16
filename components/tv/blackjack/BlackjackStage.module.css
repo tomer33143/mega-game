@@ -1,7 +1,7 @@
 .stage {
   position: relative;
   width: 100%;
-  height: min(70vh, 760px);
+  height: min(64vh, 760px);
   border-radius: 24px;
   overflow: hidden;
 }

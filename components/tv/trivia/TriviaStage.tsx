@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import {
@@ -26,7 +27,12 @@ const MUSIC_FLAVOR: Partial<Record<string, MusicFlavor>> = {
   sports: 'sport',
   math: 'neon',
 };
-import { addTriviaReport, loadTriviaReports, TriviaReport } from '@/lib/storage';
+import {
+  addTriviaReport,
+  loadTriviaFeedback,
+  loadTriviaReports,
+  TriviaReport,
+} from '@/lib/storage';
 import styles from './TriviaStage.module.css';
 
 const catOf = (id: string | undefined) =>
@@ -345,7 +351,7 @@ function AnswerRow({ view, byId }: { view: PublicTriviaState; byId: Map<string, 
             <span className={styles.whoName}>{p?.name ?? id}</span>
             {pts !== undefined && (
               <span className={styles.pts} data-zero={pts === 0 ? '' : undefined}>
-                {pts > 0 ? `+${fmtNum(pts)}` : '0'}
+                {pts > 0 ? ltr(`+${fmtNum(pts)}`) : '0'}
               </span>
             )}
           </div>
@@ -528,14 +534,21 @@ function Leaderboard({ view, byId }: { view: PublicTriviaState; byId: Map<string
   const before = rankOf(view.prevScores, view.playerIds);
   const after = rankOf(view.scores, view.playerIds);
   const order = moved ? after : before;
-  const shown = view.playerIds.slice(0, 10);
+  // Stage 5.5: everyone is shown; past 6 players in two columns (1-6 on the right).
+  const all = view.playerIds;
+  const perCol = all.length > 6 ? Math.ceil(all.length / 2) : all.length;
   return (
-    <div className={styles.leader} style={{ height: Math.min(10, shown.length) * ROW_H }}>
-      {shown.map((id) => (
+    <div
+      className={styles.leader}
+      data-cols={all.length > 6 ? 2 : 1}
+      style={{ height: perCol * ROW_H }}
+    >
+      {all.map((id) => (
         <LeaderRow
           key={id}
           id={id}
           rank={order.indexOf(id)}
+          perCol={perCol}
           view={view}
           p={byId.get(id)}
           moved={moved}
@@ -548,12 +561,14 @@ function Leaderboard({ view, byId }: { view: PublicTriviaState; byId: Map<string
 function LeaderRow({
   id,
   rank,
+  perCol,
   view,
   p,
   moved,
 }: {
   id: string;
   rank: number;
+  perCol: number;
   view: PublicTriviaState;
   p: PublicPlayer | undefined;
   moved: boolean;
@@ -563,13 +578,17 @@ function LeaderRow({
   return (
     <div
       className={styles.leaderRow}
-      style={{ transform: `translateY(${rank * ROW_H}px)`, ['--pc' as string]: p?.color ?? '#888' }}
+      style={{
+        transform: `translateY(${(rank % perCol) * ROW_H}px)`,
+        ['--col' as string]: Math.floor(rank / perCol),
+        ['--pc' as string]: p?.color ?? '#888',
+      }}
       data-first={rank === 0 ? '' : undefined}
     >
       <span className={styles.rank}>{rank + 1}</span>
       <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
       <span className={styles.leaderName}>{p?.name ?? id}</span>
-      {gained > 0 && <span className={styles.gain}>+{fmtNum(gained)}</span>}
+      {gained > 0 && <span className={styles.gain}>{ltr(`+${fmtNum(gained)}`)}</span>}
       <span className={styles.leaderScore}>{fmtNum(score)}</span>
     </div>
   );
@@ -629,9 +648,13 @@ function ReportButton({ id, text, category }: { id: string; text: string; catego
 
 function ReportsDownload() {
   const [list] = useState<TriviaReport[]>(() => loadTriviaReports());
-  if (list.length === 0) return null;
+  const [ratings] = useState(() => loadTriviaFeedback());
+  if (list.length === 0 && ratings.length === 0) return null;
   const download = () => {
-    const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+    // Stage 5.5: the players' ratings ride along with the host's reports.
+    const blob = new Blob([JSON.stringify({ reports: list, ratings }, null, 2)], {
+      type: 'application/json',
+    });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'trivia-reports.json';
@@ -640,7 +663,7 @@ function ReportsDownload() {
   };
   return (
     <button type="button" className={styles.reportsLink} onClick={download}>
-      🚩 {list.length} שאלות דווחו · ⬇️ הורדה
+      🚩 {list.length} שאלות דווחו · {ratings.length} דירוגים מהטלפונים · ⬇️ הורדה
     </button>
   );
 }

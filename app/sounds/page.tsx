@@ -1,0 +1,70 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { soundManager } from '@/lib/sound';
+import { GAME_TRANSITIONS, ROUND_TICK } from '@/lib/sound/tones';
+
+/**
+ * Stage 5.5: listen to the between-games variants and pick one. The pick is
+ * saved on this computer (`mega_game_transition_v1`), so open it on the TV computer.
+ */
+export default function SoundsPage() {
+  const [picked, setPicked] = useState<string | null>(null);
+  useEffect(() => setPicked(soundManager.transitionVariant()), []);
+
+  const btn: React.CSSProperties = {
+    font: 'inherit',
+    fontSize: '1.2rem',
+    padding: '0.7em 1.2em',
+    borderRadius: 14,
+    border: '2px solid #ffffff33',
+    background: '#ffffff12',
+    color: '#fff',
+    cursor: 'pointer',
+  };
+
+  return (
+    <main
+      dir="rtl"
+      style={{
+        minHeight: '100dvh',
+        display: 'grid',
+        placeContent: 'center',
+        gap: '1.2rem',
+        padding: '2rem',
+        background: '#0b0820',
+        color: '#fff',
+        fontFamily: 'inherit',
+        textAlign: 'center',
+      }}
+    >
+      <h1 style={{ margin: 0 }}>🔊 צליל המעבר בין משחקים</h1>
+      <p style={{ margin: 0, opacity: 0.75 }}>
+        לחצו ▶ כדי לשמוע, ו&quot;לבחור&quot; כדי שהטלוויזיה במחשב הזה תשתמש בו.
+      </p>
+      {Object.entries(GAME_TRANSITIONS).map(([id, v]) => (
+        <div
+          key={id}
+          style={{ display: 'flex', gap: '0.8rem', justifyContent: 'center', alignItems: 'center' }}
+        >
+          <button style={btn} onClick={() => soundManager.preview(v.spec)}>
+            ▶ {v.name}
+          </button>
+          <button
+            style={{ ...btn, background: picked === id ? '#2bd97c' : btn.background }}
+            onClick={() => {
+              soundManager.setTransitionVariant(id);
+              setPicked(id);
+            }}
+          >
+            {picked === id ? '✓ נבחר' : 'לבחור'}
+          </button>
+        </div>
+      ))}
+      <hr style={{ width: '100%', opacity: 0.2 }} />
+      <button style={btn} onClick={() => soundManager.preview(ROUND_TICK)}>
+        ▶ בין סיבובים בתוך משחק
+      </button>
+    </main>
+  );
+}

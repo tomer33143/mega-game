@@ -1,7 +1,9 @@
 /* The content stays inside a 2.5% frame on every side (5% with "wide" for TVs that crop). */
 .page {
   position: relative;
-  min-height: 100dvh;
+  /* Stage 5.5: exactly the screen, never a scroll; the content shrinks instead (FitBox). */
+  height: 100dvh;
+  overflow: hidden;
   width: 100%;
   padding: max(24px, 2.5vh) max(36px, 2.5vw) max(32px, 2.5vh);
   display: flex;
@@ -29,6 +31,8 @@
   background: linear-gradient(120deg, #ffffff 12%, var(--neon-cyan) 50%, var(--neon-pink) 88%);
   -webkit-background-clip: text;
   background-clip: text;
+  /* Room for italic / wide last letters: the gradient only paints inside the box (stage 5.5). */
+  padding-inline: 0.12em;
   color: transparent;
   filter: drop-shadow(0 0 32px rgba(0, 240, 255, 0.45));
 }
@@ -133,6 +137,11 @@
   --tv-safe-y: 6vh;
 }
 
+/* The FitBox around the lobby and every stage fills what is left under the top bar. */
+.fit {
+  flex: 1 1 auto;
+}
+
 .mainGrid {
   flex: 1;
   display: grid;
@@ -212,6 +221,8 @@
   background-size: 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
+  /* Room for italic / wide last letters: the gradient only paints inside the box (stage 5.5). */
+  padding-inline: 0.12em;
   color: transparent;
   animation: shine 6s linear infinite;
 }
@@ -269,7 +280,7 @@
 
 .playersGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
   gap: 14px;
   align-content: start;
   flex: 1;

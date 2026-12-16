@@ -1,5 +1,6 @@
 'use client';
 
+import { ltr } from '@/lib/ltr';
 import React, { useEffect, useRef, useState } from 'react';
 import { PrivateTriviaState, PublicTriviaState, TriviaAnswerValue } from '@/lib/protocol';
 import { triggerSuccessHaptic, vibrate } from '@/lib/sound';
@@ -146,11 +147,11 @@ export function TriviaPhone({
               JSON.stringify(myAnswer) !== JSON.stringify(correct)
                 ? 'קרוב!'
                 : 'צדקת!'}{' '}
-              +{fmtNum(pts)}
+              {ltr(`+${fmtNum(pts)}`)}
             </p>
           ) : pts > 0 ? (
             <p className={styles.big} data-good="">
-              קרוב! +{fmtNum(pts)}
+              קרוב! {ltr(`+${fmtNum(pts)}`)}
             </p>
           ) : (
             <p className={styles.big} data-bad="">
@@ -165,6 +166,7 @@ export function TriviaPhone({
           <p className={styles.sub}>
             יש לך {fmtNum(myScore)} נקודות · מקום {place}
           </p>
+          <FeedbackRow key={view.index} index={view.index} onAction={onAction} />
         </div>
       </div>
     );
@@ -460,6 +462,37 @@ function SliderAnswer({
       <button type="button" className={styles.lockBtn} onClick={() => onLock(value)}>
         🔒 נעילה
       </button>
+    </div>
+  );
+}
+
+/**
+ * Stage 5.5: a quiet "how was this question?" after the reveal. The TV keeps the
+ * ratings to tune the levels from real evenings.
+ */
+function FeedbackRow({ index, onAction }: { index: number; onAction: (a: unknown) => void }) {
+  const [sent, setSent] = useState<string | null>(null);
+  const options: Array<[string, string]> = [
+    ['easy', 'קלה מדי'],
+    ['hard', 'קשה מדי'],
+    ['wrong', 'יש טעות'],
+  ];
+  return (
+    <div className={styles.feedback}>
+      {options.map(([kind, label]) => (
+        <button
+          key={kind}
+          type="button"
+          className={styles.feedbackBtn}
+          data-on={sent === kind ? '' : undefined}
+          onClick={() => {
+            setSent(kind);
+            onAction({ type: 'feedback', index, kind });
+          }}
+        >
+          {sent === kind ? `✓ ${label}` : label}
+        </button>
+      ))}
     </div>
   );
 }

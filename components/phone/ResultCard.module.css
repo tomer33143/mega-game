@@ -68,6 +68,8 @@
   background: linear-gradient(180deg, #fff, #ffe27a 45%, #ff9d00);
   -webkit-background-clip: text;
   background-clip: text;
+  /* Room for italic / wide last letters: the gradient only paints inside the box (stage 5.5). */
+  padding-inline: 0.12em;
   color: transparent;
   filter: drop-shadow(0 0 12px rgba(255, 157, 0, 0.8));
   animation: slam 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both;
