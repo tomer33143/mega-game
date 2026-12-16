@@ -129,3 +129,19 @@ export const ROULETTE_SETTLE_SECONDS = 3.5;
 export const ROULETTE_RESULT_SECONDS = 10;
 /** Chip values on the phone. */
 export const ROULETTE_CHIPS = [10, 25, 50, 100] as const;
+
+/** Blackjack (stage 4): hands per session, decks in the shoe and phase lengths (seconds). */
+export const BLACKJACK_HANDS = 8;
+export const BLACKJACK_DECKS = 6;
+/** Reshuffle before a hand when less than this share of the shoe is left. */
+export const BLACKJACK_RESHUFFLE_AT = 0.25;
+export const BLACKJACK_BET_SECONDS = 15;
+export const BLACKJACK_DECISION_SECONDS = 15;
+/** Dealing animation: base plus a little per card. */
+export const BLACKJACK_DEAL_SECONDS = 2.2;
+export const BLACKJACK_DEAL_PER_CARD_SECONDS = 0.28;
+/** The hole card turns slowly before the dealer draws. */
+export const BLACKJACK_HOLE_REVEAL_SECONDS = 2.2;
+/** Each dealer card, with rising tension. */
+export const BLACKJACK_DEALER_CARD_SECONDS = 1.4;
+export const BLACKJACK_SETTLE_SECONDS = 5.5;

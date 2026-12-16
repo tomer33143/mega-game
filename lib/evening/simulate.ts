@@ -9,6 +9,8 @@ import { pokerBotMove } from '@/lib/games/poker/bot';
 import type { TriviaState } from '@/lib/games/trivia/module';
 import type { CrashState } from '@/lib/games/crash/module';
 import type { RouletteState } from '@/lib/games/roulette/module';
+import type { BlackjackState } from '@/lib/games/blackjack/module';
+import { handTotal, legalMoves } from '@/lib/games/blackjack/rules';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
 import { CoinSide } from '@/lib/games/coinFlip';
@@ -56,6 +58,7 @@ export type GameBot = (
   game: NonNullable<EveningState['game']>,
   rng: Rng,
   isConnected: (id: string) => boolean,
+  wallets?: Readonly<Record<string, number>>,
 ) => Array<{ playerId: string; action: unknown }>;
 
 const BOTS: Record<string, GameBot> = {};
@@ -162,6 +165,40 @@ registerBot('roulette', (game, rng, isConnected) => {
     }
     const key = ROULETTE_BOT_KEYS[Math.floor(rng() * ROULETTE_BOT_KEYS.length)];
     out.push({ playerId: id, action: { type: 'place', key, amount: chip } });
+  }
+  return out;
+});
+
+registerBot('blackjack', (game, rng, isConnected, wallets) => {
+  const g = game as BlackjackState;
+  const out: Array<{ playerId: string; action: unknown }> = [];
+  if (g.stage === 'betting') {
+    for (const [id, l] of Object.entries(g.limits)) {
+      if (!isConnected(id) || id in g.bets || g.skipped.includes(id)) continue;
+      if (rng() < 0.15) out.push({ playerId: id, action: { type: 'skip' } });
+      else
+        out.push({
+          playerId: id,
+          action: { type: 'bet', amount: l.min + Math.floor(rng() * (l.max - l.min + 1)) },
+        });
+    }
+  } else if (g.stage === 'playing') {
+    for (const [id, seat] of Object.entries(g.seats)) {
+      const h = seat.hands[seat.active];
+      if (!isConnected(id) || !h || h.done || rng() < 0.1) continue; // some time out
+      const m = legalMoves(h, seat.hands.length, h.split, wallets?.[id] ?? 0);
+      const t = handTotal(h.cards).total;
+      const type =
+        m.split && rng() < 0.5
+          ? 'split'
+          : m.double && t >= 9 && t <= 11
+            ? 'double'
+            : m.hit && t < 17
+              ? 'hit'
+              : 'stand';
+      out.push({ playerId: id, action: { type } });
+      break; // one action per step: the next one sees the new cards
+    }
   }
   return out;
 });
@@ -301,7 +338,12 @@ export function playEvening(
     // --- other games: their bot acts as many times as the game asks ----------------
     if (s.phase === 'playing' && s.game && !coin && BOTS[s.game.kind]) {
       let acted = false;
-      for (const { playerId, action } of BOTS[s.game.kind](s.game, actRng, isConnected)) {
+      for (const { playerId, action } of BOTS[s.game.kind](
+        s.game,
+        actRng,
+        isConnected,
+        s.economy.wallets,
+      )) {
         if (s.phase !== 'playing') break;
         s = gameAction(s, playerId, action, now, rng, isConnected);
         acted = true;

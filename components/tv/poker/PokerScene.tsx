@@ -52,7 +52,7 @@ const onOval = (angle: number, scale: number, y = 0) =>
 
 // --- textures -------------------------------------------------------------------------
 
-function cardTexture(card: string | null): THREE.CanvasTexture {
+export function cardTexture(card: string | null): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = 256;
   c.height = 356;
