@@ -5,7 +5,7 @@ import { playEvening, seeded } from '@/lib/evening/simulate';
 import { getGameModule } from '../registry';
 import { setMediaReady, TRIVIA_BANK_ORDER, TRIVIA_CATEGORIES } from './categories';
 import { playQuestion, startTrivia, TriviaState } from './module';
-import { TRIVIA_BANKS, TriviaQuestion } from './questions';
+import { TRIVIA_BANKS, TriviaBankId, TriviaQuestion } from './questions';
 import { orderInversions, orderShare } from './scoring';
 import { pickCategoryQuestions, pickMixQuestions } from './select';
 
@@ -26,7 +26,7 @@ describe('trivia categories', () => {
     }
   });
 
-  for (const bank of TRIVIA_BANK_ORDER) {
+  for (const bank of TRIVIA_BANK_ORDER.filter((b): b is TriviaBankId => b !== 'math')) {
     it(`${bank}: 10 questions by level, from its bank, no fact twice, no picture it cannot draw`, () => {
       const ids = new Set(TRIVIA_BANKS[bank].map((q) => q.id));
       for (let seed = 1; seed <= 120; seed++) {
@@ -182,7 +182,9 @@ describe('mix', () => {
       picked.forEach((p) => count.set(p.bank, (count.get(p.bank) ?? 0) + 1));
       for (const n of count.values()) expect(n).toBeLessThanOrEqual(2);
       for (let i = 1; i < picked.length; i++) expect(picked[i].bank).not.toBe(picked[i - 1].bank);
-      for (const p of picked) expect(TRIVIA_BANKS[p.bank].some((q) => q.id === p.q.id)).toBe(true);
+      for (const p of picked)
+        if (p.bank !== 'math') expect(TRIVIA_BANKS[p.bank].some((q) => q.id === p.q.id)).toBe(true);
+        else expect(['keypad', 'mc']).toContain(p.q.type);
     }
   });
 

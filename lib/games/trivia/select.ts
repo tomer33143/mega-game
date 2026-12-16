@@ -1,6 +1,7 @@
 import { TRIVIA_LEVELS, TRIVIA_MIX_PER_CATEGORY } from '@/lib/economy/config';
 import { Rng, shuffle } from '@/lib/random';
 import { mediaReady, TRIVIA_BANK_ORDER, TRIVIA_CATEGORIES, TriviaCategory } from './categories';
+import { mathGame } from './math';
 import {
   QUESTION_POOL,
   TRIVIA_BANKS,
@@ -8,6 +9,7 @@ import {
   TriviaLevel,
   TriviaQuestion,
   TriviaQuestionType,
+  TriviaSourceId,
 } from './questions';
 
 /**
@@ -24,7 +26,9 @@ import {
  */
 export interface PickedQuestion {
   q: TriviaQuestion;
-  bank: TriviaBankId;
+  bank: TriviaSourceId;
+  /** Answer time when not the type's default (math, hard level). */
+  seconds?: number;
 }
 
 interface PickCtx {
@@ -127,48 +131,64 @@ export function pickQuestions(
   return pickCategoryQuestions(rng, 'general', asked, pool).map((p) => p.q);
 }
 
+/** A math game: 10 exercises from a seed (kept in the game state). */
+export function pickMathQuestions(
+  seed: number,
+  asked: ReadonlySet<string> = new Set(),
+): PickedQuestion[] {
+  return mathGame(seed, asked).map((m) => ({ q: m.q, bank: 'math' as const, seconds: m.seconds }));
+}
+
 /**
  * Mix: every question from a random category, at most TRIVIA_MIX_PER_CATEGORY
- * from each, never the same category twice in a row (when possible).
+ * from each, never the same category twice in a row (when possible). Math
+ * exercises come from the generator (`seed`).
  */
 export function pickMixQuestions(
   rng: Rng,
   asked: ReadonlySet<string> = new Set(),
   banks: Readonly<Partial<Record<TriviaBankId, ReadonlyArray<TriviaQuestion>>>> = TRIVIA_BANKS,
   types: TriviaCategory['types'] = TRIVIA_CATEGORIES.mix.types,
+  seed: number | null = Math.floor(rng() * 2 ** 31),
 ): PickedQuestion[] {
   const n = TRIVIA_LEVELS.length;
   const plan = slotTypes(rng, types, n);
-  const ids = TRIVIA_BANK_ORDER.filter((b) => banks[b]?.length);
-  const all = ids.flatMap((b) => banks[b]!);
+  const math = seed === null ? [] : pickMathQuestions(seed, asked);
+  const ids = TRIVIA_BANK_ORDER.filter((b) =>
+    b === 'math' ? math.length > 0 : (banks[b as TriviaBankId]?.length ?? 0) > 0,
+  );
+  const all = ids.flatMap((b) => (b === 'math' ? [] : banks[b as TriviaBankId]!));
   const ctx: PickCtx = { used: new Set(), usedFacts: new Set(), isFresh: freshTest(asked, all) };
-  const count = new Map<TriviaBankId, number>();
+  const count = new Map<TriviaSourceId, number>();
   // A planned category per slot: each at most TRIVIA_MIX_PER_CATEGORY times, never twice in a row.
-  const copies = ids.flatMap((b) => Array<TriviaBankId>(TRIVIA_MIX_PER_CATEGORY).fill(b));
+  const copies = ids.flatMap((b) => Array<TriviaSourceId>(TRIVIA_MIX_PER_CATEGORY).fill(b));
   let seq = shuffle(copies, rng).slice(0, n);
   for (let t = 0; t < 200 && seq.some((b, i) => i > 0 && b === seq[i - 1]); t++)
     seq = shuffle(copies, rng).slice(0, n);
   const out: PickedQuestion[] = [];
-  let prev = null as TriviaBankId | null;
+  let prev = null as TriviaSourceId | null;
   for (let i = 0; i < n; i++) {
     const open = ids.filter(
       (b) => b !== seq[i] && b !== prev && (count.get(b) ?? 0) < TRIVIA_MIX_PER_CATEGORY,
     );
-    // The planned category first; if it has nothing fitting, another one with room.
     const planned = seq[i];
     const usePlanned =
       planned !== undefined &&
       planned !== prev &&
       (count.get(planned) ?? 0) < TRIVIA_MIX_PER_CATEGORY;
-    const order: TriviaBankId[] = [...(usePlanned ? [planned] : []), ...shuffle(open, rng)];
+    // The planned category first; if it has nothing fitting, another one with room.
+    const order: TriviaSourceId[] = [...(usePlanned ? [planned] : []), ...shuffle(open, rng)];
     let picked: PickedQuestion | null = null;
     for (const type of [plan[i], 'mc'] as TriviaQuestionType[]) {
       for (const b of order) {
-        const q = pickOne(rng, banks[b]!, TRIVIA_LEVELS[i], type, ctx);
-        if (q) {
-          picked = { q, bank: b };
-          break;
+        if (b === 'math') {
+          // The generator made one exercise for this slot's level.
+          if (math[i] && !ctx.used.has(math[i].q.id)) picked = math[i];
+        } else {
+          const q = pickOne(rng, banks[b]!, TRIVIA_LEVELS[i], type, ctx);
+          if (q) picked = { q, bank: b };
         }
+        if (picked) break;
       }
       if (picked) break;
     }

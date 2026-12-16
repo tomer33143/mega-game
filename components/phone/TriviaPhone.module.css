@@ -406,6 +406,11 @@
   .root[data-type='keypad'] .keypad {
     grid-area: answer;
   }
+  .root[data-type='order'] .question,
+  .root[data-type='keypad'] .question {
+    font-size: 1.35rem;
+    margin-top: 12px;
+  }
   .orderRow {
     min-height: 44px;
   }

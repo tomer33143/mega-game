@@ -103,6 +103,9 @@ export const TRIVIA_ORDER_PAIR_PENALTY = 1 / 3;
 export const TRIVIA_ORDER_ZERO_AT = 2;
 /** "Mix" trivia: at most this many questions from one category. */
 export const TRIVIA_MIX_PER_CATEGORY = 2;
+/** Math (stage 4.5): multiple-choice exercises per game (the rest: type the number) and the hard level's time. */
+export const MATH_MC_COUNT = 3;
+export const MATH_HARD_SECONDS = 30;
 /** An inexact slider answer gets at most this share, down to 0 at `TRIVIA_SLIDER_ZERO_AT` of the range. */
 export const TRIVIA_SLIDER_NEAR_SHARE = 0.5;
 export const TRIVIA_SLIDER_ZERO_AT = 0.1;

@@ -13,6 +13,7 @@ export type GameId =
   | 'trivia_bible'
   | 'trivia_israel'
   | 'trivia_sports'
+  | 'trivia_math'
   | 'trivia_mix'
   | 'crash'
   | 'roulette'
@@ -106,6 +107,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   trivia_bible: triviaGame('trivia_bible', 'תנ״ך', '📜', 'דמויות, ספרים ופסוקים'),
   trivia_israel: triviaGame('trivia_israel', 'ישראל', '🕎', 'המדינה, המפה והאנשים'),
   trivia_sports: triviaGame('trivia_sports', 'ספורט', '⚽', 'כדורגל, אולימפיאדות ושיאים'),
+  trivia_math: triviaGame('trivia_math', 'מתמטיקה', '➗', 'חשבון מהיר: מקישים את המספר'),
   trivia_mix: triviaGame('trivia_mix', 'מיקס', '🎲', 'קצת מכל קטגוריה'),
   impostor: {
     id: 'impostor',

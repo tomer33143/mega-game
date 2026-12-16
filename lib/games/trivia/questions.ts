@@ -62,6 +62,8 @@ export type TriviaQuestionType = TriviaQuestion['type'];
 
 /** The categories that have a question bank. */
 export type TriviaBankId = 'general' | 'geography' | 'history' | 'bible' | 'israel' | 'sports';
+/** Where a question comes from: a bank, or the math generator (stage 4.5). */
+export type TriviaSourceId = TriviaBankId | 'math';
 
 const qs = (bank: unknown) => (bank as { questions: TriviaQuestion[] }).questions;
 

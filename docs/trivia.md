@@ -14,9 +14,11 @@
 | 📜 תנ"ך     | `trivia_bible`     | `bible.he.json` (509)     | 1 סליידר, 2 נכון/לא נכון, 1 סדר |
 | 🕎 ישראל    | `trivia_israel`    | `israel.he.json` (502)    | 1 סליידר, 2 נכון/לא נכון, 1 סדר |
 | ⚽ ספורט    | `trivia_sports`    | `sports.he.json` (508)    | 1 סליידר, 2 נכון/לא נכון        |
+| ➗ מתמטיקה  | `trivia_math`      | מחולל (`math.ts`)         | 7 מקלדת, 3 אמריקאיות            |
 | 🎲 מיקס     | `trivia_mix`       | כל המאגרים                | 1 סליידר, 2 נכון/לא נכון, 1 סדר |
 
 - **מיקס:** כל שאלה מקטגוריה אחרת, לכל היותר 2 מכל קטגוריה (`TRIVIA_MIX_PER_CATEGORY`), ואף פעם לא אותה קטגוריה פעמיים ברצף. שם הקטגוריה מופיע מעל כל שאלה בטלוויזיה ובטלפון.
+- **מתמטיקה** (`lib/games/trivia/math.ts`): תרגילים שנוצרים מ-seed. ה-seed נשמר במצב המשחק (`TriviaState.seed`), ולכן אחרי רענון של הטלוויזיה מופיעים אותם תרגילים. קלה: חיבור וחיסור עד 100, לוח הכפל, חילוק בלי שארית. בינונית: דו-ספרתי כפול חד-ספרתי, אחוזים פשוטים, ריבועים עד 20, סדר פעולות. קשה: חזקות, שורשים שלמים, משוואה עם נעלם אחד, ערך של פונקציה, עצרת, לוגריתמים שלמים. כל התשובות מספרים שלמים. רוב התרגילים במקלדת, ו-`MATH_MC_COUNT` (3) אמריקאיים עם תשובות שגויות מטעויות נפוצות (שכחו סדר פעולות, 2n במקום n², שכחו להעביר אגף). ברמה הקשה יש 30 שניות (`MATH_HARD_SECONDS`). המזהה של תרגיל הוא התרגיל עצמו (`MATH:...`), ולכן ההיסטוריה מונעת חזרות בין משחקים. הביטוי עטוף בבידוד שמאל-לימין (`ltr`), כך ש-"48 ÷ 6" לא מתהפך בתוך טקסט עברי. בטלוויזיה הלוח הוא לוח ניאון סגול עם משבצות. המיקס לוקח גם תרגילים מהמחולל. בדיקות ב-`math.test.ts`: 10,000 תרגילים לכל רמה, ושלושה משחקים ברצף בלי תרגיל חוזר.
 - **סוג שאין ממנו ברמה מסוימת** (למשל סליידר קל בגאוגרפיה) הופך לאמריקאית.
 - **הוספת קטגוריה:** קובץ מאגר ב-`lib/games/trivia/banks/`, שורה ב-`TRIVIA_CATEGORIES` (וב-`TRIVIA_BANKS` / `TRIVIA_BANK_ORDER`), ושורה בקטלוג (`lib/evening/games.ts`) וב-`MODULES` (`lib/games/registry.ts`). שום דבר אחר.
 - **תמונות** (`media`: דגל, צורת מדינה, מפת ישראל): שאלה עם תמונה שהמסכים עוד לא יודעים לצייר לא נשאלת (`mediaReady`, `setMediaReady`).
@@ -67,4 +69,4 @@
 
 ## ערכים לכוונון
 
-נמצאים ב-`lib/economy/config.ts` ובטבלה ב-`docs/economy.md`: `TRIVIA_PRIZE_PER_PLAYER`, `TRIVIA_LEVEL_POINTS`, `TRIVIA_SPEED_BONUS`, `TRIVIA_LEVELS`, `TRIVIA_SLIDER_COUNT`, `TRIVIA_TF_COUNT`, `TRIVIA_ANSWER_SECONDS`, `TRIVIA_SLIDER_SECONDS`, `TRIVIA_ORDER_SECONDS`, `TRIVIA_KEYPAD_SECONDS`, `TRIVIA_ORDER_PAIR_PENALTY`, `TRIVIA_ORDER_ZERO_AT`, `TRIVIA_MIX_PER_CATEGORY`, `TRIVIA_SLIDER_NEAR_SHARE`, `TRIVIA_SLIDER_ZERO_AT`, ואורכי המסכים.
+נמצאים ב-`lib/economy/config.ts` ובטבלה ב-`docs/economy.md`: `TRIVIA_PRIZE_PER_PLAYER`, `TRIVIA_LEVEL_POINTS`, `TRIVIA_SPEED_BONUS`, `TRIVIA_LEVELS`, `TRIVIA_SLIDER_COUNT`, `TRIVIA_TF_COUNT`, `TRIVIA_ANSWER_SECONDS`, `TRIVIA_SLIDER_SECONDS`, `TRIVIA_ORDER_SECONDS`, `TRIVIA_KEYPAD_SECONDS`, `TRIVIA_ORDER_PAIR_PENALTY`, `TRIVIA_ORDER_ZERO_AT`, `TRIVIA_MIX_PER_CATEGORY`, `MATH_MC_COUNT`, `MATH_HARD_SECONDS`, `TRIVIA_SLIDER_NEAR_SHARE`, `TRIVIA_SLIDER_ZERO_AT`, ואורכי המסכים.

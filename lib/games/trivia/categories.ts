@@ -1,4 +1,4 @@
-import type { TriviaBankId, TriviaMedia, TriviaQuestion, TriviaQuestionType } from './questions';
+import type { TriviaMedia, TriviaQuestion, TriviaQuestionType, TriviaSourceId } from './questions';
 
 /**
  * Trivia categories (stage 4.5). Every category is its own game in the catalog,
@@ -7,7 +7,7 @@ import type { TriviaBankId, TriviaMedia, TriviaQuestion, TriviaQuestionType } fr
  * Adding a category = a bank file in `banks/` + a line here + a catalog line
  * in `lib/evening/games.ts`.
  */
-export type TriviaCategoryId = TriviaBankId | 'mix';
+export type TriviaCategoryId = TriviaSourceId | 'mix';
 
 export interface TriviaCategory {
   id: TriviaCategoryId;
@@ -70,6 +70,15 @@ export const TRIVIA_CATEGORIES: Readonly<Record<TriviaCategoryId, TriviaCategory
     color: '#39e75f',
     types: { slider: 1, tf: 2 },
   },
+  math: {
+    id: 'math',
+    gameId: 'trivia_math',
+    name: 'מתמטיקה',
+    emoji: '➗',
+    color: '#b14dff',
+    // Made by the generator (lib/games/trivia/math.ts): keypad answers, some multiple choice.
+    types: {},
+  },
   mix: {
     id: 'mix',
     gameId: 'trivia_mix',
@@ -80,14 +89,15 @@ export const TRIVIA_CATEGORIES: Readonly<Record<TriviaCategoryId, TriviaCategory
   },
 };
 
-/** Banks in the order they show (also the categories a mix draws from). */
-export const TRIVIA_BANK_ORDER: TriviaBankId[] = [
+/** Question sources in the order they show (also what a mix draws from). */
+export const TRIVIA_BANK_ORDER: TriviaSourceId[] = [
   'general',
   'geography',
   'history',
   'bible',
   'israel',
   'sports',
+  'math',
 ];
 
 /**

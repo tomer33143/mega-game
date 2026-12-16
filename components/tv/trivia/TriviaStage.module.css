@@ -802,3 +802,24 @@
     opacity: 0.4;
   }
 }
+
+/* Math (stage 4.5): a neon chalkboard with a grid, bigger digits. */
+.studio[data-category='math'] .board {
+  background:
+    repeating-linear-gradient(0deg, rgba(177, 77, 255, 0.12) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(90deg, rgba(177, 77, 255, 0.12) 0 1px, transparent 1px 34px),
+    rgba(10, 4, 26, 0.92);
+  border-color: var(--cat);
+  box-shadow:
+    0 0 60px color-mix(in srgb, var(--cat) 55%, transparent),
+    inset 0 0 40px rgba(177, 77, 255, 0.25);
+}
+
+.studio[data-category='math'] .qText {
+  font-size: clamp(2.4rem, 3.6vw, 3.8rem);
+  color: #f3e6ff;
+  text-shadow:
+    0 0 12px var(--cat),
+    0 0 30px var(--cat);
+  letter-spacing: 0.02em;
+}

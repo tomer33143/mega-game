@@ -17,9 +17,14 @@ import type {
 import { Rng, shuffle } from '@/lib/random';
 import { GameModule, GameTickContext } from '../types';
 import { TRIVIA_CATEGORIES, TriviaCategoryId } from './categories';
-import { TriviaBankId, TriviaLevel, TriviaMedia, TriviaQuestion } from './questions';
+import { TriviaLevel, TriviaMedia, TriviaQuestion, TriviaSourceId } from './questions';
 import { answerPoints, orderShare, sliderShare } from './scoring';
-import { pickCategoryQuestions, pickMixQuestions, PickedQuestion } from './select';
+import {
+  pickCategoryQuestions,
+  pickMathQuestions,
+  pickMixQuestions,
+  PickedQuestion,
+} from './select';
 
 /**
  * Trivia (stage 4; a game per category from stage 4.5): 10 questions, easy → hard, no betting. Everyone
@@ -43,8 +48,8 @@ export interface PlayedQuestion {
   level: TriviaLevel;
   topic: string;
   text: string;
-  /** The bank it came from (shown above the question in a mix). */
-  category: TriviaBankId;
+  /** The bank (or the math generator) it came from: shown above the question in a mix. */
+  category: TriviaSourceId;
   options: string[] | null;
   /**
    * mc: index of the right option; tf: boolean; slider/keypad: number;
@@ -70,6 +75,8 @@ export interface TriviaState {
   kind: 'trivia';
   /** Stage 4.5: the category of this game (older backups: general). */
   category?: TriviaCategoryId;
+  /** Seed of the generated questions (math, and math in a mix): kept with the backup. */
+  seed?: number;
   playerIds: string[];
   questions: PlayedQuestion[];
   index: number;
@@ -109,7 +116,7 @@ export function setTriviaHistory(h: TriviaHistory | null): void {
 export function playQuestion(
   q: TriviaQuestion,
   rng: Rng,
-  bank: TriviaBankId = 'general',
+  bank: TriviaSourceId = 'general',
   seconds?: number,
 ): PlayedQuestion {
   const base = {
@@ -273,10 +280,11 @@ export function pickFor(
   category: TriviaCategoryId,
   rng: Rng,
   asked: ReadonlySet<string>,
+  seed: number,
 ): PickedQuestion[] {
-  return category === 'mix'
-    ? pickMixQuestions(rng, asked)
-    : pickCategoryQuestions(rng, category, asked);
+  if (category === 'mix') return pickMixQuestions(rng, asked, undefined, undefined, seed);
+  if (category === 'math') return pickMathQuestions(seed, asked);
+  return pickCategoryQuestions(rng, category, asked);
 }
 
 export function startTrivia(
@@ -285,13 +293,16 @@ export function startTrivia(
   rng: Rng,
   asked: ReadonlySet<string> = new Set(),
   category: TriviaCategoryId = 'general',
-  picked: PickedQuestion[] = pickFor(category, rng, asked),
+  picked?: PickedQuestion[],
 ): TriviaState {
-  const questions = picked.map((p) => playQuestion(p.q, rng, p.bank));
+  const seed = Math.floor(rng() * 2 ** 31);
+  const chosen = picked ?? pickFor(category, rng, asked, seed);
+  const questions = chosen.map((p) => playQuestion(p.q, rng, p.bank, p.seconds));
   const zero = Object.fromEntries(playerIds.map((id) => [id, 0]));
   return {
     kind: 'trivia',
     category,
+    seed,
     playerIds: [...playerIds],
     questions,
     index: 0,

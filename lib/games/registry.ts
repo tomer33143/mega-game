@@ -23,6 +23,7 @@ const MODULES: Record<string, GameModule<any, any, any>> = {
   trivia_bible: makeTriviaModule('bible'),
   trivia_israel: makeTriviaModule('israel'),
   trivia_sports: makeTriviaModule('sports'),
+  trivia_math: makeTriviaModule('math'),
   trivia_mix: makeTriviaModule('mix'),
   crash: crashModule,
   roulette: rouletteModule,
