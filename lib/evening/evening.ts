@@ -704,7 +704,9 @@ function finishDirectGame(
   } else {
     scores = { ...outcome.scores };
     const participants = Object.keys(scores);
-    payouts = splitPrize(scores, triviaPrizeTotal(participants.length));
+    // Leaving early (stage 4.5) shrinks the prize to the share of questions asked.
+    const share = Math.min(1, Math.max(0, outcome.share ?? 1));
+    payouts = splitPrize(scores, Math.floor(triviaPrizeTotal(participants.length) * share));
     economy = awardTriviaPrize(economy, payouts, now, {
       gameId: state.currentGame,
       gameNumber: state.gameNumber,
@@ -1617,6 +1619,36 @@ export function finishEvening(state: EveningState, now: number): EveningState {
     game: null,
     wheel: { ...s.wheel, queue: [], current: null },
   };
+}
+
+/**
+ * Stage 4.5, the host's "exit the game" button.
+ * - Before play (betting, reveal, buy-in): the game is cancelled now and every bet goes back.
+ * - Between rounds of a running game: it ends now, results as usual.
+ * - In the middle of a round: the round finishes and pays as usual, then the game
+ *   ends ("last round"). Pressing again before that cancels the exit.
+ * A game without `requestStop` (test dummies) is cancelled with refunds.
+ */
+export function hostExitGame(state: EveningState, now: number): EveningState {
+  if (['betting', 'reveal', 'buyin'].includes(state.phase)) return cancelGame(state, now);
+  if (state.phase !== 'playing' || !state.game) throw new EveningError('WRONG_PHASE');
+  const game = state.game as AnyGameState & { stopAfterRound?: boolean; asked?: number };
+  const mod = getGameModule(game.kind);
+  if (!mod?.requestStop) return cancelGame(state, now);
+  if (game.stopAfterRound) {
+    // Already ending on its own (trivia jumped to the final board): nothing to undo.
+    if (game.asked !== undefined) return state;
+    return { ...state, game: { ...game, stopAfterRound: false } as AnyGameState };
+  }
+  return withGame(state, mod.requestStop(game as never, now) as AnyGameState, now);
+}
+
+/** True while the running game will end after the current round (the "last round" bar). */
+export function isExitPending(state: EveningState): boolean {
+  return (
+    state.phase === 'playing' &&
+    !!(state.game as { stopAfterRound?: boolean } | null)?.stopAfterRound
+  );
 }
 
 /**

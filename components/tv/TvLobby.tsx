@@ -1,5 +1,7 @@
 'use client';
 
+import { debugLog } from '@/lib/debug/log';
+import { DebugLog } from '@/components/ui/DebugLog';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import gsap from 'gsap';
@@ -13,6 +15,7 @@ import {
   HostRoomState,
   rejectTakeoverRequest,
   removePlayer,
+  colorOwner,
   setPlayerConnection,
   setRoomPhase,
   toPublicRoomState,
@@ -34,6 +37,7 @@ import {
   PongMessage,
   PROTOCOL_VERSION,
   SessionReplacedMessage,
+  ProfileRejectedMessage,
 } from '@/lib/protocol';
 import {
   checkRoomHasActiveHost,
@@ -81,6 +85,8 @@ export function TvLobby() {
   const publicChannelRef = useRef<RealtimeChannelHandle | null>(null);
   const actionsChannelRef = useRef<RealtimeChannelHandle | null>(null);
   const seenPlayersOnceRef = useRef<Set<string>>(new Set());
+  /** Players in the latest Presence sync (or heard by PING since), stage 4.5. */
+  const presentRef = useRef<Set<string>>(new Set());
   const stageRef = useRef<HTMLDivElement | null>(null);
   const splashRef = useRef<HTMLDivElement | null>(null);
 
@@ -228,7 +234,7 @@ export function TvLobby() {
       code: string,
       secret: string,
       event: string,
-      payload: SessionReplacedMessage | PlayerKickedMessage,
+      payload: SessionReplacedMessage | PlayerKickedMessage | ProfileRejectedMessage,
     ) => {
       const ch = joinChannel(getPlayerPrivateChannel(code, secret));
       await new Promise((resolve) => setTimeout(resolve, 120));
@@ -271,20 +277,42 @@ export function TvLobby() {
           }
         });
 
+        presentRef.current = presentPlayerIds;
+        debugLog(`presence sync: ${[...presentPlayerIds].join(', ') || '(none)'}`);
         setRoom((prev) => {
           if (!prev) return prev;
           let updated = prev;
           for (const p of prev.players) {
-            if (presentPlayerIds.has(p.id)) {
-              if (!p.connected) {
-                updated = setPlayerConnection(updated, p.id, true);
-              }
-            } else if (seenPlayersOnceRef.current.has(p.id) && p.connected) {
-              updated = setPlayerConnection(updated, p.id, false);
+            if (presentPlayerIds.has(p.id) && !p.connected) {
+              updated = setPlayerConnection(updated, p.id, true);
             }
           }
           return updated;
         });
+        // Stage 4.5: a "leave" counts only if the player is still gone 5 seconds
+        // later (a stale leave of an old connection often lands after the new one
+        // is already in) and nothing else (a PING, a rejoin) was heard meanwhile.
+        const missing = (roomRef.current?.players ?? []).filter(
+          (p) => !presentPlayerIds.has(p.id) && seenPlayersOnceRef.current.has(p.id) && p.connected,
+        );
+        if (missing.length) {
+          const checkAt = Date.now();
+          setTimeout(() => {
+            if (disposed) return;
+            setRoom((prev) => {
+              if (!prev) return prev;
+              let updated = prev;
+              for (const m of missing) {
+                const p = prev.players.find((x) => x.id === m.id);
+                if (!p || !p.connected || presentRef.current.has(p.id)) continue;
+                if (p.lastSeenAt > checkAt) continue;
+                debugLog(`presence leave → offline: ${p.name}`);
+                updated = setPlayerConnection(updated, p.id, false);
+              }
+              return updated;
+            });
+          }, 5000);
+        }
       },
     });
 
@@ -308,6 +336,11 @@ export function TvLobby() {
         allowLateJoin: eveningHostRef.current.evening.phase !== 'finished',
       });
 
+      debugLog(
+        `JOIN ${msg.name} session=${msg.sessionId.slice(0, 6)} token=${msg.token ? 'yes' : 'no'} → ${outcome.status}${
+          outcome.status === 'rejected' ? ` (${outcome.reason})` : ''
+        }${outcome.status === 'accepted' && outcome.replacedSessionId ? ` replaces ${outcome.replacedSessionId.slice(0, 6)}` : ''}`,
+      );
       if (outcome.status === 'accepted') {
         if (!outcome.reconnected) eveningHostRef.current.queueJoin(outcome.player.id);
         seenPlayersOnceRef.current.add(outcome.player.id);
@@ -335,6 +368,7 @@ export function TvLobby() {
             type: 'SESSION_REPLACED',
             playerId: outcome.player.id,
             newSessionId: msg.sessionId,
+            oldSessionId: outcome.replacedSessionId,
           });
         }
       } else if (outcome.status === 'pending_approval') {
@@ -370,6 +404,16 @@ export function TvLobby() {
       const current = roomRef.current;
       const player = current?.players.find((p) => p.id === msg.playerId);
       if (!current || !player || player.secret !== msg.token) return;
+      const owner = msg.color ? colorOwner(current, msg.playerId, msg.color) : null;
+      if (owner) {
+        // Stage 4.5: the first to pick a color keeps it; the other phone is told.
+        void sendToPlayerPrivate(current.code, player.secret, 'PROFILE_REJECTED', {
+          v: PROTOCOL_VERSION,
+          type: 'PROFILE_REJECTED',
+          playerId: player.id,
+          message: `הצבע הזה של ${owner.name}, בחר/י צבע אחר`,
+        });
+      }
       const next = updatePlayerProfile(current, msg.playerId, {
         avatar: msg.avatar,
         color: msg.color,
@@ -401,6 +445,7 @@ export function TvLobby() {
       if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'PING') return;
       if (msg.playerId) {
         seenPlayersOnceRef.current.add(msg.playerId);
+        presentRef.current.add(msg.playerId);
         setRoom((prev) => (prev ? setPlayerConnection(prev, msg.playerId!, true) : prev));
       }
       const pong: PongMessage = {
@@ -503,6 +548,7 @@ export function TvLobby() {
           type: 'SESSION_REPLACED',
           playerId: result.player.id,
           newSessionId: result.request.sessionId,
+          oldSessionId: result.replacedSessionId,
         });
       }
     }
@@ -590,6 +636,7 @@ export function TvLobby() {
 
   return (
     <>
+      <DebugLog who="TV" />
       <PixiBackdrop lowQuality={lowQuality} onQualityDrop={() => setLowQuality(true)} />
 
       {showSplash && (
@@ -743,6 +790,7 @@ export function TvLobby() {
                 evening={evening}
                 players={room.players}
                 onCancelGame={eveningHost.cancelCurrentGame}
+                onExitGame={eveningHost.exitGame}
                 onAdvance={eveningHost.advance}
                 onPickGame={eveningHost.pickGame}
                 onEndEvening={handleEndEvening}

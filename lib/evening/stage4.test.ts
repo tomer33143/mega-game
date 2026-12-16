@@ -78,6 +78,7 @@ describe('stage 4 M6: a full evening through all six games', () => {
     let trivia = 0;
     for (let seed = 21; seed < 33; seed++) {
       const { final } = playEvening(['a', 'b', 'c', 'd', 'e'], ORDER.length, seed, {
+        keepHistory: false,
         config: { chooser: 'host', gamePool: POOL },
         vote: hostPicksInOrder(),
       });

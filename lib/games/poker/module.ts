@@ -148,6 +148,8 @@ export function makePokerModule(
     nextDeadline: (state) => pokerDeadline(state),
     publicView: (state, now) => toPublicPoker(state, now),
     privateView: (state, playerId, now) => toPrivatePoker(state, playerId, now),
+    // The current hand plays out; then everyone cashes out their stack.
+    requestStop: (state) => ({ ...state, stopAfterRound: true }),
   };
 }
 

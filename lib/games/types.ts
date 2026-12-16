@@ -67,6 +67,8 @@ export type GameOutcome =
   | {
       kind: 'prize';
       scores: Record<string, number>;
+      /** Share of the prize (questions asked / planned) when the host left early. Default 1. */
+      share?: number;
       stats?: Record<string, Record<string, number>>;
     };
 
@@ -94,4 +96,15 @@ export interface GameModule<
   publicView(state: S, now: number): Pub;
   /** What only this player may see (private channel), or null. */
   privateView(state: S, playerId: string, now: number): Priv | null;
+  /**
+   * Stage 4.5, "exit the game": finish at the end of the current round (sets
+   * `stopAfterRound`), or right away when between rounds (nothing in play).
+   * Without it, the host's exit cancels the game and refunds.
+   */
+  requestStop?(state: S, now: number): S;
+}
+
+/** The flag every module that supports "exit the game" keeps in its state. */
+export interface Stoppable {
+  stopAfterRound?: boolean;
 }

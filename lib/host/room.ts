@@ -1,4 +1,4 @@
-import { isColorTaken, isValidAvatar, isValidPlayerColor, nearestFreeColor } from '@/lib/avatar';
+import { isValidAvatar, isValidPlayerColor, PLAYER_PALETTE, snapToPalette } from '@/lib/avatar';
 import { PublicPlayer, PublicRoomState, RejectReason, RoomPhase } from '@/lib/protocol';
 
 /**
@@ -35,20 +35,8 @@ const BLOCKED_CODE_PATTERNS = [
   'TACH',
 ];
 
-export const PLAYER_COLORS = [
-  '#00F0FF', // Neon Cyan
-  '#FF2E93', // Neon Pink
-  '#39FF14', // Neon Lime
-  '#FFB800', // Neon Amber
-  '#A855F7', // Neon Violet
-  '#FF5E3A', // Neon Coral
-  '#38BDF8', // Sky Electric
-  '#F472B6', // Candy Rose
-  '#2DD4BF', // Mint Pulse
-  '#FACC15', // Laser Yellow
-  '#818CF8', // Indigo Glow
-  '#FB7185', // Crimson Neon
-] as const;
+/** The 12 player colors (stage 4.5: a fixed palette, one color per player). */
+export const PLAYER_COLORS: readonly string[] = PLAYER_PALETTE.map((p) => p.color);
 
 export const PLAYER_AVATARS = [
   '🦊',
@@ -223,14 +211,29 @@ export function createRoomState(
   };
 }
 
+/**
+ * A palette color for a player: the one they asked for if it is free, otherwise
+ * the first free one. Colors are unique in a room (stage 4.5).
+ */
 export function pickPlayerColor(players: HostPlayer[], preferred?: string): string {
-  const taken = players.map((p) => p.color);
+  const taken = new Set(players.map((p) => p.color.toUpperCase()));
   if (isValidPlayerColor(preferred)) {
-    const free = nearestFreeColor(preferred.toUpperCase(), taken);
-    if (free) return free;
+    const want = snapToPalette(preferred);
+    if (!taken.has(want)) return want;
   }
-  const available = PLAYER_COLORS.find((c) => !isColorTaken(c, taken));
+  const available = PLAYER_COLORS.find((c) => !taken.has(c));
   return available ?? PLAYER_COLORS[players.length % PLAYER_COLORS.length];
+}
+
+/** Who already has this color (another player), or null when it is free. */
+export function colorOwner(
+  room: HostRoomState,
+  playerId: string,
+  color: string,
+): HostPlayer | null {
+  if (!isValidPlayerColor(color)) return null;
+  const want = snapToPalette(color);
+  return room.players.find((p) => p.id !== playerId && p.color.toUpperCase() === want) ?? null;
 }
 
 export function pickPlayerAvatar(players: HostPlayer[], preferred?: string): string {
@@ -259,11 +262,14 @@ export function updatePlayerProfile(
     change.avatar !== undefined && change.avatar !== player.avatar && isValidAvatar(change.avatar)
       ? pickPlayerAvatar(others, change.avatar)
       : player.avatar;
+  // A taken color is refused (the first one to pick it keeps it); the phone is told.
+  const wanted =
+    change.color !== undefined && isValidPlayerColor(change.color)
+      ? snapToPalette(change.color)
+      : player.color;
   const color =
-    change.color !== undefined &&
-    isValidPlayerColor(change.color) &&
-    change.color.toUpperCase() !== player.color.toUpperCase()
-      ? pickPlayerColor(others, change.color)
+    wanted !== player.color.toUpperCase() && !others.some((p) => p.color.toUpperCase() === wanted)
+      ? wanted
       : player.color;
   if (avatar === player.avatar && color === player.color) return room;
   return {
@@ -301,7 +307,32 @@ export function addOrReconnectPlayer(
   const cleanName = validation.sanitized;
   const normalizedTarget = normalizeNameForCompare(cleanName);
 
-  // 1. Check matching player by ID + token first, or by normalized name
+  // 1. Check matching player by ID + token first, or by normalized name.
+  // Stage 4.5: a valid token always brings back its player (whatever the name),
+  // and a repeat request from the same phone session is the same player too.
+  const byToken = input.token ? room.players.find((p) => p.secret === input.token) : undefined;
+  const bySession = room.players.find((p) => p.sessionId === input.sessionId);
+  if (byToken || (bySession && !input.token)) {
+    const same = (byToken ?? bySession)!;
+    const replacedSessionId = same.sessionId !== input.sessionId ? same.sessionId : undefined;
+    const updatedPlayer: HostPlayer = {
+      ...same,
+      sessionId: input.sessionId,
+      connected: true,
+      lastSeenAt: now,
+    };
+    return {
+      status: 'accepted',
+      room: {
+        ...room,
+        players: room.players.map((p) => (p.id === same.id ? updatedPlayer : p)),
+        pendingTakeovers: room.pendingTakeovers.filter((req) => req.playerId !== same.id),
+      },
+      player: updatedPlayer,
+      reconnected: true,
+      replacedSessionId,
+    };
+  }
   const existingById = input.playerId
     ? room.players.find((p) => p.id === input.playerId)
     : undefined;

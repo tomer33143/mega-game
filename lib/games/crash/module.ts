@@ -33,6 +33,8 @@ import { crashPayout, drawCrashPoint, msToReach, multiplierAt } from './engine';
 export interface CrashState {
   kind: 'crash';
   playerIds: string[];
+  /** Stage 4.5: the host asked to leave; the game ends after this round. */
+  stopAfterRound?: boolean;
   round: number;
   rounds: number;
   stage: CrashStage;
@@ -194,7 +196,7 @@ function advance(s: CrashState, ctx: GameTickContext): CrashState {
       return runAutos(s, now - s.flyStart);
     case 'crashed':
       if (now < s.stageEndsAt) return s;
-      if (s.round >= s.rounds) return { ...s, done: true };
+      if (s.round >= s.rounds || s.stopAfterRound) return { ...s, done: true };
       return openRound(s, s.round + 1, ctx);
   }
 }
@@ -296,6 +298,12 @@ export const crashModule: GameModule<CrashState, PublicCrashState, PrivateCrashS
       history: [...s.history],
     };
   },
+  // Before take-off nothing is in play yet: leave now (locked bets go back).
+  // In the air: this round explodes and pays as usual, then the game ends.
+  requestStop: (s) =>
+    s.stage === 'betting' || s.stage === 'launch'
+      ? { ...s, done: true }
+      : { ...s, stopAfterRound: true },
   privateView: (s, playerId) => ({
     round: s.round,
     stage: s.stage,

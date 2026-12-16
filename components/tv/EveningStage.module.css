@@ -530,3 +530,52 @@
 .eveningSummary strong {
   color: var(--neon-amber);
 }
+
+/* Stage 4.5: exit the game */
+.lastRound {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 6px 28px;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(90deg, #ff9100, #ffe500);
+  color: #1a0f00;
+  font-weight: 900;
+  font-size: 1.3rem;
+  box-shadow: 0 6px 30px rgba(255, 170, 0, 0.6);
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+.confirmExit {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 6, 20, 0.72);
+  backdrop-filter: blur(4px);
+}
+.confirmBox {
+  max-width: 640px;
+  padding: 32px 40px;
+  border-radius: 24px;
+  background: #121633;
+  border: 2px solid var(--neon-amber, #ffb800);
+  text-align: center;
+  box-shadow: 0 0 60px rgba(255, 184, 0, 0.35);
+}
+.confirmBox h3 {
+  margin: 0 0 8px;
+  font-size: 2.2rem;
+}
+.confirmBox p {
+  margin: 0 0 24px;
+  font-size: 1.3rem;
+  color: var(--text-secondary);
+}
+.confirmButtons {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}

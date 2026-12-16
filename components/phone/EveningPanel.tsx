@@ -138,6 +138,9 @@ export function EveningPanel({
           </span>
           <WalletCounter balance={balance} />
         </div>
+        {evening.exitPending && (
+          <div className={styles.lastRound}>🏁 סיבוב אחרון, אחריו חוזרים לבחירת משחק</div>
+        )}
 
         <div className={styles.meta}>
           <span>{evening.phase === 'finished' ? 'הערב הסתיים' : gameLabel(evening)}</span>

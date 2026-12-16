@@ -35,6 +35,8 @@ import { betReturn, covered } from './table';
 export interface RouletteState {
   kind: 'roulette';
   playerIds: string[];
+  /** Stage 4.5: the host asked to leave; the game ends after this round. */
+  stopAfterRound?: boolean;
   round: number;
   rounds: number;
   stage: RouletteStage;
@@ -207,7 +209,7 @@ function advance(s: RouletteState, ctx: GameTickContext): RouletteState {
       return now >= s.stageEndsAt ? settle(s, now, ctx.rng) : s;
     case 'result':
       if (now < s.stageEndsAt) return s;
-      if (s.round >= s.rounds) return { ...s, finished: true };
+      if (s.round >= s.rounds || s.stopAfterRound) return { ...s, finished: true };
       return openRound(s, s.round + 1, now, ctx.wallets);
   }
 }
@@ -303,6 +305,10 @@ export const rouletteModule: GameModule<RouletteState, PublicRouletteState, Priv
       payouts: s.stage === 'result' ? { ...s.payouts } : {},
       history: [...s.history],
     }),
+    // Chips still on the board are drafts until the spin: leave now and they stay
+    // in the wallets. A spinning wheel lands and pays first.
+    requestStop: (s) =>
+      s.stage === 'betting' ? { ...s, finished: true } : { ...s, stopAfterRound: true },
     privateView: (s, playerId) => ({
       round: s.round,
       stage: s.stage,

@@ -69,6 +69,10 @@ export interface TriviaState {
   prevScores: Record<string, number>;
   correctCount: Record<string, number>;
   done: boolean;
+  /** Stage 4.5: the host asked to leave after the current question's reveal. */
+  stopAfterRound?: boolean;
+  /** Questions actually asked when the game ended early (the prize shrinks to match). */
+  asked?: number;
 }
 
 /** Where the host keeps the ids of questions asked in earlier evenings (localStorage). */
@@ -171,6 +175,8 @@ function advance(s: TriviaState, ctx: GameTickContext): TriviaState {
     case 'board': {
       if (now < s.stageEndsAt) return s;
       const next = s.index + 1;
+      if (s.stopAfterRound && next < s.questions.length)
+        return at({ ...s, asked: next }, 'final', now, sec(TRIVIA_FINAL_SECONDS));
       if (next >= s.questions.length) return at(s, 'final', now, sec(TRIVIA_FINAL_SECONDS));
       const moved = { ...s, index: next, answers: {}, points: {} };
       return opensLevel(moved, next)
@@ -255,6 +261,7 @@ export const triviaModule: GameModule<TriviaState, PublicTriviaState, PrivateTri
   outcome: (s) => ({
     kind: 'prize',
     scores: { ...s.scores },
+    share: s.asked === undefined ? 1 : s.asked / s.questions.length,
     stats: Object.fromEntries(
       s.playerIds.map((id) => [
         id,
@@ -301,6 +308,28 @@ export const triviaModule: GameModule<TriviaState, PublicTriviaState, PrivateTri
       prevScores: { ...s.prevScores },
       playerIds: [...s.playerIds],
     };
+  },
+  // Between questions (a level card or the board): straight to the final board.
+  // During a question: it closes and is revealed as usual, then the final board.
+  requestStop: (s, now) => {
+    if (s.stage === 'final') return s;
+    if (s.stage === 'level')
+      return at(
+        { ...s, asked: s.index, stopAfterRound: true },
+        'final',
+        now,
+        sec(TRIVIA_FINAL_SECONDS),
+      );
+    if (s.stage === 'board')
+      return s.index + 1 >= s.questions.length
+        ? s
+        : at(
+            { ...s, asked: s.index + 1, stopAfterRound: true },
+            'final',
+            now,
+            sec(TRIVIA_FINAL_SECONDS),
+          );
+    return { ...s, stopAfterRound: true };
   },
   privateView: (s, playerId) => {
     if (!s.playerIds.includes(playerId)) return null;

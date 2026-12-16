@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addOrReconnectPlayer,
+  colorOwner,
   approveTakeoverRequest,
   canStartGame,
   createRoomState,
@@ -260,10 +261,10 @@ describe('player profile (avatar + color)', () => {
     return out.room;
   };
 
-  it('accepts a built character and any neon color on join', () => {
-    const room = join(createRoomState('ABCDEF'), 'דנה', { avatar: 'c:1-2-3-4', color: '#12FF88' });
+  it('accepts a built character and snaps a color to the palette on join', () => {
+    const room = join(createRoomState('ABCDEF'), 'דנה', { avatar: 'c:1-2-3-4', color: '#00D26A' });
     expect(room.players[0].avatar).toBe('c:1-2-3-4');
-    expect(room.players[0].color).toBe('#12FF88');
+    expect(room.players[0].color).toBe('#00D26A');
   });
 
   it('ignores an unknown avatar and nudges a taken color', () => {
@@ -285,5 +286,78 @@ describe('player profile (avatar + color)', () => {
     expect(clash.players[1].avatar).not.toBe(room.players[0].avatar);
     expect(updatePlayerProfile(next, 'nobody', { avatar: '🍕' })).toBe(next);
     expect(updatePlayerProfile(next, id, { avatar: 'bad' })).toBe(next);
+  });
+});
+
+describe('stage 4.5: joining never throws a phone out, one color per player', () => {
+  const base = { handshakeId: 'h' };
+  const accept = (room: HostRoomState, input: Parameters<typeof addOrReconnectPlayer>[1]) => {
+    const out = addOrReconnectPlayer(room, input);
+    if (out.status !== 'accepted') throw new Error(`not accepted: ${out.status}`);
+    return out;
+  };
+
+  it('a repeated join request from the same phone (no token yet) is the same player', () => {
+    const first = accept(createRoomState('ABCDEF'), { ...base, name: 'דנה', sessionId: 's1' });
+    // The answer got lost on a slow network: the phone asks again, same session.
+    const again = accept(first.room, { ...base, name: 'דנה', sessionId: 's1' });
+    expect(again.player.id).toBe(first.player.id);
+    expect(again.room.players).toHaveLength(1);
+    expect(again.replacedSessionId).toBeUndefined();
+    expect(again.room.pendingTakeovers).toHaveLength(0);
+  });
+
+  it('a valid token always returns its player, whatever name or id comes with it', () => {
+    const first = accept(createRoomState('ABCDEF'), { ...base, name: 'דנה', sessionId: 's1' });
+    const back = accept(first.room, {
+      ...base,
+      name: 'דנה2',
+      sessionId: 's2',
+      token: first.player.secret,
+    });
+    expect(back.player.id).toBe(first.player.id);
+    expect(back.player.name).toBe('דנה');
+    expect(back.replacedSessionId).toBe('s1');
+  });
+
+  it('a quick reconnect after a disconnect keeps the player, color and name', () => {
+    const first = accept(createRoomState('ABCDEF'), { ...base, name: 'דנה', sessionId: 's1' });
+    const offline = setPlayerConnection(first.room, first.player.id, false);
+    const back = accept(offline, {
+      ...base,
+      name: 'דנה',
+      sessionId: 's1',
+      playerId: first.player.id,
+      token: first.player.secret,
+    });
+    expect(back.player.connected).toBe(true);
+    expect(back.player.color).toBe(first.player.color);
+  });
+
+  it('12 players get 12 different palette colors, even when all ask for the same one', () => {
+    let room = createRoomState('ABCDEF');
+    for (let i = 0; i < 12; i++)
+      room = accept(room, {
+        ...base,
+        name: `שחקן${i}`,
+        sessionId: `s${i}`,
+        preferredColor: '#FF3B3B',
+      }).room;
+    const colors = room.players.map((p) => p.color);
+    expect(new Set(colors).size).toBe(12);
+    expect(colors.every((c) => PLAYER_COLORS.includes(c))).toBe(true);
+    expect(colors[0]).toBe('#FF3B3B');
+  });
+
+  it('two players picking the same color at once: the first keeps it, the second is refused', () => {
+    let room = accept(createRoomState('ABCDEF'), { ...base, name: 'א', sessionId: 'a' }).room;
+    room = accept(room, { ...base, name: 'ב', sessionId: 'b' }).room;
+    const [a, b] = room.players;
+    const target = PLAYER_COLORS[5];
+    room = updatePlayerProfile(room, a.id, { color: target });
+    expect(colorOwner(room, b.id, target)?.id).toBe(a.id);
+    const refused = updatePlayerProfile(room, b.id, { color: target });
+    expect(refused.players[1].color).toBe(b.color);
+    expect(colorOwner(room, a.id, target)).toBeNull();
   });
 });

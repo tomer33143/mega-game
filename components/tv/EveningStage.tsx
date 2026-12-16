@@ -33,6 +33,8 @@ interface EveningStageProps {
   evening: EveningState;
   players: PublicPlayer[];
   onCancelGame: () => void;
+  /** Stage 4.5: "exit the game" (now between rounds, or at the end of this round). */
+  onExitGame?: () => void;
   onEndEvening: () => void;
   /** Close the vote / leave the results without waiting for everyone. */
   onAdvance?: () => void;
@@ -62,6 +64,7 @@ export function EveningStage({
   evening,
   players,
   onCancelGame,
+  onExitGame,
   onEndEvening,
   onAdvance,
   onPickGame,
@@ -84,6 +87,21 @@ export function EveningStage({
   }
   const standings = [...evening.playerIds].sort((a, b) => pub.wallets[b] - pub.wallets[a]);
   const canCancel = ['betting', 'buyin', 'reveal', 'playing'].includes(pub.phase);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const exit = onExitGame ?? onCancelGame;
+  // Esc opens the exit confirmation (or cancels a pending exit); Esc again closes it.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !canCancel) return;
+      if (pub.exitPending) exit();
+      else setConfirmExit((c) => !c);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canCancel, pub.exitPending, exit]);
+  useEffect(() => {
+    if (!canCancel) setConfirmExit(false);
+  }, [canCancel]);
   const streaks = pub.extras.streaks;
 
   const PlayerChip = ({ id, children }: { id: string; children?: React.ReactNode }) => {
@@ -105,6 +123,39 @@ export function EveningStage({
   return (
     <Card glow="cyan" className={styles.stage}>
       <StageLights phase={pub.phase} final={false} />
+      {pub.exitPending && (
+        <div className={styles.lastRound} role="status">
+          🏁 סיבוב אחרון: בסוף הסיבוב יוצאים מהמשחק, והמארח בוחר משחק אחר
+        </div>
+      )}
+      {confirmExit && canCancel && (
+        <div className={styles.confirmExit} role="dialog" aria-modal="true">
+          <div className={styles.confirmBox}>
+            <h3>לצאת מהמשחק?</h3>
+            <p>
+              {pub.phase === 'playing'
+                ? 'סיבוב שכבר התחיל נגמר ומשולם כרגיל, ואז חוזרים לבחירת משחק.'
+                : 'המשחק עוד לא התחיל: כל ההימורים חוזרים לארנקים.'}
+            </p>
+            <div className={styles.confirmButtons}>
+              <Button
+                variant="primary"
+                size="lg"
+                autoFocus
+                onClick={() => {
+                  setConfirmExit(false);
+                  exit();
+                }}
+              >
+                כן, לצאת
+              </Button>
+              <Button variant="ghost" size="lg" onClick={() => setConfirmExit(false)}>
+                להמשיך לשחק (Esc)
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
       <header className={styles.header}>
         <div className={styles.gameCounter}>
           {pub.phase === 'finished' ? 'הערב הסתיים' : `משחק ${pub.gameNumber}`}
@@ -434,8 +485,12 @@ export function EveningStage({
         </div>
         <div className={styles.hostControls}>
           {canCancel && (
-            <Button variant="ghost" size="sm" onClick={onCancelGame}>
-              ביטול משחק (החזר הימורים)
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => (pub.exitPending ? exit() : setConfirmExit(true))}
+            >
+              {pub.exitPending ? '↩ להישאר במשחק' : '🚪 יציאה מהמשחק'}
             </Button>
           )}
           <Button

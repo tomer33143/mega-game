@@ -15,3 +15,23 @@
 .char svg {
   overflow: visible;
 }
+
+.emoji,
+.char {
+  position: relative;
+}
+.sym {
+  position: absolute;
+  bottom: -0.15em;
+  left: -0.15em;
+  width: 1.4em;
+  height: 1.4em;
+  border-radius: 50%;
+  background: #0b0e1e;
+  border: 0.08em solid currentColor;
+  font-size: 0.3em;
+  font-style: normal;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}

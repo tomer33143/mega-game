@@ -9,13 +9,11 @@ import {
   CHARACTER_PARTS,
   Character,
   characterToAvatar,
-  colorHue,
-  hueToNeon,
-  isColorTaken,
+  paletteEntry,
   parseCharacter,
+  PLAYER_PALETTE,
   randomCharacter,
 } from '@/lib/avatar';
-import { PLAYER_COLORS } from '@/lib/host';
 import { vibrate } from '@/lib/sound';
 import styles from './AvatarStudio.module.css';
 
@@ -25,7 +23,8 @@ interface AvatarStudioProps {
   color: string;
   /** Looks of the other players in the room (shown as taken). */
   takenAvatars?: readonly string[];
-  takenColors?: readonly string[];
+  /** Colors other players already have, with their names (stage 4.5 palette). */
+  takenBy?: ReadonlyArray<{ color: string; name: string }>;
   onChange: (next: { avatar: string; color: string }) => void;
 }
 
@@ -42,7 +41,7 @@ export function AvatarStudio({
   avatar,
   color,
   takenAvatars = [],
-  takenColors = [],
+  takenBy = [],
   onChange,
 }: AvatarStudioProps) {
   const initialTab = parseCharacter(avatar)
@@ -53,8 +52,11 @@ export function AvatarStudio({
   const [lastCharacter, setLastCharacter] = useState<Character>(
     () => character ?? randomCharacter(),
   );
-  const hue = useMemo(() => Math.round(colorHue(color)), [color]);
-  const colorTaken = isColorTaken(color, takenColors);
+  const owners = useMemo(
+    () => new Map(takenBy.map((t) => [t.color.toUpperCase(), t.name])),
+    [takenBy],
+  );
+  const mine = paletteEntry(color);
 
   const setAvatar = (a: string) => {
     vibrate(8);
@@ -74,7 +76,9 @@ export function AvatarStudio({
     const next = randomCharacter();
     setLastCharacter(next);
     vibrate([8, 30, 8]);
-    onChange({ avatar: characterToAvatar(next), color: hueToNeon(Math.random() * 360) });
+    const free = PLAYER_PALETTE.filter((p) => !owners.has(p.color));
+    const pick = free.length ? free[Math.floor(Math.random() * free.length)].color : color;
+    onChange({ avatar: characterToAvatar(next), color: pick });
   };
 
   const category = AVATAR_CATEGORIES.find((c) => c.id === tab);
@@ -92,42 +96,37 @@ export function AvatarStudio({
 
         <div className={styles.colorBlock}>
           <div className={styles.colorHead}>
-            <span>🎨 צבע ניאון</span>
-            {colorTaken && <span className={styles.warn}>דומה לצבע של מישהו</span>}
+            <span>🎨 הצבע שלי</span>
+            {mine && (
+              <span className={styles.colorName}>
+                {mine.symbol} {mine.name}
+              </span>
+            )}
           </div>
-          <div className={styles.hueWrap}>
-            {takenColors.map((c) => (
-              <span
-                key={c}
-                className={styles.takenMark}
-                style={{ insetInlineStart: `${(colorHue(c) / 360) * 100}%`, background: c }}
-                aria-hidden
-              />
-            ))}
-            <input
-              type="range"
-              min={0}
-              max={359}
-              value={hue}
-              dir="ltr"
-              className={styles.hue}
-              aria-label="גוון הצבע"
-              onChange={(e) => setColor(hueToNeon(Number(e.target.value)))}
-            />
-          </div>
-          <div className={styles.presets}>
-            {PLAYER_COLORS.slice(0, 8).map((c) => (
-              <button
-                key={c}
-                type="button"
-                className={styles.preset}
-                data-on={c.toUpperCase() === color.toUpperCase() ? '' : undefined}
-                data-taken={isColorTaken(c, takenColors) ? '' : undefined}
-                style={{ background: c }}
-                aria-label={`צבע ${c}`}
-                onClick={() => setColor(c)}
-              />
-            ))}
+          <div className={styles.palette}>
+            {PLAYER_PALETTE.map((p) => {
+              const owner = owners.get(p.color);
+              const on = p.color === color.toUpperCase();
+              return (
+                <button
+                  key={p.color}
+                  type="button"
+                  className={styles.swatch}
+                  data-on={on ? '' : undefined}
+                  data-taken={owner ? '' : undefined}
+                  disabled={!!owner}
+                  style={{ ['--sw' as string]: p.color }}
+                  aria-label={owner ? `${p.name}, תפוס של ${owner}` : p.name}
+                  onClick={() => {
+                    vibrate(8);
+                    setColor(p.color);
+                  }}
+                >
+                  <span className={styles.swatchSym}>{p.symbol}</span>
+                  {owner && <span className={styles.swatchOwner}>{owner}</span>}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

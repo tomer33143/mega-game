@@ -372,3 +372,57 @@
     transform: scale(0.5) rotate(-12deg);
   }
 }
+
+/* Stage 4.5: 12-color palette with symbols; taken colors are grey with the owner's name. */
+.colorName {
+  font-weight: 800;
+  color: var(--me);
+}
+.palette {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.swatch {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: var(--sw);
+  color: rgba(0, 0, 0, 0.7);
+  font-size: 1.05rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+}
+.swatch[data-on] {
+  border-color: #fff;
+  box-shadow:
+    0 0 0 3px var(--sw),
+    0 0 18px var(--sw);
+  transform: scale(1.06);
+}
+.swatch[data-taken] {
+  background: #3a3f4f;
+  color: rgba(255, 255, 255, 0.4);
+  cursor: not-allowed;
+}
+.swatchSym {
+  line-height: 1;
+}
+.swatchOwner {
+  position: absolute;
+  bottom: 1px;
+  left: 2px;
+  right: 2px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}

@@ -3,6 +3,7 @@
 import { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   cancelGame,
+  hostExitGame,
   coinGuess,
   hostAdvance,
   readyNext,
@@ -371,6 +372,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     [commit],
   );
   /** "סיום ערב": cancel a running game (bets go back) and show the podium. */
+  const exitGame = useCallback(() => commit((s) => hostExitGame(s, Date.now())), [commit]);
   const endEvening = useCallback(() => commit((s) => finishEvening(s, Date.now())), [commit]);
   const queueJoin = useCallback(
     (playerId: string) => commit((s) => queueLateJoin(s, playerId)),
@@ -395,6 +397,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     resyncPlayer,
     start,
     cancelCurrentGame,
+    exitGame,
     advance,
     pickGame,
     endEvening,

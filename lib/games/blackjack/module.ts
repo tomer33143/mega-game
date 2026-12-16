@@ -64,6 +64,8 @@ export interface BjSeat {
 export interface BlackjackState {
   kind: 'blackjack';
   playerIds: string[];
+  /** Stage 4.5: the host asked to leave; the game ends after this round. */
+  stopAfterRound?: boolean;
   hand: number;
   hands: number;
   stage: BlackjackStage;
@@ -313,7 +315,7 @@ function advance(s: BlackjackState, ctx: GameTickContext): BlackjackState {
       return now >= s.stageEndsAt ? dealerStep(s, now) : s;
     case 'settle':
       if (now < s.stageEndsAt) return s;
-      if (s.hand >= s.hands) return { ...s, finished: true };
+      if (s.hand >= s.hands || s.stopAfterRound) return { ...s, finished: true };
       return openHand(s, s.hand + 1, now, ctx.rng, ctx.wallets);
   }
 }
@@ -515,6 +517,10 @@ export const blackjackModule: GameModule<
       shoeLeft: s.shoe.length / s.shoeSize,
     };
   },
+  // Before the deal: leave now (bets go back). Once cards are out the hand is
+  // played and paid as usual, then the game ends.
+  requestStop: (s) =>
+    s.stage === 'betting' ? { ...s, finished: true } : { ...s, stopAfterRound: true },
   privateView: (s, playerId) => ({
     hand: s.hand,
     stage: s.stage,

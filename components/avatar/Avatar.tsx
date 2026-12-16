@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Character, parseCharacter } from '@/lib/avatar';
+import { Character, paletteEntry, parseCharacter } from '@/lib/avatar';
 import styles from './Avatar.module.css';
 
 interface AvatarProps {
@@ -19,16 +19,25 @@ interface AvatarProps {
  */
 export function Avatar({ value, color = '#00F0FF', className, title }: AvatarProps) {
   const ch = value ? parseCharacter(value) : null;
+  // Stage 4.5: the palette color's symbol on the frame, for color-blind players.
+  const sym = paletteEntry(color)?.symbol;
+  const badge = sym ? (
+    <span className={styles.sym} style={{ color }} aria-hidden>
+      {sym}
+    </span>
+  ) : null;
   if (!ch) {
     return (
       <span className={`${styles.emoji} ${className ?? ''}`} title={title} aria-hidden={!title}>
         {value || '❔'}
+        {badge}
       </span>
     );
   }
   return (
     <span className={`${styles.char} ${className ?? ''}`} title={title} aria-hidden={!title}>
       <CharacterSvg character={ch} color={color} />
+      {badge}
     </span>
   );
 }

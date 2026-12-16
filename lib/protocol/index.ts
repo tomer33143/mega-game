@@ -107,6 +107,16 @@ export interface SessionReplacedMessage {
   type: 'SESSION_REPLACED';
   playerId: string;
   newSessionId: string;
+  /** Stage 4.5: only the phone whose session this was acts on it. */
+  oldSessionId?: string;
+}
+
+/** Host → player: the color they picked is taken (stage 4.5). */
+export interface ProfileRejectedMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'PROFILE_REJECTED';
+  playerId: string;
+  message: string;
 }
 
 export interface PlayerKickedMessage {
@@ -183,6 +193,8 @@ export interface PublicEveningState {
   isFinalGame: boolean;
   /** The host marked the next (or current) game as the last one. */
   finalAt: number | null;
+  /** Stage 4.5: the host pressed "exit the game"; this is the last round. */
+  exitPending?: boolean;
   /** No countdown between games: the vote and results wait for everyone. */
   waitForPlayers: boolean;
   /** Players who tapped "continue" on the current results. */
@@ -490,6 +502,7 @@ export type ProtocolMessage =
   | PongMessage
   | SessionReplacedMessage
   | PlayerKickedMessage
+  | ProfileRejectedMessage
   | EveningStateMessage
   | WalletStateMessage
   | BetRequestMessage
@@ -533,6 +546,7 @@ export type PrivateChannelMessage =
   | JoinPendingApprovalMessage
   | SessionReplacedMessage
   | PlayerKickedMessage
+  | ProfileRejectedMessage
   | WalletStateMessage
   | BetAckMessage
   | GamePrivateMessage

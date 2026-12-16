@@ -62,4 +62,9 @@ export const coinFlipModule: GameModule<CoinFlipState, PublicCoinFlipState, null
   nextDeadline: (state) => state.stageEndsAt,
   publicView: (state, now) => toPublicCoinFlip(state, now),
   privateView: () => null,
+  // Between flips (still guessing): leave now, ranked by the points so far.
+  requestStop: (state) =>
+    state.stage === 'guessing'
+      ? { ...state, guesses: {}, stage: 'done', stageEndsAt: null }
+      : { ...state, stopAfterRound: true },
 };

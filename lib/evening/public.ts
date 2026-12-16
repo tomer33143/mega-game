@@ -20,6 +20,7 @@ import {
   EveningState,
   getExtras,
   isFinalGame,
+  isExitPending,
   lastGameNumber,
   lateJoinChips,
   wheelResultMs,
@@ -101,6 +102,7 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
     totalGames: state.config.totalGames,
     isFinalGame: isFinalGame(state),
     finalAt: lastGameNumber(state),
+    exitPending: isExitPending(state),
     waitForPlayers: !!state.config.waitForPlayers,
     readyIds:
       state.phase === 'results' && state.ready?.game === state.gameNumber

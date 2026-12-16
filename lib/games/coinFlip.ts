@@ -45,6 +45,8 @@ export interface CoinFlipState {
   /** Guesses of every finished flip, for the TV recap and the ledger. */
   history: Array<Record<string, CoinSide>>;
   scores: Record<string, number>;
+  /** Stage 4.5: the host asked to leave after this flip. */
+  stopAfterRound?: boolean;
 }
 
 export class CoinFlipError extends Error {
@@ -131,7 +133,7 @@ export function tickCoinFlip(state: CoinFlipState, now: number, rng: Rng): CoinF
     }
     case 'reveal': {
       const history = [...state.history, state.guesses];
-      if (state.flip >= state.config.totalFlips) {
+      if (state.flip >= state.config.totalFlips || state.stopAfterRound) {
         return { ...state, history, guesses: {}, stage: 'done', stageEndsAt: null };
       }
       return {

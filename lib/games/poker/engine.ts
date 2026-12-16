@@ -84,6 +84,8 @@ export interface PokerEvent {
 
 export interface PokerState {
   kind: 'poker';
+  /** Stage 4.5: the host asked to leave; the session ends after this hand. */
+  stopAfterRound?: boolean;
   config: PokerConfig;
   seats: PokerSeat[];
   /** 1-based number of the current hand (0 before the first). */
@@ -260,7 +262,7 @@ function post(state: PokerState, idx: number, amount: number, label: ActionLabel
 /** Deal the next hand, or end the session (hands done / fewer than 2 with chips). */
 export function startHand(prev: PokerState, now: number, rng: Rng): PokerState {
   const withChips = prev.seats.filter((s) => s.stack > 0);
-  if (prev.handNo >= prev.config.handsPerSession || withChips.length < 2) {
+  if (prev.handNo >= prev.config.handsPerSession || withChips.length < 2 || prev.stopAfterRound) {
     return {
       ...prev,
       seats: prev.seats.map((s) => ({

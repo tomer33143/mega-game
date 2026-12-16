@@ -1,5 +1,7 @@
 'use client';
 
+import { debugLog } from '@/lib/debug/log';
+import { DebugLog } from '@/components/ui/DebugLog';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -7,7 +9,7 @@ import { Avatar } from '@/components/avatar';
 import { Button, Card, FitBox, Input } from '@/components/ui';
 import {
   characterToAvatar,
-  hueToNeon,
+  PLAYER_PALETTE,
   isValidAvatar,
   isValidPlayerColor,
   randomCharacter,
@@ -101,6 +103,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   const [selectedAvatar, setSelectedAvatar] = useState<string>(PLAYER_AVATARS[0]);
   const [selectedColor, setSelectedColor] = useState<string>(PLAYER_COLORS[0]);
   const [error, setError] = useState<string | null>(null);
+  /** Stage 4.5: the host refused the color (someone else has it). */
+  const [lookError, setLookError] = useState<string | null>(null);
   const [hostConnected, setHostConnected] = useState<boolean>(true);
   const [socketConnected, setSocketConnected] = useState<boolean>(false);
   const [phase, setPhase] = useState<RoomPhase>('lobby');
@@ -128,12 +132,18 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     setEditingLook(true);
   }, [step, me]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (lookError && me) setSelectedColor(me.color);
+  }, [lookError, me]);
+
   const sessionIdRef = useRef<string>(createRandomToken(16));
   const publicChRef = useRef<RealtimeChannelHandle | null>(null);
   const actionsChRef = useRef<RealtimeChannelHandle | null>(null);
   const privateChRef = useRef<RealtimeChannelHandle | null>(null);
   const handshakeChRef = useRef<RealtimeChannelHandle | null>(null);
   const joinTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Stage 4.5: one connection per phone. A newer connect makes an older one stale. */
+  const connectGenRef = useRef(0);
   const stepRef = useRef<PhoneStep>(step);
   const activeCredsRef = useRef<{
     code: string;
@@ -156,7 +166,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       setName((n) => n || look.name);
     } else {
       setSelectedAvatar(characterToAvatar(randomCharacter()));
-      setSelectedColor(hueToNeon(Math.random() * 360));
+      setSelectedColor(PLAYER_PALETTE[Math.floor(Math.random() * PLAYER_PALETTE.length)].color);
     }
   }, []);
 
@@ -218,7 +228,12 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         return;
       }
 
+      const gen = ++connectGenRef.current;
       await cleanupChannels();
+      if (gen !== connectGenRef.current) return; // a newer connect started meanwhile
+      debugLog(
+        `connect #${gen} ${targetCode} session=${sessionIdRef.current.slice(0, 6)} token=${params.token ? 'yes' : 'no'}${params.isReconnect ? ' (reconnect)' : ''}`,
+      );
       setError(null);
       if (!params.isReconnect) {
         setStep('connecting');
@@ -238,7 +253,14 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
         onMessage<PrivateChannelMessage>(privCh, 'SESSION_REPLACED', (msg) => {
           if (!isValidProtocolMessage(msg) || msg.type !== 'SESSION_REPLACED') return;
-          if (msg.newSessionId !== sessionIdRef.current) {
+          debugLog(
+            `SESSION_REPLACED old=${msg.oldSessionId?.slice(0, 6) ?? '?'} new=${msg.newSessionId.slice(0, 6)}`,
+          );
+          // Only the phone whose session was replaced leaves, never the new one.
+          const mine = msg.oldSessionId
+            ? msg.oldSessionId === sessionIdRef.current
+            : msg.newSessionId !== sessionIdRef.current;
+          if (mine && msg.newSessionId !== sessionIdRef.current) {
             activeCredsRef.current = null;
             clearPlayerSession();
             setError('התחברת לחדר ממכשיר או לשונית אחרת');
@@ -261,6 +283,12 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           if (!isValidProtocolMessage(msg) || msg.type !== 'BET_ACK') return;
           setLastAck(msg);
           if (!msg.ok) soundManager.play('error');
+        });
+
+        onMessage<PrivateChannelMessage>(privCh, 'PROFILE_REJECTED', (msg) => {
+          if (!isValidProtocolMessage(msg) || msg.type !== 'PROFILE_REJECTED') return;
+          soundManager.play('error');
+          setLookError(msg.message);
         });
 
         onMessage<PrivateChannelMessage>(privCh, 'PLAYER_KICKED', (msg) => {
@@ -355,6 +383,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         if (!isValidProtocolMessage(msg) || msg.type !== 'JOIN_ACCEPTED') return;
         if (msg.sessionId !== sessionId) return;
         settled = true;
+        debugLog(`JOIN_ACCEPTED ${msg.playerId}`);
         if (joinTimeoutRef.current) {
           clearTimeout(joinTimeoutRef.current);
           joinTimeoutRef.current = null;
@@ -419,6 +448,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         if (!isValidProtocolMessage(msg) || msg.type !== 'JOIN_REJECTED') return;
         if (msg.sessionId !== sessionId) return;
         settled = true;
+        debugLog(`JOIN_REJECTED ${msg.reason}`);
         if (joinTimeoutRef.current) {
           clearTimeout(joinTimeoutRef.current);
           joinTimeoutRef.current = null;
@@ -433,8 +463,11 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         void cleanupChannels();
       });
 
-      // Wait briefly for channel subscriptions to settle before sending JOIN_REQUEST
-      setTimeout(() => {
+      // Wait briefly for channel subscriptions to settle before sending JOIN_REQUEST.
+      // Stage 4.5: a slow network gets the same request again (the host answers a
+      // repeat from this session with the same player), before we give up.
+      const sendJoin = () => {
+        if (settled || gen !== connectGenRef.current) return;
         const req: JoinRequestMessage = {
           v: PROTOCOL_VERSION,
           type: 'JOIN_REQUEST',
@@ -447,16 +480,20 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           color: params.color,
         };
         void send(actionsCh, 'JOIN_REQUEST', req);
-      }, 220);
+      };
+      setTimeout(sendJoin, 220);
+      setTimeout(sendJoin, 4500);
+      setTimeout(sendJoin, 9000);
 
       joinTimeoutRef.current = setTimeout(() => {
-        if (!settled && stepRef.current === 'connecting') {
+        if (!settled && stepRef.current === 'connecting' && gen === connectGenRef.current) {
+          debugLog('join timed out');
           soundManager.play('error');
           setError('חדר לא נמצא — בדקו שהקוד נכון ושהטלוויזיה פתוחה');
           setStep(normalizedInitial ? 'name' : 'code');
           void cleanupChannels();
         }
-      }, 4500);
+      }, 13500);
     },
     [cleanupChannels, normalizedInitial, selectedAvatar, selectedColor],
   );
@@ -491,10 +528,15 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
   // M4.1 & M4.2: Handle Safari / mobile visibilitychange & periodic heartbeat
   useEffect(() => {
+    let lastReconnect = 0;
     const handleVisibility = () => {
       const creds = activeCredsRef.current;
       if (!creds) return;
+      // "visible" and "online" often fire together: one reconnect for both.
+      if (Date.now() - lastReconnect < 1500) return;
       if (document.visibilityState === 'visible') {
+        lastReconnect = Date.now();
+        debugLog('page visible/online → reconnect');
         setSocketConnected(false);
         void connectAndJoin({
           roomCode: creds.code,
@@ -926,6 +968,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         <footer className={styles.footerNote}>השאירו את הדף פתוח, המסך יישאר ער</footer>
       )}
 
+      <DebugLog who="phone" />
       <PhoneSheet
         open={editingLook && !!me}
         accent={selectedColor}
@@ -938,9 +981,13 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
             avatar={selectedAvatar}
             color={selectedColor}
             takenAvatars={others.map((p) => p.avatar)}
-            takenColors={others.map((p) => p.color)}
-            onChange={handleLookChange}
+            takenBy={others.map((p) => ({ color: p.color, name: p.name }))}
+            onChange={(next) => {
+              setLookError(null);
+              handleLookChange(next);
+            }}
           />
+          {lookError && <p className={styles.lookError}>{lookError}</p>}
           <Button variant="primary" size="lg" fullWidth onClick={() => setEditingLook(false)}>
             שמירה ✓
           </Button>

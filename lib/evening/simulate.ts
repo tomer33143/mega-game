@@ -223,9 +223,11 @@ export interface Script {
   guess?: (id: string, flip: number, s: EveningState) => CoinSide | null;
   connected?: (id: string, s: EveningState) => boolean;
   /** Hook after each step (e.g. late joins). */
-  onStep?: (s: EveningState) => EveningState;
+  onStep?: (s: EveningState, now: number) => EveningState;
   /** Round-trip the state through JSON after every step, like a TV refresh. */
   refreshEveryStep?: boolean;
+  /** Keep every step in `history` (default true). Long runs turn it off to save memory. */
+  keepHistory?: boolean;
 }
 
 export interface Run {
@@ -256,8 +258,8 @@ export function playEvening(
     const balance = checkBalance(s.economy);
     if (!balance.ok)
       throw new Error(`unbalanced: expected ${balance.expected}, found ${balance.actual}`);
-    history.push(s);
-    if (script.onStep) s = script.onStep(s);
+    if (script.keepHistory !== false) history.push(s);
+    if (script.onStep) s = script.onStep(s, now);
     if (script.refreshEveryStep) s = refresh(s);
   };
 
@@ -290,7 +292,8 @@ export function playEvening(
         }
       } else if (s.phase === 'betting') {
         for (const id of s.playerIds) {
-          if (!isConnected(id) || id in s.round!.locked) continue;
+          if (s.phase !== 'betting' || !s.round) break; // a step hook may end betting
+          if (!isConnected(id) || id in s.round.locked) continue;
           const want = script.bet ? script.bet(id, s) : Math.round(actRng() * 300);
           if (want === null) continue;
           const w = toWalletState(s, id);

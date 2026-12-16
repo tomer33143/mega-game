@@ -336,3 +336,52 @@ export function nearestFreeColor(preferred: string, taken: readonly string[]): s
   }
   return null;
 }
+
+/* ------------------------------------------------------------------------- */
+/* Stage 4.5: a fixed palette of 12 player colors, each with its own symbol   */
+/* ------------------------------------------------------------------------- */
+
+export interface PaletteColor {
+  color: string;
+  name: string;
+  /** A small fixed symbol, for players who cannot tell colors apart. */
+  symbol: string;
+}
+
+/** 12 colors (the room maximum), chosen to stay apart on a dark TV from the couch. */
+export const PLAYER_PALETTE: readonly PaletteColor[] = [
+  { color: '#FF3B3B', name: 'אדום', symbol: '●' },
+  { color: '#FF9100', name: 'כתום', symbol: '▲' },
+  { color: '#FFE500', name: 'צהוב', symbol: '★' },
+  { color: '#A6FF00', name: 'ליים', symbol: '◆' },
+  { color: '#00D26A', name: 'ירוק', symbol: '■' },
+  { color: '#00E5D4', name: 'טורקיז', symbol: '✚' },
+  { color: '#29B6FF', name: 'תכלת', symbol: '⬢' },
+  { color: '#3D5AFE', name: 'כחול', symbol: '♠' },
+  { color: '#9C4DFF', name: 'סגול', symbol: '♣' },
+  { color: '#FF4FD8', name: 'ורוד', symbol: '♥' },
+  { color: '#F5F5F5', name: 'לבן', symbol: '☀' },
+  { color: '#C98B4A', name: 'חום', symbol: '☾' },
+];
+
+/** The palette entry of a color (exact match, any case), or null. */
+export function paletteEntry(color: string | null | undefined): PaletteColor | null {
+  if (!color) return null;
+  const c = color.toUpperCase();
+  return PLAYER_PALETTE.find((p) => p.color === c) ?? null;
+}
+
+/** The nearest palette color to any hex color (old backups, free-hue colors). */
+export function snapToPalette(color: string): string {
+  if (!isValidPlayerColor(color)) return PLAYER_PALETTE[0].color;
+  let best = PLAYER_PALETTE[0].color;
+  let bestD = Infinity;
+  for (const p of PLAYER_PALETTE) {
+    const d = colorDistance(color, p.color);
+    if (d < bestD) {
+      bestD = d;
+      best = p.color;
+    }
+  }
+  return best;
+}
