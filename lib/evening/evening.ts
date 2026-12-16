@@ -706,7 +706,11 @@ function finishDirectGame(
     const participants = Object.keys(scores);
     // Leaving early (stage 4.5) shrinks the prize to the share of questions asked.
     const share = Math.min(1, Math.max(0, outcome.share ?? 1));
-    payouts = splitPrize(scores, Math.floor(triviaPrizeTotal(participants.length) * share));
+    const total =
+      outcome.prizePerPlayer !== undefined
+        ? outcome.prizePerPlayer * participants.length
+        : triviaPrizeTotal(participants.length);
+    payouts = splitPrize(scores, Math.floor(total * share));
     economy = awardTriviaPrize(economy, payouts, now, {
       gameId: state.currentGame,
       gameNumber: state.gameNumber,

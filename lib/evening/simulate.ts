@@ -10,6 +10,7 @@ import type { TriviaState } from '@/lib/games/trivia/module';
 import type { CrashState } from '@/lib/games/crash/module';
 import type { RouletteState } from '@/lib/games/roulette/module';
 import type { BlackjackState } from '@/lib/games/blackjack/module';
+import { agentsOf, type ClueState, type Team } from '@/lib/games/clue/module';
 import { handTotal, legalMoves } from '@/lib/games/blackjack/rules';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
@@ -106,6 +107,59 @@ registerBot('trivia', (game, rng, isConnected) => {
   return g.playerIds
     .filter((id) => isConnected(id) && !(id in g.answers) && rng() < 0.9)
     .map((playerId) => ({ playerId, action: { type: 'answer', index: g.index, value: answer() } }));
+});
+
+registerBot('clue', (game, rng, isConnected) => {
+  const g = game as ClueState;
+  if (g.done || g.stage === 'over' || g.stage === 'board') return [];
+  if (g.stage === 'teams') {
+    // Split in two, the first of each team commands; then someone starts.
+    // Fewer than 4: one team against the board.
+    const solo = g.playerIds.length < 4;
+    const team = (i: number): Team => (solo || i % 2 === 0 ? 'red' : 'blue');
+    const acts: Array<{ playerId: string; action: unknown }> = [];
+    g.playerIds.forEach((id, i) => {
+      if (!g.teams[id])
+        acts.push({
+          playerId: id,
+          action: { type: 'team', team: team(i), captain: solo ? i === 0 : i < 2 },
+        });
+    });
+    if (!acts.length) acts.push({ playerId: g.playerIds[0], action: { type: 'start' } });
+    return acts;
+  }
+  if (g.stage === 'clue') {
+    const cap = g.captains[g.turn];
+    return cap
+      ? [
+          {
+            playerId: cap,
+            action: {
+              type: 'clue',
+              word: `רמז${'אבגדה'[g.history.length % 5]}`,
+              count: 1 + Math.floor(rng() * 3),
+            },
+          },
+        ]
+      : [];
+  }
+  const agents = agentsOf(g, g.turn).filter(isConnected);
+  if (!agents.length) return [];
+  if (g.vote)
+    return agents
+      .filter((id) => !(id in g.vote!.votes))
+      .slice(0, 1) // one vote per step: a vote may settle and end the batch's moment
+      .map((id) => ({ playerId: id, action: { type: 'vote', yes: rng() < 0.85 } }));
+  const open = g.key.map((c, i) => (g.revealed[i] ? -1 : i)).filter((i) => i >= 0);
+  const mine = open.filter((i) => g.key[i] === g.turn);
+  const made = g.clue?.picks.length ?? 0;
+  if (made > 0 && rng() < 0.3)
+    return [{ playerId: agents[0], action: { type: 'propose', target: 'end' } }];
+  const target =
+    rng() < 0.7 && mine.length
+      ? mine[Math.floor(rng() * mine.length)]
+      : open[Math.floor(rng() * open.length)];
+  return [{ playerId: agents[0], action: { type: 'propose', target } }];
 });
 
 registerBot('crash', (game, rng, isConnected) => {

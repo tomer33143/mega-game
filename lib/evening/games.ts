@@ -18,6 +18,7 @@ export type GameId =
   | 'crash'
   | 'roulette'
   | 'blackjack'
+  | 'clue'
   | 'impostor'
   | 'poker'
   | 'mafia';
@@ -158,6 +159,17 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 1,
     blurb: 'כולם נגד הדילר, 8 ידיים',
+  },
+  // Stage 5: the board games category.
+  clue: {
+    id: 'clue',
+    name: 'מבצע רמז',
+    emoji: '🕵️',
+    kind: 'prize',
+    category: 'board',
+    available: true,
+    minPlayers: 3,
+    blurb: 'שתי קבוצות, מפקד/ת אחד/ת ורמז של מילה אחת',
   },
   dummy_house: {
     id: 'dummy_house',

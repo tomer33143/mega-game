@@ -27,50 +27,17 @@
   font-size: 0.85rem;
 }
 
-.row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  animation: rowIn 0.6s cubic-bezier(0.2, 1.2, 0.4, 1) both;
-}
-
-.rowHead {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  padding-inline-start: 6px;
-}
-
-.rowEmoji {
-  font-size: 1.6rem;
-}
-
-.rowName {
-  font-family: var(--font-display);
-  font-size: clamp(1.3rem, 2vw, 1.9rem);
-  font-weight: 900;
-  color: var(--cat);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--cat) 60%, transparent);
-}
-
-.rowTag {
-  color: var(--text-secondary);
-  font-size: 0.9rem;
-}
-
 .cards {
-  display: flex;
-  gap: 18px;
-  /* One line per category, like a streaming row: cards shrink to fit (stage 4.5: 8+ trivia games). */
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(14px, 1.4vw, 24px);
   perspective: 1200px;
 }
 
 .card {
   position: relative;
-  flex: 0 1 clamp(190px, 14vw, 250px);
   min-width: 0;
-  padding: 10px 12px 12px;
+  padding: 12px 14px 14px;
   border-radius: 22px;
   display: flex;
   flex-direction: column;
@@ -132,7 +99,7 @@
 .preview {
   position: relative;
   width: 100%;
-  height: clamp(60px, 7vh, 84px);
+  height: clamp(70px, 9vh, 110px);
   border-radius: 14px;
   display: flex;
   align-items: center;
@@ -337,4 +304,174 @@
   font-weight: 700;
   color: var(--neon-amber, #ffc23d);
   line-height: 1.2;
+}
+
+/* --- stage 5: the category screen ---------------------------------------------- */
+.catGrid {
+  display: flex;
+  gap: clamp(18px, 2vw, 36px);
+  padding: 2vh 1vw;
+  perspective: 1400px;
+}
+
+.catBtn {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: clamp(300px, 46vh, 520px);
+  padding: 3vh 1.5vw;
+  border-radius: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2vh;
+  overflow: hidden;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+  background:
+    radial-gradient(
+      ellipse at 50% 110%,
+      color-mix(in srgb, var(--cat) 40%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(0, 0, 0, 0.25)), var(--bg-elevated);
+  border: 3px solid color-mix(in srgb, var(--cat) 40%, var(--border-subtle));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  transition:
+    transform 0.3s cubic-bezier(0.2, 1.4, 0.4, 1),
+    border-color 0.2s,
+    box-shadow 0.3s;
+  animation: cardIn 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.catBtn[data-focus] {
+  transform: translateY(-14px) scale(1.04);
+  border-color: var(--cat);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--cat) 35%, transparent),
+    0 0 70px color-mix(in srgb, var(--cat) 55%, transparent),
+    0 30px 60px rgba(0, 0, 0, 0.55);
+}
+
+.catGlow {
+  position: absolute;
+  inset: -40%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 70%,
+    color-mix(in srgb, var(--cat) 45%, transparent),
+    transparent 85%
+  );
+  opacity: 0;
+  transition: opacity 0.3s;
+  animation: wheelSpin 6s linear infinite;
+  pointer-events: none;
+}
+
+.catBtn[data-focus] .catGlow {
+  opacity: 0.6;
+}
+
+.catBtn > *:not(.catGlow) {
+  position: relative;
+}
+
+.catEmoji {
+  font-size: clamp(4rem, 8vw, 7.5rem);
+  line-height: 1;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.5));
+}
+
+.catBtn[data-focus] .catEmoji {
+  animation: bob 0.8s ease-in-out infinite alternate;
+}
+
+.catName {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.4vw, 3.4rem);
+  font-weight: 900;
+  color: var(--cat);
+  text-shadow: 0 0 24px color-mix(in srgb, var(--cat) 70%, transparent);
+  line-height: 1.1;
+}
+
+.catTag {
+  color: var(--text-secondary);
+  font-size: clamp(0.95rem, 1.1vw, 1.3rem);
+  max-width: 90%;
+}
+
+.catCount {
+  padding: 6px 18px;
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  background: color-mix(in srgb, var(--cat) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cat) 50%, transparent);
+}
+
+.catIcons {
+  display: flex;
+  gap: 6px;
+  font-size: clamp(1.3rem, 1.8vw, 2rem);
+}
+
+.catIcons span[data-off] {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: rowIn 0.45s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+
+.backBtn {
+  align-self: flex-start;
+  padding: 8px 20px;
+  border-radius: var(--radius-pill);
+  border: 2px solid color-mix(in srgb, var(--cat) 60%, transparent);
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.backBtn:hover {
+  background: color-mix(in srgb, var(--cat) 20%, transparent);
+}
+
+.miniGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 18px);
+  gap: 4px;
+}
+
+.miniGrid span {
+  height: 14px;
+  border-radius: 3px;
+  background: #d9c9a3;
+}
+.miniGrid span[data-c='r'] {
+  background: #ff3b5c;
+}
+.miniGrid span[data-c='b'] {
+  background: #2e8bff;
+}
+.miniGrid span[data-c='k'] {
+  background: #111;
+  box-shadow: inset 0 0 0 1px #555;
+}
+.preview[data-live] .miniGrid span {
+  animation: bob 0.5s ease-in-out infinite alternate;
+}
+.preview[data-live] .miniGrid span:nth-child(odd) {
+  animation-delay: 0.25s;
 }

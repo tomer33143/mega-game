@@ -2,7 +2,7 @@
  * Game categories (stage 4). A category sets a game's colour and mood on the
  * screens, and whether betting is allowed in it. New categories go here only.
  */
-export type CategoryId = 'casino' | 'trivia';
+export type CategoryId = 'casino' | 'trivia' | 'board';
 
 export interface CategoryDefinition {
   id: CategoryId;
@@ -33,7 +33,16 @@ export const CATEGORIES: Readonly<Record<CategoryId, CategoryDefinition>> = {
     betting: false,
     tagline: 'בלי הימורים: עונים נכון ומתחלקים בפרס',
   },
+  // Stage 5: team and party games played on the phones, no betting.
+  board: {
+    id: 'board',
+    name: 'משחקי קופסה',
+    emoji: '🧩',
+    color: '#ff4fd8',
+    betting: false,
+    tagline: 'קבוצות, מילים ושיתוף פעולה',
+  },
 };
 
 /** Row order on the picker. */
-export const CATEGORY_ORDER: CategoryId[] = ['casino', 'trivia'];
+export const CATEGORY_ORDER: CategoryId[] = ['casino', 'trivia', 'board'];

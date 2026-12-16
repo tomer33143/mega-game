@@ -27,6 +27,8 @@ import { WheelPull, isPhonePrizeHidden } from './WheelPull';
 import { WalletCounter } from './WalletCounter';
 import { PokerPhone } from './PokerPhone';
 import { TriviaPhone } from './TriviaPhone';
+import { CluePhone } from './CluePhone';
+import type { PrivateClueState, PublicClueState } from '@/lib/protocol';
 import { CrashPhone } from './house/CrashPhone';
 import { RoulettePhone } from './house/RoulettePhone';
 import { BlackjackPhone } from './house/BlackjackPhone';
@@ -470,6 +472,17 @@ function PureGamePanel({
         meId={meId}
         view={evening.game.view as PublicTriviaState}
         me={gamePrivate?.kind === 'trivia' ? (gamePrivate.view as PrivateTriviaState) : null}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'clue') {
+    return (
+      <CluePhone
+        meId={meId}
+        view={evening.game.view as PublicClueState}
+        me={gamePrivate?.kind === 'clue' ? (gamePrivate.view as PrivateClueState) : null}
+        players={players}
         onAction={onAction}
       />
     );

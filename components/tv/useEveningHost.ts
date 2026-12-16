@@ -47,6 +47,9 @@ import { cryptoRandom } from '@/lib/random';
 import { joinChannel, RealtimeChannelHandle, send } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
 import { setTriviaHistory } from '@/lib/games/trivia/module';
+import { HOST_ID, setClueHistory } from '@/lib/games/clue/module';
+
+const CLUE_WORDS_KEY = 'mega_game_clue_words_v1';
 import { loadTriviaAsked, loadTriviaReports, saveTriviaAsked } from '@/lib/storage';
 
 const TICK_MS = 250;
@@ -109,7 +112,28 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       save: (ids) => saveTriviaAsked(ids),
       reported: () => loadTriviaReports().map((r) => r.id),
     });
-    return () => setTriviaHistory(null);
+    // Stage 5: words of recent "מבצע רמז" boards stay off the next ones.
+    setClueHistory({
+      load: () => {
+        try {
+          const v = JSON.parse(localStorage.getItem(CLUE_WORDS_KEY) ?? '[]');
+          return Array.isArray(v) ? v.filter((w) => typeof w === 'string') : [];
+        } catch {
+          return [];
+        }
+      },
+      save: (words) => {
+        try {
+          localStorage.setItem(CLUE_WORDS_KEY, JSON.stringify(words));
+        } catch {
+          // Storage full or blocked: repeats are fine.
+        }
+      },
+    });
+    return () => {
+      setTriviaHistory(null);
+      setClueHistory(null);
+    };
   }, []);
 
   const commit = useCallback((update: (s: EveningState) => EveningState): unknown => {
@@ -407,6 +431,12 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   );
   /** "סיום ערב": cancel a running game (bets go back) and show the podium. */
   const exitGame = useCallback(() => commit((s) => hostExitGame(s, Date.now())), [commit]);
+  /** A game action from the TV itself (stage 5: "start" once the teams are ready). */
+  const hostGameAction = useCallback(
+    (action: unknown) =>
+      commit((s) => gameAction(s, HOST_ID, action, Date.now(), cryptoRandom, isConnected)),
+    [commit, isConnected],
+  );
   const endEvening = useCallback(() => commit((s) => finishEvening(s, Date.now())), [commit]);
   const queueJoin = useCallback(
     (playerId: string) => commit((s) => queueLateJoin(s, playerId)),
@@ -435,6 +465,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     exitGame,
     advance,
     pickGame,
+    hostGameAction,
     endEvening,
     backToLobby,
     restore,

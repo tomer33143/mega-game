@@ -17,6 +17,8 @@ import { GameVote } from './GameVote';
 import { GamePicker } from './GamePicker';
 import { PokerStage } from './poker/PokerStage';
 import { TriviaStage } from './trivia/TriviaStage';
+import { ClueStage } from './clue/ClueStage';
+import type { PublicClueState } from '@/lib/protocol';
 import { CrashStage } from './house/CrashStage';
 import { RouletteStage } from './house/RouletteStage';
 import { BlackjackStage } from './blackjack/BlackjackStage';
@@ -42,6 +44,8 @@ interface EveningStageProps {
   onAdvance?: () => void;
   /** Stage 4: the host picks the next game. */
   onPickGame?: (gameId: string) => void;
+  /** Stage 5: a game action from the TV itself ("start" in מבצע רמז). */
+  onHostGameAction?: (action: unknown) => void;
   /** Stage 4.5 M6: emojis from the phones. */
   reactions?: TvReaction[];
 }
@@ -72,6 +76,7 @@ export function EveningStage({
   onEndEvening,
   onAdvance,
   onPickGame,
+  onHostGameAction,
   reactions = [],
 }: EveningStageProps) {
   const now = useNow();
@@ -317,6 +322,15 @@ export function EveningStage({
             key={pub.gameNumber}
             view={pub.game.view as PublicTriviaState}
             players={players}
+          />
+        )}
+
+        {pub.phase === 'playing' && pub.game?.kind === 'clue' && (
+          <ClueStage
+            key={pub.gameNumber}
+            view={pub.game.view as PublicClueState}
+            players={players}
+            onHostAction={onHostGameAction}
           />
         )}
 

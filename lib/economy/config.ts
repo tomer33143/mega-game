@@ -167,3 +167,14 @@ export const REACTION_SHOW_MS = 2600;
 export const WIN_TIER_BIG = 250;
 export const WIN_TIER_MEGA = 600;
 export const WIN_TIER_EPIC = 1200;
+
+/** Stage 5, "מבצע רמז" (team word game): prize per player in the game, split among the winners. */
+export const CLUE_PRIZE_PER_PLAYER = 100;
+/** A proposal (a word or "end the turn") that no majority settled in time is dropped. */
+export const CLUE_VOTE_SECONDS = 25;
+/** The whole key stays on the TV this long after the game ends. */
+export const CLUE_OVER_SECONDS = 9;
+/** The board's own turn when one team plays alone (3+ players): one of its cards flips. */
+export const CLUE_BOARD_TURN_SECONDS = 2.5;
+/** Recently used words are kept out of the next boards (localStorage). */
+export const CLUE_RECENT_WORDS = 200;

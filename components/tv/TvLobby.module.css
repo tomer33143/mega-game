@@ -129,6 +129,8 @@
 
 .page[data-safe='wide'] {
   padding: 5vh 5vw;
+  /* Stage 5 M5: screens with a fixed height give this back so the bottom bar stays on screen. */
+  --tv-safe-y: 6vh;
 }
 
 .mainGrid {

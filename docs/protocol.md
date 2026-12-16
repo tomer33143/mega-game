@@ -175,6 +175,13 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **`result.mode`:** `'house'` בסיום משחק נגד הבית (`bets` = כמה כל אחד הימר, `payouts` = כמה חזר), `'prize'` בטריוויה.
 - **סיום ערב:** פעולת מארח בטלוויזיה (`finishEvening`), בלי הודעה מהטלפון.
 
+## 8.5 שלב 5: משחקי קופסה
+
+- **מבצע רמז** (`kind: 'prize'`, `clue`) עובר מ-choosing ישר ל-playing כמו טריוויה. הפעולות (`team`, `start`, `captain`, `clue`, `propose`, `vote`, `cancel`) מתוארות ב-[`docs/board-games.md`](board-games.md).
+- **`PublicClueState`** (`lib/protocol/clue.ts`) כולל את המילים, `revealed` (צבע רק לקלפים שנחשפו), `left`, `turn`, `clue`, `history`, `vote` (בעד/נגד וזמן שנותר) ו-`teamsProblem`. המפתח המלא מופיע בו רק בשלב `over`.
+- **`PrivateClueState`**: הקבוצה שלי, האם אני המפקד/ת, המפתח (רק למפקד/ת) וההצבעה שלי.
+- **פעולת מארח:** הטלוויזיה שולחת פעולות משחק בשם `HOST_ID` (`'__host__'`) דרך `hostGameAction` ב-`useEveningHost`. כרגע רק `start` במבצע רמז.
+
 ## 9. מראה השחקן
 
 - **`JOIN_REQUEST.avatar`** — אימוג'י מהקטלוג (`lib/avatar`) או דמות בנויה `c:<גוף>-<עיניים>-<פה>-<ראש>` (כל חלק 0–7). ערך אחר נזרק, והמארח בוחר אווטאר פנוי.

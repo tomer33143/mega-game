@@ -598,3 +598,4 @@ export * from './trivia';
 export * from './crash';
 export * from './roulette';
 export * from './blackjack';
+export * from './clue';

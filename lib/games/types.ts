@@ -69,6 +69,8 @@ export type GameOutcome =
       scores: Record<string, number>;
       /** Share of the prize (questions asked / planned) when the host left early. Default 1. */
       share?: number;
+      /** Prize per participant (default: the trivia prize). Stage 5 team games pay less. */
+      prizePerPlayer?: number;
       stats?: Record<string, Record<string, number>>;
     };
 
