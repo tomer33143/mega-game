@@ -3,7 +3,9 @@ import { checkBalance, mintedChips, TRIVIA_LEVELS } from '@/lib/economy';
 import { GAME_CATALOG, GameId } from '@/lib/evening/games';
 import { playEvening, seeded } from '@/lib/evening/simulate';
 import { getGameModule } from '../registry';
-import { setMediaReady, TRIVIA_BANK_ORDER, TRIVIA_CATEGORIES } from './categories';
+import { ALL_MEDIA_KINDS, setMediaReady, TRIVIA_BANK_ORDER, TRIVIA_CATEGORIES } from './categories';
+import fs from 'node:fs';
+import path from 'node:path';
 import { playQuestion, startTrivia, TriviaState } from './module';
 import { TRIVIA_BANKS, TriviaBankId, TriviaQuestion } from './questions';
 import { orderInversions, orderShare } from './scoring';
@@ -12,7 +14,7 @@ import { pickCategoryQuestions, pickMixQuestions } from './select';
 /** Stage 4.5 M2: a trivia game per category on one engine. */
 const T0 = 1_700_000_000_000;
 
-afterEach(() => setMediaReady([]));
+afterEach(() => setMediaReady(ALL_MEDIA_KINDS));
 
 describe('trivia categories', () => {
   it('every category is a playable catalog game with a module', () => {
@@ -28,6 +30,7 @@ describe('trivia categories', () => {
 
   for (const bank of TRIVIA_BANK_ORDER.filter((b): b is TriviaBankId => b !== 'math')) {
     it(`${bank}: 10 questions by level, from its bank, no fact twice, no picture it cannot draw`, () => {
+      setMediaReady([]);
       const ids = new Set(TRIVIA_BANKS[bank].map((q) => q.id));
       for (let seed = 1; seed <= 120; seed++) {
         const picked = pickCategoryQuestions(seeded(seed), bank);
@@ -43,6 +46,28 @@ describe('trivia categories', () => {
       }
     });
   }
+
+  it('every picture a question uses exists in public/trivia', () => {
+    const root = path.resolve(__dirname, '../../../public/trivia');
+    const shapes = JSON.parse(fs.readFileSync(path.join(root, 'shapes.json'), 'utf8')) as {
+      shapes: Record<string, { d: string }>;
+    };
+    const israel = JSON.parse(fs.readFileSync(path.join(root, 'israel.json'), 'utf8')) as {
+      d: string;
+    };
+    expect(israel.d.length).toBeGreaterThan(200);
+    let n = 0;
+    for (const bank of Object.values(TRIVIA_BANKS))
+      for (const q of bank) {
+        const m = q.media;
+        if (!m || m.kind === 'israel_map') continue;
+        n++;
+        if (m.kind === 'flag')
+          expect(fs.existsSync(path.join(root, 'flags', `${m.code}.svg`)), q.id).toBe(true);
+        else expect(shapes.shapes[m.code]?.d.length, q.id).toBeGreaterThan(100);
+      }
+    expect(n).toBeGreaterThan(200);
+  });
 
   it('pictures are asked once the screens can draw them', () => {
     setMediaReady(['flag', 'shape']);

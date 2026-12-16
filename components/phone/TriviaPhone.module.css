@@ -35,6 +35,12 @@
   text-align: center;
 }
 
+.media {
+  height: 110px;
+  display: grid;
+  place-items: center;
+}
+
 .mcGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -436,5 +442,11 @@
 @keyframes pulse {
   to {
     opacity: 0.5;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .media {
+    height: 70px;
   }
 }

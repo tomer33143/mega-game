@@ -53,6 +53,7 @@ import { soundManager } from '@/lib/sound';
 import { EveningState } from '@/lib/evening';
 import { clearHostRoomBackup, loadHostRoomBackup, saveHostRoomBackup } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
+import { preloadTriviaMedia } from '@/components/trivia/mediaData';
 import { PixiBackdrop } from './PixiBackdrop';
 import { EveningStage } from './EveningStage';
 import { EmptyPlayerSlot, PlayerTile } from './PlayerTile';
@@ -66,6 +67,8 @@ import {
   WelcomeToast,
 } from './LobbyFx';
 import styles from './TvLobby.module.css';
+
+const SAFE_FRAME_KEY = 'mega_game_tv_safe_v1';
 import { useEveningHost } from './useEveningHost';
 
 export function TvLobby() {
@@ -110,8 +113,30 @@ export function TvLobby() {
 
   // Room phase mirrors the evening: new players can join only in the lobby.
   // M7: TV text scales with the screen so it reads from the couch (see globals.css).
+  // Stage 4.5 M6: a TV that crops its edges (overscan) gets a 5% frame on every side.
+  const [safeFrame, setSafeFrame] = useState(false);
+  useEffect(() => {
+    try {
+      setSafeFrame(localStorage.getItem(SAFE_FRAME_KEY) === '1');
+    } catch {
+      // No storage: keep the normal frame.
+    }
+  }, []);
+  const toggleSafeFrame = useCallback(() => {
+    setSafeFrame((on) => {
+      try {
+        localStorage.setItem(SAFE_FRAME_KEY, on ? '0' : '1');
+      } catch {
+        // No storage: the choice lasts until the page reloads.
+      }
+      return !on;
+    });
+  }, []);
+
   useEffect(() => {
     document.documentElement.classList.add('tv-screen');
+    // Stage 4.5: the trivia maps load while everyone is still joining.
+    preloadTriviaMedia();
     return () => document.documentElement.classList.remove('tv-screen');
   }, []);
 
@@ -434,6 +459,7 @@ export function TvLobby() {
       'BUY_IN_REQUEST',
       'GAME_ACTION',
       'READY_NEXT',
+      'REACTION',
     ] as const) {
       onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
         if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;
@@ -653,7 +679,7 @@ export function TvLobby() {
         </div>
       )}
 
-      <main className={styles.page}>
+      <main className={styles.page} data-safe={safeFrame ? 'wide' : undefined}>
         <header className={styles.topBar}>
           <div className={styles.brandGroup}>
             <Link href="/" className={styles.brandTitle}>
@@ -681,6 +707,14 @@ export function TvLobby() {
           <div className={styles.controls}>
             <Button variant="ghost" size="sm" onClick={toggleMute}>
               {muted ? '🔇 מושתק' : '🔊 צלילים פעילים'}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleSafeFrame}
+              title="לטלוויזיות שחותכות את שולי המסך"
+            >
+              {safeFrame ? '📺 שוליים רחבים' : '📺 שוליים רגילים'}
             </Button>
             <Button variant="ghost" size="sm" onClick={toggleFullscreen}>
               {isFullscreen ? 'יציאה ממסך מלא' : '⛶ מסך מלא'}
@@ -793,6 +827,7 @@ export function TvLobby() {
                 onExitGame={eveningHost.exitGame}
                 onAdvance={eveningHost.advance}
                 onPickGame={eveningHost.pickGame}
+                reactions={eveningHost.reactions}
                 onEndEvening={handleEndEvening}
               />
             )}

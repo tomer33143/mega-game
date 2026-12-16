@@ -1,0 +1,62 @@
+.wrap {
+  margin-inline-start: auto;
+  position: relative;
+}
+
+.toggle {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 1.3rem;
+  line-height: 1;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: inherit;
+  cursor: pointer;
+}
+
+.toggle[data-open] {
+  background: color-mix(in srgb, var(--me, #00f0ff) 35%, transparent);
+}
+
+.toggle[data-cooling] {
+  opacity: 0.5;
+}
+
+.row {
+  position: absolute;
+  top: calc(100% + 8px);
+  inset-inline-end: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(4, 48px);
+  gap: 6px;
+  padding: 8px;
+  border-radius: 18px;
+  background: rgba(14, 16, 40, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  animation: pop 0.18s ease-out both;
+}
+
+.emoji {
+  width: 48px;
+  height: 48px;
+  font-size: 1.8rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  cursor: pointer;
+}
+
+.emoji:active {
+  transform: scale(1.25);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.9);
+  }
+}

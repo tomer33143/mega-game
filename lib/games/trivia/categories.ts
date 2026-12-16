@@ -104,7 +104,9 @@ export const TRIVIA_BANK_ORDER: TriviaSourceId[] = [
  * Picture kinds the screens can draw. A question whose picture cannot be drawn
  * yet is never asked (it would make no sense without it).
  */
-const MEDIA_READY = new Set<TriviaMedia['kind']>();
+/** All three kinds are drawn since stage 4.5 M4 (components/trivia/TriviaMedia). */
+export const ALL_MEDIA_KINDS: Array<TriviaMedia['kind']> = ['flag', 'shape', 'israel_map'];
+const MEDIA_READY = new Set<TriviaMedia['kind']>(ALL_MEDIA_KINDS);
 export function setMediaReady(kinds: Array<TriviaMedia['kind']>): void {
   MEDIA_READY.clear();
   kinds.forEach((k) => MEDIA_READY.add(k));

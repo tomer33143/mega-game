@@ -101,6 +101,8 @@ export interface TriviaState {
 export interface TriviaHistory {
   load(): string[];
   save(ids: string[]): void;
+  /** Stage 4.5 M6: questions the host reported. Treated as asked (they come last). */
+  reported?(): string[];
 }
 let history: TriviaHistory | null = null;
 /** The TV registers its localStorage history; tests run without one. */
@@ -330,7 +332,7 @@ export function makeTriviaModule(
     ...triviaBase,
     id: TRIVIA_CATEGORIES[category].gameId,
     start: ({ playerIds, now, rng }) => {
-      const asked = new Set(history?.load() ?? []);
+      const asked = new Set([...(history?.load() ?? []), ...(history?.reported?.() ?? [])]);
       const s = startTrivia(playerIds, now, rng, asked, category);
       history?.save([...asked, ...s.questions.map((q) => q.id)]);
       return s;
@@ -401,6 +403,7 @@ const triviaBase: GameModule<TriviaState, PublicTriviaState, PrivateTriviaState>
       stageDurationMs: s.stageEndsAt - s.stageStartedAt,
       question: showQuestion
         ? {
+            id: q.id,
             type: q.type,
             text: q.text,
             topic: q.topic,

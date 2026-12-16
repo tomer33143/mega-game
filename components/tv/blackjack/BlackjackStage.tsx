@@ -50,6 +50,7 @@ export function BlackjackStage({
 
   // Music and sounds.
   useEffect(() => {
+    tableMusic.setFlavor('casino');
     tableMusic.setMood(view.stage === 'dealer' ? 'tension' : 'lounge');
   }, [view.stage]);
   useEffect(() => () => tableMusic.stop(), []);

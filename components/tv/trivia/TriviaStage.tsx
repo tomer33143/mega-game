@@ -12,8 +12,21 @@ import {
 import { TRIVIA_LEVEL_POINTS, TRIVIA_PRIZE_PER_PLAYER } from '@/lib/economy/config';
 import { PublicPlayer, PublicTriviaState, TriviaAnswerValue } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
-import { tableMusic } from '@/lib/sound/music';
+import { MusicFlavor, tableMusic } from '@/lib/sound/music';
 import { TRIVIA_CATEGORIES, TriviaCategoryId } from '@/lib/games/trivia/categories';
+import { TriviaMedia } from '@/components/trivia/TriviaMedia';
+
+/** Stage 4.5 M6: the music's color per category. */
+const MUSIC_FLAVOR: Partial<Record<string, MusicFlavor>> = {
+  general: 'quiz',
+  geography: 'world',
+  history: 'ancient',
+  bible: 'ancient',
+  israel: 'home',
+  sports: 'sport',
+  math: 'neon',
+};
+import { addTriviaReport, loadTriviaReports, TriviaReport } from '@/lib/storage';
 import styles from './TriviaStage.module.css';
 
 const catOf = (id: string | undefined) =>
@@ -77,11 +90,14 @@ export function TriviaStage({
   const q = view.question;
   const cat = catOf(view.category);
   const qCat = view.category === 'mix' && q ? catOf(q.category) : null;
+  // In the mix each question wears its own category's board.
+  const look = qCat && view.stage !== 'level' ? qCat : cat;
 
   // Music: calm for the easy and medium parts, tense for the hard one.
   useEffect(() => {
+    tableMusic.setFlavor(MUSIC_FLAVOR[look.id] ?? 'quiz');
     tableMusic.setMood(view.stage === 'final' ? 'off' : view.level === 3 ? 'tension' : 'lounge');
-  }, [view.level, view.stage]);
+  }, [view.level, view.stage, look.id]);
   useEffect(() => () => tableMusic.stop(), []);
 
   // Stage sounds.
@@ -117,9 +133,9 @@ export function TriviaStage({
   return (
     <div
       className={styles.studio}
-      style={{ ['--lvl' as string]: color, ['--cat' as string]: cat.color }}
+      style={{ ['--lvl' as string]: color, ['--cat' as string]: look.color }}
       data-level={view.level}
-      data-category={cat.id}
+      data-category={look.id}
     >
       <div className={styles.beams} aria-hidden>
         <span />
@@ -129,11 +145,18 @@ export function TriviaStage({
 
       {view.stage === 'level' && (
         <div className={styles.levelSplash} key={key}>
-          <span className={styles.levelKicker}>
-            {view.index === 0
-              ? `${cat.emoji} ${cat.name}`
-              : `שאלה ${view.index + 1} מתוך ${view.total}`}
-          </span>
+          {view.index === 0 ? (
+            <div className={styles.catIntro}>
+              <span className={styles.catDisc}>
+                <span>{cat.emoji}</span>
+              </span>
+              <span className={styles.catTitle}>{cat.name}</span>
+            </div>
+          ) : (
+            <span className={styles.levelKicker}>
+              שאלה {view.index + 1} מתוך {view.total}
+            </span>
+          )}
           <span className={styles.levelName}>רמה {LEVEL_NAMES[view.level]}</span>
           <span className={styles.levelSub}>
             {fmtNum(TRIVIA_LEVEL_POINTS[view.level])} נקודות לשאלה · בונוס על מהירות
@@ -156,6 +179,9 @@ export function TriviaStage({
             )}
             <span className={styles.chip}>רמה {LEVEL_NAMES[view.level]}</span>
             <span className={styles.chip}>{q.topic}</span>
+            {(view.stage === 'reveal' || view.stage === 'question') && (
+              <ReportButton key={q.id} id={q.id} text={q.text} category={look.id} />
+            )}
             {view.stage === 'question' && (
               <span
                 className={styles.ring}
@@ -179,6 +205,17 @@ export function TriviaStage({
           <div className={styles.board} key={`q${view.index}`}>
             <p className={styles.qText}>{q.text}</p>
           </div>
+
+          {q.media && view.stage !== 'board' && (
+            <div className={styles.media} data-kind={q.media.kind} key={`m${view.index}`}>
+              <TriviaMedia
+                media={q.media}
+                revealed={view.stage === 'reveal'}
+                color={(qCat ?? cat).color}
+                big
+              />
+            </div>
+          )}
 
           {view.stage === 'board' ? (
             <Leaderboard view={view} byId={byId} />
@@ -562,6 +599,48 @@ function FinalBoard({ view, byId }: { view: PublicTriviaState; byId: Map<string,
         })}
       </div>
       <p className={styles.prizeLine}>🎁 הפרס: {fmtNum(prize)} 🪙 מתחלק לפי הניקוד</p>
+      <ReportsDownload />
     </div>
+  );
+}
+
+/**
+ * Stage 4.5 M6: the host flags a wrong or unclear question with the mouse. It is
+ * kept on this TV (asked last from now on) and can be downloaded to fix the bank.
+ */
+function ReportButton({ id, text, category }: { id: string; text: string; category: string }) {
+  const [done, setDone] = useState(() => loadTriviaReports().some((r) => r.id === id));
+  return (
+    <button
+      type="button"
+      className={styles.report}
+      data-done={done ? '' : undefined}
+      title="דיווח על שאלה שגויה או לא ברורה"
+      disabled={done}
+      onClick={() => {
+        addTriviaReport({ id, text, category, at: Date.now() });
+        setDone(true);
+      }}
+    >
+      {done ? '🚩 דווח' : '🚩 דיווח'}
+    </button>
+  );
+}
+
+function ReportsDownload() {
+  const [list] = useState<TriviaReport[]>(() => loadTriviaReports());
+  if (list.length === 0) return null;
+  const download = () => {
+    const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'trivia-reports.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  return (
+    <button type="button" className={styles.reportsLink} onClick={download}>
+      🚩 {list.length} שאלות דווחו · ⬇️ הורדה
+    </button>
   );
 }

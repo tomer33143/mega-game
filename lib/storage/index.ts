@@ -162,3 +162,41 @@ export function saveTriviaAsked(ids: string[], storage: Storage | null = getLoca
     // Storage full or blocked: trivia still works, it may just repeat questions.
   }
 }
+
+/** Stage 4.5 M6: questions the host reported from the TV (to fix in the bank). */
+export const TRIVIA_REPORTS_KEY = 'mega_game_trivia_reports_v1';
+
+export interface TriviaReport {
+  id: string;
+  text: string;
+  category: string;
+  at: number;
+}
+
+export function loadTriviaReports(storage: Storage | null = getLocalStorage()): TriviaReport[] {
+  if (!storage) return [];
+  try {
+    const raw = JSON.parse(storage.getItem(TRIVIA_REPORTS_KEY) ?? '[]');
+    return Array.isArray(raw)
+      ? raw.filter((r) => r && typeof r.id === 'string' && typeof r.text === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Adds a report (once per question). Returns the updated list. */
+export function addTriviaReport(
+  report: TriviaReport,
+  storage: Storage | null = getLocalStorage(),
+): TriviaReport[] {
+  const list = loadTriviaReports(storage);
+  if (list.some((r) => r.id === report.id)) return list;
+  const next = [...list, report];
+  try {
+    storage?.setItem(TRIVIA_REPORTS_KEY, JSON.stringify(next));
+  } catch {
+    // Storage full or blocked: the report is lost, nothing else breaks.
+  }
+  return next;
+}

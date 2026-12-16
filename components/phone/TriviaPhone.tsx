@@ -11,6 +11,7 @@ import {
   TF_STYLES,
 } from '@/components/trivia/answerStyle';
 import { TRIVIA_CATEGORIES, TriviaCategoryId } from '@/lib/games/trivia/categories';
+import { TriviaMedia } from '@/components/trivia/TriviaMedia';
 import styles from './TriviaPhone.module.css';
 
 /** An answer as text (locked screen and the reveal). */
@@ -204,6 +205,11 @@ export function TriviaPhone({
         </p>
       )}
       <p className={styles.question}>{q.text}</p>
+      {q.media && (
+        <div className={styles.media}>
+          <TriviaMedia media={q.media} revealed={false} color={(qCat ?? cat).color} />
+        </div>
+      )}
       {q.type === 'mc' && q.options && (
         <div className={styles.mcGrid}>
           {q.options.map((opt, i) => (

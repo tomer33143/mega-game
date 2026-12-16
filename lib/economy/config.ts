@@ -156,3 +156,12 @@ export const BLACKJACK_HOLE_REVEAL_SECONDS = 2.2;
 /** Each dealer card, with rising tension. */
 export const BLACKJACK_DEALER_CARD_SECONDS = 1.4;
 export const BLACKJACK_SETTLE_SECONDS = 5.5;
+
+/** Stage 4.5 M6: emoji reactions from the phones (one per player per this long). */
+export const REACTION_COOLDOWN_MS = 1500;
+/** How long a reaction floats on the TV. */
+export const REACTION_SHOW_MS = 2600;
+/** Win banners on the results screen, by net chips won in one game. */
+export const WIN_TIER_BIG = 250;
+export const WIN_TIER_MEGA = 600;
+export const WIN_TIER_EPIC = 1200;

@@ -29,7 +29,10 @@ import {
   tick,
   toPublicEvening,
   toWalletState,
+  allowReaction,
+  isReactionEmoji,
 } from '@/lib/evening';
+import { REACTION_SHOW_MS } from '@/lib/economy/config';
 import { HostRoomState } from '@/lib/host';
 import {
   ActionChannelMessage,
@@ -44,7 +47,7 @@ import { cryptoRandom } from '@/lib/random';
 import { joinChannel, RealtimeChannelHandle, send } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
 import { setTriviaHistory } from '@/lib/games/trivia/module';
-import { loadTriviaAsked, saveTriviaAsked } from '@/lib/storage';
+import { loadTriviaAsked, loadTriviaReports, saveTriviaAsked } from '@/lib/storage';
 
 const TICK_MS = 250;
 /** After a TV refresh, phones count as connected for this long (presence re-syncs). */
@@ -60,6 +63,14 @@ function stripTimers(view: unknown): unknown {
 }
 /** How long the dummy game "plays" before reporting a random ranking. */
 const DUMMY_GAME_MS = 3500;
+
+/** An emoji floating over a player on the TV (stage 4.5 M6). Not part of the evening state. */
+export interface TvReaction {
+  id: number;
+  playerId: string;
+  emoji: string;
+  at: number;
+}
 
 interface PrivateChannelEntry {
   handle: RealtimeChannelHandle;
@@ -87,10 +98,17 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   const eveningRef = useRef<EveningState>(evening);
   const privateChannelsRef = useRef<Map<string, PrivateChannelEntry>>(new Map());
   const lastWalletDigestRef = useRef<Map<string, string>>(new Map());
+  const [reactions, setReactions] = useState<TvReaction[]>([]);
+  const reactionLastRef = useRef<Record<string, number>>({});
+  const reactionIdRef = useRef(0);
 
   // Trivia remembers which questions this TV already asked (no repeats between evenings).
   useEffect(() => {
-    setTriviaHistory({ load: () => loadTriviaAsked(), save: (ids) => saveTriviaAsked(ids) });
+    setTriviaHistory({
+      load: () => loadTriviaAsked(),
+      save: (ids) => saveTriviaAsked(ids),
+      reported: () => loadTriviaReports().map((r) => r.id),
+    });
     return () => setTriviaHistory(null);
   }, []);
 
@@ -336,6 +354,22 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       } else if (msg.type === 'AUDIENCE_BET') {
         if (!authorized(msg.playerId, msg.token)) return;
         commit((s) => placeAudienceBet(s, msg.playerId, msg.targetId, Number(msg.amount), now));
+      } else if (msg.type === 'REACTION') {
+        if (!authorized(msg.playerId, msg.token) || !isReactionEmoji(msg.emoji)) return;
+        const next = allowReaction(reactionLastRef.current, msg.playerId, now);
+        if (!next) return;
+        reactionLastRef.current = next;
+        const r: TvReaction = {
+          id: ++reactionIdRef.current,
+          playerId: msg.playerId,
+          emoji: msg.emoji,
+          at: now,
+        };
+        setReactions((list) => [...list.filter((x) => now - x.at < REACTION_SHOW_MS), r]);
+        setTimeout(
+          () => setReactions((list) => list.filter((x) => x.id !== r.id)),
+          REACTION_SHOW_MS,
+        );
       } else if (msg.type === 'WHEEL_SPIN_REQUEST') {
         if (!authorized(msg.playerId, msg.token)) return;
         commit((s) => spinWheel(s, msg.playerId, now, cryptoRandom, Number(msg.power ?? 0.5)));
@@ -393,6 +427,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
 
   return {
     evening,
+    reactions,
     handleAction,
     resyncPlayer,
     start,

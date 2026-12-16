@@ -103,6 +103,7 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
   // Music: lounge loop at the table, a tense pulse during an all-in run-out.
   const mood = view.done ? 'off' : view.runout ? 'tension' : 'lounge';
   useEffect(() => {
+    tableMusic.setFlavor('casino');
     tableMusic.setMood(mood);
   }, [mood]);
   useEffect(() => () => tableMusic.stop(), []);

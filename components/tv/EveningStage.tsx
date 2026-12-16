@@ -26,6 +26,8 @@ import { StageLights, FinalPodium } from './StageFx';
 import { CoinFlipStage } from './CoinFlipStage';
 import { AudienceStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
+import { ReactionLayer, RollingNumber, TvFilm, useFlip, WalletRace, WinBanner } from './ShowFx';
+import type { TvReaction } from './useEveningHost';
 import styles from './EveningStage.module.css';
 import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
 
@@ -40,6 +42,8 @@ interface EveningStageProps {
   onAdvance?: () => void;
   /** Stage 4: the host picks the next game. */
   onPickGame?: (gameId: string) => void;
+  /** Stage 4.5 M6: emojis from the phones. */
+  reactions?: TvReaction[];
 }
 
 function useNow(intervalMs = 200): number {
@@ -68,6 +72,7 @@ export function EveningStage({
   onEndEvening,
   onAdvance,
   onPickGame,
+  reactions = [],
 }: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
@@ -86,6 +91,8 @@ export function EveningStage({
     pub.wallets = { ...pub.wallets, [playerId]: pub.wallets[playerId] - (won ?? 0) };
   }
   const standings = [...evening.playerIds].sort((a, b) => pub.wallets[b] - pub.wallets[a]);
+  const footerRef = useRef<HTMLDivElement | null>(null);
+  useFlip(footerRef, standings.join(','));
   const canCancel = ['betting', 'buyin', 'reveal', 'playing'].includes(pub.phase);
   const [confirmExit, setConfirmExit] = useState(false);
   const exit = onExitGame ?? onCancelGame;
@@ -123,6 +130,7 @@ export function EveningStage({
   return (
     <Card glow="cyan" className={styles.stage}>
       <StageLights phase={pub.phase} final={false} />
+      <TvFilm />
       {pub.exitPending && (
         <div className={styles.lastRound} role="status">
           🏁 סיבוב אחרון: בסוף הסיבוב יוצאים מהמשחק, והמארח בוחר משחק אחר
@@ -435,6 +443,19 @@ export function EveningStage({
                   </tbody>
                 </table>
                 {result.extras && <ExtrasResults extras={result.extras} byId={byId} />}
+                {!result.refunded && result.ranking.flat().length <= 8 && (
+                  <WalletRace
+                    key={`race${pub.gameNumber}`}
+                    wallets={Object.fromEntries(
+                      evening.playerIds.map((id) => [id, pub.wallets[id]]),
+                    )}
+                    net={result.net}
+                    players={byId}
+                  />
+                )}
+                {!result.refunded && (
+                  <WinBanner net={result.net} players={byId} gameKey={`g${pub.gameNumber}`} />
+                )}
               </>
             );
           })()}
@@ -465,12 +486,15 @@ export function EveningStage({
       </section>
 
       <footer className={styles.footer}>
-        <div className={styles.standings}>
+        <ReactionLayer reactions={reactions} anchor={footerRef} players={byId} />
+        <div className={styles.standings} ref={footerRef}>
           {standings.map((id, i) => (
-            <span key={id} className={styles.standing}>
+            <span key={id} className={styles.standing} data-pid={id}>
               {i + 1}. <PlayerTag player={byId.get(id)} />
               {(streaks[id] ?? 0) >= 2 ? ` 🔥×${streaks[id]}` : ''}{' '}
-              <strong>{chips(pub.wallets[id])}</strong>
+              <strong>
+                <RollingNumber value={pub.wallets[id]} />
+              </strong>
             </span>
           ))}
           {pub.pendingIds.length > 0 && (

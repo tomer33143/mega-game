@@ -58,6 +58,7 @@ import { AvatarStudio } from './AvatarStudio';
 import { CodeInputBoxes } from './CodeInputBoxes';
 import { PhoneSheet } from './PhoneSheet';
 import { EveningPanel } from './EveningPanel';
+import { ReactionButton } from './ReactionButton';
 import styles from './PhoneController.module.css';
 
 type PhoneStep = 'code' | 'name' | 'connecting' | 'pending_approval' | 'joined' | 'replaced';
@@ -722,6 +723,13 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           <span className={styles.brandMega}>מגה</span>
           <span className={styles.brandGame}>גיים</span>
         </Link>
+        {inEvening && (
+          <ReactionButton
+            onSend={(emoji) =>
+              sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'REACTION', ...c, emoji }))
+            }
+          />
+        )}
         {code.length === ROOM_CODE_LENGTH && (
           <span className={styles.roomBadge}>
             <span className={styles.roomBadgeLabel}>חדר</span>

@@ -11,7 +11,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "trivia:media": "node scripts/build-trivia-media.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.45.4",
@@ -35,8 +36,12 @@
     "eslint": "^8.57.0",
     "eslint-config-next": "13.5.6",
     "eslint-config-prettier": "^9.1.0",
+    "flag-icons": "^7.8.0",
+    "i18n-iso-countries": "^7.14.0",
     "prettier": "^3.2.5",
+    "topojson-client": "^3.1.0",
     "typescript": "^5.3.3",
-    "vitest": "^0.34.6"
+    "vitest": "^0.34.6",
+    "world-atlas": "^2.0.2"
   }
 }

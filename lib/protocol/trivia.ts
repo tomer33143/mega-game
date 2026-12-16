@@ -10,6 +10,8 @@ export type PublicTriviaMedia =
   | { kind: 'israel_map'; lat: number; lng: number };
 
 export interface PublicTriviaQuestion {
+  /** The bank id (lets the host report a question; carries no answer). */
+  id: string;
   type: 'mc' | 'tf' | 'slider' | 'order' | 'keypad';
   text: string;
   /** The question's category (shown above it in a mix). */

@@ -62,6 +62,7 @@ export function RouletteStage({
 
   // Sounds and music.
   useEffect(() => {
+    tableMusic.setFlavor('casino');
     tableMusic.setMood(view.stage === 'spinning' ? 'tension' : 'lounge');
   }, [view.stage]);
   useEffect(() => () => tableMusic.stop(), []);

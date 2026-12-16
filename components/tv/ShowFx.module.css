@@ -1,0 +1,285 @@
+/* --- Reactions ------------------------------------------------------------------- */
+.reactions {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.reaction {
+  position: absolute;
+  bottom: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+  animation: floatUp var(--ms) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+.reactionEmoji {
+  font-size: clamp(3rem, 4.4vw, 4.6rem);
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+}
+
+.reactionWho {
+  margin-top: -10px;
+  font-size: 1.7rem;
+  padding: 2px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 2px var(--c);
+}
+
+@keyframes floatUp {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 20px) scale(0.4);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -20px) scale(1.15);
+  }
+  25% {
+    transform: translate(calc(-50% + var(--drift) * 0.4), -70px) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift)), -300px) scale(0.9);
+  }
+}
+
+/* --- Win banner ------------------------------------------------------------------ */
+.banner {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.7));
+  animation: bannerFade 0.4s ease-out both;
+  overflow: hidden;
+  --g1: #ffe27a;
+  --g2: #ff9d00;
+}
+
+.banner[data-tier='mega'] {
+  --g1: #7af6ff;
+  --g2: #c04dff;
+}
+
+.banner[data-tier='epic'] {
+  --g1: #ff5ee0;
+  --g2: #ff2e2e;
+}
+
+.rays {
+  position: absolute;
+  width: 160vmax;
+  height: 160vmax;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--g1) 30%, transparent) 0deg 8deg,
+    transparent 8deg 20deg
+  );
+  mask: radial-gradient(circle, #000 10%, transparent 55%);
+  animation: raysSpin 14s linear infinite;
+}
+
+.bannerInner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2vh;
+  animation: bannerSlam 0.8s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.tier {
+  font-family: var(--font-display);
+  font-size: clamp(5rem, 11vw, 12rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  direction: ltr;
+  background: linear-gradient(180deg, #fff 0%, var(--g1) 40%, var(--g2) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 30px var(--g2)) drop-shadow(0 8px 0 rgba(0, 0, 0, 0.5));
+}
+
+.banner[data-tier='epic'] .tier {
+  animation: epicShake 0.12s linear 8;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: clamp(2.6rem, 4vw, 4.4rem);
+  color: #fff;
+  text-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+}
+
+.amount {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 5vw, 5.4rem);
+  font-weight: 900;
+  color: var(--g1);
+  direction: ltr;
+  text-shadow: 0 0 24px var(--g2);
+}
+
+.coin {
+  position: absolute;
+  top: -8vh;
+  font-size: clamp(2rem, 3vw, 3.4rem);
+  animation: coinFall 2.6s cubic-bezier(0.4, 0, 0.8, 1) both;
+}
+
+@keyframes coinFall {
+  to {
+    transform: translateY(120vh) rotate(var(--spin));
+  }
+}
+
+@keyframes bannerFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bannerSlam {
+  from {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+@keyframes raysSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes epicShake {
+  25% {
+    transform: translate(-6px, 3px);
+  }
+  75% {
+    transform: translate(6px, -3px);
+  }
+}
+
+/* --- Wallet race ------------------------------------------------------------------ */
+.race {
+  width: min(900px, 80%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 1.5vh;
+}
+
+.raceTitle {
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.raceRow {
+  display: grid;
+  grid-template-columns: 11em 1fr 7.5em;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.15rem;
+}
+
+.raceName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.raceTrack {
+  height: 18px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.raceBar {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  box-shadow: 0 0 12px currentColor;
+  transition: width 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.raceValue {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 800;
+  direction: ltr;
+  justify-content: flex-end;
+}
+
+.raceValue small {
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+.raceValue small[data-sign='up'] {
+  color: var(--neon-green, #39e75f);
+}
+
+.raceValue small[data-sign='down'] {
+  color: #ff5470;
+}
+
+/* --- Film look -------------------------------------------------------------------- */
+.film {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.42) 100%);
+}
+
+.film::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  opacity: 0.06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 0.9s steps(4) infinite;
+}
+
+@keyframes grain {
+  25% {
+    transform: translate(-3%, 2%);
+  }
+  50% {
+    transform: translate(2%, -3%);
+  }
+  75% {
+    transform: translate(-1%, -1%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film::after,
+  .rays,
+  .coin {
+    animation: none;
+  }
+}

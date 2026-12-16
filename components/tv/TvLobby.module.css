@@ -1,8 +1,9 @@
+/* The content stays inside a 2.5% frame on every side (5% with "wide" for TVs that crop). */
 .page {
   position: relative;
   min-height: 100dvh;
   width: 100%;
-  padding: 24px 36px 32px;
+  padding: max(24px, 2.5vh) max(36px, 2.5vw) max(32px, 2.5vh);
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -124,6 +125,10 @@
   font-size: 0.95rem;
   font-weight: 600;
   text-align: center;
+}
+
+.page[data-safe='wide'] {
+  padding: 5vh 5vw;
 }
 
 .mainGrid {

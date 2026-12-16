@@ -5,3 +5,4 @@ export * from './wheel';
 export * from './wheelLayout';
 export * from './extras';
 export * from './categories';
+export * from './fx';

@@ -20,6 +20,82 @@ const LOUNGE: Array<{ chord: number[]; bass: number }> = [
   { chord: [60, 64, 67, 71, 74], bass: 36 }, // Cmaj9
   { chord: [61, 64, 67, 70, 73], bass: 45 }, // A7(b9)
 ];
+/**
+ * Stage 4.5 M6: the lounge loop in a different color per trivia category
+ * (chords, tempo and a walking-bass shape). 'casino' is the original.
+ */
+export type MusicFlavor = 'casino' | 'quiz' | 'world' | 'ancient' | 'sport' | 'neon' | 'home';
+type Bar = { chord: number[]; bass: number };
+const FLAVORS: Record<MusicFlavor, { bars: Bar[]; tempo: number; walk: number[] }> = {
+  casino: { bars: LOUNGE, tempo: 88, walk: [0, 7, 9, 10] },
+  // Bright major, a little faster: game-show.
+  quiz: {
+    bars: [
+      { chord: [60, 64, 67, 72], bass: 36 }, // C
+      { chord: [57, 60, 64, 69], bass: 45 }, // Am
+      { chord: [53, 57, 60, 65], bass: 41 }, // F
+      { chord: [55, 59, 62, 67], bass: 43 }, // G
+    ],
+    tempo: 104,
+    walk: [0, 4, 7, 4],
+  },
+  // Lydian shimmer: open and travelling.
+  world: {
+    bars: [
+      { chord: [62, 66, 69, 73, 76], bass: 38 }, // Dmaj9
+      { chord: [64, 68, 71, 74, 78], bass: 40 }, // E9
+      { chord: [62, 66, 69, 73, 76], bass: 38 },
+      { chord: [59, 62, 66, 69, 73], bass: 47 }, // Bm9
+    ],
+    tempo: 92,
+    walk: [0, 7, 12, 7],
+  },
+  // Slow minor with a raised sixth (dorian): history and the bible.
+  ancient: {
+    bars: [
+      { chord: [57, 60, 64, 67], bass: 33 }, // Am7
+      { chord: [55, 59, 62, 66], bass: 43 }, // G(add#11)
+      { chord: [57, 60, 64, 66], bass: 33 }, // Am6
+      { chord: [52, 56, 59, 62], bass: 40 }, // E7
+    ],
+    tempo: 70,
+    walk: [0, 7, 0, 5],
+  },
+  // Driving major, stadium tempo.
+  sport: {
+    bars: [
+      { chord: [64, 68, 71], bass: 40 }, // E
+      { chord: [66, 69, 73], bass: 42 }, // F#m
+      { chord: [62, 66, 69], bass: 38 }, // D
+      { chord: [69, 73, 76], bass: 45 }, // A
+    ],
+    tempo: 120,
+    walk: [0, 12, 7, 12],
+  },
+  // Minor synth arpeggios: the neon math board.
+  neon: {
+    bars: [
+      { chord: [57, 60, 64, 69], bass: 33 }, // Am
+      { chord: [53, 57, 60, 65], bass: 41 }, // F
+      { chord: [48, 52, 55, 60], bass: 36 }, // C
+      { chord: [55, 59, 62, 67], bass: 43 }, // G
+    ],
+    tempo: 112,
+    walk: [0, 12, 0, 12],
+  },
+  // Warm, folk-like: Israel.
+  home: {
+    bars: [
+      { chord: [62, 65, 69, 74], bass: 38 }, // Dm
+      { chord: [58, 62, 65, 70], bass: 46 }, // Bb
+      { chord: [60, 64, 67, 72], bass: 36 }, // C
+      { chord: [57, 61, 64, 69], bass: 45 }, // A
+    ],
+    tempo: 96,
+    walk: [0, 7, 5, 7],
+  },
+};
+
 const TENSION_BASS = [33, 33, 33, 36, 33, 33, 34, 32]; // A minor ostinato with a half-step rub
 
 class TableMusic {
@@ -29,6 +105,12 @@ class TableMusic {
   private timer: ReturnType<typeof setInterval> | null = null;
   private nextBeat = 0;
   private beat = 0;
+  private flavor: MusicFlavor = 'casino';
+
+  /** The lounge loop's color (stage 4.5 M6). Takes effect at the next bar. */
+  setFlavor(flavor: MusicFlavor): void {
+    this.flavor = flavor;
+  }
 
   private ensure(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -76,7 +158,7 @@ class TableMusic {
       this.master?.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
       return;
     }
-    const tempo = this.mood === 'tension' ? 124 : 88;
+    const tempo = this.mood === 'tension' ? 124 : FLAVORS[this.flavor].tempo;
     const spb = 60 / tempo;
     while (this.nextBeat < ctx.currentTime + 0.35) {
       if (this.mood === 'lounge') this.loungeBeat(this.nextBeat, spb);
@@ -88,13 +170,19 @@ class TableMusic {
 
   /** One beat of the lounge loop: 4 beats per chord, swung brushes, walking bass. */
   private loungeBeat(t: number, spb: number): void {
-    const bar = Math.floor(this.beat / 4) % LOUNGE.length;
+    const f = FLAVORS[this.flavor];
+    const bar = Math.floor(this.beat / 4) % f.bars.length;
     const inBar = this.beat % 4;
-    const { chord, bass } = LOUNGE[bar];
+    const { chord, bass } = f.bars[bar];
     if (inBar === 0) chord.forEach((n, i) => this.keys(midi(n), t + i * 0.012, spb * 3.6, 0.05));
     if (inBar === 2)
       chord.slice(1, 4).forEach((n) => this.keys(midi(n), t + spb * 0.66, spb, 0.03));
-    const walk = [0, 7, 9, 10][inBar];
+    const walk = f.walk[inBar];
+    // The neon flavor adds a fast arpeggio on top.
+    if (this.flavor === 'neon')
+      [0, 1, 2, 3].forEach((k) =>
+        this.keys(midi(chord[(inBar + k) % chord.length] + 12), t + (k * spb) / 4, spb / 4, 0.025),
+      );
     this.bass(midi(bass + walk), t, spb * 0.9, 0.22);
     this.brush(t, 0.035);
     this.brush(t + spb * 0.66, 0.02);

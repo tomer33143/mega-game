@@ -66,6 +66,7 @@ export function CrashStage({ view, players }: { view: PublicCrashState; players:
 
   // Music and sounds.
   useEffect(() => {
+    tableMusic.setFlavor('casino');
     tableMusic.setMood(view.stage === 'flying' ? 'tension' : 'lounge');
   }, [view.stage]);
   useEffect(() => () => tableMusic.stop(), []);

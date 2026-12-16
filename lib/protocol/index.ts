@@ -369,6 +369,15 @@ export interface ReadyNextMessage {
   gameNumber: number;
 }
 
+/** Player → host: an emoji that floats over the player on the TV (stage 4.5 M6, rate limited). */
+export interface ReactionMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'REACTION';
+  playerId: string;
+  token: string;
+  emoji: string;
+}
+
 /** Player → host: vote for the next game (stage 3). */
 export interface GameVoteMessage {
   v: typeof PROTOCOL_VERSION;
@@ -518,6 +527,7 @@ export type ProtocolMessage =
   | GameActionMessage
   | ProfileUpdateMessage
   | ReadyNextMessage
+  | ReactionMessage
   | GamePrivateMessage;
 
 export type PublicChannelMessage =
@@ -537,6 +547,7 @@ export type ActionChannelMessage =
   | GameActionMessage
   | ProfileUpdateMessage
   | ReadyNextMessage
+  | ReactionMessage
   | PingMessage
   | PongMessage;
 

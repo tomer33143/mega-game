@@ -31,6 +31,8 @@ import { CrashPhone } from './house/CrashPhone';
 import { RoulettePhone } from './house/RoulettePhone';
 import { BlackjackPhone } from './house/BlackjackPhone';
 import styles from './EveningPanel.module.css';
+import { WIN_TIER_LABEL, winTier } from '@/lib/evening/fx';
+import { vibrate } from '@/lib/sound';
 import { PlayerTag } from '@/components/avatar';
 
 interface EveningPanelProps {
@@ -211,6 +213,9 @@ export function EveningPanel({
 
         {evening.phase === 'results' && evening.result && (
           <div className={styles.center}>
+            {!evening.result.refunded && (
+              <PhoneWinTier net={evening.result.net[me.id] ?? 0} game={evening.gameNumber} />
+            )}
             {evening.result.refunded ? (
               <p className={styles.big}>
                 {evening.result.pure ? 'המשחק בוטל, הכניסה הוחזרה' : 'המשחק בוטל, ההימור הוחזר'}
@@ -638,4 +643,24 @@ function CoinPanel({
 function gameLabel(evening: PublicEveningState): string {
   const last = evening.finalAt ?? (evening.totalGames > 0 ? evening.totalGames : null);
   return last ? `משחק ${evening.gameNumber}/${last}` : `משחק ${evening.gameNumber}`;
+}
+
+/** Stage 4.5 M6: BIG / MEGA / EPIC on your own phone, with a vibration that grows with it. */
+const TIER_BUZZ = {
+  big: [40, 60, 40],
+  mega: [60, 50, 60, 50, 120],
+  epic: [80, 40, 80, 40, 80, 40, 300],
+} as const;
+
+function PhoneWinTier({ net, game }: { net: number; game: number }) {
+  const tier = winTier(net);
+  useEffect(() => {
+    if (tier) vibrate([...TIER_BUZZ[tier]]);
+  }, [tier, game]);
+  if (!tier) return null;
+  return (
+    <p className={styles.winTier} data-tier={tier} dir="ltr">
+      {WIN_TIER_LABEL[tier]}!
+    </p>
+  );
 }

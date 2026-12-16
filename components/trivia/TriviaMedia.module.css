@@ -1,0 +1,206 @@
+.wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 100%;
+  height: 120px;
+}
+
+.wrap[data-big] {
+  height: 100%;
+  min-height: 0;
+}
+
+.loading {
+  font-size: 3rem;
+  opacity: 0.5;
+}
+
+.flatFlag {
+  height: 100%;
+  max-width: 100%;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+/* --- waving flag ------------------------------------------------------------------ */
+.flagPole {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  height: 88%;
+  aspect-ratio: 4.6 / 3;
+  direction: ltr;
+}
+
+.pole {
+  width: 3%;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #8a6a2f, #f5d68a, #8a6a2f);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.6);
+}
+
+.flag {
+  display: flex;
+  width: 92%;
+  aspect-ratio: 4 / 3;
+  margin-top: 4%;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+}
+
+.strip {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  margin-inline-end: -1px;
+  animation: wave 1.6s ease-in-out infinite;
+}
+
+/* Light and shade moving with the folds. */
+.strip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.22);
+  animation: shade 1.6s ease-in-out infinite;
+  animation-delay: inherit;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateY(calc(var(--amp) * -1));
+  }
+  50% {
+    transform: translateY(var(--amp));
+  }
+}
+
+/* Darker on the way down, lighter on the way up: smooth folds without strip edges. */
+@keyframes shade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.35;
+  }
+  75% {
+    opacity: 0;
+  }
+}
+
+/* --- country silhouette ------------------------------------------------------------ */
+.shapeSvg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.world {
+  fill: color-mix(in srgb, var(--mc) 14%, transparent);
+  stroke: color-mix(in srgb, var(--mc) 35%, transparent);
+  stroke-width: 0.3;
+  opacity: 0.25;
+  transition: opacity 0.8s;
+}
+
+.world[data-revealed] {
+  opacity: 1;
+}
+
+.shapeG {
+  transition: transform 1.4s cubic-bezier(0.6, 0, 0.2, 1);
+  transform-box: view-box;
+}
+
+.shape {
+  fill: var(--mc);
+  filter: drop-shadow(0 0 3px var(--mc));
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+.shapeG[data-revealed] .shape {
+  fill: #fff36b;
+  filter: drop-shadow(0 0 6px #fff36b);
+  animation: none;
+}
+
+.ping {
+  fill: none;
+  stroke: #fff36b;
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ping 1.4s ease-out 1.2s infinite both;
+}
+
+@keyframes breathe {
+  50% {
+    filter: drop-shadow(0 0 7px var(--mc));
+  }
+}
+
+@keyframes ping {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* --- Israel map --------------------------------------------------------------------- */
+.israel {
+  height: 100%;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.land {
+  fill: url(#isr-sea);
+  stroke: #e8f0ff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 8px rgba(77, 155, 255, 0.7));
+}
+
+.dot {
+  fill: #ff2e5b;
+  stroke: #fff;
+  stroke-width: 2.5;
+  animation: blink 0.9s ease-in-out infinite alternate;
+}
+
+.dotRing {
+  fill: none;
+  stroke: #ff2e5b;
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ping 1.4s ease-out infinite both;
+}
+
+@keyframes blink {
+  to {
+    fill: #ffd23f;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip,
+  .strip::after,
+  .shape,
+  .ping,
+  .dot,
+  .dotRing {
+    animation: none;
+  }
+}
