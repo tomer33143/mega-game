@@ -1,5 +1,7 @@
 import {
   TRIVIA_LEVEL_POINTS,
+  TRIVIA_ORDER_PAIR_PENALTY,
+  TRIVIA_ORDER_ZERO_AT,
   TRIVIA_SLIDER_NEAR_SHARE,
   TRIVIA_SLIDER_ZERO_AT,
   TRIVIA_SPEED_BONUS,
@@ -18,6 +20,26 @@ export function sliderShare(guess: number, answer: number, min: number, max: num
   const off = Math.abs(guess - answer);
   if (zeroAt <= 0 || off >= zeroAt) return 0;
   return TRIVIA_SLIDER_NEAR_SHARE * (1 - off / zeroAt);
+}
+
+/** Pairs of items in the wrong order (0 = exact). */
+export function orderInversions(guess: number[], correct: number[]): number {
+  const rank = new Map(correct.map((item, i) => [item, i]));
+  const seq = guess.map((item) => rank.get(item) ?? 0);
+  let inv = 0;
+  for (let i = 0; i < seq.length; i++)
+    for (let j = i + 1; j < seq.length; j++) if (seq[i] > seq[j]) inv++;
+  return inv;
+}
+
+/**
+ * Share of an order answer (stage 4.5): exact = 1, each pair in the wrong
+ * order −1/3, and from 2 wrong pairs on, 0. Swapping two neighbours = 1 pair.
+ */
+export function orderShare(guess: number[], correct: number[]): number {
+  const inv = orderInversions(guess, correct);
+  if (inv >= TRIVIA_ORDER_ZERO_AT) return 0;
+  return Math.max(0, 1 - inv * TRIVIA_ORDER_PAIR_PENALTY);
 }
 
 /**

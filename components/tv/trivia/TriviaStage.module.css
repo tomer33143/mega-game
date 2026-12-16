@@ -626,3 +626,179 @@
     opacity: 0;
   }
 }
+
+/* --- stage 4.5: categories, order, keypad ------------------------------------- */
+.catChip {
+  padding: 0.2em 0.8em;
+  border-radius: 999px;
+  border: 2px solid var(--c);
+  color: var(--c);
+  font-weight: 900;
+  text-shadow: 0 0 12px var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+}
+
+.orderWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: min(92%, 1500px);
+  margin: 0 auto;
+}
+
+.timeline {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.2rem;
+  width: 100%;
+  padding-top: 2.4rem;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 1.2rem;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--cat), transparent);
+  opacity: 0.6;
+}
+
+.timeArrow {
+  position: absolute;
+  top: -0.4rem;
+  inset-inline: 0;
+  display: flex;
+  justify-content: space-between;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.timeArrow > :only-child {
+  margin-inline: auto;
+}
+
+.orderCard {
+  position: relative;
+  min-height: 7.5rem;
+  padding: 1.6rem 1rem 1rem;
+  border-radius: 18px;
+  background: rgba(10, 14, 30, 0.85);
+  border: 2px solid color-mix(in srgb, var(--cat) 60%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.2;
+  animation: cardIn 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  transition:
+    transform 0.9s cubic-bezier(0.6, 0, 0.2, 1),
+    border-color 0.4s;
+}
+
+/* Revealed: every card slides to its slot (RTL grid: slot 0 = rightmost). */
+.timeline[data-revealed] .orderCard {
+  grid-row: 1;
+  grid-column: calc(var(--slot) + 1);
+  border-color: var(--neon-lime);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--neon-lime) 40%, transparent);
+  animation: slotIn 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.orderBadge {
+  position: absolute;
+  top: -1.1rem;
+  inset-inline-start: 50%;
+  transform: translateX(50%);
+  width: 2.4rem;
+  height: 2.4rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cat);
+  color: #04121a;
+  font-size: 1.3rem;
+  font-weight: 900;
+  box-shadow: 0 0 16px var(--cat);
+}
+
+.timeline[data-revealed] .orderBadge {
+  background: var(--neon-lime);
+}
+
+.orderExact {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--neon-amber);
+}
+
+.keypadBoard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+}
+
+.keypadAnswer {
+  font-family: var(--font-display);
+  font-size: 6rem;
+  font-weight: 900;
+  color: var(--cat);
+  text-shadow: 0 0 30px var(--cat);
+}
+
+.keypadAnswer[data-revealed] {
+  color: var(--neon-lime);
+  text-shadow: 0 0 30px var(--neon-lime);
+  animation: cardIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.keypadGuesses {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem;
+  max-width: 90%;
+}
+
+.keypadGuess {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.9rem 0.3rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  font-size: 1.4rem;
+  animation: cardIn 0.4s both;
+}
+
+.keypadGuess > :first-child {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.keypadGuess[data-right] {
+  border-color: var(--neon-lime);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--neon-lime) 50%, transparent);
+}
+
+@keyframes cardIn {
+  from {
+    transform: translateY(30px) scale(0.8);
+    opacity: 0;
+  }
+}
+
+@keyframes slotIn {
+  from {
+    transform: translateY(-40px) scale(0.9);
+    opacity: 0.4;
+  }
+}

@@ -13,7 +13,11 @@ import { TRIVIA_LEVEL_POINTS, TRIVIA_PRIZE_PER_PLAYER } from '@/lib/economy/conf
 import { PublicPlayer, PublicTriviaState, TriviaAnswerValue } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
+import { TRIVIA_CATEGORIES, TriviaCategoryId } from '@/lib/games/trivia/categories';
 import styles from './TriviaStage.module.css';
+
+const catOf = (id: string | undefined) =>
+  TRIVIA_CATEGORIES[(id ?? 'general') as TriviaCategoryId] ?? TRIVIA_CATEGORIES.general;
 
 /** Milliseconds left in the stage, counted locally from the last update. */
 function useStageClock(remainingMs: number | null, key: string): number | null {
@@ -71,6 +75,8 @@ export function TriviaStage({
   const msLeft = useStageClock(view.remainingMs, key);
   const color = LEVEL_COLORS[view.level];
   const q = view.question;
+  const cat = catOf(view.category);
+  const qCat = view.category === 'mix' && q ? catOf(q.category) : null;
 
   // Music: calm for the easy and medium parts, tense for the hard one.
   useEffect(() => {
@@ -109,7 +115,12 @@ export function TriviaStage({
     msLeft !== null && view.stageDurationMs ? Math.max(0, msLeft / view.stageDurationMs) : 0;
 
   return (
-    <div className={styles.studio} style={{ ['--lvl' as string]: color }} data-level={view.level}>
+    <div
+      className={styles.studio}
+      style={{ ['--lvl' as string]: color, ['--cat' as string]: cat.color }}
+      data-level={view.level}
+      data-category={cat.id}
+    >
       <div className={styles.beams} aria-hidden>
         <span />
         <span />
@@ -119,7 +130,9 @@ export function TriviaStage({
       {view.stage === 'level' && (
         <div className={styles.levelSplash} key={key}>
           <span className={styles.levelKicker}>
-            {view.index === 0 ? '🧠 טריוויה כללית' : `שאלה ${view.index + 1} מתוך ${view.total}`}
+            {view.index === 0
+              ? `${cat.emoji} ${cat.name}`
+              : `שאלה ${view.index + 1} מתוך ${view.total}`}
           </span>
           <span className={styles.levelName}>רמה {LEVEL_NAMES[view.level]}</span>
           <span className={styles.levelSub}>
@@ -136,6 +149,11 @@ export function TriviaStage({
             <span className={styles.qNum}>
               שאלה {view.index + 1}/{view.total}
             </span>
+            {qCat && (
+              <span className={styles.catChip} style={{ ['--c' as string]: qCat.color }}>
+                {qCat.emoji} {qCat.name}
+              </span>
+            )}
             <span className={styles.chip}>רמה {LEVEL_NAMES[view.level]}</span>
             <span className={styles.chip}>{q.topic}</span>
             {view.stage === 'question' && (
@@ -201,6 +219,8 @@ export function TriviaStage({
                 </div>
               )}
               {q.type === 'slider' && <SliderAxis view={view} byId={byId} />}
+              {q.type === 'order' && <OrderBoard view={view} />}
+              {q.type === 'keypad' && <KeypadBoard view={view} byId={byId} />}
               <AnswerRow view={view} byId={byId} />
             </>
           )}
@@ -356,6 +376,100 @@ function SliderAxis({ view, byId }: { view: PublicTriviaState; byId: Map<string,
           </span>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Chronological order (stage 4.5): the 4 items as cards on a timeline. While
+ * answering they are shown shuffled (letters); on the reveal they slide into
+ * the right order, earliest on the right, with how many got it exactly.
+ */
+function OrderBoard({ view }: { view: PublicTriviaState }) {
+  const q = view.question!;
+  const items = q.items ?? [];
+  const reveal = view.reveal;
+  const right = reveal ? (reveal.correct as number[]) : null;
+  const exact = right
+    ? Object.values(reveal!.answers).filter(
+        (a) => Array.isArray(a) && a.every((x, i) => x === right[i]),
+      ).length
+    : 0;
+  const LETTERS = ['א', 'ב', 'ג', 'ד'];
+  return (
+    <div className={styles.orderWrap}>
+      <div className={styles.timeline} data-revealed={right ? '' : undefined}>
+        <span className={styles.timeArrow}>
+          {right ? (
+            <>
+              <span>🕰️ הכי מוקדם</span>
+              <span>הכי מאוחר 🕰️</span>
+            </>
+          ) : (
+            <span>מה קרה קודם?</span>
+          )}
+        </span>
+        {items.map((text, i) => {
+          const slot = right ? right.indexOf(i) : i;
+          return (
+            <div
+              key={i}
+              className={styles.orderCard}
+              style={{ ['--slot' as string]: slot, animationDelay: `${i * 0.08}s` }}
+            >
+              <span className={styles.orderBadge}>{right ? slot + 1 : LETTERS[i]}</span>
+              <span className={styles.orderText}>{text}</span>
+            </div>
+          );
+        })}
+      </div>
+      {right && (
+        <p className={styles.orderExact}>
+          {exact === 0
+            ? 'אף אחד לא סידר בדיוק'
+            : exact === 1
+              ? 'שחקן אחד סידר בדיוק!'
+              : `${exact} שחקנים סידרו בדיוק!`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Exact number (math): a big "?" while answering; the answer and everyone's numbers on the reveal. */
+function KeypadBoard({ view, byId }: { view: PublicTriviaState; byId: Map<string, PublicPlayer> }) {
+  const q = view.question!;
+  const reveal = view.reveal;
+  const answers = reveal
+    ? Object.entries(reveal.answers).sort(
+        (a, b) =>
+          Math.abs((a[1] as number) - (reveal.correct as number)) -
+          Math.abs((b[1] as number) - (reveal.correct as number)),
+      )
+    : [];
+  return (
+    <div className={styles.keypadBoard}>
+      <span className={styles.keypadAnswer} data-revealed={reveal ? '' : undefined} dir="ltr">
+        {reveal ? fmtNum(reveal.correct as number) : '?'} {q.unit}
+      </span>
+      {reveal && (
+        <div className={styles.keypadGuesses}>
+          {answers.map(([id, v], i) => {
+            const p = byId.get(id);
+            return (
+              <span
+                key={id}
+                className={styles.keypadGuess}
+                data-right={v === reveal.correct ? '' : undefined}
+                style={{ animationDelay: `${0.2 + i * 0.08}s` }}
+              >
+                <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
+                <b dir="ltr">{fmtNum(v as number)}</b>
+              </span>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

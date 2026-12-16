@@ -10,7 +10,17 @@ import {
   MC_STYLES,
   TF_STYLES,
 } from '@/components/trivia/answerStyle';
+import { TRIVIA_CATEGORIES, TriviaCategoryId } from '@/lib/games/trivia/categories';
 import styles from './TriviaPhone.module.css';
+
+/** An answer as text (locked screen and the reveal). */
+function answerText(q: NonNullable<PublicTriviaState['question']>, v: TriviaAnswerValue): string {
+  if (q.type === 'mc') return q.options?.[v as number] ?? '';
+  if (q.type === 'tf') return TF_STYLES[String(v) as 'true' | 'false'].label;
+  if (q.type === 'order')
+    return (v as number[]).map((i, k) => `${k + 1}. ${q.items?.[i] ?? ''}`).join('  ');
+  return `${fmtNum(v as number)} ${q.unit ?? ''}`.trim();
+}
 
 /** Seconds left of a stage, counted on the phone's own clock from the last update. */
 function useSecondsLeft(remainingMs: number | null, key: string): number | null {
@@ -55,6 +65,9 @@ export function TriviaPhone({
         ? sent.value
         : null;
   const color = LEVEL_COLORS[view.level];
+  const cat = TRIVIA_CATEGORIES[(view.category ?? 'general') as TriviaCategoryId];
+  const qCat =
+    view.category === 'mix' && q ? TRIVIA_CATEGORIES[q.category as TriviaCategoryId] : null;
   const myScore = view.scores[meId] ?? me?.score ?? 0;
   const place = Object.values(view.scores).filter((v) => v > (view.scores[meId] ?? 0)).length + 1;
 
@@ -78,7 +91,7 @@ export function TriviaPhone({
   const header = (
     <div className={styles.head} style={{ ['--lvl' as string]: color }}>
       <span>
-        שאלה {view.index + 1}/{view.total} · רמה {LEVEL_NAMES[view.level]}
+        {cat?.emoji} שאלה {view.index + 1}/{view.total} · רמה {LEVEL_NAMES[view.level]}
       </span>
       <span className={styles.score}>⭐ {fmtNum(myScore)}</span>
       {view.stage === 'question' && secondsLeft !== null && (
@@ -128,7 +141,11 @@ export function TriviaPhone({
             <p className={styles.big}>⌛ לא הספקת</p>
           ) : pts > 0 && me?.correct ? (
             <p className={styles.big} data-good="">
-              {q.type === 'slider' && myAnswer !== correct ? 'קרוב!' : 'צדקת!'} +{fmtNum(pts)}
+              {(q.type === 'slider' || q.type === 'order') &&
+              JSON.stringify(myAnswer) !== JSON.stringify(correct)
+                ? 'קרוב!'
+                : 'צדקת!'}{' '}
+              +{fmtNum(pts)}
             </p>
           ) : pts > 0 ? (
             <p className={styles.big} data-good="">
@@ -141,14 +158,7 @@ export function TriviaPhone({
           )}
           {correct !== undefined && (
             <p className={styles.sub}>
-              התשובה:{' '}
-              <strong>
-                {q.type === 'mc'
-                  ? q.options?.[correct as number]
-                  : q.type === 'tf'
-                    ? TF_STYLES[String(correct) as 'true' | 'false'].label
-                    : `${fmtNum(correct as number)} ${q.unit ?? ''}`}
-              </strong>
+              התשובה: <strong>{answerText(q, correct)}</strong>
             </p>
           )}
           <p className={styles.sub}>
@@ -174,10 +184,8 @@ export function TriviaPhone({
                 <span style={{ color: MC_STYLES[myAnswer as number].color }}>
                   {MC_STYLES[myAnswer as number].shape} {q.options?.[myAnswer as number]}
                 </span>
-              ) : q.type === 'tf' ? (
-                TF_STYLES[String(myAnswer) as 'true' | 'false'].label
               ) : (
-                `${fmtNum(myAnswer as number)} ${q.unit ?? ''}`
+                answerText(q, myAnswer)
               )}
             </strong>
           </p>
@@ -190,6 +198,11 @@ export function TriviaPhone({
   return (
     <div className={styles.root} data-type={q.type}>
       {header}
+      {qCat && (
+        <p className={styles.qCat} style={{ ['--cat' as string]: qCat.color }}>
+          {qCat.emoji} {qCat.name}
+        </p>
+      )}
       <p className={styles.question}>{q.text}</p>
       {q.type === 'mc' && q.options && (
         <div className={styles.mcGrid}>
@@ -235,6 +248,150 @@ export function TriviaPhone({
           onLock={(v) => answer(v)}
         />
       )}
+      {q.type === 'order' && q.items && (
+        <OrderAnswer key={view.index} items={q.items} onLock={(v) => answer(v)} />
+      )}
+      {q.type === 'keypad' && (
+        <KeypadAnswer key={view.index} unit={q.unit ?? ''} onLock={(v) => answer(v)} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Chronological order (stage 4.5): drag a row by its handle, or use the
+ * arrows. Top = earliest. The value sent is the shown items' indexes in the
+ * chosen order.
+ */
+function OrderAnswer({ items, onLock }: { items: string[]; onLock: (v: number[]) => void }) {
+  const [order, setOrder] = useState(() => items.map((_, i) => i));
+  const [drag, setDrag] = useState<{ item: number; startY: number; dy: number } | null>(null);
+  const rowH = useRef(60);
+  const move = (from: number, to: number) => {
+    if (to < 0 || to >= order.length || from === to) return;
+    const next = [...order];
+    const [x] = next.splice(from, 1);
+    next.splice(to, 0, x);
+    vibrate(8);
+    setOrder(next);
+  };
+  return (
+    <div className={styles.order}>
+      <p className={styles.orderHint}>⬆️ הכי מוקדם למעלה · גררו או השתמשו בחצים</p>
+      <ol className={styles.orderList}>
+        {order.map((item, pos) => {
+          const dragging = drag?.item === item;
+          return (
+            <li
+              key={item}
+              className={styles.orderRow}
+              data-drag={dragging ? '' : undefined}
+              style={dragging ? { transform: `translateY(${drag!.dy}px)` } : undefined}
+            >
+              <span
+                className={styles.handle}
+                onPointerDown={(e) => {
+                  (e.target as HTMLElement).setPointerCapture(e.pointerId);
+                  const row = (e.currentTarget.parentElement as HTMLElement).offsetHeight;
+                  rowH.current = row + 8;
+                  setDrag({ item, startY: e.clientY, dy: 0 });
+                }}
+                onPointerMove={(e) => {
+                  if (!drag || drag.item !== item) return;
+                  const dy = e.clientY - drag.startY;
+                  const steps = Math.round(dy / rowH.current);
+                  if (steps !== 0) {
+                    const to = Math.max(0, Math.min(order.length - 1, pos + steps));
+                    if (to !== pos) {
+                      move(pos, to);
+                      setDrag({
+                        item,
+                        startY: drag.startY + (to - pos) * rowH.current,
+                        dy: dy - (to - pos) * rowH.current,
+                      });
+                      return;
+                    }
+                  }
+                  setDrag({ ...drag, dy });
+                }}
+                onPointerUp={() => setDrag(null)}
+                onPointerCancel={() => setDrag(null)}
+                aria-hidden
+              >
+                ⠿
+              </span>
+              <span className={styles.orderNum}>{pos + 1}</span>
+              <span className={styles.orderText}>{items[item]}</span>
+              <span className={styles.arrows}>
+                <button
+                  type="button"
+                  className={styles.arrow}
+                  disabled={pos === 0}
+                  onClick={() => move(pos, pos - 1)}
+                  aria-label="למעלה"
+                >
+                  ▲
+                </button>
+                <button
+                  type="button"
+                  className={styles.arrow}
+                  disabled={pos === order.length - 1}
+                  onClick={() => move(pos, pos + 1)}
+                  aria-label="למטה"
+                >
+                  ▼
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <button type="button" className={styles.lockBtn} onClick={() => onLock(order)}>
+        🔒 נעילה
+      </button>
+    </div>
+  );
+}
+
+/** Exact number (stage 4.5, math): a big numpad. */
+function KeypadAnswer({ unit, onLock }: { unit: string; onLock: (v: number) => void }) {
+  const [text, setText] = useState('');
+  const press = (k: string) => {
+    vibrate(6);
+    if (k === '⌫') return setText((t) => t.slice(0, -1));
+    if (k === '±') return setText((t) => (t.startsWith('-') ? t.slice(1) : `-${t}`));
+    setText((t) =>
+      t.replace('-', '').length >= 9 ? t : t === '0' ? k : t === '-0' ? `-${k}` : t + k,
+    );
+  };
+  const value = text === '' || text === '-' ? null : Number(text);
+  return (
+    <div className={styles.keypad}>
+      <p className={styles.keypadValue} dir="ltr">
+        {text === '' ? <span className={styles.placeholder}>?</span> : text}{' '}
+        {unit && <span className={styles.unit}>{unit}</span>}
+      </p>
+      <div className={styles.keys} dir="ltr">
+        {['7', '8', '9', '4', '5', '6', '1', '2', '3', '±', '0', '⌫'].map((k) => (
+          <button
+            key={k}
+            type="button"
+            className={styles.key}
+            data-fn={k === '±' || k === '⌫' ? '' : undefined}
+            onClick={() => press(k)}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        className={styles.lockBtn}
+        disabled={value === null}
+        onClick={() => value !== null && onLock(value)}
+      >
+        🔒 נעילה
+      </button>
     </div>
   );
 }

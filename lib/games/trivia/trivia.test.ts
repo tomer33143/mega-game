@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkBalance, TRIVIA_LEVELS, TRIVIA_PRIZE_PER_PLAYER, triviaMinted } from '@/lib/economy';
 import { createEvening, hostPickGame, startEvening, tick } from '@/lib/evening';
 import { playEvening, refresh, seeded } from '@/lib/evening/simulate';
-import { QUESTION_POOL } from './questions';
+import { TRIVIA_BANKS } from './questions';
 import { startTrivia, triviaModule, TriviaState } from './module';
 import { answerPoints, sliderShare } from './scoring';
 import { pickQuestions } from './select';
@@ -10,28 +10,47 @@ import { pickQuestions } from './select';
 const T0 = 1_700_000_000_000;
 const ALL = () => true;
 
-describe('trivia question pool', () => {
-  it('every question is valid: unique id, level 1–3, answer in range, 4 distinct options', () => {
+describe('trivia question banks', () => {
+  it('every question in every bank is valid', () => {
     const ids = new Set<string>();
-    expect(QUESTION_POOL.length).toBeGreaterThanOrEqual(400);
-    for (const q of QUESTION_POOL) {
-      expect(ids.has(q.id)).toBe(false);
-      ids.add(q.id);
-      expect([1, 2, 3]).toContain(q.level);
-      expect(q.q.trim().length).toBeGreaterThan(5);
-      expect(q.topic.trim().length).toBeGreaterThan(0);
-      if (q.type === 'mc') {
-        expect(q.wrong).toHaveLength(3);
-        const opts = [q.answer, ...q.wrong].map((o) => o.trim());
-        expect(new Set(opts).size).toBe(4);
-      } else if (q.type === 'tf') {
-        expect(typeof q.answer).toBe('boolean');
-      } else {
-        expect(q.type).toBe('slider');
-        expect(Number.isInteger(q.answer)).toBe(true);
-        expect(q.min).toBeLessThan(q.max);
-        expect(q.answer).toBeGreaterThanOrEqual(q.min);
-        expect(q.answer).toBeLessThanOrEqual(q.max);
+    for (const [bank, pool] of Object.entries(TRIVIA_BANKS)) {
+      expect(pool.length, bank).toBeGreaterThanOrEqual(400);
+      for (const q of pool) {
+        const where = `${bank} ${q.id}`;
+        expect(ids.has(q.id), where).toBe(false);
+        ids.add(q.id);
+        expect([1, 2, 3], where).toContain(q.level);
+        expect(q.q.trim().length, where).toBeGreaterThan(5);
+        expect(q.topic.trim().length, where).toBeGreaterThan(0);
+        if (q.type === 'mc') {
+          expect(q.wrong, where).toHaveLength(3);
+          const opts = [q.answer, ...q.wrong].map((o) => o.trim());
+          expect(new Set(opts).size, where).toBe(4);
+        } else if (q.type === 'tf') {
+          expect(typeof q.answer, where).toBe('boolean');
+        } else if (q.type === 'order') {
+          expect(q.answer, where).toHaveLength(4);
+          expect(new Set(q.answer.map((x) => x.trim())).size, where).toBe(4);
+        } else if (q.type === 'slider') {
+          expect(Number.isInteger(q.answer), where).toBe(true);
+          expect(q.min, where).toBeLessThan(q.max);
+          expect(q.answer, where).toBeGreaterThanOrEqual(q.min);
+          expect(q.answer, where).toBeLessThanOrEqual(q.max);
+        } else {
+          throw new Error(`${where}: unknown type`);
+        }
+        if (q.media) {
+          if (q.media.kind === 'israel_map') {
+            expect(q.media.lat, where).toBeGreaterThan(29);
+            expect(q.media.lat, where).toBeLessThan(33.5);
+            expect(q.media.lng, where).toBeGreaterThan(34);
+            expect(q.media.lng, where).toBeLessThan(36);
+          } else {
+            expect(['flag', 'shape'], where).toContain(q.media.kind);
+            expect(q.media.code, where).toMatch(/^[a-z]{2}$/);
+          }
+        }
+        if (q.fact !== undefined) expect(q.fact.length, where).toBeGreaterThan(0);
       }
     }
   });

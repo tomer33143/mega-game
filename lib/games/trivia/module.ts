@@ -2,7 +2,9 @@ import {
   TRIVIA_ANSWER_SECONDS,
   TRIVIA_BOARD_SECONDS,
   TRIVIA_FINAL_SECONDS,
+  TRIVIA_KEYPAD_SECONDS,
   TRIVIA_LEVEL_INTRO_SECONDS,
+  TRIVIA_ORDER_SECONDS,
   TRIVIA_REVEAL_SECONDS,
   TRIVIA_SLIDER_SECONDS,
 } from '@/lib/economy/config';
@@ -14,12 +16,13 @@ import type {
 } from '@/lib/protocol/trivia';
 import { Rng, shuffle } from '@/lib/random';
 import { GameModule, GameTickContext } from '../types';
-import { TriviaLevel, TriviaQuestion } from './questions';
-import { answerPoints, sliderShare } from './scoring';
-import { pickQuestions } from './select';
+import { TRIVIA_CATEGORIES, TriviaCategoryId } from './categories';
+import { TriviaBankId, TriviaLevel, TriviaMedia, TriviaQuestion } from './questions';
+import { answerPoints, orderShare, sliderShare } from './scoring';
+import { pickCategoryQuestions, pickMixQuestions, PickedQuestion } from './select';
 
 /**
- * General trivia (stage 4): 10 questions, easy → hard, no betting. Everyone
+ * Trivia (stage 4; a game per category from stage 4.5): 10 questions, easy → hard, no betting. Everyone
  * plays (also players with no chips). Points by level, a speed bonus for a
  * correct answer, partial points for a close slider guess. At the end the
  * evening splits the prize by score (outcome kind 'prize').
@@ -40,12 +43,22 @@ export interface PlayedQuestion {
   level: TriviaLevel;
   topic: string;
   text: string;
+  /** The bank it came from (shown above the question in a mix). */
+  category: TriviaBankId;
   options: string[] | null;
-  /** mc: index of the right option; tf: boolean; slider: number. Secret until the reveal. */
+  /**
+   * mc: index of the right option; tf: boolean; slider/keypad: number;
+   * order: the shown items' indexes in the right order. Secret until the reveal.
+   */
   correct: TriviaAnswerValue;
   min: number | null;
   max: number | null;
   unit: string | null;
+  /** Order: the items as shown (shuffled). */
+  items: string[] | null;
+  media: TriviaMedia | null;
+  /** Answer time when not the type's default (math, hard level). */
+  seconds?: number;
 }
 
 export interface TriviaAnswer {
@@ -55,6 +68,8 @@ export interface TriviaAnswer {
 
 export interface TriviaState {
   kind: 'trivia';
+  /** Stage 4.5: the category of this game (older backups: general). */
+  category?: TriviaCategoryId;
   playerIds: string[];
   questions: PlayedQuestion[];
   index: number;
@@ -86,27 +101,62 @@ export function setTriviaHistory(h: TriviaHistory | null): void {
   history = h;
 }
 
-export function playQuestion(q: TriviaQuestion, rng: Rng): PlayedQuestion {
-  const base = { id: q.id, type: q.type, level: q.level, topic: q.topic, text: q.q };
-  if (q.type === 'mc') {
-    const options = shuffle([q.answer, ...q.wrong], rng);
-    return {
-      ...base,
-      options,
-      correct: options.indexOf(q.answer),
-      min: null,
-      max: null,
-      unit: null,
-    };
+/**
+ * A question as played: multiple-choice options shuffled (the bank always has
+ * the right answer first), order items shuffled so they are never already in
+ * the right order.
+ */
+export function playQuestion(
+  q: TriviaQuestion,
+  rng: Rng,
+  bank: TriviaBankId = 'general',
+  seconds?: number,
+): PlayedQuestion {
+  const base = {
+    id: q.id,
+    type: q.type,
+    level: q.level,
+    topic: q.topic,
+    text: q.q,
+    category: bank,
+    options: null,
+    min: null,
+    max: null,
+    unit: null,
+    items: null,
+    media: q.media ? { ...q.media } : null,
+    ...(seconds ? { seconds } : {}),
+  };
+  switch (q.type) {
+    case 'mc': {
+      const options = shuffle([q.answer, ...q.wrong], rng);
+      return { ...base, options, correct: options.indexOf(q.answer) };
+    }
+    case 'tf':
+      return { ...base, correct: q.answer };
+    case 'slider':
+      return { ...base, correct: q.answer, min: q.min, max: q.max, unit: q.unit };
+    case 'keypad':
+      return { ...base, correct: q.answer, unit: q.unit ?? null };
+    case 'order': {
+      let items = shuffle([...q.answer], rng);
+      for (let i = 0; i < 20 && items.every((x, k) => x === q.answer[k]); i++)
+        items = shuffle([...q.answer], rng);
+      if (items.every((x, k) => x === q.answer[k])) items = [...items.slice(1), items[0]];
+      return { ...base, items, correct: q.answer.map((x) => items.indexOf(x)) };
+    }
   }
-  if (q.type === 'tf')
-    return { ...base, options: null, correct: q.answer, min: null, max: null, unit: null };
-  return { ...base, options: null, correct: q.answer, min: q.min, max: q.max, unit: q.unit };
 }
 
 const sec = (s: number) => Math.round(s * 1000);
-const answerMs = (q: PlayedQuestion) =>
-  sec(q.type === 'slider' ? TRIVIA_SLIDER_SECONDS : TRIVIA_ANSWER_SECONDS);
+const DEFAULT_SECONDS: Record<PlayedQuestion['type'], number> = {
+  mc: TRIVIA_ANSWER_SECONDS,
+  tf: TRIVIA_ANSWER_SECONDS,
+  slider: TRIVIA_SLIDER_SECONDS,
+  order: TRIVIA_ORDER_SECONDS,
+  keypad: TRIVIA_KEYPAD_SECONDS,
+};
+const answerMs = (q: PlayedQuestion) => sec(q.seconds ?? DEFAULT_SECONDS[q.type]);
 /** A level screen opens the game and every change of level (before questions 4 and 8). */
 const opensLevel = (s: TriviaState, i: number) =>
   i === 0 || s.questions[i].level !== s.questions[i - 1].level;
@@ -119,8 +169,20 @@ function openQuestion(s: TriviaState, now: number): TriviaState {
   return { ...at(s, 'question', now, answerMs(s.questions[s.index])), answers: {}, points: {} };
 }
 
+/** The share of the points an answer earns (1 = fully right). */
+export function answerShare(q: PlayedQuestion, value: TriviaAnswerValue): number {
+  switch (q.type) {
+    case 'slider':
+      return sliderShare(value as number, q.correct as number, q.min!, q.max!);
+    case 'order':
+      return orderShare(value as number[], q.correct as number[]);
+    default:
+      return value === q.correct ? 1 : 0;
+  }
+}
+
 export function isRight(q: PlayedQuestion, value: TriviaAnswerValue): boolean {
-  return value === q.correct;
+  return answerShare(q, value) === 1;
 }
 
 function closeQuestion(s: TriviaState, now: number): TriviaState {
@@ -135,12 +197,7 @@ function closeQuestion(s: TriviaState, now: number): TriviaState {
       points[id] = 0;
       continue;
     }
-    const share =
-      q.type === 'slider'
-        ? sliderShare(a.value as number, q.correct as number, q.min!, q.max!)
-        : isRight(q, a.value)
-          ? 1
-          : 0;
+    const share = answerShare(q, a.value);
     const left = total > 0 ? (s.stageEndsAt - a.at) / total : 0;
     points[id] = answerPoints(q.level, share, left);
     scores[id] = (scores[id] ?? 0) + points[id];
@@ -192,6 +249,17 @@ function validAnswer(q: PlayedQuestion, value: unknown): value is TriviaAnswerVa
   if (q.type === 'mc')
     return Number.isInteger(value) && (value as number) >= 0 && (value as number) < 4;
   if (q.type === 'tf') return typeof value === 'boolean';
+  if (q.type === 'keypad')
+    return typeof value === 'number' && Number.isInteger(value) && Math.abs(value) <= 1e9;
+  if (q.type === 'order') {
+    const n = q.items!.length;
+    return (
+      Array.isArray(value) &&
+      value.length === n &&
+      value.every((x) => Number.isInteger(x) && x >= 0 && x < n) &&
+      new Set(value).size === n
+    );
+  }
   return (
     typeof value === 'number' &&
     Number.isInteger(value) &&
@@ -200,16 +268,30 @@ function validAnswer(q: PlayedQuestion, value: unknown): value is TriviaAnswerVa
   );
 }
 
+/** The questions of one game of a category. */
+export function pickFor(
+  category: TriviaCategoryId,
+  rng: Rng,
+  asked: ReadonlySet<string>,
+): PickedQuestion[] {
+  return category === 'mix'
+    ? pickMixQuestions(rng, asked)
+    : pickCategoryQuestions(rng, category, asked);
+}
+
 export function startTrivia(
   playerIds: string[],
   now: number,
   rng: Rng,
   asked: ReadonlySet<string> = new Set(),
+  category: TriviaCategoryId = 'general',
+  picked: PickedQuestion[] = pickFor(category, rng, asked),
 ): TriviaState {
-  const questions = pickQuestions(rng, asked).map((q) => playQuestion(q, rng));
+  const questions = picked.map((p) => playQuestion(p.q, rng, p.bank));
   const zero = Object.fromEntries(playerIds.map((id) => [id, 0]));
   return {
     kind: 'trivia',
+    category,
     playerIds: [...playerIds],
     questions,
     index: 0,
@@ -225,17 +307,32 @@ export function startTrivia(
   };
 }
 
-export const triviaModule: GameModule<TriviaState, PublicTriviaState, PrivateTriviaState> = {
+/**
+ * The trivia module of one category. All of them share the state (`kind:
+ * 'trivia'`), the screens and the asked-questions history (ids are unique
+ * across banks, and a bank starts over on its own when it runs out).
+ */
+export function makeTriviaModule(
+  category: TriviaCategoryId,
+): GameModule<TriviaState, PublicTriviaState, PrivateTriviaState> {
+  return {
+    ...triviaBase,
+    id: TRIVIA_CATEGORIES[category].gameId,
+    start: ({ playerIds, now, rng }) => {
+      const asked = new Set(history?.load() ?? []);
+      const s = startTrivia(playerIds, now, rng, asked, category);
+      history?.save([...asked, ...s.questions.map((q) => q.id)]);
+      return s;
+    },
+  };
+}
+
+const triviaBase: GameModule<TriviaState, PublicTriviaState, PrivateTriviaState> = {
   id: 'trivia',
   kind: 'prize',
   minPlayers: 1,
   maxPlayers: 20,
-  start: ({ playerIds, now, rng }) => {
-    const asked = new Set(history?.load() ?? []);
-    const s = startTrivia(playerIds, now, rng, asked);
-    history?.save([...asked, ...s.questions.map((q) => q.id)]);
-    return s;
-  },
+  start: ({ playerIds, now, rng }) => startTrivia(playerIds, now, rng),
   onAction: (s, playerId, action, ctx) => {
     const a = action as { type?: string; index?: number; value?: unknown };
     if (a?.type !== 'answer') throw new TriviaError('BAD_ANSWER');
@@ -276,7 +373,7 @@ export const triviaModule: GameModule<TriviaState, PublicTriviaState, PrivateTri
     const revealed = s.stage === 'reveal' || s.stage === 'board';
     const answers = Object.fromEntries(Object.entries(s.answers).map(([id, a]) => [id, a.value]));
     let closest: string[] = [];
-    if (revealed && q.type === 'slider') {
+    if (revealed && (q.type === 'slider' || q.type === 'keypad')) {
       const offs = Object.entries(answers).map(
         ([id, v]) => [id, Math.abs((v as number) - (q.correct as number))] as const,
       );
@@ -284,6 +381,7 @@ export const triviaModule: GameModule<TriviaState, PublicTriviaState, PrivateTri
       closest = offs.filter(([, d]) => d === best).map(([id]) => id);
     }
     return {
+      category: s.category ?? 'general',
       stage: s.stage,
       index: s.index,
       total: s.questions.length,
@@ -295,15 +393,25 @@ export const triviaModule: GameModule<TriviaState, PublicTriviaState, PrivateTri
             type: q.type,
             text: q.text,
             topic: q.topic,
+            category: q.category ?? 'general',
             level: q.level,
             options: q.options ? [...q.options] : null,
             min: q.min,
             max: q.max,
             unit: q.unit,
+            items: q.items ? [...q.items] : null,
+            media: q.media ? { ...q.media } : null,
           }
         : null,
       answered: Object.keys(s.answers),
-      reveal: revealed ? { correct: q.correct, answers, points: { ...s.points }, closest } : null,
+      reveal: revealed
+        ? {
+            correct: Array.isArray(q.correct) ? [...q.correct] : q.correct,
+            answers,
+            points: { ...s.points },
+            closest,
+          }
+        : null,
       scores: { ...s.scores },
       prevScores: { ...s.prevScores },
       playerIds: [...s.playerIds],
@@ -342,7 +450,7 @@ export const triviaModule: GameModule<TriviaState, PublicTriviaState, PrivateTri
       answer: mine,
       points: revealed ? (s.points[playerId] ?? 0) : null,
       correct: revealed
-        ? q.type === 'slider'
+        ? q.type === 'slider' || q.type === 'order'
           ? mine !== null && (s.points[playerId] ?? 0) > 0
           : mine !== null && isRight(q, mine)
         : null,
@@ -350,3 +458,6 @@ export const triviaModule: GameModule<TriviaState, PublicTriviaState, PrivateTri
     };
   },
 };
+
+/** General trivia (game id 'trivia', stage 4). */
+export const triviaModule = makeTriviaModule('general');

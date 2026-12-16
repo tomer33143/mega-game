@@ -60,14 +60,16 @@
 
 .cards {
   display: flex;
-  gap: 22px;
-  flex-wrap: wrap;
+  gap: 18px;
+  /* One line per category, like a streaming row: cards shrink to fit (stage 4.5: 8+ trivia games). */
+  flex-wrap: nowrap;
   perspective: 1200px;
 }
 
 .card {
   position: relative;
-  width: clamp(190px, 14vw, 250px);
+  flex: 0 1 clamp(190px, 14vw, 250px);
+  min-width: 0;
   padding: 10px 12px 12px;
   border-radius: 22px;
   display: flex;

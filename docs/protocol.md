@@ -167,8 +167,8 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 ## 8.4 שלב 4: המארח בוחר, הבית והפרס
 
 - **בחירת משחק:** כש-`config.chooser` הוא `'host'`, הטלפונים לא מצביעים (`GAME_VOTE` נזרק). המארח בוחר בטלוויזיה (`hostPickGame`), ו-`choice.pickedBy` הוא `'host'`.
-- **משחק נגד הבית** (`kind: 'house'`: `crash`, `roulette`, `blackjack`) ו**משחק פרס** (`kind: 'prize'`: `trivia`) עוברים מ-choosing ישר ל-playing, עם כל השחקנים. אין betting ואין buyin.
-- **הפעולות** עוברות ב-`GAME_ACTION` הרגיל. הרשימה המלאה של המשחקים נגד הבית ב-[`docs/casino.md`](casino.md). בטריוויה: `{type:'answer', index, value}`, כאשר `index` הוא מספר השאלה ו-`value` הוא אינדקס התשובה, `true`/`false` או מספר בסליידר (ראו [`docs/trivia.md`](trivia.md)).
+- **משחק נגד הבית** (`kind: 'house'`: `crash`, `roulette`, `blackjack`) ו**משחק פרס** (`kind: 'prize'`: `trivia` וכל קטגוריות הטריוויה, `trivia_geography` … `trivia_mix`) עוברים מ-choosing ישר ל-playing, עם כל השחקנים. אין betting ואין buyin.
+- **הפעולות** עוברות ב-`GAME_ACTION` הרגיל. הרשימה המלאה של המשחקים נגד הבית ב-[`docs/casino.md`](casino.md). בטריוויה: `{type:'answer', index, value}`, כאשר `index` הוא מספר השאלה ו-`value` הוא אינדקס התשובה, `true`/`false`, מספר בסליידר ובמקלדת, או בשאלת סדר רשימת האינדקסים של הפריטים (כפי שהוצגו) בסדר שהשחקן בחר (ראו [`docs/trivia.md`](trivia.md)). המצב הציבורי של הטריוויה כולל `category`, ולכל שאלה `category`, `items` (סדר) ו-`media`.
 - **`GAME_PRIVATE`:** `PrivateCrashState`, `PrivateRouletteState`, `PrivateBlackjackState` ו-`PrivateTriviaState` (`lib/protocol/`). בתוכם הגבולות של השחקן לסיבוב (`min`/`max`), ההימור שלו והמצב שלו. הארנק עצמו מגיע כרגיל ב-`WALLET_STATE`.
 - **מה סודי:** נקודת הפיצוץ, המספר ברולטה לפני הנחיתה, הקלף הסגור של הדילר והתשובה הנכונה בטריוויה לא יוצאים מהמארח לפני הזמן. בדיקות אוטומטיות מוודאות את זה.
 - **`result.mode`:** `'house'` בסיום משחק נגד הבית (`bets` = כמה כל אחד הימר, `payouts` = כמה חזר), `'prize'` בטריוויה.

@@ -95,6 +95,14 @@ export const TRIVIA_TF_COUNT = 2;
 /** Answer time (seconds). */
 export const TRIVIA_ANSWER_SECONDS = 20;
 export const TRIVIA_SLIDER_SECONDS = 25;
+/** Stage 4.5: answer time for a chronological-order question and a number keypad (seconds). */
+export const TRIVIA_ORDER_SECONDS = 30;
+export const TRIVIA_KEYPAD_SECONDS = 20;
+/** Order question: each pair in the wrong order takes off this share; from `TRIVIA_ORDER_ZERO_AT` wrong pairs, 0. */
+export const TRIVIA_ORDER_PAIR_PENALTY = 1 / 3;
+export const TRIVIA_ORDER_ZERO_AT = 2;
+/** "Mix" trivia: at most this many questions from one category. */
+export const TRIVIA_MIX_PER_CATEGORY = 2;
 /** An inexact slider answer gets at most this share, down to 0 at `TRIVIA_SLIDER_ZERO_AT` of the range. */
 export const TRIVIA_SLIDER_NEAR_SHARE = 0.5;
 export const TRIVIA_SLIDER_ZERO_AT = 0.1;

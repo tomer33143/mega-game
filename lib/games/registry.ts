@@ -5,7 +5,7 @@ import { blackjackModule } from './blackjack/module';
 import { dummyHouseModule } from './dummyHouse';
 import { dummyPureModule } from './dummyPure';
 import { pokerModule } from './poker/module';
-import { triviaModule } from './trivia/module';
+import { makeTriviaModule, triviaModule } from './trivia/module';
 import { GameModule } from './types';
 
 /**
@@ -18,6 +18,12 @@ const MODULES: Record<string, GameModule<any, any, any>> = {
   dummy_house: dummyHouseModule,
   poker: pokerModule,
   trivia: triviaModule,
+  trivia_geography: makeTriviaModule('geography'),
+  trivia_history: makeTriviaModule('history'),
+  trivia_bible: makeTriviaModule('bible'),
+  trivia_israel: makeTriviaModule('israel'),
+  trivia_sports: makeTriviaModule('sports'),
+  trivia_mix: makeTriviaModule('mix'),
   crash: crashModule,
   roulette: rouletteModule,
   blackjack: blackjackModule,

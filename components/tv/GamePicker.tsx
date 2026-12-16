@@ -166,7 +166,7 @@ function GamePreview({ id, emoji, live }: { id: string; emoji: string; live: boo
         crash: 'rocket',
         trivia: 'quiz',
       } as Record<string, string>
-    )[id] ?? 'bounce';
+    )[id] ?? (id.startsWith('trivia') ? 'quiz' : 'bounce');
   return (
     <span className={styles.preview} data-anim={kind} data-live={live ? '' : undefined}>
       {kind === 'cards' ? (

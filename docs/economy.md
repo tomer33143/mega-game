@@ -270,6 +270,9 @@ npm test
 | `TRIVIA_SLIDER_COUNT` / `TF`       | שם                                      | 2 / 2                                                     | שאלות סליידר ונכון/לא נכון                |
 | `TRIVIA_ANSWER_SECONDS`            | שם                                      | 20 (סליידר 25)                                            | זמן לענות                                 |
 | `TRIVIA_SLIDER_NEAR_SHARE`         | שם                                      | 0.5, עד 0 ב-10% מהטווח                                    | ניקוד חלקי בסליידר                        |
+| `TRIVIA_ORDER_SECONDS` / `KEYPAD`  | שם                                      | 30 / 20                                                   | זמן לשאלת סדר ולמקלדת (שלב 4.5)           |
+| `TRIVIA_ORDER_PAIR_PENALTY`        | שם                                      | 1/3, 0 משני זוגות (`TRIVIA_ORDER_ZERO_AT`)                | ניקוד חלקי בשאלת סדר                      |
+| `TRIVIA_MIX_PER_CATEGORY`          | שם                                      | 2                                                         | שאלות לכל היותר מקטגוריה במיקס            |
 | זמני שלבי הטריוויה                 | שם                                      | רמה 3.5, חשיפה 6, לוח 4.5, סיום 6                         | קצב האולפן                                |
 | `CRASH_ROUNDS`                     | שם                                      | 5                                                         | סיבובי קראש                               |
 | `CRASH_BET_SECONDS` / `LAUNCH`     | שם                                      | 15 / 2.5                                                  | זמן הימור וספירה לאחור                    |

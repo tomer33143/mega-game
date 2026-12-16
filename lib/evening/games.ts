@@ -8,6 +8,12 @@ export type GameId =
   | 'dummy_house'
   | 'coin_flip'
   | 'trivia'
+  | 'trivia_geography'
+  | 'trivia_history'
+  | 'trivia_bible'
+  | 'trivia_israel'
+  | 'trivia_sports'
+  | 'trivia_mix'
   | 'crash'
   | 'roulette'
   | 'blackjack'
@@ -28,6 +34,19 @@ export interface GameDefinition {
   minPlayers: number;
   /** One line for the choice cards. */
   blurb: string;
+}
+
+function triviaGame(id: GameId, name: string, emoji: string, blurb: string): GameDefinition {
+  return {
+    id,
+    name,
+    emoji,
+    kind: 'prize',
+    category: 'trivia',
+    available: true,
+    minPlayers: 1,
+    blurb,
+  };
 }
 
 export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
@@ -81,6 +100,13 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     minPlayers: 1,
     blurb: '10 שאלות, פרס לפי הניקוד',
   },
+  // Stage 4.5: a game per trivia category (bank + look in lib/games/trivia/categories.ts).
+  trivia_geography: triviaGame('trivia_geography', 'גאוגרפיה', '🌍', 'דגלים, ארצות, ערים והרים'),
+  trivia_history: triviaGame('trivia_history', 'היסטוריה', '🏛️', 'מלכים, מלחמות, ומה קרה קודם'),
+  trivia_bible: triviaGame('trivia_bible', 'תנ״ך', '📜', 'דמויות, ספרים ופסוקים'),
+  trivia_israel: triviaGame('trivia_israel', 'ישראל', '🕎', 'המדינה, המפה והאנשים'),
+  trivia_sports: triviaGame('trivia_sports', 'ספורט', '⚽', 'כדורגל, אולימפיאדות ושיאים'),
+  trivia_mix: triviaGame('trivia_mix', 'מיקס', '🎲', 'קצת מכל קטגוריה'),
   impostor: {
     id: 'impostor',
     name: 'אימפוסטר',

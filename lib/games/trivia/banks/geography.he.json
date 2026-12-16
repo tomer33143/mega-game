@@ -1,0 +1,6571 @@
+{
+  "version": 1,
+  "language": "he",
+  "category": "geography",
+  "questions": [
+    {
+      "id": "GEO-L1-001",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "צרפת",
+      "wrong": ["אוסטריה", "בריטניה", "אירלנד"],
+      "media": {
+        "kind": "flag",
+        "code": "fr"
+      },
+      "fact": "flag-fr"
+    },
+    {
+      "id": "GEO-L1-002",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "גרמניה",
+      "wrong": ["הולנד", "צרפת", "איסלנד"],
+      "media": {
+        "kind": "flag",
+        "code": "de"
+      },
+      "fact": "flag-de"
+    },
+    {
+      "id": "GEO-L1-003",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "איטליה",
+      "wrong": ["סלובניה", "בולגריה", "אוסטריה"],
+      "media": {
+        "kind": "flag",
+        "code": "it"
+      },
+      "fact": "flag-it"
+    },
+    {
+      "id": "GEO-L1-004",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ספרד",
+      "wrong": ["גרמניה", "קפריסין", "איסלנד"],
+      "media": {
+        "kind": "flag",
+        "code": "es"
+      },
+      "fact": "flag-es"
+    },
+    {
+      "id": "GEO-L1-005",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "בריטניה",
+      "wrong": ["הונגריה", "בלגיה", "איטליה"],
+      "media": {
+        "kind": "flag",
+        "code": "gb"
+      },
+      "fact": "flag-gb"
+    },
+    {
+      "id": "GEO-L1-006",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "יוון",
+      "wrong": ["נורווגיה", "צרפת", "מונקו"],
+      "media": {
+        "kind": "flag",
+        "code": "gr"
+      },
+      "fact": "flag-gr"
+    },
+    {
+      "id": "GEO-L2-001",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "פורטוגל",
+      "wrong": ["לוקסמבורג", "איטליה", "סלובקיה"],
+      "media": {
+        "kind": "flag",
+        "code": "pt"
+      },
+      "fact": "flag-pt"
+    },
+    {
+      "id": "GEO-L2-002",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "הולנד",
+      "wrong": ["רוסיה", "צרפת", "לוקסמבורג"],
+      "media": {
+        "kind": "flag",
+        "code": "nl"
+      },
+      "fact": "flag-nl"
+    },
+    {
+      "id": "GEO-L2-003",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "בלגיה",
+      "wrong": ["גרמניה", "בוסניה והרצגובינה", "נורווגיה"],
+      "media": {
+        "kind": "flag",
+        "code": "be"
+      },
+      "fact": "flag-be"
+    },
+    {
+      "id": "GEO-L2-004",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "שווייץ",
+      "wrong": ["פולין", "איסלנד", "בלארוס"],
+      "media": {
+        "kind": "flag",
+        "code": "ch"
+      },
+      "fact": "flag-ch"
+    },
+    {
+      "id": "GEO-L2-005",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אוסטריה",
+      "wrong": ["לבנון", "לטביה", "פרו"],
+      "media": {
+        "kind": "flag",
+        "code": "at"
+      },
+      "fact": "flag-at"
+    },
+    {
+      "id": "GEO-L2-006",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אירלנד",
+      "wrong": ["מקסיקו", "חוף השנהב", "איטליה"],
+      "media": {
+        "kind": "flag",
+        "code": "ie"
+      },
+      "fact": "flag-ie"
+    },
+    {
+      "id": "GEO-L2-007",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "שוודיה",
+      "wrong": ["פינלנד", "נורווגיה", "דנמרק"],
+      "media": {
+        "kind": "flag",
+        "code": "se"
+      },
+      "fact": "flag-se"
+    },
+    {
+      "id": "GEO-L2-008",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "נורווגיה",
+      "wrong": ["איסלנד", "דנמרק", "פינלנד"],
+      "media": {
+        "kind": "flag",
+        "code": "no"
+      },
+      "fact": "flag-no"
+    },
+    {
+      "id": "GEO-L2-009",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "דנמרק",
+      "wrong": ["נורווגיה", "פינלנד", "איסלנד"],
+      "media": {
+        "kind": "flag",
+        "code": "dk"
+      },
+      "fact": "flag-dk"
+    },
+    {
+      "id": "GEO-L2-010",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "פינלנד",
+      "wrong": ["שוודיה", "איסלנד", "דנמרק"],
+      "media": {
+        "kind": "flag",
+        "code": "fi"
+      },
+      "fact": "flag-fi"
+    },
+    {
+      "id": "GEO-L2-011",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "איסלנד",
+      "wrong": ["נורווגיה", "דנמרק", "פינלנד"],
+      "media": {
+        "kind": "flag",
+        "code": "is"
+      },
+      "fact": "flag-is"
+    },
+    {
+      "id": "GEO-L2-012",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "פולין",
+      "wrong": ["מונקו", "אינדונזיה", "סינגפור"],
+      "media": {
+        "kind": "flag",
+        "code": "pl"
+      },
+      "fact": "flag-pl"
+    },
+    {
+      "id": "GEO-L2-013",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "צ'כיה",
+      "wrong": ["צרפת", "פורטוגל", "בריטניה"],
+      "media": {
+        "kind": "flag",
+        "code": "cz"
+      },
+      "fact": "flag-cz"
+    },
+    {
+      "id": "GEO-L3-001",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סלובקיה",
+      "wrong": ["רוסיה", "סרביה", "סלובניה"],
+      "media": {
+        "kind": "flag",
+        "code": "sk"
+      },
+      "fact": "flag-sk"
+    },
+    {
+      "id": "GEO-L2-014",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "הונגריה",
+      "wrong": ["שוודיה", "סרביה", "אוסטריה"],
+      "media": {
+        "kind": "flag",
+        "code": "hu"
+      },
+      "fact": "flag-hu"
+    },
+    {
+      "id": "GEO-L2-015",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "רומניה",
+      "wrong": ["אנדורה", "צ'אד", "מולדובה"],
+      "media": {
+        "kind": "flag",
+        "code": "ro"
+      },
+      "fact": "flag-ro"
+    },
+    {
+      "id": "GEO-L2-016",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "בולגריה",
+      "wrong": ["סלובקיה", "קרואטיה", "סלובניה"],
+      "media": {
+        "kind": "flag",
+        "code": "bg"
+      },
+      "fact": "flag-bg"
+    },
+    {
+      "id": "GEO-L3-002",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סרביה",
+      "wrong": ["סלובניה", "סלובקיה", "רוסיה"],
+      "media": {
+        "kind": "flag",
+        "code": "rs"
+      },
+      "fact": "flag-rs"
+    },
+    {
+      "id": "GEO-L3-003",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קרואטיה",
+      "wrong": ["בלארוס", "גרמניה", "נורווגיה"],
+      "media": {
+        "kind": "flag",
+        "code": "hr"
+      },
+      "fact": "flag-hr"
+    },
+    {
+      "id": "GEO-L3-004",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סלובניה",
+      "wrong": ["סלובקיה", "רוסיה", "סרביה"],
+      "media": {
+        "kind": "flag",
+        "code": "si"
+      },
+      "fact": "flag-si"
+    },
+    {
+      "id": "GEO-L3-005",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "בוסניה והרצגובינה",
+      "wrong": ["סן מרינו", "דנמרק", "בלגיה"],
+      "media": {
+        "kind": "flag",
+        "code": "ba"
+      },
+      "fact": "flag-ba"
+    },
+    {
+      "id": "GEO-L3-006",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מונטנגרו",
+      "wrong": ["הולנד", "הונגריה", "איטליה"],
+      "media": {
+        "kind": "flag",
+        "code": "me"
+      },
+      "fact": "flag-me"
+    },
+    {
+      "id": "GEO-L3-007",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "צפון מקדוניה",
+      "wrong": ["גרמניה", "רומניה", "הולנד"],
+      "media": {
+        "kind": "flag",
+        "code": "mk"
+      },
+      "fact": "flag-mk"
+    },
+    {
+      "id": "GEO-L3-008",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אלבניה",
+      "wrong": ["אוסטריה", "צרפת", "שוודיה"],
+      "media": {
+        "kind": "flag",
+        "code": "al"
+      },
+      "fact": "flag-al"
+    },
+    {
+      "id": "GEO-L2-017",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אוקראינה",
+      "wrong": ["אסטוניה", "צ'כיה", "בריטניה"],
+      "media": {
+        "kind": "flag",
+        "code": "ua"
+      },
+      "fact": "flag-ua"
+    },
+    {
+      "id": "GEO-L3-009",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "בלארוס",
+      "wrong": ["שוודיה", "רומניה", "מונטנגרו"],
+      "media": {
+        "kind": "flag",
+        "code": "by"
+      },
+      "fact": "flag-by"
+    },
+    {
+      "id": "GEO-L3-010",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מולדובה",
+      "wrong": ["רומניה", "צ'אד", "אנדורה"],
+      "media": {
+        "kind": "flag",
+        "code": "md"
+      },
+      "fact": "flag-md"
+    },
+    {
+      "id": "GEO-L3-011",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ליטא",
+      "wrong": ["צפון מקדוניה", "צרפת", "שוודיה"],
+      "media": {
+        "kind": "flag",
+        "code": "lt"
+      },
+      "fact": "flag-lt"
+    },
+    {
+      "id": "GEO-L3-012",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "לטביה",
+      "wrong": ["אוסטריה", "פרו", "לבנון"],
+      "media": {
+        "kind": "flag",
+        "code": "lv"
+      },
+      "fact": "flag-lv"
+    },
+    {
+      "id": "GEO-L3-013",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אסטוניה",
+      "wrong": ["איסלנד", "מלטה", "לוקסמבורג"],
+      "media": {
+        "kind": "flag",
+        "code": "ee"
+      },
+      "fact": "flag-ee"
+    },
+    {
+      "id": "GEO-L1-007",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "רוסיה",
+      "wrong": ["פורטוגל", "בלגיה", "בלארוס"],
+      "media": {
+        "kind": "flag",
+        "code": "ru"
+      },
+      "fact": "flag-ru"
+    },
+    {
+      "id": "GEO-L2-018",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קפריסין",
+      "wrong": ["הוותיקן", "פולין", "ליטא"],
+      "media": {
+        "kind": "flag",
+        "code": "cy"
+      },
+      "fact": "flag-cy"
+    },
+    {
+      "id": "GEO-L3-014",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מלטה",
+      "wrong": ["פולין", "אנדורה", "קפריסין"],
+      "media": {
+        "kind": "flag",
+        "code": "mt"
+      },
+      "fact": "flag-mt"
+    },
+    {
+      "id": "GEO-L3-015",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "לוקסמבורג",
+      "wrong": ["צרפת", "רוסיה", "הולנד"],
+      "media": {
+        "kind": "flag",
+        "code": "lu"
+      },
+      "fact": "flag-lu"
+    },
+    {
+      "id": "GEO-L3-016",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מונקו",
+      "wrong": ["פולין", "סינגפור", "אינדונזיה"],
+      "media": {
+        "kind": "flag",
+        "code": "mc"
+      },
+      "fact": "flag-mc"
+    },
+    {
+      "id": "GEO-L2-019",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "הוותיקן",
+      "wrong": ["בלארוס", "בוסניה והרצגובינה", "שווייץ"],
+      "media": {
+        "kind": "flag",
+        "code": "va"
+      },
+      "fact": "flag-va"
+    },
+    {
+      "id": "GEO-L3-017",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סן מרינו",
+      "wrong": ["הוותיקן", "בולגריה", "סרביה"],
+      "media": {
+        "kind": "flag",
+        "code": "sm"
+      },
+      "fact": "flag-sm"
+    },
+    {
+      "id": "GEO-L3-018",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ליכטנשטיין",
+      "wrong": ["דנמרק", "נורווגיה", "פולין"],
+      "media": {
+        "kind": "flag",
+        "code": "li"
+      },
+      "fact": "flag-li"
+    },
+    {
+      "id": "GEO-L3-019",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אנדורה",
+      "wrong": ["רומניה", "מולדובה", "צ'אד"],
+      "media": {
+        "kind": "flag",
+        "code": "ad"
+      },
+      "fact": "flag-ad"
+    },
+    {
+      "id": "GEO-L3-020",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "גאורגיה",
+      "wrong": ["סין", "ערב הסעודית", "מונגוליה"],
+      "media": {
+        "kind": "flag",
+        "code": "ge"
+      },
+      "fact": "flag-ge"
+    },
+    {
+      "id": "GEO-L3-021",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ארמניה",
+      "wrong": ["עיראק", "כווית", "עומאן"],
+      "media": {
+        "kind": "flag",
+        "code": "am"
+      },
+      "fact": "flag-am"
+    },
+    {
+      "id": "GEO-L3-022",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אזרבייג'ן",
+      "wrong": ["תימן", "האיים המלדיביים", "בחריין"],
+      "media": {
+        "kind": "flag",
+        "code": "az"
+      },
+      "fact": "flag-az"
+    },
+    {
+      "id": "GEO-L1-008",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "טורקיה",
+      "wrong": ["סרי לנקה", "מונגוליה", "גאורגיה"],
+      "media": {
+        "kind": "flag",
+        "code": "tr"
+      },
+      "fact": "flag-tr"
+    },
+    {
+      "id": "GEO-L1-009",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סין",
+      "wrong": ["הפיליפינים", "גאורגיה", "עומאן"],
+      "media": {
+        "kind": "flag",
+        "code": "cn"
+      },
+      "fact": "flag-cn"
+    },
+    {
+      "id": "GEO-L1-010",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "יפן",
+      "wrong": ["לבנון", "טורקמניסטן", "הפיליפינים"],
+      "media": {
+        "kind": "flag",
+        "code": "jp"
+      },
+      "fact": "flag-jp"
+    },
+    {
+      "id": "GEO-L1-011",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "הודו",
+      "wrong": ["סרי לנקה", "בנגלדש", "יפן"],
+      "media": {
+        "kind": "flag",
+        "code": "in"
+      },
+      "fact": "flag-in"
+    },
+    {
+      "id": "GEO-L2-020",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "דרום קוריאה",
+      "wrong": ["הודו", "קטאר", "אוזבקיסטן"],
+      "media": {
+        "kind": "flag",
+        "code": "kr"
+      },
+      "fact": "flag-kr"
+    },
+    {
+      "id": "GEO-L3-023",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "צפון קוריאה",
+      "wrong": ["ערב הסעודית", "ירדן", "פקיסטן"],
+      "media": {
+        "kind": "flag",
+        "code": "kp"
+      },
+      "fact": "flag-kp"
+    },
+    {
+      "id": "GEO-L2-021",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "תאילנד",
+      "wrong": ["דרום קוריאה", "פקיסטן", "סרי לנקה"],
+      "media": {
+        "kind": "flag",
+        "code": "th"
+      },
+      "fact": "flag-th"
+    },
+    {
+      "id": "GEO-L2-022",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "וייטנאם",
+      "wrong": ["אזרבייג'ן", "מיאנמר", "דרום קוריאה"],
+      "media": {
+        "kind": "flag",
+        "code": "vn"
+      },
+      "fact": "flag-vn"
+    },
+    {
+      "id": "GEO-L2-023",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אינדונזיה",
+      "wrong": ["סינגפור", "פולין", "מונקו"],
+      "media": {
+        "kind": "flag",
+        "code": "id"
+      },
+      "fact": "flag-id"
+    },
+    {
+      "id": "GEO-L2-024",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "הפיליפינים",
+      "wrong": ["סוריה", "ערב הסעודית", "נפאל"],
+      "media": {
+        "kind": "flag",
+        "code": "ph"
+      },
+      "fact": "flag-ph"
+    },
+    {
+      "id": "GEO-L3-024",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מלזיה",
+      "wrong": ["בנגלדש", "סרי לנקה", "קטאר"],
+      "media": {
+        "kind": "flag",
+        "code": "my"
+      },
+      "fact": "flag-my"
+    },
+    {
+      "id": "GEO-L2-025",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סינגפור",
+      "wrong": ["פולין", "אינדונזיה", "מונקו"],
+      "media": {
+        "kind": "flag",
+        "code": "sg"
+      },
+      "fact": "flag-sg"
+    },
+    {
+      "id": "GEO-L3-025",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קמבודיה",
+      "wrong": ["יפן", "תימן", "קירגיזסטן"],
+      "media": {
+        "kind": "flag",
+        "code": "kh"
+      },
+      "fact": "flag-kh"
+    },
+    {
+      "id": "GEO-L3-026",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "לאוס",
+      "wrong": ["תימן", "אפגניסטן", "גאורגיה"],
+      "media": {
+        "kind": "flag",
+        "code": "la"
+      },
+      "fact": "flag-la"
+    },
+    {
+      "id": "GEO-L3-027",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מיאנמר",
+      "wrong": ["תימן", "סין", "מלזיה"],
+      "media": {
+        "kind": "flag",
+        "code": "mm"
+      },
+      "fact": "flag-mm"
+    },
+    {
+      "id": "GEO-L2-026",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "נפאל",
+      "wrong": ["הפיליפינים", "איחוד האמירויות", "תימן"],
+      "media": {
+        "kind": "flag",
+        "code": "np"
+      },
+      "fact": "flag-np"
+    },
+    {
+      "id": "GEO-L3-028",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "בהוטן",
+      "wrong": ["ערב הסעודית", "אינדונזיה", "הודו"],
+      "media": {
+        "kind": "flag",
+        "code": "bt"
+      },
+      "fact": "flag-bt"
+    },
+    {
+      "id": "GEO-L3-029",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "בנגלדש",
+      "wrong": ["תאילנד", "טורקמניסטן", "סינגפור"],
+      "media": {
+        "kind": "flag",
+        "code": "bd"
+      },
+      "fact": "flag-bd"
+    },
+    {
+      "id": "GEO-L3-030",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סרי לנקה",
+      "wrong": ["בחריין", "טג'יקיסטן", "הפיליפינים"],
+      "media": {
+        "kind": "flag",
+        "code": "lk"
+      },
+      "fact": "flag-lk"
+    },
+    {
+      "id": "GEO-L2-027",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "פקיסטן",
+      "wrong": ["מונגוליה", "תימן", "קירגיזסטן"],
+      "media": {
+        "kind": "flag",
+        "code": "pk"
+      },
+      "fact": "flag-pk"
+    },
+    {
+      "id": "GEO-L3-031",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אפגניסטן",
+      "wrong": ["בחריין", "וייטנאם", "דרום קוריאה"],
+      "media": {
+        "kind": "flag",
+        "code": "af"
+      },
+      "fact": "flag-af"
+    },
+    {
+      "id": "GEO-L2-028",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "איראן",
+      "wrong": ["איחוד האמירויות", "קירגיזסטן", "סרי לנקה"],
+      "media": {
+        "kind": "flag",
+        "code": "ir"
+      },
+      "fact": "flag-ir"
+    },
+    {
+      "id": "GEO-L2-029",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "עיראק",
+      "wrong": ["מצרים", "סוריה", "תימן"],
+      "media": {
+        "kind": "flag",
+        "code": "iq"
+      },
+      "fact": "flag-iq"
+    },
+    {
+      "id": "GEO-L2-030",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ערב הסעודית",
+      "wrong": ["האיים המלדיביים", "קמבודיה", "לבנון"],
+      "media": {
+        "kind": "flag",
+        "code": "sa"
+      },
+      "fact": "flag-sa"
+    },
+    {
+      "id": "GEO-L2-031",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "איחוד האמירויות",
+      "wrong": ["כווית", "ירדן", "סודאן"],
+      "media": {
+        "kind": "flag",
+        "code": "ae"
+      },
+      "fact": "flag-ae"
+    },
+    {
+      "id": "GEO-L3-032",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קטאר",
+      "wrong": ["סרי לנקה", "תאילנד", "קמבודיה"],
+      "media": {
+        "kind": "flag",
+        "code": "qa"
+      },
+      "fact": "flag-qa"
+    },
+    {
+      "id": "GEO-L3-033",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "בחריין",
+      "wrong": ["הודו", "עומאן", "תאילנד"],
+      "media": {
+        "kind": "flag",
+        "code": "bh"
+      },
+      "fact": "flag-bh"
+    },
+    {
+      "id": "GEO-L3-034",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "כווית",
+      "wrong": ["ירדן", "איחוד האמירויות", "סודאן"],
+      "media": {
+        "kind": "flag",
+        "code": "kw"
+      },
+      "fact": "flag-kw"
+    },
+    {
+      "id": "GEO-L3-035",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "עומאן",
+      "wrong": ["טורקיה", "הפיליפינים", "קירגיזסטן"],
+      "media": {
+        "kind": "flag",
+        "code": "om"
+      },
+      "fact": "flag-om"
+    },
+    {
+      "id": "GEO-L3-036",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "תימן",
+      "wrong": ["סוריה", "מצרים", "עיראק"],
+      "media": {
+        "kind": "flag",
+        "code": "ye"
+      },
+      "fact": "flag-ye"
+    },
+    {
+      "id": "GEO-L2-032",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ירדן",
+      "wrong": ["כווית", "סודאן", "איחוד האמירויות"],
+      "media": {
+        "kind": "flag",
+        "code": "jo"
+      },
+      "fact": "flag-jo"
+    },
+    {
+      "id": "GEO-L2-033",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "לבנון",
+      "wrong": ["לטביה", "אוסטריה", "פרו"],
+      "media": {
+        "kind": "flag",
+        "code": "lb"
+      },
+      "fact": "flag-lb"
+    },
+    {
+      "id": "GEO-L2-034",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סוריה",
+      "wrong": ["עיראק", "מצרים", "תימן"],
+      "media": {
+        "kind": "flag",
+        "code": "sy"
+      },
+      "fact": "flag-sy"
+    },
+    {
+      "id": "GEO-L3-037",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קזחסטן",
+      "wrong": ["עיראק", "טורקיה", "סינגפור"],
+      "media": {
+        "kind": "flag",
+        "code": "kz"
+      },
+      "fact": "flag-kz"
+    },
+    {
+      "id": "GEO-L3-038",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אוזבקיסטן",
+      "wrong": ["איראן", "הודו", "תימן"],
+      "media": {
+        "kind": "flag",
+        "code": "uz"
+      },
+      "fact": "flag-uz"
+    },
+    {
+      "id": "GEO-L3-039",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קירגיזסטן",
+      "wrong": ["איראן", "הפיליפינים", "וייטנאם"],
+      "media": {
+        "kind": "flag",
+        "code": "kg"
+      },
+      "fact": "flag-kg"
+    },
+    {
+      "id": "GEO-L3-040",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "טג'יקיסטן",
+      "wrong": ["צפון קוריאה", "סרי לנקה", "נפאל"],
+      "media": {
+        "kind": "flag",
+        "code": "tj"
+      },
+      "fact": "flag-tj"
+    },
+    {
+      "id": "GEO-L3-041",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "טורקמניסטן",
+      "wrong": ["תימן", "יפן", "הפיליפינים"],
+      "media": {
+        "kind": "flag",
+        "code": "tm"
+      },
+      "fact": "flag-tm"
+    },
+    {
+      "id": "GEO-L3-042",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מונגוליה",
+      "wrong": ["תאילנד", "בחריין", "ירדן"],
+      "media": {
+        "kind": "flag",
+        "code": "mn"
+      },
+      "fact": "flag-mn"
+    },
+    {
+      "id": "GEO-L3-043",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "האיים המלדיביים",
+      "wrong": ["צפון קוריאה", "סרי לנקה", "קזחסטן"],
+      "media": {
+        "kind": "flag",
+        "code": "mv"
+      },
+      "fact": "flag-mv"
+    },
+    {
+      "id": "GEO-L1-012",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מצרים",
+      "wrong": ["סודאן", "אוגנדה", "ניז'ר"],
+      "media": {
+        "kind": "flag",
+        "code": "eg"
+      },
+      "fact": "flag-eg"
+    },
+    {
+      "id": "GEO-L2-035",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מרוקו",
+      "wrong": ["ניגריה", "לוב", "צ'אד"],
+      "media": {
+        "kind": "flag",
+        "code": "ma"
+      },
+      "fact": "flag-ma"
+    },
+    {
+      "id": "GEO-L3-044",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אלג'יריה",
+      "wrong": ["אוגנדה", "סנגל", "זמביה"],
+      "media": {
+        "kind": "flag",
+        "code": "dz"
+      },
+      "fact": "flag-dz"
+    },
+    {
+      "id": "GEO-L3-045",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "תוניסיה",
+      "wrong": ["ניז'ר", "זמביה", "אתיופיה"],
+      "media": {
+        "kind": "flag",
+        "code": "tn"
+      },
+      "fact": "flag-tn"
+    },
+    {
+      "id": "GEO-L3-046",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "לוב",
+      "wrong": ["ניז'ר", "זמביה", "קניה"],
+      "media": {
+        "kind": "flag",
+        "code": "ly"
+      },
+      "fact": "flag-ly"
+    },
+    {
+      "id": "GEO-L3-047",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סודאן",
+      "wrong": ["ירדן", "איחוד האמירויות", "כווית"],
+      "media": {
+        "kind": "flag",
+        "code": "sd"
+      },
+      "fact": "flag-sd"
+    },
+    {
+      "id": "GEO-L2-036",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אתיופיה",
+      "wrong": ["מדגסקר", "חוף השנהב", "אריתריאה"],
+      "media": {
+        "kind": "flag",
+        "code": "et"
+      },
+      "fact": "flag-et"
+    },
+    {
+      "id": "GEO-L3-048",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אריתריאה",
+      "wrong": ["אתיופיה", "מדגסקר", "טנזניה"],
+      "media": {
+        "kind": "flag",
+        "code": "er"
+      },
+      "fact": "flag-er"
+    },
+    {
+      "id": "GEO-L2-037",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קניה",
+      "wrong": ["אריתריאה", "זימבבואה", "אלג'יריה"],
+      "media": {
+        "kind": "flag",
+        "code": "ke"
+      },
+      "fact": "flag-ke"
+    },
+    {
+      "id": "GEO-L3-049",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "טנזניה",
+      "wrong": ["אנגולה", "קניה", "סומליה"],
+      "media": {
+        "kind": "flag",
+        "code": "tz"
+      },
+      "fact": "flag-tz"
+    },
+    {
+      "id": "GEO-L3-050",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אוגנדה",
+      "wrong": ["אריתריאה", "רואנדה", "אתיופיה"],
+      "media": {
+        "kind": "flag",
+        "code": "ug"
+      },
+      "fact": "flag-ug"
+    },
+    {
+      "id": "GEO-L3-051",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "רואנדה",
+      "wrong": ["סודאן", "מדגסקר", "קמרון"],
+      "media": {
+        "kind": "flag",
+        "code": "rw"
+      },
+      "fact": "flag-rw"
+    },
+    {
+      "id": "GEO-L3-052",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ניגריה",
+      "wrong": ["דרום אפריקה", "מוזמביק", "זמביה"],
+      "media": {
+        "kind": "flag",
+        "code": "ng"
+      },
+      "fact": "flag-ng"
+    },
+    {
+      "id": "GEO-L3-053",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "גאנה",
+      "wrong": ["קמרון", "מוזמביק", "דרום אפריקה"],
+      "media": {
+        "kind": "flag",
+        "code": "gh"
+      },
+      "fact": "flag-gh"
+    },
+    {
+      "id": "GEO-L3-054",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סנגל",
+      "wrong": ["מאלי", "קמרון", "ניז'ר"],
+      "media": {
+        "kind": "flag",
+        "code": "sn"
+      },
+      "fact": "flag-sn"
+    },
+    {
+      "id": "GEO-L3-055",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קמרון",
+      "wrong": ["מאלי", "סנגל", "אריתריאה"],
+      "media": {
+        "kind": "flag",
+        "code": "cm"
+      },
+      "fact": "flag-cm"
+    },
+    {
+      "id": "GEO-L1-013",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "דרום אפריקה",
+      "wrong": ["מדגסקר", "נמיביה", "לוב"],
+      "media": {
+        "kind": "flag",
+        "code": "za"
+      },
+      "fact": "flag-za"
+    },
+    {
+      "id": "GEO-L3-056",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "זימבבואה",
+      "wrong": ["ניגריה", "צ'אד", "חוף השנהב"],
+      "media": {
+        "kind": "flag",
+        "code": "zw"
+      },
+      "fact": "flag-zw"
+    },
+    {
+      "id": "GEO-L3-057",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "זמביה",
+      "wrong": ["בוטסואנה", "הרפובליקה הדמוקרטית של קונגו", "נמיביה"],
+      "media": {
+        "kind": "flag",
+        "code": "zm"
+      },
+      "fact": "flag-zm"
+    },
+    {
+      "id": "GEO-L3-058",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אנגולה",
+      "wrong": ["אלג'יריה", "גאנה", "תוניסיה"],
+      "media": {
+        "kind": "flag",
+        "code": "ao"
+      },
+      "fact": "flag-ao"
+    },
+    {
+      "id": "GEO-L2-038",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מדגסקר",
+      "wrong": ["מצרים", "סומליה", "ניגריה"],
+      "media": {
+        "kind": "flag",
+        "code": "mg"
+      },
+      "fact": "flag-mg"
+    },
+    {
+      "id": "GEO-L3-059",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מאלי",
+      "wrong": ["סנגל", "קמרון", "אריתריאה"],
+      "media": {
+        "kind": "flag",
+        "code": "ml"
+      },
+      "fact": "flag-ml"
+    },
+    {
+      "id": "GEO-L3-060",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ניז'ר",
+      "wrong": ["דרום אפריקה", "חוף השנהב", "אתיופיה"],
+      "media": {
+        "kind": "flag",
+        "code": "ne"
+      },
+      "fact": "flag-ne"
+    },
+    {
+      "id": "GEO-L3-061",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "צ'אד",
+      "wrong": ["רומניה", "אנדורה", "מולדובה"],
+      "media": {
+        "kind": "flag",
+        "code": "td"
+      },
+      "fact": "flag-td"
+    },
+    {
+      "id": "GEO-L3-062",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "הרפובליקה הדמוקרטית של קונגו",
+      "wrong": ["ניז'ר", "מרוקו", "נמיביה"],
+      "media": {
+        "kind": "flag",
+        "code": "cd"
+      },
+      "fact": "flag-cd"
+    },
+    {
+      "id": "GEO-L3-063",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סומליה",
+      "wrong": ["דרום אפריקה", "רואנדה", "סודאן"],
+      "media": {
+        "kind": "flag",
+        "code": "so"
+      },
+      "fact": "flag-so"
+    },
+    {
+      "id": "GEO-L3-064",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "נמיביה",
+      "wrong": ["סנגל", "אריתריאה", "אוגנדה"],
+      "media": {
+        "kind": "flag",
+        "code": "na"
+      },
+      "fact": "flag-na"
+    },
+    {
+      "id": "GEO-L3-065",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "בוטסואנה",
+      "wrong": ["סנגל", "גאנה", "סודאן"],
+      "media": {
+        "kind": "flag",
+        "code": "bw"
+      },
+      "fact": "flag-bw"
+    },
+    {
+      "id": "GEO-L3-066",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מוזמביק",
+      "wrong": ["ניז'ר", "קמרון", "מאלי"],
+      "media": {
+        "kind": "flag",
+        "code": "mz"
+      },
+      "fact": "flag-mz"
+    },
+    {
+      "id": "GEO-L3-067",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "חוף השנהב",
+      "wrong": ["מקסיקו", "אירלנד", "איטליה"],
+      "media": {
+        "kind": "flag",
+        "code": "ci"
+      },
+      "fact": "flag-ci"
+    },
+    {
+      "id": "GEO-L1-014",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ארצות הברית",
+      "wrong": ["קובה", "קוסטה ריקה", "מקסיקו"],
+      "media": {
+        "kind": "flag",
+        "code": "us"
+      },
+      "fact": "flag-us"
+    },
+    {
+      "id": "GEO-L1-015",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קנדה",
+      "wrong": ["ניקרגואה", "קוסטה ריקה", "האיטי"],
+      "media": {
+        "kind": "flag",
+        "code": "ca"
+      },
+      "fact": "flag-ca"
+    },
+    {
+      "id": "GEO-L1-016",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "מקסיקו",
+      "wrong": ["קובה", "גואטמלה", "ניקרגואה"],
+      "media": {
+        "kind": "flag",
+        "code": "mx"
+      },
+      "fact": "flag-mx"
+    },
+    {
+      "id": "GEO-L2-039",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קובה",
+      "wrong": ["האיטי", "ניקרגואה", "ארצות הברית"],
+      "media": {
+        "kind": "flag",
+        "code": "cu"
+      },
+      "fact": "flag-cu"
+    },
+    {
+      "id": "GEO-L2-040",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ג'מייקה",
+      "wrong": ["מקסיקו", "קוסטה ריקה", "קובה"],
+      "media": {
+        "kind": "flag",
+        "code": "jm"
+      },
+      "fact": "flag-jm"
+    },
+    {
+      "id": "GEO-L3-068",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "האיטי",
+      "wrong": ["קוסטה ריקה", "מקסיקו", "ג'מייקה"],
+      "media": {
+        "kind": "flag",
+        "code": "ht"
+      },
+      "fact": "flag-ht"
+    },
+    {
+      "id": "GEO-L3-069",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "הרפובליקה הדומיניקנית",
+      "wrong": ["קובה", "מקסיקו", "ג'מייקה"],
+      "media": {
+        "kind": "flag",
+        "code": "do"
+      },
+      "fact": "flag-do"
+    },
+    {
+      "id": "GEO-L3-070",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "גואטמלה",
+      "wrong": ["הרפובליקה הדומיניקנית", "אל סלוודור", "מקסיקו"],
+      "media": {
+        "kind": "flag",
+        "code": "gt"
+      },
+      "fact": "flag-gt"
+    },
+    {
+      "id": "GEO-L3-071",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "הונדורס",
+      "wrong": ["ארגנטינה", "ניקרגואה", "אל סלוודור"],
+      "media": {
+        "kind": "flag",
+        "code": "hn"
+      },
+      "fact": "flag-hn"
+    },
+    {
+      "id": "GEO-L3-072",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ניקרגואה",
+      "wrong": ["ארגנטינה", "אל סלוודור", "הונדורס"],
+      "media": {
+        "kind": "flag",
+        "code": "ni"
+      },
+      "fact": "flag-ni"
+    },
+    {
+      "id": "GEO-L3-073",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קוסטה ריקה",
+      "wrong": ["קובה", "פנמה", "מקסיקו"],
+      "media": {
+        "kind": "flag",
+        "code": "cr"
+      },
+      "fact": "flag-cr"
+    },
+    {
+      "id": "GEO-L2-041",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "פנמה",
+      "wrong": ["ארצות הברית", "גואטמלה", "הונדורס"],
+      "media": {
+        "kind": "flag",
+        "code": "pa"
+      },
+      "fact": "flag-pa"
+    },
+    {
+      "id": "GEO-L3-074",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אל סלוודור",
+      "wrong": ["הונדורס", "ארגנטינה", "ניקרגואה"],
+      "media": {
+        "kind": "flag",
+        "code": "sv"
+      },
+      "fact": "flag-sv"
+    },
+    {
+      "id": "GEO-L3-075",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "איי בהאמה",
+      "wrong": ["קוסטה ריקה", "ארצות הברית", "פנמה"],
+      "media": {
+        "kind": "flag",
+        "code": "bs"
+      },
+      "fact": "flag-bs"
+    },
+    {
+      "id": "GEO-L1-017",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ברזיל",
+      "wrong": ["קולומביה", "ארגנטינה", "צ'ילה"],
+      "media": {
+        "kind": "flag",
+        "code": "br"
+      },
+      "fact": "flag-br"
+    },
+    {
+      "id": "GEO-L1-018",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ארגנטינה",
+      "wrong": ["פרו", "ונצואלה", "קולומביה"],
+      "media": {
+        "kind": "flag",
+        "code": "ar"
+      },
+      "fact": "flag-ar"
+    },
+    {
+      "id": "GEO-L2-042",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "צ'ילה",
+      "wrong": ["קולומביה", "בוליביה", "גיאנה"],
+      "media": {
+        "kind": "flag",
+        "code": "cl"
+      },
+      "fact": "flag-cl"
+    },
+    {
+      "id": "GEO-L2-043",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "פרו",
+      "wrong": ["לטביה", "לבנון", "אוסטריה"],
+      "media": {
+        "kind": "flag",
+        "code": "pe"
+      },
+      "fact": "flag-pe"
+    },
+    {
+      "id": "GEO-L2-044",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "קולומביה",
+      "wrong": ["ונצואלה", "אקוודור", "אורוגוואי"],
+      "media": {
+        "kind": "flag",
+        "code": "co"
+      },
+      "fact": "flag-co"
+    },
+    {
+      "id": "GEO-L2-045",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ונצואלה",
+      "wrong": ["אקוודור", "קולומביה", "גיאנה"],
+      "media": {
+        "kind": "flag",
+        "code": "ve"
+      },
+      "fact": "flag-ve"
+    },
+    {
+      "id": "GEO-L3-076",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אקוודור",
+      "wrong": ["קולומביה", "ונצואלה", "גיאנה"],
+      "media": {
+        "kind": "flag",
+        "code": "ec"
+      },
+      "fact": "flag-ec"
+    },
+    {
+      "id": "GEO-L3-077",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "בוליביה",
+      "wrong": ["פרו", "ונצואלה", "אקוודור"],
+      "media": {
+        "kind": "flag",
+        "code": "bo"
+      },
+      "fact": "flag-bo"
+    },
+    {
+      "id": "GEO-L3-078",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "פרגוואי",
+      "wrong": ["בוליביה", "פרו", "ארגנטינה"],
+      "media": {
+        "kind": "flag",
+        "code": "py"
+      },
+      "fact": "flag-py"
+    },
+    {
+      "id": "GEO-L2-046",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אורוגוואי",
+      "wrong": ["גיאנה", "צ'ילה", "בוליביה"],
+      "media": {
+        "kind": "flag",
+        "code": "uy"
+      },
+      "fact": "flag-uy"
+    },
+    {
+      "id": "GEO-L3-079",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "גיאנה",
+      "wrong": ["בוליביה", "ברזיל", "סורינאם"],
+      "media": {
+        "kind": "flag",
+        "code": "gy"
+      },
+      "fact": "flag-gy"
+    },
+    {
+      "id": "GEO-L3-080",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "סורינאם",
+      "wrong": ["ארגנטינה", "קולומביה", "אקוודור"],
+      "media": {
+        "kind": "flag",
+        "code": "sr"
+      },
+      "fact": "flag-sr"
+    },
+    {
+      "id": "GEO-L1-019",
+      "level": 1,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "אוסטרליה",
+      "wrong": ["פיג'י", "פפואה גינאה החדשה", "ניו זילנד"],
+      "media": {
+        "kind": "flag",
+        "code": "au"
+      },
+      "fact": "flag-au"
+    },
+    {
+      "id": "GEO-L2-047",
+      "level": 2,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "ניו זילנד",
+      "wrong": ["פיג'י", "אוסטרליה", "בריטניה"],
+      "media": {
+        "kind": "flag",
+        "code": "nz"
+      },
+      "fact": "flag-nz"
+    },
+    {
+      "id": "GEO-L3-081",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "פפואה גינאה החדשה",
+      "wrong": ["אוסטרליה", "פיג'י", "ניו זילנד"],
+      "media": {
+        "kind": "flag",
+        "code": "pg"
+      },
+      "fact": "flag-pg"
+    },
+    {
+      "id": "GEO-L3-082",
+      "level": 3,
+      "type": "mc",
+      "topic": "דגלים",
+      "q": "של איזו מדינה הדגל הזה?",
+      "answer": "פיג'י",
+      "wrong": ["אוסטרליה", "ניו זילנד", "בריטניה"],
+      "media": {
+        "kind": "flag",
+        "code": "fj"
+      },
+      "fact": "flag-fj"
+    },
+    {
+      "id": "GEO-L1-020",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "צרפת",
+      "wrong": ["פינלנד", "הונגריה", "יוון"],
+      "media": {
+        "kind": "shape",
+        "code": "fr"
+      },
+      "fact": "shape-fr"
+    },
+    {
+      "id": "GEO-L1-021",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "גרמניה",
+      "wrong": ["רוסיה", "צפון מקדוניה", "איסלנד"],
+      "media": {
+        "kind": "shape",
+        "code": "de"
+      },
+      "fact": "shape-de"
+    },
+    {
+      "id": "GEO-L1-022",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "איטליה",
+      "wrong": ["פולין", "דנמרק", "בלארוס"],
+      "media": {
+        "kind": "shape",
+        "code": "it"
+      },
+      "fact": "shape-it"
+    },
+    {
+      "id": "GEO-L1-023",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ספרד",
+      "wrong": ["קפריסין", "איסלנד", "אוקראינה"],
+      "media": {
+        "kind": "shape",
+        "code": "es"
+      },
+      "fact": "shape-es"
+    },
+    {
+      "id": "GEO-L1-024",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "בריטניה",
+      "wrong": ["לטביה", "ספרד", "הולנד"],
+      "media": {
+        "kind": "shape",
+        "code": "gb"
+      },
+      "fact": "shape-gb"
+    },
+    {
+      "id": "GEO-L1-025",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "יוון",
+      "wrong": ["בולגריה", "בלארוס", "פורטוגל"],
+      "media": {
+        "kind": "shape",
+        "code": "gr"
+      },
+      "fact": "shape-gr"
+    },
+    {
+      "id": "GEO-L3-083",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "פורטוגל",
+      "wrong": ["נורווגיה", "לטביה", "מונטנגרו"],
+      "media": {
+        "kind": "shape",
+        "code": "pt"
+      },
+      "fact": "shape-pt"
+    },
+    {
+      "id": "GEO-L3-084",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "הולנד",
+      "wrong": ["בלארוס", "בולגריה", "אירלנד"],
+      "media": {
+        "kind": "shape",
+        "code": "nl"
+      },
+      "fact": "shape-nl"
+    },
+    {
+      "id": "GEO-L3-085",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "בלגיה",
+      "wrong": ["מולדובה", "ספרד", "הונגריה"],
+      "media": {
+        "kind": "shape",
+        "code": "be"
+      },
+      "fact": "shape-be"
+    },
+    {
+      "id": "GEO-L3-086",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "שווייץ",
+      "wrong": ["נורווגיה", "קרואטיה", "אוסטריה"],
+      "media": {
+        "kind": "shape",
+        "code": "ch"
+      },
+      "fact": "shape-ch"
+    },
+    {
+      "id": "GEO-L3-087",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אוסטריה",
+      "wrong": ["אירלנד", "אוקראינה", "בוסניה והרצגובינה"],
+      "media": {
+        "kind": "shape",
+        "code": "at"
+      },
+      "fact": "shape-at"
+    },
+    {
+      "id": "GEO-L3-088",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אירלנד",
+      "wrong": ["איטליה", "בולגריה", "רוסיה"],
+      "media": {
+        "kind": "shape",
+        "code": "ie"
+      },
+      "fact": "shape-ie"
+    },
+    {
+      "id": "GEO-L3-089",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "שוודיה",
+      "wrong": ["מונטנגרו", "דנמרק", "ליטא"],
+      "media": {
+        "kind": "shape",
+        "code": "se"
+      },
+      "fact": "shape-se"
+    },
+    {
+      "id": "GEO-L3-090",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "נורווגיה",
+      "wrong": ["בולגריה", "הולנד", "סלובקיה"],
+      "media": {
+        "kind": "shape",
+        "code": "no"
+      },
+      "fact": "shape-no"
+    },
+    {
+      "id": "GEO-L3-091",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "דנמרק",
+      "wrong": ["קפריסין", "רוסיה", "סלובניה"],
+      "media": {
+        "kind": "shape",
+        "code": "dk"
+      },
+      "fact": "shape-dk"
+    },
+    {
+      "id": "GEO-L3-092",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "פינלנד",
+      "wrong": ["אסטוניה", "אירלנד", "מולדובה"],
+      "media": {
+        "kind": "shape",
+        "code": "fi"
+      },
+      "fact": "shape-fi"
+    },
+    {
+      "id": "GEO-L3-093",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "איסלנד",
+      "wrong": ["פולין", "מולדובה", "הונגריה"],
+      "media": {
+        "kind": "shape",
+        "code": "is"
+      },
+      "fact": "shape-is"
+    },
+    {
+      "id": "GEO-L3-094",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "פולין",
+      "wrong": ["שווייץ", "ספרד", "דנמרק"],
+      "media": {
+        "kind": "shape",
+        "code": "pl"
+      },
+      "fact": "shape-pl"
+    },
+    {
+      "id": "GEO-L3-095",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "צ'כיה",
+      "wrong": ["בוסניה והרצגובינה", "צרפת", "דנמרק"],
+      "media": {
+        "kind": "shape",
+        "code": "cz"
+      },
+      "fact": "shape-cz"
+    },
+    {
+      "id": "GEO-L3-096",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "סלובקיה",
+      "wrong": ["בוסניה והרצגובינה", "דנמרק", "הונגריה"],
+      "media": {
+        "kind": "shape",
+        "code": "sk"
+      },
+      "fact": "shape-sk"
+    },
+    {
+      "id": "GEO-L3-097",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "הונגריה",
+      "wrong": ["ליטא", "בריטניה", "ספרד"],
+      "media": {
+        "kind": "shape",
+        "code": "hu"
+      },
+      "fact": "shape-hu"
+    },
+    {
+      "id": "GEO-L3-098",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "רומניה",
+      "wrong": ["שווייץ", "ליטא", "מולדובה"],
+      "media": {
+        "kind": "shape",
+        "code": "ro"
+      },
+      "fact": "shape-ro"
+    },
+    {
+      "id": "GEO-L3-099",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "בולגריה",
+      "wrong": ["רומניה", "אירלנד", "איטליה"],
+      "media": {
+        "kind": "shape",
+        "code": "bg"
+      },
+      "fact": "shape-bg"
+    },
+    {
+      "id": "GEO-L3-100",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "סרביה",
+      "wrong": ["שוודיה", "יוון", "הונגריה"],
+      "media": {
+        "kind": "shape",
+        "code": "rs"
+      },
+      "fact": "shape-rs"
+    },
+    {
+      "id": "GEO-L3-101",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קרואטיה",
+      "wrong": ["דנמרק", "ליטא", "צרפת"],
+      "media": {
+        "kind": "shape",
+        "code": "hr"
+      },
+      "fact": "shape-hr"
+    },
+    {
+      "id": "GEO-L3-102",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "סלובניה",
+      "wrong": ["אסטוניה", "רומניה", "אוקראינה"],
+      "media": {
+        "kind": "shape",
+        "code": "si"
+      },
+      "fact": "shape-si"
+    },
+    {
+      "id": "GEO-L3-103",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "בוסניה והרצגובינה",
+      "wrong": ["צפון מקדוניה", "שווייץ", "קפריסין"],
+      "media": {
+        "kind": "shape",
+        "code": "ba"
+      },
+      "fact": "shape-ba"
+    },
+    {
+      "id": "GEO-L3-104",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מונטנגרו",
+      "wrong": ["פורטוגל", "רומניה", "בוסניה והרצגובינה"],
+      "media": {
+        "kind": "shape",
+        "code": "me"
+      },
+      "fact": "shape-me"
+    },
+    {
+      "id": "GEO-L3-105",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "צפון מקדוניה",
+      "wrong": ["איסלנד", "אוסטריה", "אוקראינה"],
+      "media": {
+        "kind": "shape",
+        "code": "mk"
+      },
+      "fact": "shape-mk"
+    },
+    {
+      "id": "GEO-L3-106",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אלבניה",
+      "wrong": ["גרמניה", "דנמרק", "ספרד"],
+      "media": {
+        "kind": "shape",
+        "code": "al"
+      },
+      "fact": "shape-al"
+    },
+    {
+      "id": "GEO-L3-107",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אוקראינה",
+      "wrong": ["סלובניה", "קרואטיה", "לטביה"],
+      "media": {
+        "kind": "shape",
+        "code": "ua"
+      },
+      "fact": "shape-ua"
+    },
+    {
+      "id": "GEO-L3-108",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "בלארוס",
+      "wrong": ["צרפת", "אירלנד", "אסטוניה"],
+      "media": {
+        "kind": "shape",
+        "code": "by"
+      },
+      "fact": "shape-by"
+    },
+    {
+      "id": "GEO-L3-109",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מולדובה",
+      "wrong": ["שווייץ", "ספרד", "יוון"],
+      "media": {
+        "kind": "shape",
+        "code": "md"
+      },
+      "fact": "shape-md"
+    },
+    {
+      "id": "GEO-L3-110",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ליטא",
+      "wrong": ["רומניה", "אוסטריה", "איסלנד"],
+      "media": {
+        "kind": "shape",
+        "code": "lt"
+      },
+      "fact": "shape-lt"
+    },
+    {
+      "id": "GEO-L3-111",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "לטביה",
+      "wrong": ["אוקראינה", "צפון מקדוניה", "פינלנד"],
+      "media": {
+        "kind": "shape",
+        "code": "lv"
+      },
+      "fact": "shape-lv"
+    },
+    {
+      "id": "GEO-L3-112",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אסטוניה",
+      "wrong": ["צ'כיה", "צרפת", "סלובקיה"],
+      "media": {
+        "kind": "shape",
+        "code": "ee"
+      },
+      "fact": "shape-ee"
+    },
+    {
+      "id": "GEO-L1-026",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "רוסיה",
+      "wrong": ["רומניה", "מולדובה", "בלגיה"],
+      "media": {
+        "kind": "shape",
+        "code": "ru"
+      },
+      "fact": "shape-ru"
+    },
+    {
+      "id": "GEO-L3-113",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קפריסין",
+      "wrong": ["סרביה", "רוסיה", "סלובניה"],
+      "media": {
+        "kind": "shape",
+        "code": "cy"
+      },
+      "fact": "shape-cy"
+    },
+    {
+      "id": "GEO-L3-114",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "גאורגיה",
+      "wrong": ["קטאר", "מונגוליה", "סרי לנקה"],
+      "media": {
+        "kind": "shape",
+        "code": "ge"
+      },
+      "fact": "shape-ge"
+    },
+    {
+      "id": "GEO-L3-115",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ארמניה",
+      "wrong": ["לבנון", "אזרבייג'ן", "סין"],
+      "media": {
+        "kind": "shape",
+        "code": "am"
+      },
+      "fact": "shape-am"
+    },
+    {
+      "id": "GEO-L3-116",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אזרבייג'ן",
+      "wrong": ["סוריה", "אינדונזיה", "מיאנמר"],
+      "media": {
+        "kind": "shape",
+        "code": "az"
+      },
+      "fact": "shape-az"
+    },
+    {
+      "id": "GEO-L1-027",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "טורקיה",
+      "wrong": ["תימן", "איחוד האמירויות", "פקיסטן"],
+      "media": {
+        "kind": "shape",
+        "code": "tr"
+      },
+      "fact": "shape-tr"
+    },
+    {
+      "id": "GEO-L1-028",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "סין",
+      "wrong": ["איראן", "בהוטן", "גאורגיה"],
+      "media": {
+        "kind": "shape",
+        "code": "cn"
+      },
+      "fact": "shape-cn"
+    },
+    {
+      "id": "GEO-L1-029",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "יפן",
+      "wrong": ["סין", "צפון קוריאה", "דרום קוריאה"],
+      "media": {
+        "kind": "shape",
+        "code": "jp"
+      },
+      "fact": "shape-jp"
+    },
+    {
+      "id": "GEO-L1-030",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "הודו",
+      "wrong": ["אפגניסטן", "קזחסטן", "אזרבייג'ן"],
+      "media": {
+        "kind": "shape",
+        "code": "in"
+      },
+      "fact": "shape-in"
+    },
+    {
+      "id": "GEO-L3-117",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "דרום קוריאה",
+      "wrong": ["סוריה", "אינדונזיה", "תאילנד"],
+      "media": {
+        "kind": "shape",
+        "code": "kr"
+      },
+      "fact": "shape-kr"
+    },
+    {
+      "id": "GEO-L3-118",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "צפון קוריאה",
+      "wrong": ["גאורגיה", "עומאן", "טג'יקיסטן"],
+      "media": {
+        "kind": "shape",
+        "code": "kp"
+      },
+      "fact": "shape-kp"
+    },
+    {
+      "id": "GEO-L3-119",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "תאילנד",
+      "wrong": ["עומאן", "לבנון", "טורקיה"],
+      "media": {
+        "kind": "shape",
+        "code": "th"
+      },
+      "fact": "shape-th"
+    },
+    {
+      "id": "GEO-L3-120",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "וייטנאם",
+      "wrong": ["דרום קוריאה", "הפיליפינים", "מיאנמר"],
+      "media": {
+        "kind": "shape",
+        "code": "vn"
+      },
+      "fact": "shape-vn"
+    },
+    {
+      "id": "GEO-L3-121",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אינדונזיה",
+      "wrong": ["קזחסטן", "קמבודיה", "בנגלדש"],
+      "media": {
+        "kind": "shape",
+        "code": "id"
+      },
+      "fact": "shape-id"
+    },
+    {
+      "id": "GEO-L3-122",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "הפיליפינים",
+      "wrong": ["אינדונזיה", "קירגיזסטן", "בנגלדש"],
+      "media": {
+        "kind": "shape",
+        "code": "ph"
+      },
+      "fact": "shape-ph"
+    },
+    {
+      "id": "GEO-L3-123",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מלזיה",
+      "wrong": ["תימן", "ערב הסעודית", "עיראק"],
+      "media": {
+        "kind": "shape",
+        "code": "my"
+      },
+      "fact": "shape-my"
+    },
+    {
+      "id": "GEO-L3-124",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קמבודיה",
+      "wrong": ["בהוטן", "מלזיה", "ארמניה"],
+      "media": {
+        "kind": "shape",
+        "code": "kh"
+      },
+      "fact": "shape-kh"
+    },
+    {
+      "id": "GEO-L3-125",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "לאוס",
+      "wrong": ["ירדן", "גאורגיה", "מונגוליה"],
+      "media": {
+        "kind": "shape",
+        "code": "la"
+      },
+      "fact": "shape-la"
+    },
+    {
+      "id": "GEO-L3-126",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מיאנמר",
+      "wrong": ["בהוטן", "עומאן", "מונגוליה"],
+      "media": {
+        "kind": "shape",
+        "code": "mm"
+      },
+      "fact": "shape-mm"
+    },
+    {
+      "id": "GEO-L3-127",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "נפאל",
+      "wrong": ["עומאן", "לאוס", "אזרבייג'ן"],
+      "media": {
+        "kind": "shape",
+        "code": "np"
+      },
+      "fact": "shape-np"
+    },
+    {
+      "id": "GEO-L3-128",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "בהוטן",
+      "wrong": ["איראן", "טורקמניסטן", "ארמניה"],
+      "media": {
+        "kind": "shape",
+        "code": "bt"
+      },
+      "fact": "shape-bt"
+    },
+    {
+      "id": "GEO-L3-129",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "בנגלדש",
+      "wrong": ["וייטנאם", "מיאנמר", "אפגניסטן"],
+      "media": {
+        "kind": "shape",
+        "code": "bd"
+      },
+      "fact": "shape-bd"
+    },
+    {
+      "id": "GEO-L3-130",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "סרי לנקה",
+      "wrong": ["טורקיה", "אזרבייג'ן", "מיאנמר"],
+      "media": {
+        "kind": "shape",
+        "code": "lk"
+      },
+      "fact": "shape-lk"
+    },
+    {
+      "id": "GEO-L3-131",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "פקיסטן",
+      "wrong": ["לבנון", "בהוטן", "ירדן"],
+      "media": {
+        "kind": "shape",
+        "code": "pk"
+      },
+      "fact": "shape-pk"
+    },
+    {
+      "id": "GEO-L3-132",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אפגניסטן",
+      "wrong": ["סוריה", "כווית", "אינדונזיה"],
+      "media": {
+        "kind": "shape",
+        "code": "af"
+      },
+      "fact": "shape-af"
+    },
+    {
+      "id": "GEO-L3-133",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "איראן",
+      "wrong": ["עומאן", "כווית", "אוזבקיסטן"],
+      "media": {
+        "kind": "shape",
+        "code": "ir"
+      },
+      "fact": "shape-ir"
+    },
+    {
+      "id": "GEO-L3-134",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "עיראק",
+      "wrong": ["סוריה", "תאילנד", "איראן"],
+      "media": {
+        "kind": "shape",
+        "code": "iq"
+      },
+      "fact": "shape-iq"
+    },
+    {
+      "id": "GEO-L3-135",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ערב הסעודית",
+      "wrong": ["קירגיזסטן", "טג'יקיסטן", "פקיסטן"],
+      "media": {
+        "kind": "shape",
+        "code": "sa"
+      },
+      "fact": "shape-sa"
+    },
+    {
+      "id": "GEO-L3-136",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "איחוד האמירויות",
+      "wrong": ["לאוס", "איראן", "קירגיזסטן"],
+      "media": {
+        "kind": "shape",
+        "code": "ae"
+      },
+      "fact": "shape-ae"
+    },
+    {
+      "id": "GEO-L3-137",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קטאר",
+      "wrong": ["בהוטן", "יפן", "מלזיה"],
+      "media": {
+        "kind": "shape",
+        "code": "qa"
+      },
+      "fact": "shape-qa"
+    },
+    {
+      "id": "GEO-L3-138",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "כווית",
+      "wrong": ["קזחסטן", "איראן", "טורקמניסטן"],
+      "media": {
+        "kind": "shape",
+        "code": "kw"
+      },
+      "fact": "shape-kw"
+    },
+    {
+      "id": "GEO-L3-139",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "עומאן",
+      "wrong": ["לבנון", "סוריה", "תימן"],
+      "media": {
+        "kind": "shape",
+        "code": "om"
+      },
+      "fact": "shape-om"
+    },
+    {
+      "id": "GEO-L3-140",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "תימן",
+      "wrong": ["ערב הסעודית", "סין", "עיראק"],
+      "media": {
+        "kind": "shape",
+        "code": "ye"
+      },
+      "fact": "shape-ye"
+    },
+    {
+      "id": "GEO-L3-141",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ירדן",
+      "wrong": ["סין", "אפגניסטן", "עיראק"],
+      "media": {
+        "kind": "shape",
+        "code": "jo"
+      },
+      "fact": "shape-jo"
+    },
+    {
+      "id": "GEO-L3-142",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "לבנון",
+      "wrong": ["נפאל", "גאורגיה", "אפגניסטן"],
+      "media": {
+        "kind": "shape",
+        "code": "lb"
+      },
+      "fact": "shape-lb"
+    },
+    {
+      "id": "GEO-L3-143",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "סוריה",
+      "wrong": ["אזרבייג'ן", "בנגלדש", "לאוס"],
+      "media": {
+        "kind": "shape",
+        "code": "sy"
+      },
+      "fact": "shape-sy"
+    },
+    {
+      "id": "GEO-L3-144",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קזחסטן",
+      "wrong": ["הפיליפינים", "טורקמניסטן", "עיראק"],
+      "media": {
+        "kind": "shape",
+        "code": "kz"
+      },
+      "fact": "shape-kz"
+    },
+    {
+      "id": "GEO-L3-145",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אוזבקיסטן",
+      "wrong": ["לאוס", "גאורגיה", "סוריה"],
+      "media": {
+        "kind": "shape",
+        "code": "uz"
+      },
+      "fact": "shape-uz"
+    },
+    {
+      "id": "GEO-L3-146",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קירגיזסטן",
+      "wrong": ["צפון קוריאה", "ערב הסעודית", "גאורגיה"],
+      "media": {
+        "kind": "shape",
+        "code": "kg"
+      },
+      "fact": "shape-kg"
+    },
+    {
+      "id": "GEO-L3-147",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "טג'יקיסטן",
+      "wrong": ["לבנון", "עיראק", "טורקיה"],
+      "media": {
+        "kind": "shape",
+        "code": "tj"
+      },
+      "fact": "shape-tj"
+    },
+    {
+      "id": "GEO-L3-148",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "טורקמניסטן",
+      "wrong": ["הפיליפינים", "אינדונזיה", "צפון קוריאה"],
+      "media": {
+        "kind": "shape",
+        "code": "tm"
+      },
+      "fact": "shape-tm"
+    },
+    {
+      "id": "GEO-L3-149",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מונגוליה",
+      "wrong": ["בהוטן", "הודו", "אפגניסטן"],
+      "media": {
+        "kind": "shape",
+        "code": "mn"
+      },
+      "fact": "shape-mn"
+    },
+    {
+      "id": "GEO-L1-031",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מצרים",
+      "wrong": ["אוגנדה", "גאנה", "ניז'ר"],
+      "media": {
+        "kind": "shape",
+        "code": "eg"
+      },
+      "fact": "shape-eg"
+    },
+    {
+      "id": "GEO-L3-150",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מרוקו",
+      "wrong": ["אלג'יריה", "זמביה", "ניז'ר"],
+      "media": {
+        "kind": "shape",
+        "code": "ma"
+      },
+      "fact": "shape-ma"
+    },
+    {
+      "id": "GEO-L3-151",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אלג'יריה",
+      "wrong": ["חוף השנהב", "מרוקו", "ניז'ר"],
+      "media": {
+        "kind": "shape",
+        "code": "dz"
+      },
+      "fact": "shape-dz"
+    },
+    {
+      "id": "GEO-L3-152",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "תוניסיה",
+      "wrong": ["ניגריה", "צ'אד", "אתיופיה"],
+      "media": {
+        "kind": "shape",
+        "code": "tn"
+      },
+      "fact": "shape-tn"
+    },
+    {
+      "id": "GEO-L3-153",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "לוב",
+      "wrong": ["אריתריאה", "מרוקו", "סודאן"],
+      "media": {
+        "kind": "shape",
+        "code": "ly"
+      },
+      "fact": "shape-ly"
+    },
+    {
+      "id": "GEO-L3-154",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "סודאן",
+      "wrong": ["גאנה", "אנגולה", "הרפובליקה הדמוקרטית של קונגו"],
+      "media": {
+        "kind": "shape",
+        "code": "sd"
+      },
+      "fact": "shape-sd"
+    },
+    {
+      "id": "GEO-L3-155",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אתיופיה",
+      "wrong": ["אוגנדה", "מאלי", "בוטסואנה"],
+      "media": {
+        "kind": "shape",
+        "code": "et"
+      },
+      "fact": "shape-et"
+    },
+    {
+      "id": "GEO-L3-156",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אריתריאה",
+      "wrong": ["חוף השנהב", "סומליה", "אלג'יריה"],
+      "media": {
+        "kind": "shape",
+        "code": "er"
+      },
+      "fact": "shape-er"
+    },
+    {
+      "id": "GEO-L3-157",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קניה",
+      "wrong": ["מדגסקר", "קמרון", "גאנה"],
+      "media": {
+        "kind": "shape",
+        "code": "ke"
+      },
+      "fact": "shape-ke"
+    },
+    {
+      "id": "GEO-L3-158",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "טנזניה",
+      "wrong": ["דרום אפריקה", "הרפובליקה הדמוקרטית של קונגו", "לוב"],
+      "media": {
+        "kind": "shape",
+        "code": "tz"
+      },
+      "fact": "shape-tz"
+    },
+    {
+      "id": "GEO-L3-159",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אוגנדה",
+      "wrong": ["גאנה", "ניז'ר", "הרפובליקה הדמוקרטית של קונגו"],
+      "media": {
+        "kind": "shape",
+        "code": "ug"
+      },
+      "fact": "shape-ug"
+    },
+    {
+      "id": "GEO-L3-160",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "רואנדה",
+      "wrong": ["נמיביה", "קמרון", "סומליה"],
+      "media": {
+        "kind": "shape",
+        "code": "rw"
+      },
+      "fact": "shape-rw"
+    },
+    {
+      "id": "GEO-L3-161",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ניגריה",
+      "wrong": ["קמרון", "חוף השנהב", "אנגולה"],
+      "media": {
+        "kind": "shape",
+        "code": "ng"
+      },
+      "fact": "shape-ng"
+    },
+    {
+      "id": "GEO-L3-162",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "גאנה",
+      "wrong": ["מדגסקר", "אתיופיה", "אנגולה"],
+      "media": {
+        "kind": "shape",
+        "code": "gh"
+      },
+      "fact": "shape-gh"
+    },
+    {
+      "id": "GEO-L3-163",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "סנגל",
+      "wrong": ["טנזניה", "זימבבואה", "סודאן"],
+      "media": {
+        "kind": "shape",
+        "code": "sn"
+      },
+      "fact": "shape-sn"
+    },
+    {
+      "id": "GEO-L3-164",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קמרון",
+      "wrong": ["אוגנדה", "מדגסקר", "תוניסיה"],
+      "media": {
+        "kind": "shape",
+        "code": "cm"
+      },
+      "fact": "shape-cm"
+    },
+    {
+      "id": "GEO-L1-032",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "דרום אפריקה",
+      "wrong": ["אריתריאה", "זימבבואה", "טנזניה"],
+      "media": {
+        "kind": "shape",
+        "code": "za"
+      },
+      "fact": "shape-za"
+    },
+    {
+      "id": "GEO-L3-165",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "זימבבואה",
+      "wrong": ["סומליה", "תוניסיה", "לוב"],
+      "media": {
+        "kind": "shape",
+        "code": "zw"
+      },
+      "fact": "shape-zw"
+    },
+    {
+      "id": "GEO-L3-166",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "זמביה",
+      "wrong": ["ניגריה", "אריתריאה", "דרום אפריקה"],
+      "media": {
+        "kind": "shape",
+        "code": "zm"
+      },
+      "fact": "shape-zm"
+    },
+    {
+      "id": "GEO-L3-167",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אנגולה",
+      "wrong": ["חוף השנהב", "הרפובליקה הדמוקרטית של קונגו", "זמביה"],
+      "media": {
+        "kind": "shape",
+        "code": "ao"
+      },
+      "fact": "shape-ao"
+    },
+    {
+      "id": "GEO-L3-168",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מדגסקר",
+      "wrong": ["אנגולה", "מצרים", "צ'אד"],
+      "media": {
+        "kind": "shape",
+        "code": "mg"
+      },
+      "fact": "shape-mg"
+    },
+    {
+      "id": "GEO-L3-169",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מאלי",
+      "wrong": ["הרפובליקה הדמוקרטית של קונגו", "מדגסקר", "דרום אפריקה"],
+      "media": {
+        "kind": "shape",
+        "code": "ml"
+      },
+      "fact": "shape-ml"
+    },
+    {
+      "id": "GEO-L3-170",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ניז'ר",
+      "wrong": ["סודאן", "סומליה", "מדגסקר"],
+      "media": {
+        "kind": "shape",
+        "code": "ne"
+      },
+      "fact": "shape-ne"
+    },
+    {
+      "id": "GEO-L3-171",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "צ'אד",
+      "wrong": ["אלג'יריה", "ניגריה", "אנגולה"],
+      "media": {
+        "kind": "shape",
+        "code": "td"
+      },
+      "fact": "shape-td"
+    },
+    {
+      "id": "GEO-L3-172",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "הרפובליקה הדמוקרטית של קונגו",
+      "wrong": ["לוב", "דרום אפריקה", "גאנה"],
+      "media": {
+        "kind": "shape",
+        "code": "cd"
+      },
+      "fact": "shape-cd"
+    },
+    {
+      "id": "GEO-L3-173",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "סומליה",
+      "wrong": ["אנגולה", "נמיביה", "מאלי"],
+      "media": {
+        "kind": "shape",
+        "code": "so"
+      },
+      "fact": "shape-so"
+    },
+    {
+      "id": "GEO-L3-174",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "נמיביה",
+      "wrong": ["זימבבואה", "קניה", "קמרון"],
+      "media": {
+        "kind": "shape",
+        "code": "na"
+      },
+      "fact": "shape-na"
+    },
+    {
+      "id": "GEO-L3-175",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "בוטסואנה",
+      "wrong": ["סומליה", "ניגריה", "נמיביה"],
+      "media": {
+        "kind": "shape",
+        "code": "bw"
+      },
+      "fact": "shape-bw"
+    },
+    {
+      "id": "GEO-L3-176",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מוזמביק",
+      "wrong": ["ניז'ר", "דרום אפריקה", "סנגל"],
+      "media": {
+        "kind": "shape",
+        "code": "mz"
+      },
+      "fact": "shape-mz"
+    },
+    {
+      "id": "GEO-L3-177",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "חוף השנהב",
+      "wrong": ["ניז'ר", "סנגל", "ניגריה"],
+      "media": {
+        "kind": "shape",
+        "code": "ci"
+      },
+      "fact": "shape-ci"
+    },
+    {
+      "id": "GEO-L1-033",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ארצות הברית",
+      "wrong": ["קובה", "מקסיקו", "אל סלוודור"],
+      "media": {
+        "kind": "shape",
+        "code": "us"
+      },
+      "fact": "shape-us"
+    },
+    {
+      "id": "GEO-L1-034",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קנדה",
+      "wrong": ["פנמה", "גואטמלה", "מקסיקו"],
+      "media": {
+        "kind": "shape",
+        "code": "ca"
+      },
+      "fact": "shape-ca"
+    },
+    {
+      "id": "GEO-L1-035",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "מקסיקו",
+      "wrong": ["הונדורס", "ג'מייקה", "גואטמלה"],
+      "media": {
+        "kind": "shape",
+        "code": "mx"
+      },
+      "fact": "shape-mx"
+    },
+    {
+      "id": "GEO-L3-178",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קובה",
+      "wrong": ["קוסטה ריקה", "ארצות הברית", "גואטמלה"],
+      "media": {
+        "kind": "shape",
+        "code": "cu"
+      },
+      "fact": "shape-cu"
+    },
+    {
+      "id": "GEO-L3-179",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ג'מייקה",
+      "wrong": ["פנמה", "ניקרגואה", "קנדה"],
+      "media": {
+        "kind": "shape",
+        "code": "jm"
+      },
+      "fact": "shape-jm"
+    },
+    {
+      "id": "GEO-L3-180",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "האיטי",
+      "wrong": ["ג'מייקה", "אל סלוודור", "ארצות הברית"],
+      "media": {
+        "kind": "shape",
+        "code": "ht"
+      },
+      "fact": "shape-ht"
+    },
+    {
+      "id": "GEO-L3-181",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "הרפובליקה הדומיניקנית",
+      "wrong": ["האיטי", "הונדורס", "ג'מייקה"],
+      "media": {
+        "kind": "shape",
+        "code": "do"
+      },
+      "fact": "shape-do"
+    },
+    {
+      "id": "GEO-L3-182",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "גואטמלה",
+      "wrong": ["מקסיקו", "ניקרגואה", "ג'מייקה"],
+      "media": {
+        "kind": "shape",
+        "code": "gt"
+      },
+      "fact": "shape-gt"
+    },
+    {
+      "id": "GEO-L3-183",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "הונדורס",
+      "wrong": ["פנמה", "ארצות הברית", "הרפובליקה הדומיניקנית"],
+      "media": {
+        "kind": "shape",
+        "code": "hn"
+      },
+      "fact": "shape-hn"
+    },
+    {
+      "id": "GEO-L3-184",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ניקרגואה",
+      "wrong": ["האיטי", "אל סלוודור", "ג'מייקה"],
+      "media": {
+        "kind": "shape",
+        "code": "ni"
+      },
+      "fact": "shape-ni"
+    },
+    {
+      "id": "GEO-L3-185",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קוסטה ריקה",
+      "wrong": ["קובה", "הונדורס", "גואטמלה"],
+      "media": {
+        "kind": "shape",
+        "code": "cr"
+      },
+      "fact": "shape-cr"
+    },
+    {
+      "id": "GEO-L3-186",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "פנמה",
+      "wrong": ["קובה", "קנדה", "הרפובליקה הדומיניקנית"],
+      "media": {
+        "kind": "shape",
+        "code": "pa"
+      },
+      "fact": "shape-pa"
+    },
+    {
+      "id": "GEO-L3-187",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אל סלוודור",
+      "wrong": ["קנדה", "הונדורס", "גואטמלה"],
+      "media": {
+        "kind": "shape",
+        "code": "sv"
+      },
+      "fact": "shape-sv"
+    },
+    {
+      "id": "GEO-L1-036",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ברזיל",
+      "wrong": ["אקוודור", "ארגנטינה", "סורינאם"],
+      "media": {
+        "kind": "shape",
+        "code": "br"
+      },
+      "fact": "shape-br"
+    },
+    {
+      "id": "GEO-L1-037",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ארגנטינה",
+      "wrong": ["ונצואלה", "אקוודור", "סורינאם"],
+      "media": {
+        "kind": "shape",
+        "code": "ar"
+      },
+      "fact": "shape-ar"
+    },
+    {
+      "id": "GEO-L3-188",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "צ'ילה",
+      "wrong": ["ארגנטינה", "אורוגוואי", "קולומביה"],
+      "media": {
+        "kind": "shape",
+        "code": "cl"
+      },
+      "fact": "shape-cl"
+    },
+    {
+      "id": "GEO-L3-189",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "פרו",
+      "wrong": ["אורוגוואי", "ארגנטינה", "ברזיל"],
+      "media": {
+        "kind": "shape",
+        "code": "pe"
+      },
+      "fact": "shape-pe"
+    },
+    {
+      "id": "GEO-L3-190",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "קולומביה",
+      "wrong": ["פרגוואי", "ארגנטינה", "אורוגוואי"],
+      "media": {
+        "kind": "shape",
+        "code": "co"
+      },
+      "fact": "shape-co"
+    },
+    {
+      "id": "GEO-L3-191",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ונצואלה",
+      "wrong": ["גיאנה", "אורוגוואי", "ארגנטינה"],
+      "media": {
+        "kind": "shape",
+        "code": "ve"
+      },
+      "fact": "shape-ve"
+    },
+    {
+      "id": "GEO-L3-192",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אקוודור",
+      "wrong": ["ברזיל", "פרו", "אורוגוואי"],
+      "media": {
+        "kind": "shape",
+        "code": "ec"
+      },
+      "fact": "shape-ec"
+    },
+    {
+      "id": "GEO-L3-193",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "בוליביה",
+      "wrong": ["צ'ילה", "ונצואלה", "פרגוואי"],
+      "media": {
+        "kind": "shape",
+        "code": "bo"
+      },
+      "fact": "shape-bo"
+    },
+    {
+      "id": "GEO-L3-194",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "פרגוואי",
+      "wrong": ["אקוודור", "ארגנטינה", "פרו"],
+      "media": {
+        "kind": "shape",
+        "code": "py"
+      },
+      "fact": "shape-py"
+    },
+    {
+      "id": "GEO-L3-195",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אורוגוואי",
+      "wrong": ["פרגוואי", "ארגנטינה", "ונצואלה"],
+      "media": {
+        "kind": "shape",
+        "code": "uy"
+      },
+      "fact": "shape-uy"
+    },
+    {
+      "id": "GEO-L3-196",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "גיאנה",
+      "wrong": ["צ'ילה", "פרו", "ברזיל"],
+      "media": {
+        "kind": "shape",
+        "code": "gy"
+      },
+      "fact": "shape-gy"
+    },
+    {
+      "id": "GEO-L3-197",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "סורינאם",
+      "wrong": ["צ'ילה", "אורוגוואי", "ונצואלה"],
+      "media": {
+        "kind": "shape",
+        "code": "sr"
+      },
+      "fact": "shape-sr"
+    },
+    {
+      "id": "GEO-L1-038",
+      "level": 1,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "אוסטרליה",
+      "wrong": ["ניו זילנד", "פפואה גינאה החדשה", "מצרים"],
+      "media": {
+        "kind": "shape",
+        "code": "au"
+      },
+      "fact": "shape-au"
+    },
+    {
+      "id": "GEO-L3-198",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "ניו זילנד",
+      "wrong": ["פפואה גינאה החדשה", "אוסטרליה", "לבנון"],
+      "media": {
+        "kind": "shape",
+        "code": "nz"
+      },
+      "fact": "shape-nz"
+    },
+    {
+      "id": "GEO-L3-199",
+      "level": 3,
+      "type": "mc",
+      "topic": "מפות",
+      "q": "איזו מדינה מופיעה בצורה הזו?",
+      "answer": "פפואה גינאה החדשה",
+      "wrong": ["אוסטרליה", "ניו זילנד", "פנמה"],
+      "media": {
+        "kind": "shape",
+        "code": "pg"
+      },
+      "fact": "shape-pg"
+    },
+    {
+      "id": "GEO-L1-039",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת צרפת?",
+      "answer": "פריז",
+      "wrong": ["פראג", "שטוקהולם", "סופיה"],
+      "fact": "capital-fr"
+    },
+    {
+      "id": "GEO-L1-040",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת גרמניה?",
+      "answer": "ברלין",
+      "wrong": ["פראג", "קופנהגן", "לוקסמבורג"],
+      "fact": "capital-de"
+    },
+    {
+      "id": "GEO-L1-041",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת איטליה?",
+      "answer": "רומא",
+      "wrong": ["טאלין", "ניקוסיה", "סקופיה"],
+      "fact": "capital-it"
+    },
+    {
+      "id": "GEO-L1-042",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ספרד?",
+      "answer": "מדריד",
+      "wrong": ["לובליאנה", "בריסל", "קייב"],
+      "fact": "capital-es"
+    },
+    {
+      "id": "GEO-L1-043",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת בריטניה?",
+      "answer": "לונדון",
+      "wrong": ["בודפשט", "פראג", "הלסינקי"],
+      "fact": "capital-gb"
+    },
+    {
+      "id": "GEO-L1-044",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת יוון?",
+      "answer": "אתונה",
+      "wrong": ["סרייבו", "רומא", "דבלין"],
+      "fact": "capital-gr"
+    },
+    {
+      "id": "GEO-L2-048",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת פורטוגל?",
+      "answer": "ליסבון",
+      "wrong": ["הלסינקי", "פודגוריצה", "ברלין"],
+      "fact": "capital-pt"
+    },
+    {
+      "id": "GEO-L2-049",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת בלגיה?",
+      "answer": "בריסל",
+      "wrong": ["דבלין", "קייב", "ברלין"],
+      "fact": "capital-be"
+    },
+    {
+      "id": "GEO-L2-050",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת שווייץ?",
+      "answer": "ברן",
+      "wrong": ["אוסלו", "קריית הוותיקן", "ורשה"],
+      "fact": "capital-ch"
+    },
+    {
+      "id": "GEO-L2-051",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אוסטריה?",
+      "answer": "וינה",
+      "wrong": ["וילניוס", "ברטיסלבה", "בוקרשט"],
+      "fact": "capital-at"
+    },
+    {
+      "id": "GEO-L2-052",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אירלנד?",
+      "answer": "דבלין",
+      "wrong": ["ולטה", "שטוקהולם", "ברטיסלבה"],
+      "fact": "capital-ie"
+    },
+    {
+      "id": "GEO-L2-053",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת שוודיה?",
+      "answer": "שטוקהולם",
+      "wrong": ["בריסל", "לוקסמבורג", "ברן"],
+      "fact": "capital-se"
+    },
+    {
+      "id": "GEO-L2-054",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת נורווגיה?",
+      "answer": "אוסלו",
+      "wrong": ["ברן", "בריסל", "וילניוס"],
+      "fact": "capital-no"
+    },
+    {
+      "id": "GEO-L2-055",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת דנמרק?",
+      "answer": "קופנהגן",
+      "wrong": ["ורשה", "לוקסמבורג", "קישינב"],
+      "fact": "capital-dk"
+    },
+    {
+      "id": "GEO-L2-056",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת פינלנד?",
+      "answer": "הלסינקי",
+      "wrong": ["רומא", "קריית הוותיקן", "ניקוסיה"],
+      "fact": "capital-fi"
+    },
+    {
+      "id": "GEO-L2-057",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת איסלנד?",
+      "answer": "רייקיאוויק",
+      "wrong": ["מדריד", "בלגרד", "ורשה"],
+      "fact": "capital-is"
+    },
+    {
+      "id": "GEO-L2-058",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת פולין?",
+      "answer": "ורשה",
+      "wrong": ["טירנה", "ואדוץ", "בודפשט"],
+      "fact": "capital-pl"
+    },
+    {
+      "id": "GEO-L2-059",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת צ'כיה?",
+      "answer": "פראג",
+      "wrong": ["טירנה", "ורשה", "ברלין"],
+      "fact": "capital-cz"
+    },
+    {
+      "id": "GEO-L3-200",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת סלובקיה?",
+      "answer": "ברטיסלבה",
+      "wrong": ["ורשה", "ריגה", "קייב"],
+      "fact": "capital-sk"
+    },
+    {
+      "id": "GEO-L2-060",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת הונגריה?",
+      "answer": "בודפשט",
+      "wrong": ["מוסקבה", "ברטיסלבה", "קישינב"],
+      "fact": "capital-hu"
+    },
+    {
+      "id": "GEO-L2-061",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת רומניה?",
+      "answer": "בוקרשט",
+      "wrong": ["וינה", "ליסבון", "ורשה"],
+      "fact": "capital-ro"
+    },
+    {
+      "id": "GEO-L2-062",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת בולגריה?",
+      "answer": "סופיה",
+      "wrong": ["מוסקבה", "קריית הוותיקן", "ברטיסלבה"],
+      "fact": "capital-bg"
+    },
+    {
+      "id": "GEO-L3-201",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת סרביה?",
+      "answer": "בלגרד",
+      "wrong": ["רומא", "קופנהגן", "זאגרב"],
+      "fact": "capital-rs"
+    },
+    {
+      "id": "GEO-L3-202",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קרואטיה?",
+      "answer": "זאגרב",
+      "wrong": ["מוסקבה", "ברטיסלבה", "שטוקהולם"],
+      "fact": "capital-hr"
+    },
+    {
+      "id": "GEO-L3-203",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת סלובניה?",
+      "answer": "לובליאנה",
+      "wrong": ["סרייבו", "לוקסמבורג", "מונקו"],
+      "fact": "capital-si"
+    },
+    {
+      "id": "GEO-L3-204",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת בוסניה והרצגובינה?",
+      "answer": "סרייבו",
+      "wrong": ["לובליאנה", "ריגה", "רומא"],
+      "fact": "capital-ba"
+    },
+    {
+      "id": "GEO-L3-205",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת מונטנגרו?",
+      "answer": "פודגוריצה",
+      "wrong": ["ולטה", "זאגרב", "רייקיאוויק"],
+      "fact": "capital-me"
+    },
+    {
+      "id": "GEO-L3-206",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת צפון מקדוניה?",
+      "answer": "סקופיה",
+      "wrong": ["טאלין", "פודגוריצה", "וילניוס"],
+      "fact": "capital-mk"
+    },
+    {
+      "id": "GEO-L3-207",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אלבניה?",
+      "answer": "טירנה",
+      "wrong": ["לונדון", "בלגרד", "סן מרינו"],
+      "fact": "capital-al"
+    },
+    {
+      "id": "GEO-L2-063",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אוקראינה?",
+      "answer": "קייב",
+      "wrong": ["ניקוסיה", "בודפשט", "טאלין"],
+      "fact": "capital-ua"
+    },
+    {
+      "id": "GEO-L3-208",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת בלארוס?",
+      "answer": "מינסק",
+      "wrong": ["פראג", "לובליאנה", "בריסל"],
+      "fact": "capital-by"
+    },
+    {
+      "id": "GEO-L3-209",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת מולדובה?",
+      "answer": "קישינב",
+      "wrong": ["סקופיה", "קייב", "ברלין"],
+      "fact": "capital-md"
+    },
+    {
+      "id": "GEO-L3-210",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ליטא?",
+      "answer": "וילניוס",
+      "wrong": ["לוקסמבורג", "וינה", "ורשה"],
+      "fact": "capital-lt"
+    },
+    {
+      "id": "GEO-L3-211",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת לטביה?",
+      "answer": "ריגה",
+      "wrong": ["סרייבו", "זאגרב", "לונדון"],
+      "fact": "capital-lv"
+    },
+    {
+      "id": "GEO-L3-212",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אסטוניה?",
+      "answer": "טאלין",
+      "wrong": ["ריגה", "בלגרד", "פראג"],
+      "fact": "capital-ee"
+    },
+    {
+      "id": "GEO-L1-045",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת רוסיה?",
+      "answer": "מוסקבה",
+      "wrong": ["ולטה", "ואדוץ", "בריסל"],
+      "fact": "capital-ru"
+    },
+    {
+      "id": "GEO-L2-064",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קפריסין?",
+      "answer": "ניקוסיה",
+      "wrong": ["לובליאנה", "לוקסמבורג", "ברן"],
+      "fact": "capital-cy"
+    },
+    {
+      "id": "GEO-L3-213",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת מלטה?",
+      "answer": "ולטה",
+      "wrong": ["בודפשט", "ניקוסיה", "פודגוריצה"],
+      "fact": "capital-mt"
+    },
+    {
+      "id": "GEO-L2-065",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת הוותיקן?",
+      "answer": "קריית הוותיקן",
+      "wrong": ["מוסקבה", "זאגרב", "ריגה"],
+      "fact": "capital-va"
+    },
+    {
+      "id": "GEO-L3-214",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ליכטנשטיין?",
+      "answer": "ואדוץ",
+      "wrong": ["סרייבו", "ריגה", "רייקיאוויק"],
+      "fact": "capital-li"
+    },
+    {
+      "id": "GEO-L3-215",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אנדורה?",
+      "answer": "אנדורה לה ולה",
+      "wrong": ["סן מרינו", "פריז", "לובליאנה"],
+      "fact": "capital-ad"
+    },
+    {
+      "id": "GEO-L3-216",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת גאורגיה?",
+      "answer": "טביליסי",
+      "wrong": ["ביירות", "מוסקט", "מאלה"],
+      "fact": "capital-ge"
+    },
+    {
+      "id": "GEO-L3-217",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ארמניה?",
+      "answer": "ירוואן",
+      "wrong": ["ויינטיאן", "באקו", "ביירות"],
+      "fact": "capital-am"
+    },
+    {
+      "id": "GEO-L3-218",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אזרבייג'ן?",
+      "answer": "באקו",
+      "wrong": ["אבו דאבי", "תימפו", "אסטנה"],
+      "fact": "capital-az"
+    },
+    {
+      "id": "GEO-L1-046",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת טורקיה?",
+      "answer": "אנקרה",
+      "wrong": ["טהרן", "אולן בטור", "כווית"],
+      "fact": "capital-tr"
+    },
+    {
+      "id": "GEO-L1-047",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת סין?",
+      "answer": "בייג'ינג",
+      "wrong": ["סינגפור", "טוקיו", "פיונגיאנג"],
+      "fact": "capital-cn"
+    },
+    {
+      "id": "GEO-L1-048",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת יפן?",
+      "answer": "טוקיו",
+      "wrong": ["סיאול", "דוחה", "פיונגיאנג"],
+      "fact": "capital-jp"
+    },
+    {
+      "id": "GEO-L1-049",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת הודו?",
+      "answer": "ניו דלהי",
+      "wrong": ["דושנבה", "באקו", "ירוואן"],
+      "fact": "capital-in"
+    },
+    {
+      "id": "GEO-L2-066",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת דרום קוריאה?",
+      "answer": "סיאול",
+      "wrong": ["אולן בטור", "עמאן", "דאקה"],
+      "fact": "capital-kr"
+    },
+    {
+      "id": "GEO-L3-219",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת צפון קוריאה?",
+      "answer": "פיונגיאנג",
+      "wrong": ["בייג'ינג", "דושנבה", "מאלה"],
+      "fact": "capital-kp"
+    },
+    {
+      "id": "GEO-L2-067",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת תאילנד?",
+      "answer": "בנגקוק",
+      "wrong": ["מוסקט", "אנקרה", "כווית"],
+      "fact": "capital-th"
+    },
+    {
+      "id": "GEO-L2-068",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת וייטנאם?",
+      "answer": "האנוי",
+      "wrong": ["אסטנה", "תימפו", "קטמנדו"],
+      "fact": "capital-vn"
+    },
+    {
+      "id": "GEO-L2-069",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אינדונזיה?",
+      "answer": "ג'קרטה",
+      "wrong": ["כווית", "קטמנדו", "אנקרה"],
+      "fact": "capital-id"
+    },
+    {
+      "id": "GEO-L2-070",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת הפיליפינים?",
+      "answer": "מנילה",
+      "wrong": ["קאבול", "אולן בטור", "סינגפור"],
+      "fact": "capital-ph"
+    },
+    {
+      "id": "GEO-L3-220",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קמבודיה?",
+      "answer": "פנום פן",
+      "wrong": ["ריאד", "סינגפור", "טביליסי"],
+      "fact": "capital-kh"
+    },
+    {
+      "id": "GEO-L3-221",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת לאוס?",
+      "answer": "ויינטיאן",
+      "wrong": ["אבו דאבי", "טוקיו", "דאקה"],
+      "fact": "capital-la"
+    },
+    {
+      "id": "GEO-L2-071",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת נפאל?",
+      "answer": "קטמנדו",
+      "wrong": ["באקו", "אבו דאבי", "תימפו"],
+      "fact": "capital-np"
+    },
+    {
+      "id": "GEO-L3-222",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת בהוטן?",
+      "answer": "תימפו",
+      "wrong": ["טהרן", "אשגבט", "דאקה"],
+      "fact": "capital-bt"
+    },
+    {
+      "id": "GEO-L3-223",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת בנגלדש?",
+      "answer": "דאקה",
+      "wrong": ["ירוואן", "קאבול", "דושנבה"],
+      "fact": "capital-bd"
+    },
+    {
+      "id": "GEO-L2-072",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת פקיסטן?",
+      "answer": "איסלאמאבאד",
+      "wrong": ["בייג'ינג", "תימפו", "האנוי"],
+      "fact": "capital-pk"
+    },
+    {
+      "id": "GEO-L3-224",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אפגניסטן?",
+      "answer": "קאבול",
+      "wrong": ["קטמנדו", "האנוי", "טשקנט"],
+      "fact": "capital-af"
+    },
+    {
+      "id": "GEO-L2-073",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת איראן?",
+      "answer": "טהרן",
+      "wrong": ["האנוי", "ריאד", "מוסקט"],
+      "fact": "capital-ir"
+    },
+    {
+      "id": "GEO-L2-074",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת עיראק?",
+      "answer": "בגדד",
+      "wrong": ["איסלאמאבאד", "האנוי", "טהרן"],
+      "fact": "capital-iq"
+    },
+    {
+      "id": "GEO-L2-075",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ערב הסעודית?",
+      "answer": "ריאד",
+      "wrong": ["עמאן", "אנקרה", "סיאול"],
+      "fact": "capital-sa"
+    },
+    {
+      "id": "GEO-L2-076",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת איחוד האמירויות?",
+      "answer": "אבו דאבי",
+      "wrong": ["מאלה", "פיונגיאנג", "כווית"],
+      "fact": "capital-ae"
+    },
+    {
+      "id": "GEO-L3-225",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קטאר?",
+      "answer": "דוחה",
+      "wrong": ["מוסקט", "קטמנדו", "ריאד"],
+      "fact": "capital-qa"
+    },
+    {
+      "id": "GEO-L3-226",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת בחריין?",
+      "answer": "מנאמה",
+      "wrong": ["מאלה", "באקו", "אבו דאבי"],
+      "fact": "capital-bh"
+    },
+    {
+      "id": "GEO-L3-227",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת עומאן?",
+      "answer": "מוסקט",
+      "wrong": ["דאקה", "מאלה", "סיאול"],
+      "fact": "capital-om"
+    },
+    {
+      "id": "GEO-L2-077",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ירדן?",
+      "answer": "עמאן",
+      "wrong": ["טביליסי", "טשקנט", "דוחה"],
+      "fact": "capital-jo"
+    },
+    {
+      "id": "GEO-L2-078",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת לבנון?",
+      "answer": "ביירות",
+      "wrong": ["אסטנה", "טוקיו", "ג'קרטה"],
+      "fact": "capital-lb"
+    },
+    {
+      "id": "GEO-L2-079",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת סוריה?",
+      "answer": "דמשק",
+      "wrong": ["מאלה", "דושנבה", "אסטנה"],
+      "fact": "capital-sy"
+    },
+    {
+      "id": "GEO-L3-228",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קזחסטן?",
+      "answer": "אסטנה",
+      "wrong": ["ג'קרטה", "בגדד", "טביליסי"],
+      "fact": "capital-kz"
+    },
+    {
+      "id": "GEO-L3-229",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אוזבקיסטן?",
+      "answer": "טשקנט",
+      "wrong": ["מאלה", "באקו", "ריאד"],
+      "fact": "capital-uz"
+    },
+    {
+      "id": "GEO-L3-230",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קירגיזסטן?",
+      "answer": "בישקק",
+      "wrong": ["איסלאמאבאד", "ויינטיאן", "טהרן"],
+      "fact": "capital-kg"
+    },
+    {
+      "id": "GEO-L3-231",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת טג'יקיסטן?",
+      "answer": "דושנבה",
+      "wrong": ["מאלה", "טשקנט", "מנאמה"],
+      "fact": "capital-tj"
+    },
+    {
+      "id": "GEO-L3-232",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת טורקמניסטן?",
+      "answer": "אשגבט",
+      "wrong": ["טהרן", "תימפו", "מנילה"],
+      "fact": "capital-tm"
+    },
+    {
+      "id": "GEO-L3-233",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת מונגוליה?",
+      "answer": "אולן בטור",
+      "wrong": ["דמשק", "טוקיו", "ביירות"],
+      "fact": "capital-mn"
+    },
+    {
+      "id": "GEO-L3-234",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת האיים המלדיביים?",
+      "answer": "מאלה",
+      "wrong": ["אסטנה", "קאבול", "דוחה"],
+      "fact": "capital-mv"
+    },
+    {
+      "id": "GEO-L1-050",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת מצרים?",
+      "answer": "קהיר",
+      "wrong": ["וינדהוק", "קמפלה", "מוגדישו"],
+      "fact": "capital-eg"
+    },
+    {
+      "id": "GEO-L2-080",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת מרוקו?",
+      "answer": "רבאט",
+      "wrong": ["גבורונה", "הרארה", "אלג'יר"],
+      "fact": "capital-ma"
+    },
+    {
+      "id": "GEO-L3-235",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אלג'יריה?",
+      "answer": "אלג'יר",
+      "wrong": ["יאונדה", "רבאט", "לוסקה"],
+      "fact": "capital-dz"
+    },
+    {
+      "id": "GEO-L3-236",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת תוניסיה?",
+      "answer": "תוניס",
+      "wrong": ["מאפוטו", "ניאמיי", "טריפולי"],
+      "fact": "capital-tn"
+    },
+    {
+      "id": "GEO-L3-237",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת לוב?",
+      "answer": "טריפולי",
+      "wrong": ["במאקו", "מאפוטו", "קמפלה"],
+      "fact": "capital-ly"
+    },
+    {
+      "id": "GEO-L3-238",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת סודאן?",
+      "answer": "חרטום",
+      "wrong": ["אלג'יר", "אנטננריבו", "קהיר"],
+      "fact": "capital-sd"
+    },
+    {
+      "id": "GEO-L2-081",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אתיופיה?",
+      "answer": "אדיס אבבה",
+      "wrong": ["חרטום", "קמפלה", "טריפולי"],
+      "fact": "capital-et"
+    },
+    {
+      "id": "GEO-L3-239",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אריתריאה?",
+      "answer": "אסמרה",
+      "wrong": ["אנטננריבו", "קהיר", "חרטום"],
+      "fact": "capital-er"
+    },
+    {
+      "id": "GEO-L2-082",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קניה?",
+      "answer": "ניירובי",
+      "wrong": ["לואנדה", "אדיס אבבה", "אקרה"],
+      "fact": "capital-ke"
+    },
+    {
+      "id": "GEO-L3-240",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אוגנדה?",
+      "answer": "קמפלה",
+      "wrong": ["במאקו", "חרטום", "נג'מנה"],
+      "fact": "capital-ug"
+    },
+    {
+      "id": "GEO-L3-241",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת רואנדה?",
+      "answer": "קיגאלי",
+      "wrong": ["לוסקה", "טריפולי", "קהיר"],
+      "fact": "capital-rw"
+    },
+    {
+      "id": "GEO-L3-242",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ניגריה?",
+      "answer": "אבוג'ה",
+      "wrong": ["מוגדישו", "יאונדה", "במאקו"],
+      "fact": "capital-ng"
+    },
+    {
+      "id": "GEO-L3-243",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת גאנה?",
+      "answer": "אקרה",
+      "wrong": ["דקאר", "נג'מנה", "קינשאסה"],
+      "fact": "capital-gh"
+    },
+    {
+      "id": "GEO-L3-244",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת סנגל?",
+      "answer": "דקאר",
+      "wrong": ["גבורונה", "רבאט", "מאפוטו"],
+      "fact": "capital-sn"
+    },
+    {
+      "id": "GEO-L3-245",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קמרון?",
+      "answer": "יאונדה",
+      "wrong": ["נג'מנה", "אקרה", "חרטום"],
+      "fact": "capital-cm"
+    },
+    {
+      "id": "GEO-L3-246",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת זימבבואה?",
+      "answer": "הרארה",
+      "wrong": ["וינדהוק", "אנטננריבו", "אלג'יר"],
+      "fact": "capital-zw"
+    },
+    {
+      "id": "GEO-L3-247",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת זמביה?",
+      "answer": "לוסקה",
+      "wrong": ["ניירובי", "קיגאלי", "מוגדישו"],
+      "fact": "capital-zm"
+    },
+    {
+      "id": "GEO-L3-248",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אנגולה?",
+      "answer": "לואנדה",
+      "wrong": ["במאקו", "דקאר", "יאונדה"],
+      "fact": "capital-ao"
+    },
+    {
+      "id": "GEO-L2-083",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת מדגסקר?",
+      "answer": "אנטננריבו",
+      "wrong": ["קהיר", "יאונדה", "וינדהוק"],
+      "fact": "capital-mg"
+    },
+    {
+      "id": "GEO-L3-249",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת מאלי?",
+      "answer": "במאקו",
+      "wrong": ["מאפוטו", "חרטום", "קמפלה"],
+      "fact": "capital-ml"
+    },
+    {
+      "id": "GEO-L3-250",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ניז'ר?",
+      "answer": "ניאמיי",
+      "wrong": ["קינשאסה", "אבוג'ה", "תוניס"],
+      "fact": "capital-ne"
+    },
+    {
+      "id": "GEO-L3-251",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת צ'אד?",
+      "answer": "נג'מנה",
+      "wrong": ["טריפולי", "אקרה", "לואנדה"],
+      "fact": "capital-td"
+    },
+    {
+      "id": "GEO-L3-252",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת הרפובליקה הדמוקרטית של קונגו?",
+      "answer": "קינשאסה",
+      "wrong": ["קמפלה", "חרטום", "גבורונה"],
+      "fact": "capital-cd"
+    },
+    {
+      "id": "GEO-L3-253",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת סומליה?",
+      "answer": "מוגדישו",
+      "wrong": ["רבאט", "לואנדה", "לוסקה"],
+      "fact": "capital-so"
+    },
+    {
+      "id": "GEO-L3-254",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת נמיביה?",
+      "answer": "וינדהוק",
+      "wrong": ["חרטום", "קיגאלי", "קינשאסה"],
+      "fact": "capital-na"
+    },
+    {
+      "id": "GEO-L3-255",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת בוטסואנה?",
+      "answer": "גבורונה",
+      "wrong": ["תוניס", "ניאמיי", "קמפלה"],
+      "fact": "capital-bw"
+    },
+    {
+      "id": "GEO-L3-256",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת מוזמביק?",
+      "answer": "מאפוטו",
+      "wrong": ["תוניס", "יאונדה", "קיגאלי"],
+      "fact": "capital-mz"
+    },
+    {
+      "id": "GEO-L1-051",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ארצות הברית?",
+      "answer": "וושינגטון",
+      "wrong": ["סן חוסה", "הוואנה", "גואטמלה סיטי"],
+      "fact": "capital-us"
+    },
+    {
+      "id": "GEO-L1-052",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קנדה?",
+      "answer": "אוטווה",
+      "wrong": ["סנטו דומינגו", "מנגואה", "קינגסטון"],
+      "fact": "capital-ca"
+    },
+    {
+      "id": "GEO-L1-053",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת מקסיקו?",
+      "answer": "מקסיקו סיטי",
+      "wrong": ["וושינגטון", "סן חוסה", "סנטו דומינגו"],
+      "fact": "capital-mx"
+    },
+    {
+      "id": "GEO-L2-084",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קובה?",
+      "answer": "הוואנה",
+      "wrong": ["אוטווה", "פנמה סיטי", "טגוסיגלפה"],
+      "fact": "capital-cu"
+    },
+    {
+      "id": "GEO-L2-085",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ג'מייקה?",
+      "answer": "קינגסטון",
+      "wrong": ["סן חוסה", "מנגואה", "פנמה סיטי"],
+      "fact": "capital-jm"
+    },
+    {
+      "id": "GEO-L3-257",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת האיטי?",
+      "answer": "פורט-או-פרנס",
+      "wrong": ["פנמה סיטי", "אוטווה", "סן סלוודור"],
+      "fact": "capital-ht"
+    },
+    {
+      "id": "GEO-L3-258",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת הרפובליקה הדומיניקנית?",
+      "answer": "סנטו דומינגו",
+      "wrong": ["סן סלוודור", "טגוסיגלפה", "פורט-או-פרנס"],
+      "fact": "capital-do"
+    },
+    {
+      "id": "GEO-L3-259",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת גואטמלה?",
+      "answer": "גואטמלה סיטי",
+      "wrong": ["טגוסיגלפה", "סן סלוודור", "סן חוסה"],
+      "fact": "capital-gt"
+    },
+    {
+      "id": "GEO-L3-260",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת הונדורס?",
+      "answer": "טגוסיגלפה",
+      "wrong": ["מקסיקו סיטי", "פנמה סיטי", "אוטווה"],
+      "fact": "capital-hn"
+    },
+    {
+      "id": "GEO-L3-261",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ניקרגואה?",
+      "answer": "מנגואה",
+      "wrong": ["גואטמלה סיטי", "טגוסיגלפה", "מקסיקו סיטי"],
+      "fact": "capital-ni"
+    },
+    {
+      "id": "GEO-L3-262",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קוסטה ריקה?",
+      "answer": "סן חוסה",
+      "wrong": ["מקסיקו סיטי", "מנגואה", "טגוסיגלפה"],
+      "fact": "capital-cr"
+    },
+    {
+      "id": "GEO-L2-086",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת פנמה?",
+      "answer": "פנמה סיטי",
+      "wrong": ["פורט-או-פרנס", "נסאו", "הוואנה"],
+      "fact": "capital-pa"
+    },
+    {
+      "id": "GEO-L3-263",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אל סלוודור?",
+      "answer": "סן סלוודור",
+      "wrong": ["מנגואה", "נסאו", "פנמה סיטי"],
+      "fact": "capital-sv"
+    },
+    {
+      "id": "GEO-L3-264",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת איי בהאמה?",
+      "answer": "נסאו",
+      "wrong": ["סן חוסה", "מקסיקו סיטי", "קינגסטון"],
+      "fact": "capital-bs"
+    },
+    {
+      "id": "GEO-L1-054",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ברזיל?",
+      "answer": "ברזיליה",
+      "wrong": ["אסונסיון", "קיטו", "מונטווידאו"],
+      "fact": "capital-br"
+    },
+    {
+      "id": "GEO-L1-055",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ארגנטינה?",
+      "answer": "בואנוס איירס",
+      "wrong": ["לימה", "פרמריבו", "בוגוטה"],
+      "fact": "capital-ar"
+    },
+    {
+      "id": "GEO-L2-087",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת צ'ילה?",
+      "answer": "סנטיאגו",
+      "wrong": ["קראקס", "לימה", "בוגוטה"],
+      "fact": "capital-cl"
+    },
+    {
+      "id": "GEO-L2-088",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת פרו?",
+      "answer": "לימה",
+      "wrong": ["בואנוס איירס", "קיטו", "בוגוטה"],
+      "fact": "capital-pe"
+    },
+    {
+      "id": "GEO-L2-089",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת קולומביה?",
+      "answer": "בוגוטה",
+      "wrong": ["ג'ורג'טאון", "בואנוס איירס", "מונטווידאו"],
+      "fact": "capital-co"
+    },
+    {
+      "id": "GEO-L2-090",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ונצואלה?",
+      "answer": "קראקס",
+      "wrong": ["ברזיליה", "בוגוטה", "פרמריבו"],
+      "fact": "capital-ve"
+    },
+    {
+      "id": "GEO-L3-265",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אקוודור?",
+      "answer": "קיטו",
+      "wrong": ["לימה", "ברזיליה", "מונטווידאו"],
+      "fact": "capital-ec"
+    },
+    {
+      "id": "GEO-L3-266",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת פרגוואי?",
+      "answer": "אסונסיון",
+      "wrong": ["בואנוס איירס", "מונטווידאו", "פרמריבו"],
+      "fact": "capital-py"
+    },
+    {
+      "id": "GEO-L2-091",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אורוגוואי?",
+      "answer": "מונטווידאו",
+      "wrong": ["קיטו", "אסונסיון", "ברזיליה"],
+      "fact": "capital-uy"
+    },
+    {
+      "id": "GEO-L3-267",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת גיאנה?",
+      "answer": "ג'ורג'טאון",
+      "wrong": ["פרמריבו", "בואנוס איירס", "בוגוטה"],
+      "fact": "capital-gy"
+    },
+    {
+      "id": "GEO-L3-268",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת סורינאם?",
+      "answer": "פרמריבו",
+      "wrong": ["קיטו", "בואנוס איירס", "קראקס"],
+      "fact": "capital-sr"
+    },
+    {
+      "id": "GEO-L1-056",
+      "level": 1,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת אוסטרליה?",
+      "answer": "קנברה",
+      "wrong": ["ולינגטון", "פורט מורסבי", "סובה"],
+      "fact": "capital-au"
+    },
+    {
+      "id": "GEO-L2-092",
+      "level": 2,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת ניו זילנד?",
+      "answer": "ולינגטון",
+      "wrong": ["סובה", "קנברה", "פורט מורסבי"],
+      "fact": "capital-nz"
+    },
+    {
+      "id": "GEO-L3-269",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת פפואה גינאה החדשה?",
+      "answer": "פורט מורסבי",
+      "wrong": ["קנברה", "סובה", "ולינגטון"],
+      "fact": "capital-pg"
+    },
+    {
+      "id": "GEO-L3-270",
+      "level": 3,
+      "type": "mc",
+      "topic": "בירות",
+      "q": "מהי בירת פיג'י?",
+      "answer": "סובה",
+      "wrong": ["פורט מורסבי", "קנברה", "ולינגטון"],
+      "fact": "capital-fj"
+    },
+    {
+      "id": "GEO-L2-093",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת קרואטיה?",
+      "answer": "אירופה",
+      "wrong": ["דרום אמריקה", "אפריקה", "צפון אמריקה"],
+      "fact": "cont-hr"
+    },
+    {
+      "id": "GEO-L2-094",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת בוסניה והרצגובינה?",
+      "answer": "אירופה",
+      "wrong": ["דרום אמריקה", "אוקיאניה", "אפריקה"],
+      "fact": "cont-ba"
+    },
+    {
+      "id": "GEO-L2-095",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת מונטנגרו?",
+      "answer": "אירופה",
+      "wrong": ["אוקיאניה", "אסיה", "אפריקה"],
+      "fact": "cont-me"
+    },
+    {
+      "id": "GEO-L2-096",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת צפון מקדוניה?",
+      "answer": "אירופה",
+      "wrong": ["אסיה", "אפריקה", "צפון אמריקה"],
+      "fact": "cont-mk"
+    },
+    {
+      "id": "GEO-L2-097",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת אלבניה?",
+      "answer": "אירופה",
+      "wrong": ["אסיה", "צפון אמריקה", "אפריקה"],
+      "fact": "cont-al"
+    },
+    {
+      "id": "GEO-L2-098",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת ליטא?",
+      "answer": "אירופה",
+      "wrong": ["צפון אמריקה", "דרום אמריקה", "אסיה"],
+      "fact": "cont-lt"
+    },
+    {
+      "id": "GEO-L2-099",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת לטביה?",
+      "answer": "אירופה",
+      "wrong": ["אוקיאניה", "אפריקה", "דרום אמריקה"],
+      "fact": "cont-lv"
+    },
+    {
+      "id": "GEO-L2-100",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת לוקסמבורג?",
+      "answer": "אירופה",
+      "wrong": ["אסיה", "אפריקה", "דרום אמריקה"],
+      "fact": "cont-lu"
+    },
+    {
+      "id": "GEO-L2-101",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת מונקו?",
+      "answer": "אירופה",
+      "wrong": ["צפון אמריקה", "אפריקה", "דרום אמריקה"],
+      "fact": "cont-mc"
+    },
+    {
+      "id": "GEO-L2-102",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת סן מרינו?",
+      "answer": "אירופה",
+      "wrong": ["דרום אמריקה", "אפריקה", "אסיה"],
+      "fact": "cont-sm"
+    },
+    {
+      "id": "GEO-L2-103",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת מלזיה?",
+      "answer": "אסיה",
+      "wrong": ["צפון אמריקה", "אירופה", "אוקיאניה"],
+      "fact": "cont-my"
+    },
+    {
+      "id": "GEO-L2-104",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת קמבודיה?",
+      "answer": "אסיה",
+      "wrong": ["אוקיאניה", "אפריקה", "דרום אמריקה"],
+      "fact": "cont-kh"
+    },
+    {
+      "id": "GEO-L2-105",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת לאוס?",
+      "answer": "אסיה",
+      "wrong": ["אירופה", "צפון אמריקה", "אוקיאניה"],
+      "fact": "cont-la"
+    },
+    {
+      "id": "GEO-L2-106",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת אפגניסטן?",
+      "answer": "אסיה",
+      "wrong": ["דרום אמריקה", "צפון אמריקה", "אוקיאניה"],
+      "fact": "cont-af"
+    },
+    {
+      "id": "GEO-L2-107",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת תימן?",
+      "answer": "אסיה",
+      "wrong": ["דרום אמריקה", "אוקיאניה", "צפון אמריקה"],
+      "fact": "cont-ye"
+    },
+    {
+      "id": "GEO-L2-108",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת אוזבקיסטן?",
+      "answer": "אסיה",
+      "wrong": ["אפריקה", "אוקיאניה", "דרום אמריקה"],
+      "fact": "cont-uz"
+    },
+    {
+      "id": "GEO-L2-109",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת קירגיזסטן?",
+      "answer": "אסיה",
+      "wrong": ["אוקיאניה", "אפריקה", "דרום אמריקה"],
+      "fact": "cont-kg"
+    },
+    {
+      "id": "GEO-L2-110",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת האיים המלדיביים?",
+      "answer": "אסיה",
+      "wrong": ["אוקיאניה", "אפריקה", "צפון אמריקה"],
+      "fact": "cont-mv"
+    },
+    {
+      "id": "GEO-L2-111",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת אלג'יריה?",
+      "answer": "אפריקה",
+      "wrong": ["דרום אמריקה", "צפון אמריקה", "אוקיאניה"],
+      "fact": "cont-dz"
+    },
+    {
+      "id": "GEO-L2-112",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת סודאן?",
+      "answer": "אפריקה",
+      "wrong": ["אסיה", "אירופה", "אוקיאניה"],
+      "fact": "cont-sd"
+    },
+    {
+      "id": "GEO-L2-113",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת אוגנדה?",
+      "answer": "אפריקה",
+      "wrong": ["אסיה", "צפון אמריקה", "דרום אמריקה"],
+      "fact": "cont-ug"
+    },
+    {
+      "id": "GEO-L2-114",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת רואנדה?",
+      "answer": "אפריקה",
+      "wrong": ["דרום אמריקה", "אסיה", "אירופה"],
+      "fact": "cont-rw"
+    },
+    {
+      "id": "GEO-L2-115",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת ניגריה?",
+      "answer": "אפריקה",
+      "wrong": ["צפון אמריקה", "אוקיאניה", "דרום אמריקה"],
+      "fact": "cont-ng"
+    },
+    {
+      "id": "GEO-L2-116",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת גאנה?",
+      "answer": "אפריקה",
+      "wrong": ["אוקיאניה", "אירופה", "צפון אמריקה"],
+      "fact": "cont-gh"
+    },
+    {
+      "id": "GEO-L2-117",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת סנגל?",
+      "answer": "אפריקה",
+      "wrong": ["דרום אמריקה", "אסיה", "צפון אמריקה"],
+      "fact": "cont-sn"
+    },
+    {
+      "id": "GEO-L2-118",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת קמרון?",
+      "answer": "אפריקה",
+      "wrong": ["אירופה", "צפון אמריקה", "אסיה"],
+      "fact": "cont-cm"
+    },
+    {
+      "id": "GEO-L2-119",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת זמביה?",
+      "answer": "אפריקה",
+      "wrong": ["דרום אמריקה", "אוקיאניה", "אירופה"],
+      "fact": "cont-zm"
+    },
+    {
+      "id": "GEO-L2-120",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת ניז'ר?",
+      "answer": "אפריקה",
+      "wrong": ["אירופה", "אוקיאניה", "צפון אמריקה"],
+      "fact": "cont-ne"
+    },
+    {
+      "id": "GEO-L2-121",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת נמיביה?",
+      "answer": "אפריקה",
+      "wrong": ["אירופה", "צפון אמריקה", "אוקיאניה"],
+      "fact": "cont-na"
+    },
+    {
+      "id": "GEO-L2-122",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת מוזמביק?",
+      "answer": "אפריקה",
+      "wrong": ["צפון אמריקה", "אירופה", "דרום אמריקה"],
+      "fact": "cont-mz"
+    },
+    {
+      "id": "GEO-L2-123",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת חוף השנהב?",
+      "answer": "אפריקה",
+      "wrong": ["דרום אמריקה", "אירופה", "אסיה"],
+      "fact": "cont-ci"
+    },
+    {
+      "id": "GEO-L2-124",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת גואטמלה?",
+      "answer": "צפון אמריקה",
+      "wrong": ["אסיה", "אירופה", "אפריקה"],
+      "fact": "cont-gt"
+    },
+    {
+      "id": "GEO-L2-125",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת הונדורס?",
+      "answer": "צפון אמריקה",
+      "wrong": ["אסיה", "אפריקה", "אוקיאניה"],
+      "fact": "cont-hn"
+    },
+    {
+      "id": "GEO-L2-126",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת קוסטה ריקה?",
+      "answer": "צפון אמריקה",
+      "wrong": ["אסיה", "אפריקה", "אוקיאניה"],
+      "fact": "cont-cr"
+    },
+    {
+      "id": "GEO-L2-127",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת אל סלוודור?",
+      "answer": "צפון אמריקה",
+      "wrong": ["דרום אמריקה", "אפריקה", "אוקיאניה"],
+      "fact": "cont-sv"
+    },
+    {
+      "id": "GEO-L2-128",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת סורינאם?",
+      "answer": "דרום אמריקה",
+      "wrong": ["צפון אמריקה", "אוקיאניה", "אירופה"],
+      "fact": "cont-sr"
+    },
+    {
+      "id": "GEO-L2-129",
+      "level": 2,
+      "type": "mc",
+      "topic": "יבשות",
+      "q": "באיזו יבשת נמצאת פפואה גינאה החדשה?",
+      "answer": "אוקיאניה",
+      "wrong": ["אסיה", "צפון אמריקה", "דרום אמריקה"],
+      "fact": "cont-pg"
+    },
+    {
+      "id": "GEO-L1-057",
+      "level": 1,
+      "type": "mc",
+      "topic": "נהרות",
+      "q": "איזה נהר זורם דרך מצרים?",
+      "answer": "הנילוס",
+      "wrong": ["האמזונס", "הפרת", "הדנובה"]
+    },
+    {
+      "id": "GEO-L1-058",
+      "level": 1,
+      "type": "mc",
+      "topic": "ימים",
+      "q": "איזה ים נמצא בין אירופה לאפריקה?",
+      "answer": "הים התיכון",
+      "wrong": ["הים הבלטי", "הים הכספי", "הים הצפוני"]
+    },
+    {
+      "id": "GEO-L1-059",
+      "level": 1,
+      "type": "mc",
+      "topic": "הרים",
+      "q": "באיזו יבשת נמצא הר האוורסט?",
+      "answer": "אסיה",
+      "wrong": ["אפריקה", "אירופה", "דרום אמריקה"]
+    },
+    {
+      "id": "GEO-L1-060",
+      "level": 1,
+      "type": "mc",
+      "topic": "מדבריות",
+      "q": "באיזו יבשת נמצא מדבר סהרה?",
+      "answer": "אפריקה",
+      "wrong": ["אסיה", "אוסטרליה", "צפון אמריקה"]
+    },
+    {
+      "id": "GEO-L1-061",
+      "level": 1,
+      "type": "mc",
+      "topic": "איים",
+      "q": "מהו האי הגדול בעולם?",
+      "answer": "גרינלנד",
+      "wrong": ["מדגסקר", "בורנאו", "איסלנד"]
+    },
+    {
+      "id": "GEO-L1-062",
+      "level": 1,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר ניו יורק?",
+      "answer": "ארצות הברית",
+      "wrong": ["קנדה", "בריטניה", "אוסטרליה"]
+    },
+    {
+      "id": "GEO-L1-063",
+      "level": 1,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר ברצלונה?",
+      "answer": "ספרד",
+      "wrong": ["איטליה", "פורטוגל", "צרפת"]
+    },
+    {
+      "id": "GEO-L1-064",
+      "level": 1,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר ריו דה ז'ניירו?",
+      "answer": "ברזיל",
+      "wrong": ["ארגנטינה", "מקסיקו", "פורטוגל"]
+    },
+    {
+      "id": "GEO-L1-065",
+      "level": 1,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר סידני?",
+      "answer": "אוסטרליה",
+      "wrong": ["ניו זילנד", "קנדה", "דרום אפריקה"]
+    },
+    {
+      "id": "GEO-L1-066",
+      "level": 1,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו עיר נמצא הקולוסיאום?",
+      "answer": "רומא",
+      "wrong": ["אתונה", "מילאנו", "פריז"]
+    },
+    {
+      "id": "GEO-L1-067",
+      "level": 1,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו עיר נמצא ביג בן?",
+      "answer": "לונדון",
+      "wrong": ["פריז", "דבלין", "אדינבורו"]
+    },
+    {
+      "id": "GEO-L1-068",
+      "level": 1,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו מדינה נמצא המגדל הנטוי?",
+      "answer": "איטליה",
+      "wrong": ["ספרד", "צרפת", "יוון"]
+    },
+    {
+      "id": "GEO-L1-069",
+      "level": 1,
+      "type": "mc",
+      "topic": "אוקיינוסים",
+      "q": "איזה אוקיינוס נמצא בין אירופה לאמריקה?",
+      "answer": "האוקיינוס האטלנטי",
+      "wrong": ["האוקיינוס השקט", "האוקיינוס ההודי", "אוקיינוס הקרח הצפוני"]
+    },
+    {
+      "id": "GEO-L2-130",
+      "level": 2,
+      "type": "mc",
+      "topic": "נהרות",
+      "q": "מהו הנהר הגדול בעולם בכמות המים שהוא מוביל?",
+      "answer": "האמזונס",
+      "wrong": ["הנילוס", "המיסיסיפי", "היאנגצה"]
+    },
+    {
+      "id": "GEO-L2-131",
+      "level": 2,
+      "type": "mc",
+      "topic": "נהרות",
+      "q": "דרך איזו עיר זורם נהר הדנובה?",
+      "answer": "וינה",
+      "wrong": ["פראג", "ורשה", "ציריך"]
+    },
+    {
+      "id": "GEO-L2-132",
+      "level": 2,
+      "type": "mc",
+      "topic": "נהרות",
+      "q": "לאיזה ים נשפך נהר הנילוס?",
+      "answer": "הים התיכון",
+      "wrong": ["הים האדום", "האוקיינוס ההודי", "הים השחור"]
+    },
+    {
+      "id": "GEO-L2-133",
+      "level": 2,
+      "type": "mc",
+      "topic": "נהרות",
+      "q": "איזה נהר זורם דרך בגדד?",
+      "answer": "החידקל",
+      "wrong": ["הפרת", "הירדן", "הנילוס"]
+    },
+    {
+      "id": "GEO-L2-134",
+      "level": 2,
+      "type": "mc",
+      "topic": "הרים",
+      "q": "באיזו מדינה נמצא הר פוג'י?",
+      "answer": "יפן",
+      "wrong": ["סין", "קוריאה", "וייטנאם"]
+    },
+    {
+      "id": "GEO-L2-135",
+      "level": 2,
+      "type": "mc",
+      "topic": "הרים",
+      "q": "מהו ההר הגבוה באפריקה?",
+      "answer": "קילימנג'רו",
+      "wrong": ["קניה", "אטלס", "רוונזורי"]
+    },
+    {
+      "id": "GEO-L2-136",
+      "level": 2,
+      "type": "mc",
+      "topic": "הרים",
+      "q": "באיזו שרשרת הרים נמצא המון בלאן?",
+      "answer": "האלפים",
+      "wrong": ["הפירנאים", "הקרפטים", "האורל"]
+    },
+    {
+      "id": "GEO-L2-137",
+      "level": 2,
+      "type": "mc",
+      "topic": "הרים",
+      "q": "איזו שרשרת הרים עוברת לאורך מערב דרום אמריקה?",
+      "answer": "האנדים",
+      "wrong": ["הרוקי", "ההימלאיה", "האטלס"]
+    },
+    {
+      "id": "GEO-L2-138",
+      "level": 2,
+      "type": "mc",
+      "topic": "ימים",
+      "q": "איזה ים מחבר בין הים התיכון לים השחור דרך מיצרים?",
+      "answer": "ים מרמרה",
+      "wrong": ["הים האגאי", "הים האדריאטי", "הים הכספי"]
+    },
+    {
+      "id": "GEO-L2-139",
+      "level": 2,
+      "type": "mc",
+      "topic": "ימים",
+      "q": "מהו גוף המים הסגור הגדול בעולם?",
+      "answer": "הים הכספי",
+      "wrong": ["ים המלח", "אגם סופיריור", "אגם ויקטוריה"]
+    },
+    {
+      "id": "GEO-L2-140",
+      "level": 2,
+      "type": "mc",
+      "topic": "תעלות",
+      "q": "אילו שני ימים מחברת תעלת סואץ?",
+      "answer": "הים התיכון והים האדום",
+      "wrong": ["הים התיכון והים השחור", "הים האדום והמפרץ הפרסי", "הים האטלנטי והים התיכון"]
+    },
+    {
+      "id": "GEO-L2-141",
+      "level": 2,
+      "type": "mc",
+      "topic": "תעלות",
+      "q": "אילו אוקיינוסים מחברת תעלת פנמה?",
+      "answer": "האטלנטי והשקט",
+      "wrong": ["ההודי והשקט", "האטלנטי וההודי", "השקט והקרח הצפוני"]
+    },
+    {
+      "id": "GEO-L2-142",
+      "level": 2,
+      "type": "mc",
+      "topic": "מיצרים",
+      "q": "איזה מיצר מפריד בין ספרד למרוקו?",
+      "answer": "מיצר גיברלטר",
+      "wrong": ["מיצר הבוספורוס", "מיצר מגלן", "מיצר הורמוז"]
+    },
+    {
+      "id": "GEO-L2-143",
+      "level": 2,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר איסטנבול?",
+      "answer": "טורקיה",
+      "wrong": ["יוון", "בולגריה", "קפריסין"]
+    },
+    {
+      "id": "GEO-L2-144",
+      "level": 2,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר קזבלנקה?",
+      "answer": "מרוקו",
+      "wrong": ["אלג'יריה", "תוניסיה", "מצרים"]
+    },
+    {
+      "id": "GEO-L2-145",
+      "level": 2,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר מומבאי?",
+      "answer": "הודו",
+      "wrong": ["פקיסטן", "בנגלדש", "סרי לנקה"]
+    },
+    {
+      "id": "GEO-L2-146",
+      "level": 2,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר שנגחאי?",
+      "answer": "סין",
+      "wrong": ["יפן", "דרום קוריאה", "טייוואן"]
+    },
+    {
+      "id": "GEO-L2-147",
+      "level": 2,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר ונקובר?",
+      "answer": "קנדה",
+      "wrong": ["ארצות הברית", "אוסטרליה", "ניו זילנד"]
+    },
+    {
+      "id": "GEO-L2-148",
+      "level": 2,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר קרקוב?",
+      "answer": "פולין",
+      "wrong": ["צ'כיה", "הונגריה", "אוקראינה"]
+    },
+    {
+      "id": "GEO-L2-149",
+      "level": 2,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו מדינה נמצא האקרופוליס?",
+      "answer": "יוון",
+      "wrong": ["איטליה", "טורקיה", "מצרים"]
+    },
+    {
+      "id": "GEO-L2-150",
+      "level": 2,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו מדינה נמצאת פטרה?",
+      "answer": "ירדן",
+      "wrong": ["מצרים", "סוריה", "ערב הסעודית"]
+    },
+    {
+      "id": "GEO-L2-151",
+      "level": 2,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו מדינה נמצא פסל ישו הגואל הענק שעל ההר?",
+      "answer": "ברזיל",
+      "wrong": ["ארגנטינה", "פורטוגל", "מקסיקו"]
+    },
+    {
+      "id": "GEO-L2-152",
+      "level": 2,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו מדינה נמצא סטונהנג'?",
+      "answer": "בריטניה",
+      "wrong": ["אירלנד", "צרפת", "נורווגיה"]
+    },
+    {
+      "id": "GEO-L2-153",
+      "level": 2,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו מדינה נמצא מקדש בורובודור?",
+      "answer": "אינדונזיה",
+      "wrong": ["תאילנד", "קמבודיה", "הודו"]
+    },
+    {
+      "id": "GEO-L2-154",
+      "level": 2,
+      "type": "mc",
+      "topic": "אגמים",
+      "q": "על גבולן של אילו מדינות נמצאים מפלי הניאגרה?",
+      "answer": "ארצות הברית וקנדה",
+      "wrong": ["ארצות הברית ומקסיקו", "ברזיל וארגנטינה", "זמביה וזימבבואה"]
+    },
+    {
+      "id": "GEO-L2-155",
+      "level": 2,
+      "type": "mc",
+      "topic": "אגמים",
+      "q": "על גבולן של אילו מדינות נמצאים מפלי ויקטוריה?",
+      "answer": "זמביה וזימבבואה",
+      "wrong": ["קניה וטנזניה", "אוגנדה וקניה", "ברזיל וארגנטינה"]
+    },
+    {
+      "id": "GEO-L2-156",
+      "level": 2,
+      "type": "mc",
+      "topic": "אגמים",
+      "q": "על גבולן של אילו מדינות נמצאים מפלי איגואסו?",
+      "answer": "ברזיל וארגנטינה",
+      "wrong": ["פרו ובוליביה", "צ'ילה וארגנטינה", "ונצואלה וקולומביה"]
+    },
+    {
+      "id": "GEO-L2-157",
+      "level": 2,
+      "type": "mc",
+      "topic": "אגמים",
+      "q": "מהו האגם הגדול באפריקה?",
+      "answer": "ויקטוריה",
+      "wrong": ["טנגניקה", "צ'אד", "מלאווי"]
+    },
+    {
+      "id": "GEO-L2-158",
+      "level": 2,
+      "type": "mc",
+      "topic": "ימים",
+      "q": "מהו הים שבין איטליה לבלקן?",
+      "answer": "הים האדריאטי",
+      "wrong": ["הים האגאי", "הים הטירני", "הים היוני הצפוני"]
+    },
+    {
+      "id": "GEO-L3-271",
+      "level": 3,
+      "type": "mc",
+      "topic": "נהרות",
+      "q": "דרך כמה בירות אירופיות זורם הדנובה?",
+      "answer": "4",
+      "wrong": ["2", "3", "5"]
+    },
+    {
+      "id": "GEO-L3-272",
+      "level": 3,
+      "type": "mc",
+      "topic": "נהרות",
+      "q": "באיזו מדינה נמצאים מקורות נהר הדנובה?",
+      "answer": "גרמניה",
+      "wrong": ["שווייץ", "אוסטריה", "הונגריה"]
+    },
+    {
+      "id": "GEO-L3-273",
+      "level": 3,
+      "type": "mc",
+      "topic": "נהרות",
+      "q": "לאיזה ים נשפך נהר הוולגה?",
+      "answer": "הים הכספי",
+      "wrong": ["הים השחור", "הים הבלטי", "ים אזוב"]
+    },
+    {
+      "id": "GEO-L3-274",
+      "level": 3,
+      "type": "mc",
+      "topic": "נהרות",
+      "q": "מהו הנהר הארוך בסין?",
+      "answer": "היאנגצה",
+      "wrong": ["הנהר הצהוב", "המקונג", "האמור"]
+    },
+    {
+      "id": "GEO-L3-275",
+      "level": 3,
+      "type": "mc",
+      "topic": "נהרות",
+      "q": "דרך איזו עיר זורם נהר המקונג?",
+      "answer": "פנום פן",
+      "wrong": ["בנגקוק", "האנוי", "יאנגון"]
+    },
+    {
+      "id": "GEO-L3-276",
+      "level": 3,
+      "type": "mc",
+      "topic": "הרים",
+      "q": "מהו ההר הגבוה בצפון אמריקה?",
+      "answer": "דנאלי",
+      "wrong": ["ויטני", "לוגן", "רייניר"]
+    },
+    {
+      "id": "GEO-L3-277",
+      "level": 3,
+      "type": "mc",
+      "topic": "הרים",
+      "q": "מהו ההר הגבוה בדרום אמריקה?",
+      "answer": "אקונקגואה",
+      "wrong": ["צ'ימבורסו", "הואסקרן", "אוחוס דל סלאדו"]
+    },
+    {
+      "id": "GEO-L3-278",
+      "level": 3,
+      "type": "mc",
+      "topic": "הרים",
+      "q": "מהו ההר הגבוה באירופה לפי ההגדרה המקובלת?",
+      "answer": "אלברוס",
+      "wrong": ["מון בלאן", "מטרהורן", "מונטה רוזה"]
+    },
+    {
+      "id": "GEO-L3-279",
+      "level": 3,
+      "type": "mc",
+      "topic": "הרים",
+      "q": "מהו ההר השני בגובהו בעולם?",
+      "answer": "K2",
+      "wrong": ["קנצ'נג'ונגה", "לוטסה", "מקאלו"]
+    },
+    {
+      "id": "GEO-L3-280",
+      "level": 3,
+      "type": "mc",
+      "topic": "מדבריות",
+      "q": "מהו המדבר הגדול בעולם, כולל מדבריות קרים?",
+      "answer": "אנטארקטיקה",
+      "wrong": ["סהרה", "גובי", "המדבר הערבי"]
+    },
+    {
+      "id": "GEO-L3-281",
+      "level": 3,
+      "type": "mc",
+      "topic": "איים",
+      "q": "לאיזו מדינה שייך האי סרדיניה?",
+      "answer": "איטליה",
+      "wrong": ["צרפת", "ספרד", "יוון"]
+    },
+    {
+      "id": "GEO-L3-282",
+      "level": 3,
+      "type": "mc",
+      "topic": "איים",
+      "q": "לאיזו מדינה שייך האי קורסיקה?",
+      "answer": "צרפת",
+      "wrong": ["איטליה", "ספרד", "מלטה"]
+    },
+    {
+      "id": "GEO-L3-283",
+      "level": 3,
+      "type": "mc",
+      "topic": "איים",
+      "q": "לאיזו מדינה שייכים האיים הקנריים?",
+      "answer": "ספרד",
+      "wrong": ["פורטוגל", "מרוקו", "צרפת"]
+    },
+    {
+      "id": "GEO-L3-284",
+      "level": 3,
+      "type": "mc",
+      "topic": "איים",
+      "q": "לאיזו מדינה שייך האי מדיירה?",
+      "answer": "פורטוגל",
+      "wrong": ["ספרד", "איטליה", "יוון"]
+    },
+    {
+      "id": "GEO-L3-285",
+      "level": 3,
+      "type": "mc",
+      "topic": "איים",
+      "q": "לאיזו מדינה שייך האי בורנאו, בנוסף למלזיה וברוניי?",
+      "answer": "אינדונזיה",
+      "wrong": ["הפיליפינים", "תאילנד", "פפואה גינאה החדשה"]
+    },
+    {
+      "id": "GEO-L3-286",
+      "level": 3,
+      "type": "mc",
+      "topic": "מיצרים",
+      "q": "איזה מיצר מפריד בין אסיה לאמריקה?",
+      "answer": "מיצר ברינג",
+      "wrong": ["מיצר מגלן", "מיצר דייוויס", "מיצר טורס"]
+    },
+    {
+      "id": "GEO-L3-287",
+      "level": 3,
+      "type": "mc",
+      "topic": "מיצרים",
+      "q": "איזה מיצר מחבר את המפרץ הפרסי לאוקיינוס ההודי?",
+      "answer": "מיצר הורמוז",
+      "wrong": ["באב אל-מנדב", "מיצר מלאקה", "מיצר טיראן"]
+    },
+    {
+      "id": "GEO-L3-288",
+      "level": 3,
+      "type": "mc",
+      "topic": "מיצרים",
+      "q": "איזה מיצר מחבר את הים האדום למפרץ עדן?",
+      "answer": "באב אל-מנדב",
+      "wrong": ["מיצר הורמוז", "מיצר טיראן", "מיצר גיברלטר"]
+    },
+    {
+      "id": "GEO-L3-289",
+      "level": 3,
+      "type": "mc",
+      "topic": "אגמים",
+      "q": "מהו האגם הגבוה בעולם שאפשר לשוט בו?",
+      "answer": "טיטיקקה",
+      "wrong": ["באיקל", "ויקטוריה", "טנגניקה"]
+    },
+    {
+      "id": "GEO-L3-290",
+      "level": 3,
+      "type": "mc",
+      "topic": "אגמים",
+      "q": "על גבולן של אילו מדינות נמצא אגם טיטיקקה?",
+      "answer": "פרו ובוליביה",
+      "wrong": ["צ'ילה וארגנטינה", "אקוודור ופרו", "בוליביה וברזיל"]
+    },
+    {
+      "id": "GEO-L3-291",
+      "level": 3,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "מהי העיר הגדולה בטורקיה?",
+      "answer": "איסטנבול",
+      "wrong": ["אנקרה", "איזמיר", "אנטליה"]
+    },
+    {
+      "id": "GEO-L3-292",
+      "level": 3,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "מהי העיר הגדולה באוסטרליה?",
+      "answer": "סידני",
+      "wrong": ["מלבורן", "קנברה", "בריסביין"]
+    },
+    {
+      "id": "GEO-L3-293",
+      "level": 3,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר טימבוקטו?",
+      "answer": "מאלי",
+      "wrong": ["ניז'ר", "צ'אד", "מאוריטניה"]
+    },
+    {
+      "id": "GEO-L3-294",
+      "level": 3,
+      "type": "mc",
+      "topic": "ערים",
+      "q": "באיזו מדינה נמצאת העיר סמרקנד?",
+      "answer": "אוזבקיסטן",
+      "wrong": ["איראן", "קזחסטן", "טורקמניסטן"]
+    },
+    {
+      "id": "GEO-L3-295",
+      "level": 3,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו מדינה נמצא אנגקור ואט?",
+      "answer": "קמבודיה",
+      "wrong": ["תאילנד", "לאוס", "וייטנאם"]
+    },
+    {
+      "id": "GEO-L3-296",
+      "level": 3,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו מדינה נמצא אי הפסחא עם פסלי המואי?",
+      "answer": "צ'ילה",
+      "wrong": ["פרו", "ניו זילנד", "אקוודור"]
+    },
+    {
+      "id": "GEO-L3-297",
+      "level": 3,
+      "type": "mc",
+      "topic": "אתרים",
+      "q": "באיזו מדינה נמצאים איי גלאפגוס?",
+      "answer": "אקוודור",
+      "wrong": ["פרו", "צ'ילה", "קולומביה"]
+    },
+    {
+      "id": "GEO-L3-298",
+      "level": 3,
+      "type": "mc",
+      "topic": "גבולות",
+      "q": "עם כמה מדינות גובלת גרמניה ביבשה?",
+      "answer": "9",
+      "wrong": ["6", "7", "11"]
+    },
+    {
+      "id": "GEO-L3-299",
+      "level": 3,
+      "type": "mc",
+      "topic": "גבולות",
+      "q": "איזו מדינה מוקפת לגמרי בשטחה של דרום אפריקה?",
+      "answer": "לסוטו",
+      "wrong": ["אסוואטיני", "בוטסואנה", "נמיביה"]
+    },
+    {
+      "id": "GEO-L3-300",
+      "level": 3,
+      "type": "mc",
+      "topic": "גבולות",
+      "q": "איזו מדינה מוקפת לגמרי בשטחה של איטליה, מלבד הוותיקן?",
+      "answer": "סן מרינו",
+      "wrong": ["מונקו", "מלטה", "אנדורה"]
+    },
+    {
+      "id": "GEO-L3-301",
+      "level": 3,
+      "type": "mc",
+      "topic": "גבולות",
+      "q": "בין אילו שתי מדינות עובר הגבול היבשתי הארוך בעולם?",
+      "answer": "ארצות הברית וקנדה",
+      "wrong": ["רוסיה וקזחסטן", "צ'ילה וארגנטינה", "סין ומונגוליה"]
+    },
+    {
+      "id": "GEO-L1-070",
+      "level": 1,
+      "type": "tf",
+      "topic": "יבשות",
+      "q": "אוסטרליה היא גם מדינה וגם יבשת.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L1-071",
+      "level": 1,
+      "type": "tf",
+      "topic": "ימים",
+      "q": "הים המלח הוא הים הגדול בעולם.",
+      "answer": false
+    },
+    {
+      "id": "GEO-L1-072",
+      "level": 1,
+      "type": "tf",
+      "topic": "אוקיינוסים",
+      "q": "האוקיינוס השקט הוא הגדול בעולם.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L2-159",
+      "level": 2,
+      "type": "tf",
+      "topic": "ערים",
+      "q": "איסטנבול נמצאת על שתי יבשות.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L2-160",
+      "level": 2,
+      "type": "tf",
+      "topic": "נהרות",
+      "q": "נהר התמזה זורם דרך פריז.",
+      "answer": false
+    },
+    {
+      "id": "GEO-L2-161",
+      "level": 2,
+      "type": "tf",
+      "topic": "גבולות",
+      "q": "לבוליביה אין חוף ים.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L2-162",
+      "level": 2,
+      "type": "tf",
+      "topic": "גבולות",
+      "q": "לשווייץ אין חוף ים.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L2-163",
+      "level": 2,
+      "type": "tf",
+      "topic": "בירות",
+      "q": "בירת ברזיל היא ריו דה ז'ניירו.",
+      "answer": false
+    },
+    {
+      "id": "GEO-L2-164",
+      "level": 2,
+      "type": "tf",
+      "topic": "בירות",
+      "q": "בירת שווייץ היא ז'נבה.",
+      "answer": false
+    },
+    {
+      "id": "GEO-L2-165",
+      "level": 2,
+      "type": "tf",
+      "topic": "ערים",
+      "q": "ונציה נבנתה על יותר ממאה איים קטנים.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L2-166",
+      "level": 2,
+      "type": "tf",
+      "topic": "אקלים",
+      "q": "באנטארקטיקה יורד מעט מאוד משקעים, ולכן היא נחשבת מדבר.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L3-302",
+      "level": 3,
+      "type": "tf",
+      "topic": "גבולות",
+      "q": "לקזחסטן יש חוף לאוקיינוס.",
+      "answer": false
+    },
+    {
+      "id": "GEO-L3-303",
+      "level": 3,
+      "type": "tf",
+      "topic": "גבולות",
+      "q": "פרגוואי גובלת בים.",
+      "answer": false
+    },
+    {
+      "id": "GEO-L3-304",
+      "level": 3,
+      "type": "tf",
+      "topic": "גבולות",
+      "q": "רוב שטחה של רוסיה נמצא ביבשת אסיה.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L3-305",
+      "level": 3,
+      "type": "tf",
+      "topic": "איים",
+      "q": "גרינלנד שייכת לממלכת דנמרק.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L3-306",
+      "level": 3,
+      "type": "tf",
+      "topic": "נהרות",
+      "q": "הנילוס זורם מדרום לצפון.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L3-307",
+      "level": 3,
+      "type": "tf",
+      "topic": "הרים",
+      "q": "הר הקילימנג'רו נמצא בקניה.",
+      "answer": false
+    },
+    {
+      "id": "GEO-L3-308",
+      "level": 3,
+      "type": "tf",
+      "topic": "שעות",
+      "q": "ברוסיה יש יותר מעשרה אזורי זמן.",
+      "answer": true
+    },
+    {
+      "id": "GEO-L1-073",
+      "level": 1,
+      "type": "slider",
+      "topic": "יבשות",
+      "q": "כמה אוקיינוסים יש לפי החלוקה המקובלת היום?",
+      "answer": 5,
+      "min": 1,
+      "max": 10,
+      "unit": "אוקיינוסים"
+    },
+    {
+      "id": "GEO-L2-167",
+      "level": 2,
+      "type": "slider",
+      "topic": "הרים",
+      "q": "מה גובה האוורסט במטרים (המדידה הרשמית מ-2020)?",
+      "answer": 8849,
+      "min": 6000,
+      "max": 11000,
+      "unit": "מטר"
+    },
+    {
+      "id": "GEO-L2-168",
+      "level": 2,
+      "type": "slider",
+      "topic": "הרים",
+      "q": "מה גובה הקילימנג'רו במטרים (מעוגל)?",
+      "answer": 5895,
+      "min": 3000,
+      "max": 8000,
+      "unit": "מטר"
+    },
+    {
+      "id": "GEO-L2-169",
+      "level": 2,
+      "type": "slider",
+      "topic": "גבולות",
+      "q": "כמה מדינות יש ביבשת דרום אמריקה (מדינות ריבוניות)?",
+      "answer": 12,
+      "min": 5,
+      "max": 20,
+      "unit": "מדינות"
+    },
+    {
+      "id": "GEO-L3-309",
+      "level": 3,
+      "type": "slider",
+      "topic": "ימים",
+      "q": "מה העומק המרבי של תעלת מריאנה במטרים, בקירוב מעוגל לאלפים?",
+      "answer": 11000,
+      "min": 5000,
+      "max": 15000,
+      "unit": "מטר"
+    },
+    {
+      "id": "GEO-L3-310",
+      "level": 3,
+      "type": "slider",
+      "topic": "גבולות",
+      "q": "עם כמה מדינות גובלת סין ביבשה?",
+      "answer": 14,
+      "min": 5,
+      "max": 25,
+      "unit": "מדינות"
+    },
+    {
+      "id": "GEO-L3-311",
+      "level": 3,
+      "type": "slider",
+      "topic": "גבולות",
+      "q": "כמה מדינות יש ביבשת אפריקה (חברות באו\"ם)?",
+      "answer": 54,
+      "min": 30,
+      "max": 70,
+      "unit": "מדינות"
+    }
+  ]
+}

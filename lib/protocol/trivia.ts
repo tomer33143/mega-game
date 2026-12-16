@@ -1,10 +1,19 @@
 /** Trivia views (stage 4). The correct answer is public only from the reveal on. */
 export type TriviaStage = 'level' | 'question' | 'reveal' | 'board' | 'final';
-export type TriviaAnswerValue = number | boolean;
+/** mc: option index; tf: true/false; slider/keypad: a number; order: item indexes in the chosen order. */
+export type TriviaAnswerValue = number | boolean | number[];
+
+/** A picture with the question (stage 4.5). */
+export type PublicTriviaMedia =
+  | { kind: 'flag'; code: string }
+  | { kind: 'shape'; code: string }
+  | { kind: 'israel_map'; lat: number; lng: number };
 
 export interface PublicTriviaQuestion {
-  type: 'mc' | 'tf' | 'slider';
+  type: 'mc' | 'tf' | 'slider' | 'order' | 'keypad';
   text: string;
+  /** The question's category (shown above it in a mix). */
+  category: string;
   topic: string;
   level: 1 | 2 | 3;
   /** Multiple choice: the 4 options in this game's (shuffled) order. */
@@ -13,9 +22,14 @@ export interface PublicTriviaQuestion {
   min: number | null;
   max: number | null;
   unit: string | null;
+  /** Order: the 4 items, shuffled (never already in the right order). */
+  items: string[] | null;
+  media: PublicTriviaMedia | null;
 }
 
 export interface PublicTriviaState {
+  /** The game's category (`TriviaCategoryId`: its look, and "mix"). */
+  category: string;
   stage: TriviaStage;
   /** 0-based question number. */
   index: number;
@@ -28,7 +42,7 @@ export interface PublicTriviaState {
   answered: string[];
   /** Only from the reveal on. */
   reveal: {
-    /** mc: option index; tf: true/false; slider: the number. */
+    /** mc: option index; tf: true/false; slider/keypad: the number; order: item indexes in the right order. */
     correct: TriviaAnswerValue;
     answers: Record<string, TriviaAnswerValue>;
     points: Record<string, number>;

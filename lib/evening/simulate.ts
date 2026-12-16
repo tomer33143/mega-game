@@ -14,7 +14,7 @@ import { handTotal, legalMoves } from '@/lib/games/blackjack/rules';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
 import { CoinSide } from '@/lib/games/coinFlip';
-import { Rng } from '@/lib/random';
+import { Rng, shuffle } from '@/lib/random';
 import {
   coinGuess,
   createEvening,
@@ -83,27 +83,29 @@ registerBot('trivia', (game, rng, isConnected) => {
   const g = game as TriviaState;
   if (g.stage !== 'question') return [];
   const q = g.questions[g.index];
+  const answer = (): unknown => {
+    switch (q.type) {
+      case 'mc':
+        return rng() < 0.5 ? (q.correct as number) : Math.floor(rng() * 4);
+      case 'tf':
+        return rng() < 0.6 ? (q.correct as boolean) : !(q.correct as boolean);
+      case 'keypad':
+        return rng() < 0.5 ? (q.correct as number) : (q.correct as number) + 1;
+      case 'order':
+        return rng() < 0.4 ? [...(q.correct as number[])] : shuffle([0, 1, 2, 3], rng);
+      default:
+        return Math.max(
+          q.min!,
+          Math.min(
+            q.max!,
+            Math.round((q.correct as number) + (rng() - 0.5) * (q.max! - q.min!) * 0.2),
+          ),
+        );
+    }
+  };
   return g.playerIds
     .filter((id) => isConnected(id) && !(id in g.answers) && rng() < 0.9)
-    .map((playerId) => {
-      const value =
-        q.type === 'mc'
-          ? rng() < 0.5
-            ? (q.correct as number)
-            : Math.floor(rng() * 4)
-          : q.type === 'tf'
-            ? rng() < 0.6
-              ? (q.correct as boolean)
-              : !(q.correct as boolean)
-            : Math.max(
-                q.min!,
-                Math.min(
-                  q.max!,
-                  Math.round((q.correct as number) + (rng() - 0.5) * (q.max! - q.min!) * 0.2),
-                ),
-              );
-      return { playerId, action: { type: 'answer', index: g.index, value } };
-    });
+    .map((playerId) => ({ playerId, action: { type: 'answer', index: g.index, value: answer() } }));
 });
 
 registerBot('crash', (game, rng, isConnected) => {
