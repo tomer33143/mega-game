@@ -7,7 +7,12 @@ import { PublicBlackjackState, PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
 import { BlackjackScene } from './BlackjackScene';
+import { handTotal } from '@/lib/games/blackjack/rules';
+import { BLACKJACK_DEALER_PAUSE_SECONDS } from '@/lib/economy/config';
 import styles from './BlackjackStage.module.css';
+
+/** The hole card's slow turn in BlackjackScene (ms, after the pause). */
+const HOLE_FLIP_MS = 1600;
 
 const fmt = (n: number) => n.toLocaleString('he-IL');
 
@@ -59,6 +64,21 @@ export function BlackjackStage({
     if (view.stage === 'dealer' && dealerCards > 2) soundManager.effect('heartbeat');
   }, [dealerCards, view.stage]);
   const dealerBust = view.stage === 'settle' && (view.dealerTotal ?? 0) > 21;
+  // Until the hole card has turned on screen, the label shows only the up card.
+  const [holeShownAt, setHoleShownAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (view.stage !== 'dealer') {
+      setHoleShownAt(null);
+      return;
+    }
+    const wait = BLACKJACK_DEALER_PAUSE_SECONDS * 1000 + HOLE_FLIP_MS * 0.6;
+    const t = setTimeout(() => setHoleShownAt(Date.now()), wait);
+    return () => clearTimeout(t);
+  }, [view.stage, view.hand]);
+  const dealerShown =
+    view.stage === 'dealer' && holeShownAt === null && view.dealer[0]
+      ? handTotal([view.dealer[0]]).total
+      : view.dealerTotal;
   useEffect(() => {
     if (view.stage !== 'settle') return;
     const won = Object.values(view.results).some((r) => r.returned > r.staked);
@@ -99,7 +119,11 @@ export function BlackjackStage({
               : 'חלוקת זכיות';
 
   return (
-    <div className={styles.stage} data-party={dealerBust ? '' : undefined}>
+    <div
+      className={styles.stage}
+      data-party={dealerBust ? '' : undefined}
+      data-crowd={seats.length > 7 ? '' : undefined}
+    >
       <BlackjackScene
         view={view}
         seats={seats}
@@ -123,7 +147,7 @@ export function BlackjackStage({
         <div className={styles.dealerLabel} ref={bind('__dealer')}>
           <span>{female ? 'מאיה' : 'רון'}</span>
           <b data-bust={(view.dealerTotal ?? 0) > 21 ? '' : undefined}>
-            {view.dealerBlackjack ? 'BJ' : view.dealerTotal}
+            {view.dealerBlackjack && dealerShown === view.dealerTotal ? 'BJ' : dealerShown}
           </b>
         </div>
       )}

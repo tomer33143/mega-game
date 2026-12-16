@@ -67,13 +67,32 @@ export function CrashStage({ view, players }: { view: PublicCrashState; players:
   // Music and sounds.
   useEffect(() => {
     tableMusic.setFlavor('casino');
-    tableMusic.setMood(view.stage === 'flying' ? 'tension' : 'lounge');
+    // In flight the music steps aside: the climbing notes are the tension.
+    tableMusic.setMood(view.stage === 'flying' ? 'off' : 'lounge');
   }, [view.stage]);
   useEffect(() => () => tableMusic.stop(), []);
   useEffect(() => {
-    if (view.stage === 'crashed') soundManager.effect('boom');
-    if (view.stage === 'launch') soundManager.effect('whoosh');
+    if (view.stage === 'crashed') soundManager.effect('pop');
+    if (view.stage === 'launch') soundManager.effect('liftoff');
   }, [key, view.stage]);
+  // A soft note at each step of the multiplier: fast at first, then quicker and
+  // higher the longer the rocket climbs (steps of 0.1x to 2x, then wider).
+  const climb = useRef({ key: '', next: 1.1, step: 0, at: 0 });
+  useEffect(() => {
+    const c = climb.current;
+    if (view.stage !== 'flying') {
+      c.key = '';
+      return;
+    }
+    if (c.key !== key) Object.assign(c, { key, next: 1.1, step: 0, at: 0 });
+    const t = Date.now();
+    if (mult >= c.next && t - c.at >= 140) {
+      soundManager.climb(c.step++);
+      c.at = t;
+      const gap = c.next < 2 ? 0.1 : c.next < 5 ? 0.25 : c.next < 10 ? 0.5 : 1;
+      while (c.next <= mult) c.next = Math.round((c.next + gap) * 100) / 100;
+    }
+  });
   const cashedCount = Object.keys(view.cashed).length;
   const prevCashed = useRef(0);
   useEffect(() => {

@@ -111,15 +111,15 @@ export const TRIVIA_SLIDER_NEAR_SHARE = 0.5;
 export const TRIVIA_SLIDER_ZERO_AT = 0.1;
 /** Screen times between questions (seconds). */
 export const TRIVIA_LEVEL_INTRO_SECONDS = 3.5;
-export const TRIVIA_REVEAL_SECONDS = 6;
-export const TRIVIA_BOARD_SECONDS = 4.5;
+export const TRIVIA_REVEAL_SECONDS = 7;
+export const TRIVIA_BOARD_SECONDS = 5;
 export const TRIVIA_FINAL_SECONDS = 6;
 
 /** Crash (stage 4): rounds per session, and phase lengths (seconds). */
 export const CRASH_ROUNDS = 5;
 export const CRASH_BET_SECONDS = 15;
-export const CRASH_LAUNCH_SECONDS = 2.5;
-export const CRASH_RESULT_SECONDS = 4.5;
+export const CRASH_LAUNCH_SECONDS = 3;
+export const CRASH_RESULT_SECONDS = 6;
 /** Return to player: P(reach x) = CRASH_RTP / x, so the house edge is 3% and 3% of rounds crash at 1.00x. */
 export const CRASH_RTP = 0.97;
 /** Hard cap: whoever is still in at this multiplier gets it. */
@@ -137,7 +137,7 @@ export const ROULETTE_SPIN_SECONDS = 6;
 /** The ball settles into the drawn pocket during the first part of the result. */
 export const ROULETTE_SETTLE_SECONDS = 3.5;
 /** The whole result stage, settling included. */
-export const ROULETTE_RESULT_SECONDS = 10;
+export const ROULETTE_RESULT_SECONDS = 11;
 /** Chip values on the phone. */
 export const ROULETTE_CHIPS = [10, 25, 50, 100] as const;
 
@@ -149,13 +149,15 @@ export const BLACKJACK_RESHUFFLE_AT = 0.25;
 export const BLACKJACK_BET_SECONDS = 15;
 export const BLACKJACK_DECISION_SECONDS = 15;
 /** Dealing animation: base plus a little per card. */
-export const BLACKJACK_DEAL_SECONDS = 2.2;
-export const BLACKJACK_DEAL_PER_CARD_SECONDS = 0.28;
+export const BLACKJACK_DEAL_SECONDS = 2.8;
+export const BLACKJACK_DEAL_PER_CARD_SECONDS = 0.45;
 /** The hole card turns slowly before the dealer draws. */
-export const BLACKJACK_HOLE_REVEAL_SECONDS = 2.2;
+export const BLACKJACK_HOLE_REVEAL_SECONDS = 3;
+/** A breath after the last player's card lands, before the dealer's turn (inside the reveal stage). */
+export const BLACKJACK_DEALER_PAUSE_SECONDS = 1.3;
 /** Each dealer card, with rising tension. */
-export const BLACKJACK_DEALER_CARD_SECONDS = 1.4;
-export const BLACKJACK_SETTLE_SECONDS = 5.5;
+export const BLACKJACK_DEALER_CARD_SECONDS = 2;
+export const BLACKJACK_SETTLE_SECONDS = 7;
 
 /** Stage 4.5 M6: emoji reactions from the phones (one per player per this long). */
 export const REACTION_COOLDOWN_MS = 1500;

@@ -49,6 +49,25 @@ describe('stage 4 M6: a full evening through all six games', () => {
     });
   }
 
+  it('twelve players (the room maximum) through every game, poker seats only ten', () => {
+    const players = Array.from({ length: 12 }, (_, i) => `p${i + 1}`);
+    let pokerSeats = 0;
+    const { final, history } = playEvening(players, ORDER.length, 7, {
+      config: { chooser: 'host', gamePool: POOL },
+      vote: hostPicksInOrder(),
+      onStep: (s) => {
+        if (s.phase === 'buyin' && s.currentGame === 'poker' && s.table)
+          pokerSeats = Math.max(pokerSeats, s.table.seated.length);
+        return s;
+      },
+    });
+    expect(final.phase).toBe('finished');
+    expect(playedKinds(history)).toEqual(ORDER);
+    expect(checkBalance(final.economy).ok).toBe(true);
+    expect(pokerSeats).toBeGreaterThan(0);
+    expect(pokerSeats).toBeLessThanOrEqual(10);
+  });
+
   it('TV refresh after every step and a phone that drops out halfway', () => {
     for (const seed of [11, 12]) {
       let steps = 0;

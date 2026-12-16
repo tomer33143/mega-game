@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { PublicBlackjackState } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
+import { BLACKJACK_DEALER_PAUSE_SECONDS } from '@/lib/economy/config';
 import { buildDealer } from '../poker/dealerModel';
 import { cardMaterial, cardTexture, setCardAnisotropy } from '../poker/PokerScene';
 import { onFourColorChange } from '@/components/poker/tvCard';
@@ -304,11 +305,16 @@ export function BlackjackScene(props: BlackjackSceneProps) {
       if (!s) return null;
       const side = new THREE.Vector3(Math.cos(s.angle), 0, -Math.sin(s.angle));
       const toCenter = new THREE.Vector3(-Math.sin(s.angle), 0, -Math.cos(s.angle));
-      const handOffset = hands > 1 ? (h - (hands - 1) / 2) * 0.95 : 0;
+      // Up to 12 seats: past 7 the seats are close, so cards fan tighter and a
+      // split hand sits in front of the first (toward the dealer) instead of beside it.
+      const crowded = propsRef.current.seats.length > 7;
+      const step = crowded ? 0.17 : 0.26;
+      const handOffset = hands > 1 && !crowded ? (h - (hands - 1) / 2) * 0.95 : 0;
+      const handDepth = hands > 1 && crowded ? h * 0.62 : 0;
       return s.spot
         .clone()
-        .add(toCenter.clone().multiplyScalar(0.5))
-        .add(side.clone().multiplyScalar(handOffset + j * 0.26))
+        .add(toCenter.clone().multiplyScalar(0.5 + handDepth))
+        .add(side.clone().multiplyScalar(handOffset + j * step - (crowded ? 0.12 : 0)))
         .add(toCenter.clone().multiplyScalar(-j * 0.06))
         .setY(0.012 + j * 0.004);
     };
@@ -365,12 +371,37 @@ export function BlackjackScene(props: BlackjackSceneProps) {
         const p = DEALER_CARDS.clone().add(new THREE.Vector3((j - 0.5) * 0.42, 0.004 * j, 0));
         want.set(`d:${j}`, { card: c, pos: p, order: j * 10 + 9 });
       });
+      // A split moves a seat's second card into a new hand: carry its 3D card to the
+      // new slot (it slides there) instead of leaving the old face in the first hand.
+      for (const [k, w] of want) {
+        if (k.startsWith('d:') || cards.get(k)?.userData.card === w.card) continue;
+        const seat = k.slice(0, k.indexOf(':') + 1);
+        const from = [...cards.keys()].find(
+          (k2) =>
+            k2 !== k &&
+            k2.startsWith(seat) &&
+            cards.get(k2)!.userData.card === w.card &&
+            want.get(k2)?.card !== w.card,
+        );
+        if (!from) continue;
+        const moving = cards.get(from)!;
+        const stale = cards.get(k);
+        cards.set(k, moving);
+        if (stale) cards.set(from, stale);
+        else cards.delete(from);
+      }
+      // Any card still showing another face (e.g. a refresh mid-split) is corrected.
+      for (const [k, w] of want) {
+        const g = cards.get(k);
+        if (g && !k.startsWith('d:') && g.userData.card !== w.card) setFace(g, w.card);
+      }
       const fresh = [...want.entries()]
         .filter(([k]) => !cards.has(k))
         .sort((a, b) => a[1].order - b[1].order);
       dealQueueAt = Math.max(dealQueueAt, t);
       for (const [k, w] of fresh) {
         const g = makeCard(w.card);
+        if (!k.startsWith('d:') && order.length > 7) g.scale.setScalar(0.78);
         g.position.copy(SHOE_POS);
         g.rotation.copy(FACE_DOWN);
         scene.add(g);
@@ -383,14 +414,14 @@ export function BlackjackScene(props: BlackjackSceneProps) {
           fromRot: FACE_DOWN,
           toRot: isHole ? FACE_DOWN : FACE_UP,
           start: dealQueueAt,
-          dur: 420,
+          dur: 520,
           arc: 0.45,
           onStart: () => {
             soundManager.effect('card');
             dealPulse = 0.4;
           },
         });
-        dealQueueAt += 280;
+        dealQueueAt += 420;
       }
       // Moved cards (a split) and the hole card turning.
       for (const [k, w] of want) {
@@ -404,8 +435,9 @@ export function BlackjackScene(props: BlackjackSceneProps) {
             to: w.pos,
             fromRot: FACE_DOWN,
             toRot: FACE_UP,
-            start: t + 350,
-            dur: 1400,
+            // The table breathes first (the last player's card lands), then the slow turn.
+            start: t + BLACKJACK_DEALER_PAUSE_SECONDS * 1000,
+            dur: 1600,
             arc: 0.5,
             onStart: () => soundManager.effect('reveal'),
           });

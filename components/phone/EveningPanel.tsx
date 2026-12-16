@@ -31,8 +31,7 @@ import { CrashPhone } from './house/CrashPhone';
 import { RoulettePhone } from './house/RoulettePhone';
 import { BlackjackPhone } from './house/BlackjackPhone';
 import styles from './EveningPanel.module.css';
-import { WIN_TIER_LABEL, winTier } from '@/lib/evening/fx';
-import { vibrate } from '@/lib/sound';
+import { ResultCard } from './ResultCard';
 import { PlayerTag } from '@/components/avatar';
 
 interface EveningPanelProps {
@@ -212,91 +211,7 @@ export function EveningPanel({
           )}
 
         {evening.phase === 'results' && evening.result && (
-          <div className={styles.center}>
-            {!evening.result.refunded && (
-              <PhoneWinTier net={evening.result.net[me.id] ?? 0} game={evening.gameNumber} />
-            )}
-            {evening.result.refunded ? (
-              <p className={styles.big}>
-                {evening.result.pure ? 'המשחק בוטל, הכניסה הוחזרה' : 'המשחק בוטל, ההימור הוחזר'}
-              </p>
-            ) : evening.result.mode === 'prize' ? (
-              <>
-                <p
-                  className={styles.big}
-                  data-sign={(evening.result.payouts[me.id] ?? 0) > 0 ? 'up' : undefined}
-                >
-                  {(evening.result.payouts[me.id] ?? 0) > 0
-                    ? `+${chips(evening.result.payouts[me.id])} 🪙`
-                    : 'הפעם בלי פרס'}
-                </p>
-                <p className={styles.sub}>
-                  צברת {chips(evening.result.scores?.[me.id] ?? 0)} נקודות
-                </p>
-              </>
-            ) : evening.result.mode === 'house' ? (
-              (evening.result.bets[me.id] ?? 0) > 0 ? (
-                <>
-                  <p
-                    className={styles.big}
-                    data-sign={evening.result.net[me.id] >= 0 ? 'up' : 'down'}
-                  >
-                    {signed(evening.result.net[me.id])} 🪙
-                  </p>
-                  <p className={styles.sub}>
-                    הימרת {chips(evening.result.bets[me.id])} נגד הבית, חזרו{' '}
-                    {chips(evening.result.payouts[me.id])}
-                  </p>
-                </>
-              ) : (
-                <p className={styles.big}>לא הימרת הפעם</p>
-              )
-            ) : evening.result.pure ? (
-              me.id in evening.result.bets ? (
-                <>
-                  <p
-                    className={styles.big}
-                    data-sign={evening.result.net[me.id] >= 0 ? 'up' : 'down'}
-                  >
-                    {signed(evening.result.net[me.id])} 🪙
-                  </p>
-                  <p className={styles.sub}>
-                    נכנסת עם {chips(evening.result.bets[me.id])}, יצאת עם{' '}
-                    {chips(evening.result.payouts[me.id])}
-                  </p>
-                </>
-              ) : (
-                <p className={styles.big}>צפית מהצד הפעם</p>
-              )
-            ) : me.id in evening.result.bets ? (
-              <>
-                <p
-                  className={styles.big}
-                  data-sign={evening.result.net[me.id] >= 0 ? 'up' : 'down'}
-                >
-                  {signed(evening.result.net[me.id])} 🪙
-                </p>
-                <p className={styles.sub}>
-                  הימרת {chips(evening.result.bets[me.id])}, קיבלת{' '}
-                  {chips(evening.result.payouts[me.id])}
-                </p>
-              </>
-            ) : (
-              <p className={styles.big}>לא הימרת על הקופה</p>
-            )}
-            {evening.result.potWinnerId === me.id && (
-              <p className={styles.crown}>
-                👑{' '}
-                {evening.result.mode === 'prize'
-                  ? 'הכי הרבה נקודות!'
-                  : evening.result.mode === 'house'
-                    ? 'שובר/ת את הקופה של הבית!'
-                    : evening.result.pure
-                      ? 'הרווח הכי גדול בשולחן!'
-                      : 'זכית בקופה!'}
-              </p>
-            )}
-          </div>
+          <ResultCard result={evening.result} me={me} players={players} wallet={balance} />
         )}
 
         {(evening.phase === 'reveal' || evening.phase === 'playing') && evening.extras && (
@@ -643,24 +558,4 @@ function CoinPanel({
 function gameLabel(evening: PublicEveningState): string {
   const last = evening.finalAt ?? (evening.totalGames > 0 ? evening.totalGames : null);
   return last ? `משחק ${evening.gameNumber}/${last}` : `משחק ${evening.gameNumber}`;
-}
-
-/** Stage 4.5 M6: BIG / MEGA / EPIC on your own phone, with a vibration that grows with it. */
-const TIER_BUZZ = {
-  big: [40, 60, 40],
-  mega: [60, 50, 60, 50, 120],
-  epic: [80, 40, 80, 40, 80, 40, 300],
-} as const;
-
-function PhoneWinTier({ net, game }: { net: number; game: number }) {
-  const tier = winTier(net);
-  useEffect(() => {
-    if (tier) vibrate([...TIER_BUZZ[tier]]);
-  }, [tier, game]);
-  if (!tier) return null;
-  return (
-    <p className={styles.winTier} data-tier={tier} dir="ltr">
-      {WIN_TIER_LABEL[tier]}!
-    </p>
-  );
 }

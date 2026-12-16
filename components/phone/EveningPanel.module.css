@@ -307,36 +307,3 @@
   color: #1a0f00;
   font-size: 0.9rem;
 }
-
-/* Stage 4.5 M6: win tier on the phone. */
-.winTier {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 2.4rem;
-  font-weight: 900;
-  font-style: italic;
-  text-align: center;
-  background: linear-gradient(180deg, #fff, #ffe27a 45%, #ff9d00);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 12px rgba(255, 157, 0, 0.8));
-  animation: tierSlam 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both;
-}
-
-.winTier[data-tier='mega'] {
-  background-image: linear-gradient(180deg, #fff, #7af6ff 45%, #c04dff);
-  filter: drop-shadow(0 0 12px rgba(192, 77, 255, 0.8));
-}
-
-.winTier[data-tier='epic'] {
-  background-image: linear-gradient(180deg, #fff, #ff5ee0 45%, #ff2e2e);
-  filter: drop-shadow(0 0 14px rgba(255, 46, 46, 0.9));
-}
-
-@keyframes tierSlam {
-  from {
-    transform: scale(2.4);
-    opacity: 0;
-  }
-}

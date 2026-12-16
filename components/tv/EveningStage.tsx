@@ -194,7 +194,11 @@ export function EveningStage({
         {pub.phase === 'choosing' &&
           pub.choice &&
           (pub.choice.chooser === 'host' ? (
-            <GamePicker choice={pub.choice} onPick={onPickGame} />
+            <GamePicker
+              choice={pub.choice}
+              onPick={onPickGame}
+              players={Object.keys(pub.wallets).length}
+            />
           ) : (
             <GameVote choice={pub.choice} byId={byId} />
           ))}

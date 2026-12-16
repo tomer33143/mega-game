@@ -331,3 +331,10 @@
     animation: none !important;
   }
 }
+
+.seats {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--neon-amber, #ffc23d);
+  line-height: 1.2;
+}

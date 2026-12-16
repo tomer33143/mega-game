@@ -3,6 +3,7 @@ import {
   BLACKJACK_DEAL_PER_CARD_SECONDS,
   BLACKJACK_DEAL_SECONDS,
   BLACKJACK_DEALER_CARD_SECONDS,
+  BLACKJACK_DEALER_PAUSE_SECONDS,
   BLACKJACK_DECISION_SECONDS,
   BLACKJACK_DECKS,
   BLACKJACK_HANDS,
@@ -225,7 +226,7 @@ function revealDealer(s: BlackjackState, now: number): BlackjackState {
     stage: 'dealer',
     holeHidden: false,
     stageStartedAt: now,
-    stageEndsAt: now + sec(BLACKJACK_HOLE_REVEAL_SECONDS),
+    stageEndsAt: now + sec(BLACKJACK_DEALER_PAUSE_SECONDS + BLACKJACK_HOLE_REVEAL_SECONDS),
   };
 }
 
@@ -353,7 +354,7 @@ export const blackjackModule: GameModule<
   id: 'blackjack',
   kind: 'house',
   minPlayers: 1,
-  maxPlayers: 7,
+  maxPlayers: 12,
   start: ({ playerIds, now, rng, wallets }) => startBlackjack(playerIds, now, rng, wallets),
   onAction: (s, playerId, action, ctx) => {
     const a = action as { type?: string; amount?: number; hand?: number };

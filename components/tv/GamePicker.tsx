@@ -1,5 +1,6 @@
 'use client';
 
+import { getGameModule } from '@/lib/games/registry';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CATEGORY_ORDER } from '@/lib/evening/categories';
 import { PublicEveningState, PublicGameOption } from '@/lib/protocol';
@@ -15,6 +16,9 @@ const KIND_LABEL: Record<PublicGameOption['kind'], string> = {
   prize: '🎁 פרס לפי ניקוד',
 };
 
+/** How many can play a game at once (the rest watch). */
+const seatsOf = (id: string) => getGameModule(id)?.maxPlayers ?? Infinity;
+
 /**
  * Stage 4: the host picks the next game on the TV, like a streaming menu: a row
  * per category with big cards. Mouse (hover = preview, click = pick) or keyboard
@@ -23,9 +27,12 @@ const KIND_LABEL: Record<PublicGameOption['kind'], string> = {
 export function GamePicker({
   choice,
   onPick,
+  players = 0,
 }: {
   choice: Choice;
   onPick?: (gameId: string) => void;
+  /** Players in the evening: games with fewer seats say who will watch. */
+  players?: number;
 }) {
   const rows = useMemo(
     () =>
@@ -143,6 +150,11 @@ export function GamePicker({
                   <span className={styles.blurb}>{g.blurb}</span>
                   <span className={styles.kind}>{KIND_LABEL[g.kind]}</span>
                   {g.disabled && <span className={styles.reason}>🔒 {g.disabled}</span>}
+                  {!g.disabled && seatsOf(g.id) < players && (
+                    <span className={styles.seats}>
+                      🪑 {seatsOf(g.id)} יושבים, {players - seatsOf(g.id)} צופים ומהמרים מהצד
+                    </span>
+                  )}
                   {isPicked && <span className={styles.stamp}>נבחר!</span>}
                 </button>
               );

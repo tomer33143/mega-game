@@ -144,8 +144,8 @@ class SoundManager {
     osc.stop(t0 + opts.duration + 0.02);
   }
 
-  /** Filtered white noise burst (card swish). */
-  private noise(duration: number, gain: number, cutoff: number): void {
+  /** Filtered white noise burst (card swish); `low` makes it a soft low-passed puff. */
+  private noise(duration: number, gain: number, cutoff: number, low = false): void {
     if (this.muted) return;
     const ctx = this.getAudioContext();
     if (!ctx) return;
@@ -156,7 +156,7 @@ class SoundManager {
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const filter = ctx.createBiquadFilter();
-    filter.type = 'highpass';
+    filter.type = low ? 'lowpass' : 'highpass';
     filter.frequency.value = cutoff;
     const amp = ctx.createGain();
     amp.gain.value = gain;
@@ -188,8 +188,25 @@ class SoundManager {
     });
   }
 
+  /**
+   * Crash: one soft glass note per step of the climb. `step` walks up a
+   * pentatonic scale (two octaves, then it stays high and alternates), so the
+   * tension is in the notes coming faster and higher, not in loudness.
+   */
+  public climb(step: number): void {
+    const SCALE = [0, 2, 4, 7, 9];
+    const top = SCALE.length * 2;
+    const i = step < top ? step : top - 1 - (step % 2);
+    const semis = SCALE[i % SCALE.length] + 12 * Math.floor(i / SCALE.length);
+    const f = 523.25 * Math.pow(2, semis / 12);
+    this.blip({ freq: f, duration: 0.5, gain: 0.05, type: 'sine' });
+    this.blip({ freq: f * 2, duration: 0.22, gain: 0.015, type: 'sine', delay: 0.005 });
+  }
+
   public effect(
     name:
+      | 'pop'
+      | 'liftoff'
       | 'lock'
       | 'whoosh'
       | 'shimmer'
@@ -210,6 +227,26 @@ class SoundManager {
       | 'jackpot',
   ): void {
     switch (name) {
+      case 'pop':
+        // Crash: a soft "poof" and a little falling slide (it happens every round,
+        // so it is friendly rather than loud).
+        this.noise(0.35, 0.16, 700, true);
+        this.blip({
+          freq: 520,
+          endFreq: 140,
+          duration: 0.55,
+          gain: 0.1,
+          type: 'sine',
+          delay: 0.04,
+        });
+        [1318.5, 1046.5, 784].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.18, gain: 0.03, type: 'sine', delay: 0.12 + i * 0.07 }),
+        );
+        break;
+      case 'liftoff':
+        this.noise(0.9, 0.07, 500, true);
+        this.blip({ freq: 196, endFreq: 392, duration: 0.8, gain: 0.05, type: 'sine' });
+        break;
       case 'boom':
         // Rocket explosion: a deep thump under a burst of noise.
         this.blip({ freq: 120, endFreq: 30, duration: 0.9, gain: 0.55, type: 'sine' });

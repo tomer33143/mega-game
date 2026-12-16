@@ -333,10 +333,9 @@ export function RoulettePhone({
         >
           {zoom === null ? '🔍' : zoom === 0 ? '1–18 ⇢' : '✕'}
         </button>
-      </div>
-      <div className={styles.sum}>
-        <span>
-          על השולחן: <b>{fmt(total)}</b> / {fmt(max)}
+        <span className={styles.sum}>
+          <b>{fmt(total)}</b>
+          <small>/ {fmt(max)}</small>
         </span>
       </div>
       <div className={styles.actions}>
