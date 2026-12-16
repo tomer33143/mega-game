@@ -8,7 +8,7 @@
 const W = 250;
 const H = 350;
 
-const SUIT_PATH: Record<string, string> = {
+export const SUIT_PATH: Record<string, string> = {
   h: 'M50 90C22 68 4 50 4 30A23 23 0 0 1 50 20A23 23 0 0 1 96 30C96 50 78 68 50 90Z',
   d: 'M50 4L90 50L50 96L10 50Z',
   s: 'M50 4C34 26 4 42 4 62A21 21 0 0 0 42 74L34 96H66L58 74A21 21 0 0 0 96 62C96 42 66 26 50 4Z',
@@ -139,11 +139,15 @@ function courtHalf(rank: string, ink: string, red: boolean): string {
 }
 
 /** The full SVG markup of one face-up card (`compact`: big index only, for tiny cards). */
-export function cardSvg(card: string, compact = false): string {
+export function cardSvg(card: string, compact = false, four = false): string {
   const rankKey = card[0];
   const suit = card[1];
   const red = isRedSuit(suit);
-  const ink = red ? '#d0122f' : '#14141c';
+  const ink = four
+    ? ({ s: '#111111', h: '#D10F2B', d: '#1257C9', c: '#11823B' }[suit] ?? '#111111')
+    : red
+      ? '#D10F2B'
+      : '#111111';
   const rank = RANK_TEXT[rankKey] ?? rankKey;
   const font = `font-family="Georgia, 'Times New Roman', serif" font-weight="700"`;
   const parts: string[] = [];
@@ -195,11 +199,11 @@ function wrap(body: string): string {
 const urlCache = new Map<string, string>();
 
 /** Data URL of a card face (cached), for <img> and canvas textures. */
-export function cardDataUrl(card: string, compact = false): string {
-  const key = card + (compact ? 'c' : '');
+export function cardDataUrl(card: string, compact = false, four = false): string {
+  const key = card + (compact ? 'c' : '') + (four ? '4' : '');
   let url = urlCache.get(key);
   if (!url) {
-    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardSvg(card, compact))}`;
+    url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardSvg(card, compact, four))}`;
     urlCache.set(key, url);
   }
   return url;

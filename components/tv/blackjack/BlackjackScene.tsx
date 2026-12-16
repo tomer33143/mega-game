@@ -6,7 +6,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { PublicBlackjackState } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { buildDealer } from '../poker/dealerModel';
-import { cardTexture } from '../poker/PokerScene';
+import { cardMaterial, cardTexture, setCardAnisotropy } from '../poker/PokerScene';
+import { onFourColorChange } from '@/components/poker/tvCard';
 
 /**
  * The 3D blackjack table (stage 4): a half-moon of deep blue felt with the arc
@@ -127,6 +128,7 @@ export function BlackjackScene(props: BlackjackSceneProps) {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
+    setCardAnisotropy(renderer.capabilities.getMaxAnisotropy());
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -256,13 +258,13 @@ export function BlackjackScene(props: BlackjackSceneProps) {
       if (!texCache.has(k)) texCache.set(k, cardTexture(card));
       return texCache.get(k)!;
     };
-    const backMat = new THREE.MeshStandardMaterial({ map: tex(null), roughness: 0.5 });
+    const backMat = cardMaterial(tex(null));
+    const offFour = onFourColorChange(() =>
+      texCache.forEach((t) => (t.userData.redraw as (() => void) | undefined)?.()),
+    );
     const makeCard = (card: string | null) => {
       const g = new THREE.Group();
-      const front = new THREE.Mesh(
-        cardGeo,
-        new THREE.MeshStandardMaterial({ roughness: 0.45, map: card ? tex(card) : null }),
-      );
+      const front = new THREE.Mesh(cardGeo, cardMaterial(card ? tex(card) : null));
       const back = new THREE.Mesh(cardGeo, backMat);
       back.rotation.y = Math.PI;
       front.castShadow = back.castShadow = !low;
@@ -274,7 +276,7 @@ export function BlackjackScene(props: BlackjackSceneProps) {
     const setFace = (g: THREE.Group, card: string | null) => {
       if (g.userData.card === card) return;
       g.userData.card = card;
-      const m = (g.userData.front as THREE.Mesh).material as THREE.MeshStandardMaterial;
+      const m = (g.userData.front as THREE.Mesh).material as THREE.MeshBasicMaterial;
       m.map = card ? tex(card) : null;
       m.needsUpdate = true;
     };
@@ -570,6 +572,7 @@ export function BlackjackScene(props: BlackjackSceneProps) {
         for (const m of mats) m.dispose();
       });
       for (const t of texCache.values()) t.dispose();
+      offFour();
       envTex.dispose();
       pmrem.dispose();
       renderer.dispose();

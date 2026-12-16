@@ -5,6 +5,7 @@ import { PlayingCard } from '@/components/poker/PlayingCard';
 import { PublicPlayer, PublicPokerPot, PublicPokerState } from '@/lib/protocol';
 import { MusicSting, tableMusic } from '@/lib/sound/music';
 import { PokerScene } from './PokerScene';
+import { fourColorDeck, setFourColorDeck } from '@/components/poker/tvCard';
 import styles from './PokerStage.module.css';
 import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
 import { evaluateHand } from '@/lib/games/poker/evaluate';
@@ -92,6 +93,8 @@ function dealerLine(
 
 export function PokerStage({ view, players }: { view: PublicPokerState; players: PublicPlayer[] }) {
   const [lowQuality, setLowQuality] = useState(false);
+  const [fourColor, setFourColor] = useState(false);
+  useEffect(() => setFourColor(fourColorDeck()), []);
   const anchors = useRef(new Map<string, HTMLElement>());
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const nameOf = (id: string) => byId.get(id)?.name ?? '';
@@ -159,6 +162,22 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
           {view.dealer === 'female' ? '👩‍💼 הדילרית שלכם: מאיה' : '🤵 הדילר שלכם: רון'}
         </span>
         {lowQuality && <span className={styles.lowQ}>איכות חסכונית</span>}
+        <button
+          type="button"
+          className={styles.fourColor}
+          aria-pressed={fourColor}
+          title="חפיסה בארבעה צבעים: ♠ שחור, ♥ אדום, ♦ כחול, ♣ ירוק"
+          onClick={() => {
+            setFourColorDeck(!fourColor);
+            setFourColor(!fourColor);
+          }}
+        >
+          <span style={{ color: '#111' }}>♠</span>
+          <span style={{ color: '#D10F2B' }}>♥</span>
+          <span style={{ color: fourColor ? '#1257C9' : '#D10F2B' }}>♦</span>
+          <span style={{ color: fourColor ? '#11823B' : '#111' }}>♣</span>
+          {fourColor ? ' 4 צבעים' : ' 2 צבעים'}
+        </button>
       </div>
 
       <div
@@ -213,7 +232,7 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
             {s.cards && !showBar && (
               <div className={styles.faceUp}>
                 {s.cards.map((c) => (
-                  <PlayingCard key={c} card={c} size="sm" />
+                  <PlayingCard key={c} card={c} size="sm" fourColor={fourColor} />
                 ))}
               </div>
             )}
@@ -252,6 +271,7 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
           byId={byId}
           finished={!!showdown}
           won={showdown ? contestedWins(view.lastHand!.pots) : {}}
+          fourColor={fourColor}
         />
       )}
 
@@ -287,12 +307,14 @@ function CardsBar({
   byId,
   finished,
   won,
+  fourColor,
 }: {
   seats: PublicPokerState['seats'];
   board: string[];
   byId: Map<string, PublicPlayer>;
   finished: boolean;
   won: Record<string, number>;
+  fourColor: boolean;
 }) {
   const hands = useMemo(
     () => Object.fromEntries(seats.map((s) => [s.id, s.cards ?? []])),
@@ -347,6 +369,7 @@ function CardsBar({
                   key={c}
                   card={c}
                   size="md"
+                  fourColor={fourColor}
                   highlight={board.length >= 3 && value.best.includes(c) && !lost}
                 />
               ))}

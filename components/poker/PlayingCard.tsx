@@ -17,12 +17,15 @@ export function PlayingCard({
   size = 'md',
   highlight = false,
   dim = false,
+  fourColor = false,
   style,
 }: {
   card: string | null;
   size?: 'sm' | 'md' | 'lg';
   highlight?: boolean;
   dim?: boolean;
+  /** Four-color deck (♦ blue, ♣ green), the TV's setting. */
+  fourColor?: boolean;
   style?: React.CSSProperties;
 }) {
   if (!card) {
@@ -41,7 +44,7 @@ export function PlayingCard({
       {/* eslint-disable-next-line @next/next/no-img-element -- inline SVG data URL */}
       <img
         className={styles.face}
-        src={cardDataUrl(card, size === 'sm')}
+        src={cardDataUrl(card, size === 'sm', fourColor)}
         alt=""
         draggable={false}
       />

@@ -38,6 +38,26 @@
   color: var(--text-secondary);
 }
 
+.fourColor {
+  margin-inline-start: auto;
+  pointer-events: auto;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.9);
+  color: #111;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+.fourColor:hover,
+.fourColor:focus-visible {
+  opacity: 1;
+}
+
 .lowQ {
   font-size: 0.8rem;
   color: var(--text-muted);

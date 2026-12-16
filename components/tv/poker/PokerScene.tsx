@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { PublicPokerState } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
-import { cardDataUrl } from '@/components/poker/cardSvg';
+import { drawTvCard, onFourColorChange, TV_CARD_H, TV_CARD_W } from '@/components/poker/tvCard';
 import { buildDealer } from './dealerModel';
 
 /**
@@ -36,7 +36,12 @@ const CHIP_T = 0.045;
 const DEALER_POS = new THREE.Vector3(0, 0, -RZ - 0.55);
 const DEALER_HAND = new THREE.Vector3(0, 0.35, -RZ + 0.35);
 const POT_POS = new THREE.Vector3(0, 0, 0.95);
-const BOARD_SCALE = 1.45;
+/** Board cards: 30% larger than before (1.45) and tilted toward the camera (stage 4.5). */
+const BOARD_SCALE = 1.9;
+const BOARD_TILT = (25 * Math.PI) / 180;
+const BOARD_FACE_UP = -Math.PI / 2 + BOARD_TILT;
+/** Raise the tilted board card so its near edge stays above the felt. */
+const BOARD_Y = 0.012 + ((CARD_H * BOARD_SCALE) / 2) * Math.sin(BOARD_TILT);
 const CHIP_COLORS = [0xe8173f, 0x1f6dff, 0x18a957, 0x1b1b24, 0x8b2cff, 0xf2a900];
 
 /** Seats around the oval, leaving the far side to the dealer. Angle 0 = nearest the camera. */
@@ -52,54 +57,54 @@ const onOval = (angle: number, scale: number, y = 0) =>
 
 // --- textures -------------------------------------------------------------------------
 
+let cardAnisotropy = 8;
+/** The renderer's max anisotropy, so cards stay sharp at a grazing angle. */
+export function setCardAnisotropy(n: number) {
+  cardAnisotropy = Math.max(1, n);
+}
+
+/**
+ * A card texture for the 3D tables: a 512×716 canvas drawn by `drawTvCard`
+ * (big indexes, strong colors), with mipmaps and max anisotropy.
+ * `userData.redraw()` repaints it (four-color deck on or off).
+ */
 export function cardTexture(card: string | null): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 356;
+  c.width = TV_CARD_W;
+  c.height = TV_CARD_H;
   const g = c.getContext('2d')!;
-  const r = 22;
-  g.beginPath();
-  g.roundRect(4, 4, 248, 348, r);
-  if (!card) {
-    const grad = g.createRadialGradient(128, 150, 10, 128, 178, 200);
-    grad.addColorStop(0, '#ff4fa8');
-    grad.addColorStop(1, '#7d0c48');
-    g.fillStyle = '#ffffff';
-    g.fill();
-    g.beginPath();
-    g.roundRect(16, 16, 224, 324, r - 8);
-    g.fillStyle = grad;
-    g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.18)';
-    g.lineWidth = 6;
-    for (let i = -400; i < 400; i += 22) {
-      g.beginPath();
-      g.moveTo(i, 0);
-      g.lineTo(i + 356, 356);
-      g.stroke();
-    }
-    g.fillStyle = 'rgba(255,255,255,0.92)';
-    g.font = '900 64px sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('MG', 128, 178);
-  } else {
-    // Plain white until the real face (same SVG as the phones) has loaded.
-    g.fillStyle = '#fdfdfb';
-    g.fill();
-  }
+  drawTvCard(g, card);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  if (card) {
-    const img = new Image();
-    img.onload = () => {
-      g.clearRect(0, 0, c.width, c.height);
-      g.drawImage(img, 0, 0, c.width, c.height);
-      tex.needsUpdate = true;
-    };
-    img.src = cardDataUrl(card);
-  }
+  tex.anisotropy = cardAnisotropy;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.userData.redraw = () => {
+    drawTvCard(g, card);
+    tex.needsUpdate = true;
+  };
+  return tex;
+}
+
+/** Cards ignore lights, tone mapping and fog: pure white, true colors. */
+export function cardMaterial(map: THREE.Texture | null = null): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({ map, toneMapped: false, fog: false });
+}
+
+/** A soft rounded glow for a winning card (used additively, tinted gold). */
+export function cardGlowTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 160;
+  const g = c.getContext('2d')!;
+  g.filter = 'blur(12px)';
+  g.fillStyle = '#ffffff';
+  g.beginPath();
+  g.roundRect(22, 22, 84, 116, 16);
+  g.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -163,6 +168,7 @@ export function PokerScene(props: PokerSceneProps) {
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
+    setCardAnisotropy(renderer.capabilities.getMaxAnisotropy());
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -275,28 +281,47 @@ export function PokerScene(props: PokerSceneProps) {
     // --- shared card / chip resources -----------------------------------------------------
     const cardGeo = new THREE.PlaneGeometry(CARD_W, CARD_H);
     const texCache = new Map<string, THREE.CanvasTexture>();
+    const offFour = onFourColorChange(() =>
+      texCache.forEach((t) => (t.userData.redraw as (() => void) | undefined)?.()),
+    );
     const tex = (card: string | null) => {
       const k = card ?? 'back';
       if (!texCache.has(k)) texCache.set(k, cardTexture(card));
       return texCache.get(k)!;
     };
-    const backMat = new THREE.MeshStandardMaterial({ map: tex(null), roughness: 0.5 });
+    const backMat = cardMaterial(tex(null));
+    const glowTex = cardGlowTexture();
+    const glowMat = new THREE.MeshBasicMaterial({
+      map: glowTex,
+      color: 0xffc23d,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+      fog: false,
+    });
+    const glowGeo = new THREE.PlaneGeometry(CARD_W * 1.45, CARD_H * 1.35);
     /** A two-sided card: front face up when rotation.x = -π/2. */
     const makeCard = () => {
       const g = new THREE.Group();
-      const front = new THREE.Mesh(cardGeo, new THREE.MeshStandardMaterial({ roughness: 0.45 }));
+      const front = new THREE.Mesh(cardGeo, cardMaterial());
       const back = new THREE.Mesh(cardGeo, backMat);
       back.rotation.y = Math.PI;
       front.castShadow = back.castShadow = !low;
-      g.add(front, back);
+      // Gold glow behind the card, shown on the showdown winner's cards.
+      const glow = new THREE.Mesh(glowGeo, glowMat);
+      glow.position.z = -0.004;
+      glow.visible = false;
+      g.add(glow, front, back);
       g.userData.front = front;
+      g.userData.glow = glow;
       g.userData.card = undefined as string | null | undefined;
       return g;
     };
     const setFace = (g: THREE.Group, card: string | null) => {
       if (g.userData.card === card) return;
       g.userData.card = card;
-      const m = (g.userData.front as THREE.Mesh).material as THREE.MeshStandardMaterial;
+      const m = (g.userData.front as THREE.Mesh).material as THREE.MeshBasicMaterial;
       m.map = tex(card);
       m.needsUpdate = true;
     };
@@ -350,7 +375,7 @@ export function PokerScene(props: PokerSceneProps) {
     scene.add(seatRoot);
     const board = Array.from({ length: 5 }, () => makeCard());
     const boardHome = board.map(
-      (_, i) => new THREE.Vector3((i - 2) * (CARD_W + 0.1) * BOARD_SCALE, 0.012, -0.35),
+      (_, i) => new THREE.Vector3((i - 2) * (CARD_W + 0.08) * BOARD_SCALE, BOARD_Y, -0.45),
     );
     board.forEach((c) => {
       c.scale.setScalar(BOARD_SCALE);
@@ -563,12 +588,28 @@ export function PokerScene(props: PokerSceneProps) {
           dur: 520,
           arc: 0.5,
           fromRotX: Math.PI / 2,
-          toRotX: -Math.PI / 2,
+          toRotX: BOARD_FACE_UP,
         });
         setTimeout(() => soundManager.effect('card'), Math.max(0, delay));
         dealPulse = Math.max(dealPulse, 0.8);
       });
       for (let i = v.board.length; i < 5; i++) board[i].visible = false;
+
+      // Showdown: the winners' cards glow gold.
+      const lh = v.lastHand;
+      const glowIds =
+        lh && lh.showdown && lh.handNo === v.handNo
+          ? // Pots someone else could win too (an uncalled bet coming back is not a win).
+            new Set(
+              lh.pots
+                .filter((p) => p.eligible.length >= 2)
+                .flatMap((p) => Object.keys(p.shares).filter((id) => p.shares[id] > 0)),
+            )
+          : null;
+      v.seats.forEach((s, i) => {
+        const on = !!glowIds?.has(s.id) && !!s.cards;
+        seats[i]?.cards.forEach((c) => ((c.userData.glow as THREE.Mesh).visible = on));
+      });
 
       // Pot: collected chips; bets slide in when a street ends.
       const potValue = v.step === 'showdown' || v.step === 'done' ? 0 : v.collected;
@@ -714,6 +755,7 @@ export function PokerScene(props: PokerSceneProps) {
       const time = t / 1000;
       dealer.scale.y = 1 + Math.sin(time * 1.6) * 0.012;
       rig.blink(time);
+      glowMat.opacity = 0.75 + Math.sin(time * 4) * 0.25;
       dealPulse = Math.max(0, dealPulse - dt);
       const toAct = v.toActId ? seats.find((s) => s.id === v.toActId) : null;
       const lookYaw = toAct ? Math.sin(toAct.angle) * 0.5 : Math.sin(time * 0.4) * 0.12;
@@ -824,6 +866,8 @@ export function PokerScene(props: PokerSceneProps) {
         for (const m of mats) m.dispose();
       });
       texCache.forEach((t) => t.dispose());
+      offFour();
+      glowTex.dispose();
       feltTex.dispose();
       flameTex.dispose();
       envTex.dispose();
