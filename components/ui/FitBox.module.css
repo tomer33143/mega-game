@@ -18,3 +18,8 @@
   justify-content: center;
   transform-origin: top center;
 }
+
+/* Stage 7.5: no scaling, the content fills the box exactly. */
+.fill {
+  height: 100%;
+}

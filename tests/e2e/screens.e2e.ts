@@ -273,7 +273,10 @@ async function measure() {
   return page.evaluate(() => {
     const doc = document.documentElement;
     const main = document.querySelector('main');
-    const inner = main?.querySelector('[data-fitbox-inner]') as HTMLElement | null;
+    // Stage 7.5: during the evening the outer frame does not scale; the stage's middle does.
+    const inner = main?.querySelector(
+      '[data-fitbox-inner]:not([data-fitbox-fixed])',
+    ) as HTMLElement | null;
     const outer = inner?.parentElement ?? null;
     const m = inner?.style.transform.match(/scale\(([\d.]+)\)/);
     const scale = m ? Number(m[1]) : 1;
@@ -284,11 +287,19 @@ async function measure() {
       const prevT = inner.style.transform;
       inner.style.minHeight = '0px';
       inner.style.transform = 'none';
-      const h = inner.scrollHeight;
+      // The laid-out content (stage 7.5): flying chips and confetti are not content.
+      const h = inner.offsetHeight;
       inner.style.minHeight = prevMin;
       inner.style.transform = prevT;
       cut = Math.max(0, h * scale - outer.clientHeight);
     }
+    // The fixed frame: its footer (the scores and host buttons) must stay on screen.
+    const footer = main?.querySelector('footer');
+    if (main && footer)
+      cut = Math.max(
+        cut,
+        footer.getBoundingClientRect().bottom - main.getBoundingClientRect().bottom,
+      );
     // Something drawn in the game area: a canvas with a size, or a good amount of text.
     const stage = inner;
     const canvases = [...(stage?.querySelectorAll('canvas') ?? [])].filter(

@@ -799,11 +799,18 @@ export function TvLobby() {
             className={styles.fit}
             minScale={TV_MIN_SCALE}
             label={eveningActive ? `tv:${evening.phase}` : 'tv:lobby'}
+            // Stage 7.5: during the evening the frame is always the full screen and never
+            // scales; only the stage's middle part fits itself (sticky, no jitter).
+            disabled={eveningActive}
           >
             <div
               ref={stageRef}
               className={styles.mainGrid}
-              style={eveningActive ? { gridTemplateColumns: '1fr' } : undefined}
+              style={
+                eveningActive
+                  ? { gridTemplateColumns: '1fr', gridTemplateRows: 'minmax(0, 1fr)', minHeight: 0 }
+                  : undefined
+              }
             >
               {!eveningActive && (
                 <Card glow="cyan" className={styles.joinPanel}>

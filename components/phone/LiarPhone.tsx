@@ -12,8 +12,8 @@ import styles from './LiarPhone.module.css';
  * Stage 7, "שקרן!" on the phone: my cup in my colour. Drag it up to peek at my dice,
  * let go and it closes (nobody sees over my shoulder). "נער!" (or shaking the phone)
  * rattles it. On my turn: a picker that offers only legal bids (pick a face, then the
- * count, starting at the smallest legal one), and the big red "צ'יט!". The gold
- * "בול!" is there for everyone but the bidder whenever it is allowed.
+ * count, starting at one more of the same face), the big red "צ'יט!" and the gold
+ * "בול!" (stage 7.5: only on my turn, right after the bidder).
  */
 export function LiarPhone({
   meId,
@@ -42,13 +42,9 @@ export function LiarPhone({
   const valid = useMemo(
     () =>
       myTurn
-        ? getValidBids(view.bid, {
-            palifico: !!view.palifico,
-            canChangeFace: seat?.dice === 1,
-            totalDice: view.totalDice,
-          })
+        ? getValidBids(view.bid, { palifico: !!view.palifico, totalDice: view.totalDice })
         : [],
-    [myTurn, view.bid, view.palifico, seat?.dice, view.totalDice],
+    [myTurn, view.bid, view.palifico, view.totalDice],
   );
   const minFor = (face: number) =>
     valid.filter((b) => b.face === face).reduce((m, b) => Math.min(m, b.count), Infinity);
@@ -63,14 +59,13 @@ export function LiarPhone({
     }
     vibrate([30, 40, 30]);
     soundManager.effect('turn');
-    const m = minimalBid(view.bid, {
-      palifico: !!view.palifico,
-      canChangeFace: seat?.dice === 1,
-      totalDice: view.totalDice,
-    });
-    // A last-die opener starts on a face they hold.
+    // The suggestion: one more of the same face (stage 7.5).
+    const m = minimalBid(view.bid, { palifico: !!view.palifico, totalDice: view.totalDice });
+    // A blind-round opener starts on a face they hold (never on 1, it counts for nothing).
     const own =
-      view.palifico && !view.bid && me?.dice?.length ? { count: 1, face: me.dice[0] } : null;
+      view.palifico && !view.bid && me?.dice?.length && me.dice[0] !== 1
+        ? { count: 1, face: me.dice[0] }
+        : null;
     setPick(own ?? m);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnKey]);
@@ -104,13 +99,8 @@ export function LiarPhone({
     onAction({ type: 'calza' });
   };
   const canDudo = myTurn && !!view.bid;
-  const canCalza =
-    view.calza &&
-    view.stage === 'bidding' &&
-    playing &&
-    !!view.bid &&
-    view.bid.by !== meId &&
-    active > 2;
+  // Stage 7.5: only the player right after the bidder may call "בול!".
+  const canCalza = view.calza && myTurn && !!view.bid;
 
   // The cup: drag up to peek, let go to close.
   const [lift, setLift] = useState(0);
@@ -166,7 +156,7 @@ export function LiarPhone({
   useEffect(() => {
     if (!r) return;
     if (r.loser === meId) vibrate([200, 80, 200]);
-    else if (r.gainer === meId) triggerSuccessHaptic();
+    else if (r.by === meId) triggerSuccessHaptic();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rKey]);
 
@@ -184,7 +174,8 @@ export function LiarPhone({
         </p>
         {view.calza && (
           <p className={styles.small}>
-            <b className={styles.gold}>בול!</b> = יש בדיוק כמו שנאמר. צדקת? קובייה חוזרת אלייך.
+            <b className={styles.gold}>בול!</b> (רק מי שאחרי הטוען/ת) = יש בדיוק כמו שנאמר. צדקת?
+            הטוען/ת מאבד/ת 2 קוביות. טעית? את/ה מאבד/ת אחת.
           </p>
         )}
       </div>
@@ -225,25 +216,21 @@ export function LiarPhone({
     <div className={styles.root} data-play="" style={{ ['--me' as string]: myColor }}>
       <div className={styles.head}>
         {view.palifico && (
-          <span className={styles.tag}>
-            ☝️ קובייה אחרונה: בלי ג׳וקרים
-            {view.palifico.face ? (
-              <>
-                {' '}
-                · רק <DieFace face={view.palifico.face} joker={false} />
-              </>
-            ) : null}
-          </span>
+          <span className={styles.tag}>🙈 סיבוב עיוור: בלי ג׳וקרים, ו-1 לא נספר</span>
         )}
         {r ? (
           <p
             className={styles.bidLine}
-            data-kind={r.loser === meId ? 'bad' : r.gainer === meId ? 'good' : undefined}
+            data-kind={
+              r.loser === meId ? 'bad' : r.kind === 'calza' && r.by === meId ? 'good' : undefined
+            }
           >
             {r.loser === meId
-              ? '💔 איבדת קובייה'
-              : r.gainer === meId
-                ? '🎯 בול! קיבלת קובייה'
+              ? (r.lost ?? 1) > 1
+                ? `💔 בול מדויק! איבדת ${r.lost} קוביות`
+                : '💔 איבדת קובייה'
+              : r.kind === 'calza' && r.by === meId
+                ? `🎯 בול! ${name(r.loser)} מאבד/ת ${r.lost ?? 1} קוביות`
                 : `${r.kind === 'calza' ? '🎯 בול' : "🚨 צ'יט"} של ${name(r.by)}: נמצאו ${r.actual}`}
           </p>
         ) : rollStage ? (
@@ -273,6 +260,9 @@ export function LiarPhone({
           role="button"
           aria-label="גררו את הכוס למעלה כדי להציץ בקוביות"
         >
+          {me?.blind && peeking && (
+            <p className={styles.blindNote}>🙈 סיבוב עיוור: רק מי שיש לו קובייה אחת מציץ</p>
+          )}
           <div className={styles.dice} data-open={peeking ? '' : undefined}>
             {dice.map((v, i) => (
               <DieFace key={`${view.round}${i}`} face={v} color={myColor} joker={jokers} />
@@ -289,7 +279,13 @@ export function LiarPhone({
             <span className={styles.count}>{seat?.dice ?? 0}</span>
           </div>
         </div>
-        <p className={styles.hint}>{peeking ? 'עזבו כדי לסגור' : '☝️ גררו את הכוס למעלה להצצה'}</p>
+        <p className={styles.hint}>
+          {me?.blind
+            ? '🙈 סיבוב עיוור: אסור להציץ, מהמרים בלי לראות'
+            : peeking
+              ? 'עזבו כדי לסגור'
+              : '☝️ גררו את הכוס למעלה להצצה'}
+        </p>
         <button type="button" className={styles.shakeBtn} onClick={rattle}>
           🥤 נער!
         </button>

@@ -21,18 +21,19 @@ import { GameModule, Stoppable } from '../types';
  * Stage 7, "שקרן!": the traditional bluffing dice game. Every player hides dice under
  * a cup; in turn each one raises the bid ("at least 4 fives on the whole table") or
  * calls "צ'יט!" on the last bid. All cups open: if the bid holds, the caller loses a
- * die, else the bidder does. Anyone but the bidder may instead call "בול!" (exactly
- * that many): right gives a die back, wrong loses one. Lose your last die and you
- * are out; the last player with dice wins.
+ * die, else the bidder does. Instead, the player whose turn it is (the one right after
+ * the bidder) may call "בול!" (exactly that many): right, the bidder loses two dice;
+ * wrong, the caller loses one. Lose your last die and you are out; the last player
+ * with dice wins.
  *
  * In a normal round a 1 is a joker that counts as any face, and nobody may open on 1.
  * Raising: more of the same face, the same count of a higher face, or more of any
  * face. To 1s: at least half the count, rounded up. From 1s: at least double plus one.
  *
  * The first time a player is down to one die (with more than two players left), the
- * next round is a last-die round ("palifico"): no jokers, that player opens (1 too),
- * and the face stays the same for the whole round (only players with one die may
- * change it); everyone else only raises the count.
+ * next round is a blind round ("palifico", stage 7.5 house rules): 1s are not jokers
+ * and count for nothing (nobody bids on them), that player opens, and only players
+ * with a single die may look at their dice; everyone else bids blind.
  *
  * Dice never leave the host before a call: the public view has only how many dice
  * each player has; the dice are in each player's private view.
@@ -102,10 +103,8 @@ function nextActive(s: LiarState, id: string): string | null {
 // --- legal bids ---------------------------------------------------------------------------
 
 export interface BidRules {
-  /** A last-die round: no jokers, the face is locked once opened. */
+  /** A blind round: 1s count for nothing, nobody bids on them. */
   palifico: boolean;
-  /** The bidder may change the face in a last-die round (has one die). */
-  canChangeFace?: boolean;
   totalDice: number;
 }
 
@@ -119,10 +118,9 @@ export function isLegalBid(
   if (!Number.isInteger(c) || !Number.isInteger(f) || f < 1 || f > 6) return false;
   if (c < 1 || c > rules.totalDice) return false;
   if (rules.palifico) {
-    if (!current) return true; // the opener may bid on anything, 1s included
-    if (f === current.face) return c > current.count;
-    // Only a player with one die may change the face; the count may not drop.
-    if (!rules.canChangeFace) return false;
+    // A blind round: no jokers and no bids on 1; a plain raise.
+    if (f === 1) return false;
+    if (!current) return true;
     return c > current.count || (c === current.count && f > current.face);
   }
   if (!current) return f !== 1; // nobody opens on the jokers
@@ -152,6 +150,11 @@ export function minimalBid(
 ): { count: number; face: number } | null {
   const all = getValidBids(current, rules);
   if (!all.length) return null;
+  // Stage 7.5: the natural raise is one more of the same face.
+  if (current) {
+    const same = { count: current.count + 1, face: current.face };
+    if (isLegalBid(current, same, rules)) return same;
+  }
   // The natural next step: the smallest count on a normal face, then the lowest
   // face; a switch to the jokers only when nothing else is left (it is a real choice).
   const normal = all.filter((b) => b.face !== 1);
@@ -160,12 +163,15 @@ export function minimalBid(
 }
 
 /** The rules for `playerId` bidding now. */
-export function rulesFor(s: LiarState, playerId: string): BidRules {
-  return {
-    palifico: !!s.palifico,
-    canChangeFace: s.dice[playerId]?.length === 1,
-    totalDice: totalDice(s),
-  };
+export function rulesFor(s: LiarState, _playerId?: string): BidRules {
+  return { palifico: !!s.palifico, totalDice: totalDice(s) };
+}
+
+/** A blind round hides a player's own dice from them, unless they have just one. */
+export function isBlindFor(s: LiarState, playerId: string): boolean {
+  return (
+    !!s.palifico && (s.stage === 'roll' || s.stage === 'bidding') && s.dice[playerId]?.length > 1
+  );
 }
 
 /** How many dice count for a bid on `face`: jokers count in a normal round. */
@@ -269,27 +275,29 @@ function call(s: LiarState, by: string, kind: 'dudo' | 'calza', now: number): Li
   const bid = s.bid!;
   const jokers = !s.palifico;
   const actual = countFor(s.dice, bid.face, jokers);
-  let loser: string | null = null;
-  let gainer: string | null = null;
+  let loser: string;
+  let lost = 1;
+  const gainer: string | null = null;
   if (kind === 'dudo') loser = actual >= bid.count ? by : bid.by;
-  else if (actual === bid.count) gainer = by;
-  else loser = by;
+  // Stage 7.5: a right "בול!" costs the bidder two dice; a wrong one costs the caller one.
+  else if (actual === bid.count) {
+    loser = bid.by;
+    lost = 2;
+  } else loser = by;
 
   const dice = { ...s.dice };
-  if (loser) dice[loser] = dice[loser].slice(0, -1);
-  if (gainer && dice[gainer].length < s.maxDice) dice[gainer] = [...dice[gainer], 1];
+  lost = Math.min(lost, dice[loser].length);
+  dice[loser] = dice[loser].slice(0, dice[loser].length - lost);
   const outOrder = loser && dice[loser].length === 0 ? [...s.outOrder, loser] : s.outOrder;
 
   // Who starts next: the loser (or the next one if they are out); the caller of a right "בול!".
   const settled: LiarState = { ...s, dice, outOrder };
-  const pivot = loser ?? gainer ?? by;
+  const pivot = loser;
   const nextStarter = dice[pivot].length ? pivot : nextActive(settled, pivot);
   // First time down to one die, with more than two players still in: a last-die round.
   const left = s.playerIds.filter((id) => dice[id].length > 0);
   const lastDie =
-    loser && dice[loser].length === 1 && !s.palificoUsed.includes(loser) && left.length > 2
-      ? loser
-      : null;
+    dice[loser].length === 1 && !s.palificoUsed.includes(loser) && left.length > 2 ? loser : null;
 
   return {
     ...settled,
@@ -301,7 +309,7 @@ function call(s: LiarState, by: string, kind: 'dudo' | 'calza', now: number): Li
     nextStarter,
     nextPalifico: lastDie,
     palificoUsed: lastDie ? [...s.palificoUsed, lastDie] : s.palificoUsed,
-    reveal: { kind, by, bid, dice: s.dice, actual, jokers, loser, gainer, at: now },
+    reveal: { kind, by, bid, dice: s.dice, actual, jokers, loser, gainer, lost, at: now },
   };
 }
 
@@ -321,8 +329,8 @@ export function liarAction(s: LiarState, playerId: string, raw: unknown, now: nu
   if (a?.type === 'calza') {
     if (!s.calza) fail('NO_CALZA');
     if (!s.bid) fail('NO_BID');
-    if (s.bid.by === playerId) fail('OWN_BID');
-    if (active(s).length <= 2) fail('TWO_LEFT');
+    // Stage 7.5: only the player right after the bidder (whose turn it is).
+    if (s.turn !== playerId) fail('NOT_YOUR_TURN');
     return call(s, playerId, 'calza', now);
   }
   fail('BAD_ACTION');
@@ -333,8 +341,9 @@ function autoTurn(s: LiarState, now: number): LiarState {
   const id = s.turn!;
   const rules = rulesFor(s, id);
   // A last-die opener bids on a face they hold, the others on the table's minimum.
+  const own = s.dice[id][0] ?? 1;
   const pick =
-    !s.bid && s.palifico ? { count: 1, face: s.dice[id][0] ?? 2 } : minimalBid(s.bid, rules);
+    !s.bid && s.palifico && own !== 1 ? { count: 1, face: own } : minimalBid(s.bid, rules);
   if (pick && isLegalBid(s.bid, pick, rules)) return placeBid(s, id, pick.count, pick.face, now);
   if (s.bid) return call(s, id, 'dudo', now);
   return s;
@@ -459,9 +468,11 @@ export const liarModule: GameModule<LiarState, PublicLiarState, PrivateLiarState
   privateView: (s, playerId) => {
     if (!s.playerIds.includes(playerId)) return { dice: null, myTurn: false };
     const d = s.dice[playerId];
+    const blind = isBlindFor(s, playerId);
     return {
-      dice: d.length && s.stage !== 'intro' ? [...d] : null,
+      dice: d.length && s.stage !== 'intro' && !blind ? [...d] : null,
       myTurn: s.stage === 'bidding' && s.turn === playerId,
+      blind,
     };
   },
   requestStop: liarRequestStop,

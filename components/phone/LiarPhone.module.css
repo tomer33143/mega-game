@@ -330,3 +330,14 @@
     height: 44px;
   }
 }
+
+/* Stage 7.5: a blind round hides the dice from players with more than one. */
+.blindNote {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 18%;
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+}

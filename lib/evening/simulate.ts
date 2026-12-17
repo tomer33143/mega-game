@@ -204,16 +204,12 @@ registerBot('grab', (game, rng, isConnected) => {
 });
 
 // The player in turn raises on what looks likely (own dice + a share of the rest),
-// or calls "צ'יט!"; now and then someone else calls "בול!". Sometimes nobody acts.
+// or calls "צ'יט!", and now and then "בול!". Sometimes nobody acts.
 registerBot('liar', (game, rng, isConnected) => {
   const g = game as LiarState;
   if (g.stage !== 'bidding' || !g.turn || !isConnected(g.turn)) return [];
   const id = g.turn;
-  if (g.bid && g.calza && rng() < 0.04) {
-    const other = g.playerIds.find((p) => p !== g.bid!.by && g.dice[p].length && isConnected(p));
-    const left = g.playerIds.filter((p) => g.dice[p].length).length;
-    if (other && left > 2) return [{ playerId: other, action: { type: 'calza' } }];
-  }
+  if (g.bid && g.calza && rng() < 0.05) return [{ playerId: id, action: { type: 'calza' } }];
   if (rng() < 0.15) return [];
   const rules = rulesFor(g, id);
   const jokers = !g.palifico;

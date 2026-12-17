@@ -3,7 +3,7 @@
 import { ltr } from '@/lib/ltr';
 import { ALL_ASLEEP_SCREEN_SECONDS } from '@/lib/economy/config';
 import React, { useEffect, useRef, useState } from 'react';
-import { Button, Card } from '@/components/ui';
+import { Button, Card, FitBox } from '@/components/ui';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { houseProfit, triviaMinted } from '@/lib/economy';
 import { EveningState, isCoinFlip, toPublicEvening } from '@/lib/evening';
@@ -155,7 +155,7 @@ export function EveningStage({
   const now = useNow();
   const pub = toPublicEvening(evening, now);
   const towerRowRef = useRef<HTMLDivElement | null>(null);
-  const resultsRef = useRef<HTMLTableSectionElement | null>(null);
+  const resultsRef = useRef<HTMLDivElement | null>(null);
   const byId = new Map(players.map((p) => [p.id, p]));
   const nameOf = (id: string | null) => (id ? (byId.get(id)?.name ?? '?') : '');
   const secondsLeft = pub.remainingMs === null ? null : Math.ceil(pub.remainingMs / 1000);
@@ -347,372 +347,431 @@ export function EveningStage({
         )}
       </header>
 
-      <section className={styles.body}>
-        {pub.phase === 'choosing' &&
-          pub.choice &&
-          (pub.choice.chooser === 'host' && pub.choice.rules && pub.choice.picked ? (
-            <GameRules gameId={pub.choice.picked} onStart={onStartGame} onBack={onUnpickGame} />
-          ) : pub.choice.chooser === 'host' ? (
-            <GamePicker
-              choice={pub.choice}
-              onPick={onPickGame}
-              players={Object.keys(pub.wallets).length}
-              lastPlayed={evening.lastPlayed ?? null}
-            />
-          ) : (
-            <GameVote choice={pub.choice} byId={byId} />
-          ))}
-        {pub.waitForPlayers &&
-          ((pub.phase === 'choosing' &&
+      {/* Stage 7.5: the header and the scores stay put at full size; only the middle
+          fits itself, and within one screen it only ever shrinks (no pulsing). */}
+      <FitBox
+        className={styles.bodyFit}
+        minScale={0.35}
+        label={`tv:${pub.phase}`}
+        stickyKey={`${pub.phase}:${pub.gameNumber}:${pub.choice?.picked ?? ''}:${pub.choice?.rules ? 'r' : ''}`}
+      >
+        <section className={styles.body}>
+          {pub.phase === 'choosing' &&
             pub.choice &&
-            !pub.choice.picked &&
-            pub.choice.chooser !== 'host') ||
-            pub.phase === 'results') && (
-            <WaitBar
-              title={
-                pub.phase === 'choosing'
-                  ? 'מצביעים בטלפון. כשכולם הצביעו, ממשיכים'
-                  : 'לוחצים "המשך" בטלפון כשמוכנים למשחק הבא'
-              }
-              done={pub.phase === 'choosing' ? Object.keys(pub.choice?.votes ?? {}) : pub.readyIds}
-              players={players.filter((p) => p.id in pub.wallets)}
-              onAdvance={onAdvance}
-            />
-          )}
-
-        {pub.phase === 'buyin' && pub.table && (
-          <>
-            <h2 className={styles.phaseTitle}>
-              <GameIcon id={pub.currentGame?.id} /> קונים צ׳יפים לשולחן! כמה מביאים?
-            </h2>
-            <div className={styles.towerRow}>
-              {pub.table.seated.map((id) => (
-                <TowerCard
-                  key={id}
-                  player={byId.get(id)}
-                  mode={pub.table?.locked[id] ? 'locked' : 'choosing'}
-                  wallet={pub.wallets[id]}
-                  streak={streaks[id] ?? 0}
-                />
-              ))}
-            </div>
-            {pub.table.spectators.length > 0 && (
-              <p className={styles.spectators}>
-                👀 צופים:{' '}
-                {joinNodes(
-                  pub.table.spectators.map((id) => <PlayerTag key={id} player={byId.get(id)} />),
-                  ' · ',
-                )}
-              </p>
+            (pub.choice.chooser === 'host' && pub.choice.rules && pub.choice.picked ? (
+              <GameRules gameId={pub.choice.picked} onStart={onStartGame} onBack={onUnpickGame} />
+            ) : pub.choice.chooser === 'host' ? (
+              <GamePicker
+                choice={pub.choice}
+                onPick={onPickGame}
+                players={Object.keys(pub.wallets).length}
+                lastPlayed={evening.lastPlayed ?? null}
+              />
+            ) : (
+              <GameVote choice={pub.choice} byId={byId} />
+            ))}
+          {pub.waitForPlayers &&
+            ((pub.phase === 'choosing' &&
+              pub.choice &&
+              !pub.choice.picked &&
+              pub.choice.chooser !== 'host') ||
+              pub.phase === 'results') && (
+              <WaitBar
+                title={
+                  pub.phase === 'choosing'
+                    ? 'מצביעים בטלפון. כשכולם הצביעו, ממשיכים'
+                    : 'לוחצים "המשך" בטלפון כשמוכנים למשחק הבא'
+                }
+                done={
+                  pub.phase === 'choosing' ? Object.keys(pub.choice?.votes ?? {}) : pub.readyIds
+                }
+                players={players.filter((p) => p.id in pub.wallets)}
+                onAdvance={onAdvance}
+              />
             )}
-          </>
-        )}
 
-        {pub.phase === 'betting' && pub.betting && (
-          <>
-            <h2 className={styles.phaseTitle}>💰 הימרו בטלפון!</h2>
-            <div className={styles.towerRow}>
-              {evening.playerIds.map((id) => (
-                <TowerCard
-                  key={id}
-                  player={byId.get(id)}
-                  mode={pub.betting?.status[id] === 'locked' ? 'locked' : 'choosing'}
-                  wallet={pub.wallets[id]}
-                  streak={streaks[id] ?? 0}
-                />
-              ))}
-            </div>
-          </>
-        )}
-
-        {pub.phase === 'reveal' && pub.betting?.amounts && (
-          <>
-            <PotPile amount={pub.betting.pot ?? 0} flyFrom={towerRowRef} />
-            <div className={styles.towerRow} ref={towerRowRef}>
-              {evening.playerIds.map((id) => (
-                <TowerCard
-                  key={id}
-                  player={byId.get(id)}
-                  mode="revealed"
-                  amount={pub.betting!.amounts![id]}
-                  maxAmount={Math.max(1, ...Object.values(pub.betting!.amounts!))}
-                  streak={streaks[id] ?? 0}
-                />
-              ))}
-            </div>
-            <AudienceStrip audience={pub.extras.audience} byId={byId} />
-          </>
-        )}
-
-        {/* Stage 6.5: a crash in one game screen shows a card with a way out, never a
-            blank TV. */}
-        <ErrorBoundary
-          key={`game-${pub.gameNumber}`}
-          label={`game ${pub.game?.kind ?? ''}`}
-          fallback={(retry) => (
-            <div className={styles.gameCrash} role="alert">
-              <span>🛠️</span>
-              <b>תקלה במסך של המשחק</b>
-              <small>המשחק עצמו ממשיך. אפשר לנסות שוב או לצאת ולבחור משחק אחר.</small>
-              <div>
-                <Button variant="secondary" onClick={retry}>
-                  🔄 לנסות שוב
-                </Button>
-                {canCancel && (
-                  <Button variant="primary" onClick={exit}>
-                    🚪 יציאה מהמשחק
-                  </Button>
-                )}
-              </div>
-            </div>
-          )}
-        >
-          {pub.phase === 'playing' && isCoinFlip(evening.game) && (
-            <CoinFlipStage
-              game={evening.game}
-              players={
-                evening.playerIds.map((id) => byId.get(id)).filter(Boolean) as PublicPlayer[]
-              }
-              pot={pub.betting?.pot ?? 0}
-              bets={pub.betting?.amounts ?? {}}
-              streaks={streaks}
-            />
-          )}
-
-          {pub.phase === 'playing' && (
-            <div className={styles.extrasRow}>
-              <AudienceStrip audience={pub.extras.audience} byId={byId} />
-            </div>
-          )}
-
-          {pub.phase === 'playing' && pub.game?.kind === 'blackjack' && (
-            <BlackjackStage view={pub.game.view as PublicBlackjackState} players={players} />
-          )}
-
-          {pub.phase === 'playing' && pub.game?.kind === 'roulette' && (
-            <RouletteStage view={pub.game.view as PublicRouletteState} players={players} />
-          )}
-
-          {pub.phase === 'playing' && pub.game?.kind === 'crash' && (
-            <CrashStage view={pub.game.view as PublicCrashState} players={players} />
-          )}
-
-          {pub.phase === 'playing' && pub.game?.kind === 'trivia' && (
-            <TriviaStage
-              key={pub.gameNumber}
-              view={pub.game.view as PublicTriviaState}
-              players={players}
-            />
-          )}
-
-          {pub.phase === 'playing' && pub.game?.kind === 'clue' && (
-            <ClueStage
-              key={pub.gameNumber}
-              view={pub.game.view as PublicClueState}
-              players={players}
-              onHostAction={onHostGameAction}
-            />
-          )}
-
-          {pub.phase === 'playing' && pub.game?.kind === 'triples' && (
-            <TriplesStage
-              key={pub.gameNumber}
-              view={pub.game.view as PublicTriplesState}
-              players={players}
-            />
-          )}
-
-          {pub.phase === 'playing' && pub.game?.kind === 'grab' && (
-            <GrabStage
-              key={pub.gameNumber}
-              view={pub.game.view as PublicGrabState}
-              players={players}
-            />
-          )}
-
-          {pub.phase === 'playing' && pub.game?.kind === 'liar' && (
-            <LiarStage
-              key={pub.gameNumber}
-              view={pub.game.view as PublicLiarState}
-              players={players}
-            />
-          )}
-
-          {pub.phase === 'playing' && pub.game?.kind === 'poker' && (
-            <PokerStage
-              key={pub.gameNumber}
-              view={pub.game.view as PublicPokerState}
-              players={players}
-            />
-          )}
-        </ErrorBoundary>
-
-        {pub.phase === 'playing' && evening.game?.kind === 'dummy_pure' && pub.table?.buyIns && (
-          <>
-            <PotPile
-              amount={Object.values(pub.table.buyIns).reduce((a, b) => a + b, 0)}
-              size="medium"
-            />
-            <p className={styles.playing}>🎰 השולחן מערבב את הצ׳יפים...</p>
-          </>
-        )}
-
-        {pub.phase === 'playing' && !evening.game && pub.betting?.amounts && (
-          <>
-            <PotPile amount={pub.betting.pot ?? 0} size="medium" />
-            <p className={styles.playing}>🎲 המשחק רץ... (משחק דמה עם דירוג אקראי)</p>
-          </>
-        )}
-
-        {pub.phase === 'results' &&
-          pub.result &&
-          (() => {
-            const result = pub.result;
-            const isHouse = result.mode === 'house';
-            const isPrize = result.mode === 'prize';
-            const paid = !result.refunded && result.potTotal > 0;
-            // Payees in table order: their chips leave the pile one after the other.
-            const payees = result.ranking.flat().filter((id) => paid && result.payouts[id] > 0);
-            const dense = result.ranking.flat().length > 6;
-            return (
-              <>
-                <div className={styles.resultsHead}>
-                  {paid && <PotPile amount={result.potTotal} size="medium" flyTo={resultsRef} />}
-                  <h2 className={styles.phaseTitle}>
-                    {!result.refunded &&
-                      (isPrize || result.pure || (isHouse && !result.ranking.length)) && (
-                        <>
-                          <GameIcon id={result.game.id} />{' '}
-                        </>
-                      )}
-                    {result.refunded
-                      ? '↩️ המשחק בוטל — ההימורים הוחזרו'
-                      : isPrize
-                        ? `חלוקת הפרס (${chips(result.potTotal)} 🪙)`
-                        : isHouse
-                          ? result.ranking.length === 0
-                            ? `אף אחד לא הימר הפעם`
-                            : `🏦 סיכום מול הבית: ${(() => {
-                                const n = Object.values(result.net).reduce((a, b) => a + b, 0);
-                                return n >= 0
-                                  ? `השחקנים לקחו ${chips(n)} 🪙`
-                                  : `הבית לקח ${chips(-n)} 🪙`;
-                              })()}`
-                          : result.pure
-                            ? `השולחן נסגר: כל אחד לוקח את הערימה שלו`
-                            : `🏆 חלוקת הקופה (${chips(result.potTotal)} 🪙)`}
-                  </h2>
-                </div>
-                <table className={styles.resultsTable} data-dense={dense ? '' : undefined}>
-                  <thead>
-                    <tr>
-                      <th>מקום</th>
-                      <th>שחקן</th>
-                      <th>
-                        {isPrize ? 'ניקוד' : isHouse ? 'הימורים' : result.pure ? 'כניסה' : 'הימור'}
-                      </th>
-                      <th>{isPrize ? 'פרס' : isHouse ? 'חזר' : result.pure ? 'יציאה' : 'זכייה'}</th>
-                      <th>רווח</th>
-                      <th>ארנק</th>
-                    </tr>
-                  </thead>
-                  <tbody ref={resultsRef}>
-                    {result.ranking.flatMap((group, gi) => {
-                      const place = result.ranking.slice(0, gi).reduce((n, g) => n + g.length, 1);
-                      return group.map((id) => {
-                        const bet = result.bets[id];
-                        const net = result.net[id];
-                        const payeeIndex = payees.indexOf(id);
-                        const landAt = payeeIndex >= 0 ? payoutLandAt(payeeIndex) : null;
-                        return (
-                          <tr
-                            key={id}
-                            data-winner={result.potWinnerId === id ? '' : undefined}
-                            data-near={result.extras?.nearMiss.includes(id) ? '' : undefined}
-                            data-landing={landAt !== null ? '' : undefined}
-                            style={
-                              landAt !== null ? { ['--land' as string]: `${landAt}s` } : undefined
-                            }
-                          >
-                            <td>
-                              {place}
-                              {group.length > 1 ? ' (תיקו)' : ''}
-                            </td>
-                            <td>
-                              <FireAvatar
-                                avatar={byId.get(id)?.avatar ?? '❔'}
-                                color={byId.get(id)?.color}
-                                streak={streaks[id] ?? 0}
-                              />{' '}
-                              {nameOf(id)}
-                              {result.potWinnerId === id ? ' 👑' : ''}
-                              {result.extras?.nearMiss.includes(id) ? ' 😱' : ''}
-                            </td>
-                            <td>
-                              {isPrize ? chips(result.scores?.[id] ?? 0) : bet ? chips(bet) : '—'}
-                            </td>
-                            <td
-                              data-payee={landAt !== null ? result.payouts[id] : undefined}
-                              data-color={byId.get(id)?.color}
-                            >
-                              {bet || isPrize ? (
-                                <LandingAmount amount={result.payouts[id]} landAt={landAt} />
-                              ) : (
-                                '—'
-                              )}
-                            </td>
-                            <td data-sign={net > 0 ? 'up' : net < 0 ? 'down' : undefined}>
-                              {bet || isPrize ? signed(net) : '—'}
-                            </td>
-                            <td>{chips(pub.wallets[id])}</td>
-                          </tr>
-                        );
-                      });
-                    })}
-                  </tbody>
-                </table>
-                {result.extras && <ExtrasResults extras={result.extras} byId={byId} />}
-                {!result.refunded && result.ranking.flat().length <= 8 && (
-                  <WalletRace
-                    key={`race${pub.gameNumber}`}
-                    wallets={Object.fromEntries(
-                      evening.playerIds.map((id) => [id, pub.wallets[id]]),
-                    )}
-                    net={result.net}
-                    players={byId}
+          {pub.phase === 'buyin' && pub.table && (
+            <>
+              <h2 className={styles.phaseTitle}>
+                <GameIcon id={pub.currentGame?.id} /> קונים צ׳יפים לשולחן! כמה מביאים?
+              </h2>
+              <div className={styles.towerRow}>
+                {pub.table.seated.map((id) => (
+                  <TowerCard
+                    key={id}
+                    player={byId.get(id)}
+                    mode={pub.table?.locked[id] ? 'locked' : 'choosing'}
+                    wallet={pub.wallets[id]}
+                    streak={streaks[id] ?? 0}
                   />
-                )}
-                {!result.refunded && (
-                  <WinBanner net={result.net} players={byId} gameKey={`g${pub.gameNumber}`} />
-                )}
-              </>
-            );
-          })()}
+                ))}
+              </div>
+              {pub.table.spectators.length > 0 && (
+                <p className={styles.spectators}>
+                  👀 צופים:{' '}
+                  {joinNodes(
+                    pub.table.spectators.map((id) => <PlayerTag key={id} player={byId.get(id)} />),
+                    ' · ',
+                  )}
+                </p>
+              )}
+            </>
+          )}
 
-        {pub.phase === 'wheel' && pub.wheel?.current && (
-          <WheelStage
-            evening={evening}
-            players={players}
-            prizes={pub.wheel.prizes}
-            chances={pub.wheel.chances}
-          />
-        )}
+          {pub.phase === 'betting' && pub.betting && (
+            <>
+              <h2 className={styles.phaseTitle}>💰 הימרו בטלפון!</h2>
+              <div className={styles.towerRow}>
+                {evening.playerIds.map((id) => (
+                  <TowerCard
+                    key={id}
+                    player={byId.get(id)}
+                    mode={pub.betting?.status[id] === 'locked' ? 'locked' : 'choosing'}
+                    wallet={pub.wallets[id]}
+                    streak={streaks[id] ?? 0}
+                  />
+                ))}
+              </div>
+            </>
+          )}
 
-        {pub.phase === 'finished' && (
-          <FinalPodium
-            standings={standings.slice(0, 3).map((id) => ({
-              player: byId.get(id),
-              chips: pub.wallets[id],
-            }))}
-          />
-        )}
-        {pub.phase === 'finished' && (
-          <EveningSummary
-            house={houseProfit(evening.economy)}
-            trivia={triviaMinted(evening.economy)}
-          />
-        )}
-      </section>
+          {pub.phase === 'reveal' && pub.betting?.amounts && (
+            <>
+              <PotPile amount={pub.betting.pot ?? 0} flyFrom={towerRowRef} />
+              <div className={styles.towerRow} ref={towerRowRef}>
+                {evening.playerIds.map((id) => (
+                  <TowerCard
+                    key={id}
+                    player={byId.get(id)}
+                    mode="revealed"
+                    amount={pub.betting!.amounts![id]}
+                    maxAmount={Math.max(1, ...Object.values(pub.betting!.amounts!))}
+                    streak={streaks[id] ?? 0}
+                  />
+                ))}
+              </div>
+              <AudienceStrip audience={pub.extras.audience} byId={byId} />
+            </>
+          )}
+
+          {/* Stage 6.5: a crash in one game screen shows a card with a way out, never a
+            blank TV. */}
+          <ErrorBoundary
+            key={`game-${pub.gameNumber}`}
+            label={`game ${pub.game?.kind ?? ''}`}
+            fallback={(retry) => (
+              <div className={styles.gameCrash} role="alert">
+                <span>🛠️</span>
+                <b>תקלה במסך של המשחק</b>
+                <small>המשחק עצמו ממשיך. אפשר לנסות שוב או לצאת ולבחור משחק אחר.</small>
+                <div>
+                  <Button variant="secondary" onClick={retry}>
+                    🔄 לנסות שוב
+                  </Button>
+                  {canCancel && (
+                    <Button variant="primary" onClick={exit}>
+                      🚪 יציאה מהמשחק
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+          >
+            {pub.phase === 'playing' && isCoinFlip(evening.game) && (
+              <CoinFlipStage
+                game={evening.game}
+                players={
+                  evening.playerIds.map((id) => byId.get(id)).filter(Boolean) as PublicPlayer[]
+                }
+                pot={pub.betting?.pot ?? 0}
+                bets={pub.betting?.amounts ?? {}}
+                streaks={streaks}
+              />
+            )}
+
+            {pub.phase === 'playing' && (
+              <div className={styles.extrasRow}>
+                <AudienceStrip audience={pub.extras.audience} byId={byId} />
+              </div>
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'blackjack' && (
+              <BlackjackStage view={pub.game.view as PublicBlackjackState} players={players} />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'roulette' && (
+              <RouletteStage view={pub.game.view as PublicRouletteState} players={players} />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'crash' && (
+              <CrashStage view={pub.game.view as PublicCrashState} players={players} />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'trivia' && (
+              <TriviaStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicTriviaState}
+                players={players}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'clue' && (
+              <ClueStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicClueState}
+                players={players}
+                onHostAction={onHostGameAction}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'triples' && (
+              <TriplesStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicTriplesState}
+                players={players}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'grab' && (
+              <GrabStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicGrabState}
+                players={players}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'liar' && (
+              <LiarStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicLiarState}
+                players={players}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'poker' && (
+              <PokerStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicPokerState}
+                players={players}
+              />
+            )}
+          </ErrorBoundary>
+
+          {pub.phase === 'playing' && evening.game?.kind === 'dummy_pure' && pub.table?.buyIns && (
+            <>
+              <PotPile
+                amount={Object.values(pub.table.buyIns).reduce((a, b) => a + b, 0)}
+                size="medium"
+              />
+              <p className={styles.playing}>🎰 השולחן מערבב את הצ׳יפים...</p>
+            </>
+          )}
+
+          {pub.phase === 'playing' && !evening.game && pub.betting?.amounts && (
+            <>
+              <PotPile amount={pub.betting.pot ?? 0} size="medium" />
+              <p className={styles.playing}>🎲 המשחק רץ... (משחק דמה עם דירוג אקראי)</p>
+            </>
+          )}
+
+          {pub.phase === 'results' &&
+            pub.result &&
+            (() => {
+              const result = pub.result;
+              const isHouse = result.mode === 'house';
+              const isPrize = result.mode === 'prize';
+              const paid = !result.refunded && result.potTotal > 0;
+              // Payees in table order: their chips leave the pile one after the other.
+              const payees = result.ranking.flat().filter((id) => paid && result.payouts[id] > 0);
+              const dense = result.ranking.flat().length > 6;
+              return (
+                <>
+                  <div className={styles.resultsHead}>
+                    {paid && <PotPile amount={result.potTotal} size="medium" flyTo={resultsRef} />}
+                    <h2 className={styles.phaseTitle}>
+                      {!result.refunded &&
+                        (isPrize || result.pure || (isHouse && !result.ranking.length)) && (
+                          <>
+                            <GameIcon id={result.game.id} />{' '}
+                          </>
+                        )}
+                      {result.refunded
+                        ? '↩️ המשחק בוטל — ההימורים הוחזרו'
+                        : isPrize
+                          ? `חלוקת הפרס (${chips(result.potTotal)} 🪙)`
+                          : isHouse
+                            ? result.ranking.length === 0
+                              ? `אף אחד לא הימר הפעם`
+                              : `🏦 סיכום מול הבית: ${(() => {
+                                  const n = Object.values(result.net).reduce((a, b) => a + b, 0);
+                                  return n >= 0
+                                    ? `השחקנים לקחו ${chips(n)} 🪙`
+                                    : `הבית לקח ${chips(-n)} 🪙`;
+                                })()}`
+                            : result.pure
+                              ? `השולחן נסגר: כל אחד לוקח את הערימה שלו`
+                              : `🏆 חלוקת הקופה (${chips(result.potTotal)} 🪙)`}
+                    </h2>
+                  </div>
+                  {/* Stage 7.5: the table and the wallet race side by side (no tall column). */}
+                  <div className={styles.resultsRow}>
+                    <div className={styles.resultsCol}>
+                      {(() => {
+                        // Stage 7.5: more than 6 players: two tables side by side (no tall list).
+                        const all = result.ranking.flatMap((group, gi) => {
+                          const place = result.ranking
+                            .slice(0, gi)
+                            .reduce((n, g) => n + g.length, 1);
+                          return group.map((id) => {
+                            const bet = result.bets[id];
+                            const net = result.net[id];
+                            const payeeIndex = payees.indexOf(id);
+                            const landAt = payeeIndex >= 0 ? payoutLandAt(payeeIndex) : null;
+                            return (
+                              <tr
+                                key={id}
+                                data-winner={result.potWinnerId === id ? '' : undefined}
+                                data-near={result.extras?.nearMiss.includes(id) ? '' : undefined}
+                                data-landing={landAt !== null ? '' : undefined}
+                                style={
+                                  landAt !== null
+                                    ? { ['--land' as string]: `${landAt}s` }
+                                    : undefined
+                                }
+                              >
+                                <td>
+                                  {place}
+                                  {group.length > 1 ? ' (תיקו)' : ''}
+                                </td>
+                                <td>
+                                  <FireAvatar
+                                    avatar={byId.get(id)?.avatar ?? '❔'}
+                                    color={byId.get(id)?.color}
+                                    streak={streaks[id] ?? 0}
+                                  />{' '}
+                                  {nameOf(id)}
+                                  {result.potWinnerId === id ? ' 👑' : ''}
+                                  {result.extras?.nearMiss.includes(id) ? ' 😱' : ''}
+                                </td>
+                                <td>
+                                  {isPrize
+                                    ? chips(result.scores?.[id] ?? 0)
+                                    : bet
+                                      ? chips(bet)
+                                      : '—'}
+                                </td>
+                                <td
+                                  data-payee={landAt !== null ? result.payouts[id] : undefined}
+                                  data-color={byId.get(id)?.color}
+                                >
+                                  {bet || isPrize ? (
+                                    <LandingAmount amount={result.payouts[id]} landAt={landAt} />
+                                  ) : (
+                                    '—'
+                                  )}
+                                </td>
+                                <td data-sign={net > 0 ? 'up' : net < 0 ? 'down' : undefined}>
+                                  {bet || isPrize ? signed(net) : '—'}
+                                </td>
+                                <td>{chips(pub.wallets[id])}</td>
+                              </tr>
+                            );
+                          });
+                        });
+                        const half = all.length > 6 ? Math.ceil(all.length / 2) : all.length;
+                        const parts =
+                          half < all.length ? [all.slice(0, half), all.slice(half)] : [all];
+                        return (
+                          <div
+                            ref={resultsRef}
+                            className={styles.resultsTables}
+                            data-split={parts.length > 1 ? '' : undefined}
+                          >
+                            {parts.map((part, pi) => (
+                              <table
+                                key={pi}
+                                className={styles.resultsTable}
+                                data-dense={dense ? '' : undefined}
+                              >
+                                <thead>
+                                  <tr>
+                                    <th>מקום</th>
+                                    <th>שחקן</th>
+                                    <th>
+                                      {isPrize
+                                        ? 'ניקוד'
+                                        : isHouse
+                                          ? 'הימורים'
+                                          : result.pure
+                                            ? 'כניסה'
+                                            : 'הימור'}
+                                    </th>
+                                    <th>
+                                      {isPrize
+                                        ? 'פרס'
+                                        : isHouse
+                                          ? 'חזר'
+                                          : result.pure
+                                            ? 'יציאה'
+                                            : 'זכייה'}
+                                    </th>
+                                    <th>רווח</th>
+                                    <th>ארנק</th>
+                                  </tr>
+                                </thead>
+                                <tbody>{part}</tbody>
+                              </table>
+                            ))}
+                          </div>
+                        );
+                      })()}
+                      {result.extras && <ExtrasResults extras={result.extras} byId={byId} />}
+                    </div>
+                    {!result.refunded && result.ranking.flat().length <= 6 && (
+                      <div className={styles.resultsCol}>
+                        <WalletRace
+                          key={`race${pub.gameNumber}`}
+                          wallets={Object.fromEntries(
+                            evening.playerIds.map((id) => [id, pub.wallets[id]]),
+                          )}
+                          net={result.net}
+                          players={byId}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  {!result.refunded && (
+                    <WinBanner net={result.net} players={byId} gameKey={`g${pub.gameNumber}`} />
+                  )}
+                </>
+              );
+            })()}
+
+          {pub.phase === 'wheel' && pub.wheel?.current && (
+            <WheelStage
+              evening={evening}
+              players={players}
+              prizes={pub.wheel.prizes}
+              chances={pub.wheel.chances}
+            />
+          )}
+
+          {pub.phase === 'finished' && (
+            <FinalPodium
+              standings={standings.slice(0, 3).map((id) => ({
+                player: byId.get(id),
+                chips: pub.wallets[id],
+              }))}
+            />
+          )}
+          {pub.phase === 'finished' && (
+            <EveningSummary
+              house={houseProfit(evening.economy)}
+              trivia={triviaMinted(evening.economy)}
+            />
+          )}
+        </section>
+      </FitBox>
 
       <footer className={styles.footer}>
         <ReactionLayer reactions={reactions} anchor={footerRef} players={byId} />

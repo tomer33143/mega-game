@@ -27,8 +27,10 @@ export interface LiarReveal {
   jokers: boolean;
   /** Who loses a die, or null when "בול!" was right. */
   loser: string | null;
-  /** "בול!" right: who gets a die back. */
+  /** Unused since stage 7.5 (a right "בול!" no longer gives a die back): always null. */
   gainer: string | null;
+  /** How many dice the loser lost (2 for a right "בול!"); missing in old backups = 1. */
+  lost?: number;
   at: number;
 }
 
@@ -59,4 +61,6 @@ export interface PrivateLiarState {
   /** My dice, or null when I am out or watching. */
   dice: number[] | null;
   myTurn: boolean;
+  /** A blind round: I have more than one die and may not look at them. */
+  blind?: boolean;
 }

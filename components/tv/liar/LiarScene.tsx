@@ -39,6 +39,8 @@ export interface SceneReveal {
   bidder: string;
   loser: string | null;
   gainer: string | null;
+  /** How many dice the loser loses (2 for a right "בול!", stage 7.5). */
+  lost?: number;
 }
 
 interface Props {
@@ -361,7 +363,7 @@ export function LiarScene({ seats, turn, bid, jokers, reveal, rollKey, onLayout 
     let revealOrder: string[] = [];
     let verdictDone = false;
     const matchDice = new Map<string, THREE.Mesh[]>();
-    let lostDie: THREE.Mesh | null = null;
+    let lostDice: THREE.Mesh[] = [];
     let gainedDie: THREE.Mesh | null = null;
     const buildReveal = (t: number) => {
       const r = props.current.reveal;
@@ -369,7 +371,7 @@ export function LiarScene({ seats, turn, bid, jokers, reveal, rollKey, onLayout 
       if (k === revealKey) return;
       revealKey = k;
       matchDice.clear();
-      lostDie = null;
+      lostDice = [];
       gainedDie = null;
       verdictDone = false;
       for (const c of cups.values()) c.dice.clear();
@@ -395,7 +397,7 @@ export function LiarScene({ seats, turn, bid, jokers, reveal, rollKey, onLayout 
           d.userData = { counts, value: v, color: s.color };
           c.dice.add(d);
           if (counts) matches.push(d);
-          if (j === values.length - 1 && r.loser === s.id) lostDie = d;
+          if (r.loser === s.id && j >= values.length - (r.lost ?? 1)) lostDice.push(d);
         });
         matchDice.set(s.id, matches);
         if (r.gainer === s.id) {
@@ -537,8 +539,7 @@ export function LiarScene({ seats, turn, bid, jokers, reveal, rollKey, onLayout 
         const vt = since - verdictAt(p.seats.length);
         if (vt > 0 && !verdictDone) {
           verdictDone = true;
-          if (lostDie) {
-            const ld = lostDie as THREE.Mesh;
+          for (const ld of lostDice) {
             ld.material = (ld.material as THREE.Material[]).map(
               () =>
                 new THREE.MeshStandardMaterial({
@@ -552,12 +553,12 @@ export function LiarScene({ seats, turn, bid, jokers, reveal, rollKey, onLayout 
             smoke(w);
           }
         }
-        if (vt > 0 && lostDie) {
-          const ld = lostDie as THREE.Mesh;
-          const k = Math.min(1, vt / 1200);
-          ld.scale.setScalar(Math.max(0.001, 1 - k));
-          ld.position.y = DIE / 2 - k * 0.2;
-        }
+        if (vt > 0)
+          for (const ld of lostDice) {
+            const k = Math.min(1, vt / 1200);
+            ld.scale.setScalar(Math.max(0.001, 1 - k));
+            ld.position.y = DIE / 2 - k * 0.2;
+          }
         if (vt > 0 && gainedDie) {
           const gd = gainedDie as THREE.Mesh;
           const k = Math.min(1, vt / 500);

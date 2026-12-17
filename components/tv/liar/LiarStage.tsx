@@ -63,7 +63,7 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
       timers.push(window.setTimeout(() => soundManager.effect('lift'), cupLiftAt(i)));
       timers.push(window.setTimeout(() => soundManager.effect('heartbeat'), cupLiftAt(i) - 200));
     }
-    const good = (r.kind === 'dudo' && r.loser === r.bid.by) || (r.kind === 'calza' && r.gainer);
+    const good = r.loser === r.bid.by;
     timers.push(
       window.setTimeout(() => soundManager.effect(good ? 'cheer' : 'lose'), verdictAt(cups)),
     );
@@ -100,14 +100,14 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
     const out = r.loser && view.seats.find((s) => s.id === r.loser)?.out;
     const tail = out ? ` · ${name(r.loser)} יצא/ה מהמשחק` : '';
     if (r.kind === 'calza')
-      return r.gainer
-        ? `🎯 בול מדויק! ${name(r.gainer)} מקבל/ת קובייה`
+      return r.loser === r.bid.by
+        ? `🎯 בול מדויק! ${name(r.bid.by)} מאבד/ת ${r.lost ?? 2} קוביות${tail}`
         : `❌ לא בול! ${name(r.by)} מאבד/ת קובייה${tail}`;
     return r.loser === r.bid.by
       ? `🎯 צ'יט מוצלח! ${name(r.bid.by)} בלף/ה ומאבד/ת קובייה${tail}`
       : `😬 היו מספיק! ${name(r.by)} מאבד/ת קובייה${tail}`;
   })();
-  const good = !!r && ((r.kind === 'dudo' && r.loser === r.bid.by) || !!r.gainer);
+  const good = !!r && r.loser === r.bid.by;
 
   const turnLeft = view.turnEndsAt ? Math.max(0, view.turnEndsAt - hostNow) : 0;
   const turnTotal = 25000;
@@ -155,12 +155,8 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
       <div className={styles.banner}>{banner}</div>
       {view.palifico && view.stage !== 'over' && (
         <div className={styles.palifico}>
-          ☝️ סיבוב קובייה אחרונה של {name(view.palifico.by)}: בלי ג׳וקרים
-          {view.palifico.face ? (
-            <>
-              , רק <DieFace face={view.palifico.face} joker={false} /> בסיבוב הזה
-            </>
-          ) : null}
+          🙈 סיבוב עיוור של {name(view.palifico.by)}: בלי ג׳וקרים ו-1 לא נספר. רק מי שיש לו קובייה
+          אחת מציץ/ה
         </div>
       )}
 
@@ -181,6 +177,7 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
                   bidder: r.bid.by,
                   loser: r.loser,
                   gainer: r.gainer,
+                  lost: r.lost,
                 }
               : null
           }

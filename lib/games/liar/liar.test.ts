@@ -105,15 +105,25 @@ describe('legal bids', () => {
     }
   });
 
-  it('last-die round: any opening (1s too), the face stays, only one-die players change it', () => {
+  it('blind round: no bids on 1, a plain raise', () => {
     const pal = { palifico: true, totalDice: 12 };
-    expect(isLegalBid(null, { count: 1, face: 1 }, pal)).toBe(true);
+    expect(isLegalBid(null, { count: 1, face: 1 }, pal)).toBe(false);
+    expect(isLegalBid(null, { count: 1, face: 2 }, pal)).toBe(true);
     expect(isLegalBid({ count: 2, face: 4 }, { count: 3, face: 4 }, pal)).toBe(true);
-    expect(isLegalBid({ count: 2, face: 4 }, { count: 2, face: 5 }, pal)).toBe(false);
-    expect(isLegalBid({ count: 2, face: 4 }, { count: 3, face: 2 }, pal)).toBe(false);
-    const one = { ...pal, canChangeFace: true };
-    expect(isLegalBid({ count: 2, face: 4 }, { count: 2, face: 5 }, one)).toBe(true);
-    expect(isLegalBid({ count: 2, face: 4 }, { count: 1, face: 6 }, one)).toBe(false);
+    expect(isLegalBid({ count: 2, face: 4 }, { count: 2, face: 5 }, pal)).toBe(true);
+    expect(isLegalBid({ count: 2, face: 4 }, { count: 3, face: 1 }, pal)).toBe(false);
+    expect(isLegalBid({ count: 2, face: 4 }, { count: 2, face: 3 }, pal)).toBe(false);
+  });
+
+  it('the suggested raise is one more of the same face', () => {
+    expect(minimalBid({ count: 3, face: 4 }, NORMAL)).toEqual({ count: 4, face: 4 });
+    expect(minimalBid({ count: 2, face: 1 }, NORMAL)).toEqual({ count: 3, face: 1 });
+    expect(minimalBid({ count: 5, face: 6 }, { palifico: true, totalDice: 12 })).toEqual({
+      count: 6,
+      face: 6,
+    });
+    // Nothing more of that face on the table: the next legal step.
+    expect(minimalBid({ count: 20, face: 3 }, NORMAL)).toEqual({ count: 20, face: 4 });
   });
 });
 
@@ -158,33 +168,36 @@ describe('counting and calls', () => {
     );
   });
 
-  it('"בול!" exactly right gives a die back (not past the start), wrong loses one', () => {
-    const short = { ...dice, c: [6, 6, 3, 2] };
-    let s = table(short);
+  it('"בול!" exactly right: the bidder loses two dice; wrong: the caller loses one', () => {
+    let s = table(dice);
     s = liarAction(s, 'a', { type: 'bid', count: 7, face: 3 }, T0);
-    s = liarAction(s, 'c', { type: 'calza' }, T0 + 5);
-    expect(s.reveal).toMatchObject({ kind: 'calza', actual: 7, gainer: 'c', loser: null });
-    expect(s.dice.c).toHaveLength(5);
-
-    let full = table(dice);
-    full = liarAction(full, 'a', { type: 'bid', count: 7, face: 3 }, T0);
-    full = liarAction(full, 'c', { type: 'calza' }, T0 + 5);
-    expect(full.dice.c).toHaveLength(LIAR_START_DICE); // already full: stays 5
+    s = liarAction(s, 'b', { type: 'calza' }, T0 + 5);
+    expect(s.reveal).toMatchObject({ kind: 'calza', actual: 7, loser: 'a', lost: 2 });
+    expect(s.dice.a).toHaveLength(3);
+    expect(s.dice.b).toHaveLength(5);
 
     let wrong = table(dice);
     wrong = liarAction(wrong, 'a', { type: 'bid', count: 6, face: 3 }, T0);
     wrong = liarAction(wrong, 'b', { type: 'calza' }, T0 + 5);
-    expect(wrong.reveal?.loser).toBe('b');
+    expect(wrong.reveal).toMatchObject({ loser: 'b', lost: 1 });
     expect(wrong.dice.b).toHaveLength(4);
+
+    // A bidder with a single die is simply out.
+    let one = table({ a: [3], b: [3, 4], c: [5, 5] });
+    one = liarAction(one, 'a', { type: 'bid', count: 2, face: 3 }, T0);
+    one = liarAction(one, 'b', { type: 'calza' }, T0 + 5);
+    expect(one.dice.a).toHaveLength(0);
+    expect(one.outOrder).toEqual(['a']);
   });
 
-  it('"בול!": not on your own bid, and not with only two players left', () => {
+  it('"בול!": only the player right after the bidder, also with two left', () => {
     let s = table(dice);
     s = liarAction(s, 'a', { type: 'bid', count: 2, face: 3 }, T0);
-    expect(code(() => liarAction(s, 'a', { type: 'calza' }, T0))).toBe('OWN_BID');
+    expect(code(() => liarAction(s, 'a', { type: 'calza' }, T0))).toBe('NOT_YOUR_TURN');
+    expect(code(() => liarAction(s, 'c', { type: 'calza' }, T0))).toBe('NOT_YOUR_TURN');
     let two = table({ a: [1, 2], b: [3, 4] });
     two = liarAction(two, 'a', { type: 'bid', count: 1, face: 3 }, T0);
-    expect(code(() => liarAction(two, 'b', { type: 'calza' }, T0))).toBe('TWO_LEFT');
+    expect(liarAction(two, 'b', { type: 'calza' }, T0).stage).toBe('reveal');
   });
 });
 
@@ -201,16 +214,20 @@ describe('rounds', () => {
     expect(s.turn).toBe('a');
     s = liarTick(s, T0 + (LIAR_REVEAL_SECONDS + LIAR_ROLL_SECONDS) * 1000, seededRng(2));
     expect(s.stage).toBe('bidding');
-    // The opener may bid on 1s; the face is locked from then on.
-    s = liarAction(s, 'a', { type: 'bid', count: 1, face: 1 }, T0 + 20_000);
-    expect(s.palifico?.face).toBe(1);
-    expect(code(() => liarAction(s, 'b', { type: 'bid', count: 2, face: 3 }, T0 + 20_000))).toBe(
+    // A blind round: only the one-die player sees their dice.
+    expect(liarModule.privateView(s, 'a', T0)!.dice).toHaveLength(1);
+    expect(liarModule.privateView(s, 'b', T0)).toMatchObject({ dice: null, blind: true });
+    expect(code(() => liarAction(s, 'a', { type: 'bid', count: 1, face: 1 }, T0 + 20_000))).toBe(
       'ILLEGAL_BID',
     );
-    s = liarAction(s, 'b', { type: 'bid', count: 2, face: 1 }, T0 + 20_000);
-    // No jokers this round: only real 1s count.
+    s = liarAction(s, 'a', { type: 'bid', count: 1, face: 3 }, T0 + 20_000);
+    s = liarAction(s, 'b', { type: 'bid', count: 1, face: 5 }, T0 + 20_000);
+    // No jokers this round: 1s count for nothing.
     s = liarAction(s, 'c', { type: 'dudo' }, T0 + 21_000);
     expect(s.reveal?.jokers).toBe(false);
+    expect(s.reveal?.actual).toBe(countFor(s.reveal!.dice, 5, false));
+    // After the call everyone sees their dice again.
+    expect(liarModule.privateView(s, 'b', T0)!.blind).toBe(false);
   });
 
   it('only once per player, and not with two players left', () => {
@@ -306,7 +323,6 @@ describe('secrets and the table', () => {
         if (s.stage === 'bidding' && s.turn && rng() < 0.8) {
           const opts = getValidBids(s.bid, {
             palifico: !!s.palifico,
-            canChangeFace: s.dice[s.turn].length === 1,
             totalDice: Object.values(s.dice).reduce((n, x) => n + x.length, 0),
           });
           const r = rng();
