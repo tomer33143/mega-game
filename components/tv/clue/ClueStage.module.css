@@ -655,3 +655,28 @@
     transform: translateX(20px);
   }
 }
+
+/* Stage 6.5: the commander role moved to an awake agent. */
+.swap {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 0.6rem 1.6rem;
+  border-radius: 999px;
+  background: rgba(8, 10, 24, 0.92);
+  border: 2px solid var(--sc);
+  box-shadow: 0 0 30px var(--sc);
+  font-size: 1.4rem;
+  font-weight: 900;
+  white-space: nowrap;
+  animation: swapIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+@keyframes swapIn {
+  from {
+    transform: translate(-50%, -30px);
+    opacity: 0;
+  }
+}

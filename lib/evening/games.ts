@@ -221,12 +221,11 @@ export function unavailableReason(
     players: number;
     /** Players with chips in their wallet. */
     withChips: number;
-    /** The game played last, when repeats are blocked. */
-    blockedRepeat: GameId | null;
   },
 ): string | null {
+  // Stage 6.5: no repeat block. The host may pick the same game twice in a row; the
+  // picker only tags the last one ("האחרון").
   const g = GAME_CATALOG[gameId];
-  if (gameId === ctx.blockedRepeat) return 'שוחק עכשיו';
   if ((g.kind === 'pure' || g.kind === 'house') && ctx.withChips < g.minPlayers)
     return g.minPlayers === 1
       ? 'אין לאף אחד צ׳יפים'

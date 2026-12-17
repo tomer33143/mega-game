@@ -1,8 +1,10 @@
 'use client';
 
 import { ltr } from '@/lib/ltr';
+import { ALL_ASLEEP_SCREEN_SECONDS } from '@/lib/economy/config';
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Card } from '@/components/ui';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { houseProfit, triviaMinted } from '@/lib/economy';
 import { EveningState, isCoinFlip, toPublicEvening } from '@/lib/evening';
 import {
@@ -71,6 +73,54 @@ function LandingAmount({ amount, landAt }: { amount: number; landAt: number | nu
   return <>{chips(landAt === null ? amount : shown)}</>;
 }
 
+/**
+ * Stage 6.5: a short "back in the game" note when a sleeping phone wakes up during the
+ * evening (one at a time; the newest wins).
+ */
+function useWelcomeBack(
+  players: PublicPlayer[],
+  active: boolean,
+): { name: string; key: number } | null {
+  const prev = useRef<Map<string, boolean>>(new Map());
+  const [back, setBack] = useState<{ name: string; key: number } | null>(null);
+  useEffect(() => {
+    const was = prev.current;
+    let woke: PublicPlayer | undefined;
+    for (const p of players) if (active && p.connected && was.get(p.id) === false) woke = p;
+    prev.current = new Map(players.map((p) => [p.id, p.connected]));
+    if (!woke) return;
+    setBack({ name: woke.name, key: Date.now() });
+  }, [players, active]);
+  useEffect(() => {
+    if (!back) return;
+    const t = setTimeout(() => setBack(null), 3200);
+    return () => clearTimeout(t);
+  }, [back]);
+  return back;
+}
+
+/**
+ * Stage 6.5: every phone asleep for a while (went to get food): a calm waiting screen
+ * instead of a game that seems stuck. Not right away, so a TV refresh (phones come
+ * back within seconds) does not flash it.
+ */
+function useAllAsleep(all: boolean): boolean {
+  const [show, setShow] = useState(false);
+  // Only once a phone was here since the TV started: a TV restored with nobody around
+  // yet shows the game itself (and its "who is missing" bar).
+  const seen = useRef(false);
+  if (!all) seen.current = true;
+  useEffect(() => {
+    if (!all || !seen.current) {
+      setShow(false);
+      return;
+    }
+    const t = setTimeout(() => setShow(true), ALL_ASLEEP_SCREEN_SECONDS * 1000);
+    return () => clearTimeout(t);
+  }, [all]);
+  return show;
+}
+
 export function EveningStage({
   evening,
   players,
@@ -118,6 +168,13 @@ export function EveningStage({
     if (!canCancel) setConfirmExit(false);
   }, [canCancel]);
   const streaks = pub.extras.streaks;
+  const back = useWelcomeBack(players, pub.phase !== 'lobby' && pub.phase !== 'finished');
+  const allAsleep = useAllAsleep(
+    players.length > 0 &&
+      players.every((p) => !p.connected) &&
+      pub.phase !== 'lobby' &&
+      pub.phase !== 'finished',
+  );
 
   const PlayerChip = ({ id, children }: { id: string; children?: React.ReactNode }) => {
     const p = byId.get(id);
@@ -126,6 +183,11 @@ export function EveningStage({
         className={styles.playerChip}
         style={{ borderColor: p?.color, opacity: p?.connected === false ? 0.45 : 1 }}
       >
+        {p?.connected === false && (
+          <span className={styles.asleepBadge} title="הטלפון נרדם">
+            📵
+          </span>
+        )}
         <span className={styles.chipAvatar}>
           <FireAvatar avatar={p?.avatar ?? '❔'} color={p?.color} streak={streaks[id] ?? 0} />
         </span>
@@ -139,6 +201,18 @@ export function EveningStage({
     <Card glow="cyan" className={styles.stage}>
       <StageLights phase={pub.phase} final={false} />
       <TvFilm />
+      {back && (
+        <div key={back.key} className={styles.welcomeBack} role="status">
+          👋 {back.name} חזר/ה למשחק
+        </div>
+      )}
+      {allAsleep && (
+        <div className={styles.allAsleep} role="status">
+          <span>😴</span>
+          <b>מחכים לשחקנים...</b>
+          <small>כל הטלפונים נרדמו. כשמישהו חוזר, ממשיכים מאותו מקום.</small>
+        </div>
+      )}
       {pub.exitPending && (
         <div className={styles.lastRound} role="status">
           🏁 סיבוב אחרון: בסוף הסיבוב יוצאים מהמשחק, והמארח בוחר משחק אחר
@@ -206,6 +280,7 @@ export function EveningStage({
               choice={pub.choice}
               onPick={onPickGame}
               players={Object.keys(pub.wallets).length}
+              lastPlayed={evening.lastPlayed ?? null}
             />
           ) : (
             <GameVote choice={pub.choice} byId={byId} />
@@ -292,74 +367,100 @@ export function EveningStage({
           </>
         )}
 
-        {pub.phase === 'playing' && isCoinFlip(evening.game) && (
-          <CoinFlipStage
-            game={evening.game}
-            players={evening.playerIds.map((id) => byId.get(id)).filter(Boolean) as PublicPlayer[]}
-            pot={pub.betting?.pot ?? 0}
-            bets={pub.betting?.amounts ?? {}}
-            streaks={streaks}
-          />
-        )}
+        {/* Stage 6.5: a crash in one game screen shows a card with a way out, never a
+            blank TV. */}
+        <ErrorBoundary
+          key={`game-${pub.gameNumber}`}
+          label={`game ${pub.game?.kind ?? ''}`}
+          fallback={(retry) => (
+            <div className={styles.gameCrash} role="alert">
+              <span>🛠️</span>
+              <b>תקלה במסך של המשחק</b>
+              <small>המשחק עצמו ממשיך. אפשר לנסות שוב או לצאת ולבחור משחק אחר.</small>
+              <div>
+                <Button variant="secondary" onClick={retry}>
+                  🔄 לנסות שוב
+                </Button>
+                {canCancel && (
+                  <Button variant="primary" onClick={exit}>
+                    🚪 יציאה מהמשחק
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+        >
+          {pub.phase === 'playing' && isCoinFlip(evening.game) && (
+            <CoinFlipStage
+              game={evening.game}
+              players={
+                evening.playerIds.map((id) => byId.get(id)).filter(Boolean) as PublicPlayer[]
+              }
+              pot={pub.betting?.pot ?? 0}
+              bets={pub.betting?.amounts ?? {}}
+              streaks={streaks}
+            />
+          )}
 
-        {pub.phase === 'playing' && (
-          <div className={styles.extrasRow}>
-            <AudienceStrip audience={pub.extras.audience} byId={byId} />
-          </div>
-        )}
+          {pub.phase === 'playing' && (
+            <div className={styles.extrasRow}>
+              <AudienceStrip audience={pub.extras.audience} byId={byId} />
+            </div>
+          )}
 
-        {pub.phase === 'playing' && pub.game?.kind === 'blackjack' && (
-          <BlackjackStage view={pub.game.view as PublicBlackjackState} players={players} />
-        )}
+          {pub.phase === 'playing' && pub.game?.kind === 'blackjack' && (
+            <BlackjackStage view={pub.game.view as PublicBlackjackState} players={players} />
+          )}
 
-        {pub.phase === 'playing' && pub.game?.kind === 'roulette' && (
-          <RouletteStage view={pub.game.view as PublicRouletteState} players={players} />
-        )}
+          {pub.phase === 'playing' && pub.game?.kind === 'roulette' && (
+            <RouletteStage view={pub.game.view as PublicRouletteState} players={players} />
+          )}
 
-        {pub.phase === 'playing' && pub.game?.kind === 'crash' && (
-          <CrashStage view={pub.game.view as PublicCrashState} players={players} />
-        )}
+          {pub.phase === 'playing' && pub.game?.kind === 'crash' && (
+            <CrashStage view={pub.game.view as PublicCrashState} players={players} />
+          )}
 
-        {pub.phase === 'playing' && pub.game?.kind === 'trivia' && (
-          <TriviaStage
-            key={pub.gameNumber}
-            view={pub.game.view as PublicTriviaState}
-            players={players}
-          />
-        )}
+          {pub.phase === 'playing' && pub.game?.kind === 'trivia' && (
+            <TriviaStage
+              key={pub.gameNumber}
+              view={pub.game.view as PublicTriviaState}
+              players={players}
+            />
+          )}
 
-        {pub.phase === 'playing' && pub.game?.kind === 'clue' && (
-          <ClueStage
-            key={pub.gameNumber}
-            view={pub.game.view as PublicClueState}
-            players={players}
-            onHostAction={onHostGameAction}
-          />
-        )}
+          {pub.phase === 'playing' && pub.game?.kind === 'clue' && (
+            <ClueStage
+              key={pub.gameNumber}
+              view={pub.game.view as PublicClueState}
+              players={players}
+              onHostAction={onHostGameAction}
+            />
+          )}
 
-        {pub.phase === 'playing' && pub.game?.kind === 'triples' && (
-          <TriplesStage
-            key={pub.gameNumber}
-            view={pub.game.view as PublicTriplesState}
-            players={players}
-          />
-        )}
+          {pub.phase === 'playing' && pub.game?.kind === 'triples' && (
+            <TriplesStage
+              key={pub.gameNumber}
+              view={pub.game.view as PublicTriplesState}
+              players={players}
+            />
+          )}
 
-        {pub.phase === 'playing' && pub.game?.kind === 'grab' && (
-          <GrabStage
-            key={pub.gameNumber}
-            view={pub.game.view as PublicGrabState}
-            players={players}
-          />
-        )}
+          {pub.phase === 'playing' && pub.game?.kind === 'grab' && (
+            <GrabStage
+              key={pub.gameNumber}
+              view={pub.game.view as PublicGrabState}
+              players={players}
+            />
+          )}
 
-        {pub.phase === 'playing' && pub.game?.kind === 'poker' && (
-          <PokerStage
-            key={pub.gameNumber}
-            view={pub.game.view as PublicPokerState}
-            players={players}
-          />
-        )}
+          {pub.phase === 'playing' && pub.game?.kind === 'poker' && (
+            <PokerStage
+              key={pub.gameNumber}
+              view={pub.game.view as PublicPokerState}
+              players={players}
+            />
+          )}
+        </ErrorBoundary>
 
         {pub.phase === 'playing' && evening.game?.kind === 'dummy_pure' && pub.table?.buyIns && (
           <>

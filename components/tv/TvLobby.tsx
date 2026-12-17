@@ -50,7 +50,7 @@ import {
   trackPresence,
 } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
-import { TV_MIN_SCALE } from '@/lib/economy/config';
+import { SLEEP_AWAY_SECONDS, SLEEP_SILENT_SECONDS, TV_MIN_SCALE } from '@/lib/economy/config';
 import { EveningState } from '@/lib/evening';
 import { clearHostRoomBackup, loadHostRoomBackup, saveHostRoomBackup } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
@@ -91,6 +91,12 @@ export function TvLobby() {
   const seenPlayersOnceRef = useRef<Set<string>>(new Set());
   /** Players in the latest Presence sync (or heard by PING since), stage 4.5. */
   const presentRef = useRef<Set<string>>(new Set());
+  /**
+   * Stage 6.5: players marked asleep (the phone said so, or went silent). A stale
+   * Presence entry of a phone in the background must not wake them; only a heartbeat
+   * or a rejoin does.
+   */
+  const asleepRef = useRef<Set<string>>(new Set());
   const stageRef = useRef<HTMLDivElement | null>(null);
   const splashRef = useRef<HTMLDivElement | null>(null);
 
@@ -309,7 +315,7 @@ export function TvLobby() {
           if (!prev) return prev;
           let updated = prev;
           for (const p of prev.players) {
-            if (presentPlayerIds.has(p.id) && !p.connected) {
+            if (presentPlayerIds.has(p.id) && !p.connected && !asleepRef.current.has(p.id)) {
               updated = setPlayerConnection(updated, p.id, true);
             }
           }
@@ -369,6 +375,7 @@ export function TvLobby() {
       );
       if (outcome.status === 'accepted') {
         if (!outcome.reconnected) eveningHostRef.current.queueJoin(outcome.player.id);
+        asleepRef.current.delete(outcome.player.id);
         seenPlayersOnceRef.current.add(outcome.player.id);
         roomRef.current = outcome.room;
         setRoom(outcome.room);
@@ -464,13 +471,42 @@ export function TvLobby() {
     ] as const) {
       onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
         if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;
+        // A phone that acts is awake (stage 6.5): count it as seen right now.
+        const pid = (msg as { playerId?: string }).playerId;
+        const known = pid ? roomRef.current?.players.find((p) => p.id === pid) : undefined;
+        if (pid && known && (!known.connected || Date.now() - known.lastSeenAt > 3000)) {
+          asleepRef.current.delete(pid);
+          const next = setPlayerConnection(roomRef.current!, pid, true);
+          roomRef.current = next;
+          setRoom(next);
+        }
         eveningHostRef.current.handleAction(msg);
       });
     }
 
     onMessage<ActionChannelMessage>(actionsCh, 'PING', (msg) => {
       if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'PING') return;
+      if (msg.playerId && msg.away) {
+        // Stage 6.5: the phone is going to sleep. Asleep in a few seconds unless it is
+        // heard from again meanwhile (a quick look at another app does not count).
+        const id = msg.playerId;
+        const awayAt = Date.now();
+        debugLog(`away: ${id}`);
+        setTimeout(() => {
+          if (disposed) return;
+          setRoom((prev) => {
+            const p = prev?.players.find((x) => x.id === id);
+            if (!prev || !p || !p.connected || p.lastSeenAt > awayAt) return prev;
+            debugLog(`away → asleep: ${p.name}`);
+            presentRef.current.delete(id);
+            asleepRef.current.add(id);
+            return setPlayerConnection(prev, id, false);
+          });
+        }, SLEEP_AWAY_SECONDS * 1000);
+        return;
+      }
       if (msg.playerId) {
+        asleepRef.current.delete(msg.playerId);
         seenPlayersOnceRef.current.add(msg.playerId);
         presentRef.current.add(msg.playerId);
         setRoom((prev) => (prev ? setPlayerConnection(prev, msg.playerId!, true) : prev));
@@ -485,6 +521,29 @@ export function TvLobby() {
       };
       void send(publicCh, 'PONG', pong);
     });
+
+    // Stage 6.5: a phone that went silent (locked without saying so, out of range) is
+    // asleep after SLEEP_SILENT_SECONDS. Phones send a heartbeat while their screen is on.
+    const silenceTimer = setInterval(() => {
+      const cutoff = Date.now() - SLEEP_SILENT_SECONDS * 1000;
+      const silent = (roomRef.current?.players ?? []).filter(
+        (p) => p.connected && p.lastSeenAt < cutoff,
+      );
+      if (!silent.length) return;
+      setRoom((prev) => {
+        if (!prev) return prev;
+        let updated = prev;
+        for (const s of silent) {
+          const p = prev.players.find((x) => x.id === s.id);
+          if (!p || !p.connected || p.lastSeenAt >= cutoff) continue;
+          debugLog(`silent ${SLEEP_SILENT_SECONDS}s → asleep: ${p.name}`);
+          presentRef.current.delete(p.id);
+          asleepRef.current.add(p.id);
+          updated = setPlayerConnection(updated, p.id, false);
+        }
+        return updated;
+      });
+    }, 5000);
 
     // Heartbeat sweep every 10s as backup to Presence (M4.1)
     const heartbeatTimer = setInterval(() => {
@@ -501,6 +560,7 @@ export function TvLobby() {
     return () => {
       disposed = true;
       clearInterval(heartbeatTimer);
+      clearInterval(silenceTimer);
       publicChannelRef.current = null;
       actionsChannelRef.current = null;
       void publicCh.unsubscribe();

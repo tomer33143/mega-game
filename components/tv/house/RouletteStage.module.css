@@ -1,10 +1,46 @@
 .stage {
   display: grid;
-  grid-template-columns: 0.9fr 1.25fr;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
   gap: 24px;
   width: 100%;
-  height: min(64vh, 720px);
+  /*
+   * Stage 6.5: as tall as the content (12 players' tags spilled over the bottom bar
+   * with a fixed height); the TV's FitBox shrinks it when it is too tall. rem grows
+   * with the TV's width, so a 4K screen gets a bigger table.
+   */
+  min-height: min(64vh, 30rem);
   direction: ltr;
+}
+
+/*
+ * Stage 6.5: on a narrow screen (4:3, a projector) the board does not fit beside the
+ * wheel and was pushed out of the frame, which left only the wheel ("a blank screen").
+ * Both columns may now shrink (minmax), the board gets the larger share on 4:3, and
+ * on a portrait screen the wheel goes on top and the board under it.
+ */
+@media (max-aspect-ratio: 3/2) {
+  .stage {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 40vh auto;
+    height: auto;
+  }
+  .wheelSide {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .wheel {
+    flex: 1;
+  }
+  .status {
+    flex-direction: column;
+    justify-content: center;
+  }
 }
 
 .wheelSide {
@@ -145,7 +181,7 @@
   grid-area: nums;
   position: relative;
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-template-rows: repeat(3, 1fr);
   gap: 5px;
 }
@@ -158,13 +194,13 @@
 .dozens {
   grid-area: dz;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
 }
 .even {
   grid-area: em;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 5px;
 }
 
@@ -380,5 +416,42 @@
 @keyframes shine {
   to {
     background-position: 300% 0;
+  }
+}
+
+/* Stage 6.5: the flat wheel when WebGL fails. */
+.flatWheel {
+  position: absolute;
+  inset: 8%;
+  margin: auto;
+  aspect-ratio: 1;
+  max-height: 84%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: repeating-conic-gradient(#c8102e 0 4.865deg, #111 4.865deg 9.73deg);
+  border: 10px solid #b8863b;
+  box-shadow: 0 0 40px rgba(255, 190, 90, 0.35);
+}
+
+.flatWheel[data-spin] {
+  animation: flatSpin 1.2s linear infinite;
+}
+
+.flatWheel span {
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 3rem;
+  font-weight: 900;
+  color: #fff;
+  border: 6px solid #e7c26a;
+}
+
+@keyframes flatSpin {
+  to {
+    transform: rotate(360deg);
   }
 }

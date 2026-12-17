@@ -146,7 +146,112 @@
 }
 
 .seat[data-off] {
-  opacity: 0.5;
+  opacity: 0.45;
+}
+
+.asleep {
+  position: absolute;
+  top: -10px;
+  inset-inline-start: -10px;
+  font-size: 1.3rem;
+  filter: drop-shadow(0 0 4px #000);
+}
+
+/* Stage 6.5: two labelled counters per seat. */
+.counters {
+  display: flex;
+  gap: 6px;
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  line-height: 1;
+}
+
+.counter b {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 900;
+  animation: countPop 0.5s ease-out;
+}
+
+.counter small {
+  font-size: 0.75rem;
+  opacity: 0.75;
+}
+
+.miniUp {
+  width: 0.9rem;
+  height: 1.1rem;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 2px 2px 0 rgba(255, 255, 255, 0.4);
+}
+
+.seat[data-close] .info {
+  box-shadow:
+    0 0 18px #ffd23f,
+    0 0 0 2px #ffd23f;
+}
+
+.closeTag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #2a1a00;
+  font-size: 0.8rem;
+  font-weight: 900;
+  animation: blink 0.8s ease-in-out infinite alternate;
+}
+
+/* Coloured arrows: a ring round the table while they are face up. */
+.colorRing {
+  position: absolute;
+  inset: calc(9% - 14px) calc(13% - 14px);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  background: conic-gradient(#ff8a1f, #22e3ff, #b4ff2a, #ff3ec8, #ff8a1f);
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 12px),
+    #000 calc(100% - 11px)
+  );
+  mask: radial-gradient(farthest-side, transparent calc(100% - 12px), #000 calc(100% - 11px));
+  filter: drop-shadow(0 0 18px #fff);
+}
+
+.colorRing[data-on] {
+  opacity: 1;
+  animation: ringSpin 4s linear infinite;
+}
+
+.colorWord {
+  color: #ff3ec8;
+  animation: blink 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes countPop {
+  0% {
+    transform: scale(1.8);
+    color: #ffd23f;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ringSpin {
+  to {
+    filter: drop-shadow(0 0 18px #fff) hue-rotate(360deg);
+  }
 }
 
 .cardSlot {
@@ -209,6 +314,7 @@
 }
 
 .info {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;

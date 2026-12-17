@@ -15,6 +15,7 @@ import {
   grabAction,
   grabCard,
   grabModule,
+  grabMode,
   grabOpen,
   grabPublic,
   grabScores,
@@ -212,15 +213,121 @@ describe('special cards', () => {
     expect(total(s)).toBe(80);
   });
 
-  it('coloured arrows: match by colour until the next grab', () => {
+  it('coloured arrows: match by colour as long as the card is face up (three grabs in a row)', () => {
     let s = table({ b: sym(1, 2), c: sym(9, 2) });
     s = put(s, 'a', 'hands', [ARROWS_COLOR[0]]);
     s = grabAction(s, 'a', { type: 'draw' }, t(s));
-    expect(s.mode).toBe('color');
+    expect(grabMode(s)).toBe('color');
+    expect(grabPublic(s, t(s)).mode).toBe('color');
     expect(matchesOf(s, 'b')).toEqual(['c']);
+    // First grab: c wins, b collects. a's coloured card is still on top.
     s = grabAction(s, 'c', { type: 'grab' }, t(s) + 50);
     expect(s.grab!.kind).toBe('duel');
-    expect(s.mode).toBe('symbol');
+    s = grabTick(s, s.stageEndsAt!);
+    expect(grabMode(s)).toBe('color');
+    // Second: new tops of one colour, different symbols.
+    s = put(s, 'b', 'piles', [sym(3, 1)]);
+    s = put(s, 'd', 'piles', [sym(7, 1)]);
+    expect(matchesOf(s, 'd')).toEqual(['b']);
+    s = grabAction(s, 'd', { type: 'grab' }, s.stageStartedAt + 100);
+    expect(s.grab!.kind).toBe('duel');
+    expect(s.grab!.matched).toEqual(['b']);
+    s = grabTick(s, s.stageEndsAt!);
+    expect(grabMode(s)).toBe('color');
+    // Third.
+    s = put(s, 'c', 'piles', [sym(12, 3)]);
+    s = put(s, 'd', 'piles', [sym(4, 3)]);
+    s = grabAction(s, 'c', { type: 'grab' }, s.stageStartedAt + 100);
+    expect(s.grab!.kind).toBe('duel');
+    expect(total(s)).toBe(80);
+  });
+
+  it('coloured arrows end when the card is covered or leaves the table', () => {
+    let s = table({});
+    s = put(s, 'a', 'hands', [sym(5, 0), ARROWS_COLOR[1]]);
+    s = grabAction(s, 'a', { type: 'draw' }, t(s));
+    expect(grabMode(s)).toBe('color');
+    // a's next flip covers it.
+    s = { ...s, turn: 'a' };
+    s = grabAction(s, 'a', { type: 'draw' }, t(s) + 10);
+    expect(grabMode(s)).toBe('symbol');
+  });
+
+  it('arrows in: only the first grab is free, the second is a normal grab', () => {
+    let s = table({ b: sym(1, 0), c: sym(2, 1) });
+    s = put(s, 'a', 'hands', [ARROWS_IN[0]]);
+    s = grabAction(s, 'a', { type: 'draw' }, t(s));
+    s = grabAction(s, 'b', { type: 'grab' }, t(s) + 20);
+    expect(s.grab!.kind).toBe('free');
+    expect(() => grabAction(s, 'c', { type: 'grab' }, t(s) + 40)).toThrow('TOO_LATE');
+    s = grabTick(s, s.stageEndsAt!);
+    expect(s.freeUntil).toBeNull();
+    s = grabAction(s, 'c', { type: 'grab' }, s.stageStartedAt + 10);
+    expect(s.grab!.kind).toBe('wrong');
+  });
+
+  it('arrows out twice in a row: everyone flips both times, also out of turn', () => {
+    let s = table({});
+    // a flips the first; the second comes up in the group flip and goes off again.
+    s = put(s, 'a', 'hands', [ARROWS_OUT[1], ARROWS_OUT[0]]);
+    s = grabAction(s, 'a', { type: 'draw' }, t(s));
+    for (let k = 0; k < 2; k++) {
+      const piles = ids.map((id) => s.piles[id].length);
+      s = grabTick(s, s.outAt!);
+      ids.forEach((id, i) => expect(s.piles[id].length).toBe(piles[i] + 1));
+    }
+    expect(s.outAt).toBeNull();
+    expect(total(s)).toBe(80);
+  });
+});
+
+describe('sleeping phones (stage 6.5)', () => {
+  const awakeBut =
+    (...gone: string[]) =>
+    (id: string) =>
+      !gone.includes(id);
+
+  it('a sleeping player is skipped in the turn order and keeps their cards', () => {
+    let s = table({});
+    s = grabTick(s, t(s), awakeBut('b'));
+    const bCards = cardsLeft(s, 'b');
+    s = grabAction(s, 'a', { type: 'draw' }, t(s) + 10);
+    if (s.stage === 'play' && s.outAt === null && s.freeUntil === null) expect(s.turn).toBe('c');
+    expect(cardsLeft(s, 'b')).toBe(bCards);
+    expect(grabPublic(s, t(s)).asleep).toEqual(['b']);
+  });
+
+  it('the player in turn falls asleep: the turn moves on at once', () => {
+    let s = table({});
+    s = grabTick(s, t(s), awakeBut('a'));
+    expect(s.turn).toBe('b');
+    expect(s.turnEndsAt).not.toBeNull();
+  });
+
+  it('a sleeping top does not count as a match', () => {
+    let s = table({ a: sym(4, 0), b: sym(4, 2) });
+    s = grabTick(s, t(s), awakeBut('b'));
+    expect(matchesOf(s, 'a')).toEqual([]);
+  });
+
+  it('back from sleep: in the turn order again', () => {
+    let s = table({});
+    s = grabTick(s, t(s), awakeBut('b'));
+    s = grabTick(s, t(s) + 100, () => true);
+    expect(s.asleep).toEqual([]);
+    s = grabAction(s, 'a', { type: 'draw' }, t(s) + 200);
+    if (s.stage === 'play' && s.outAt === null && s.freeUntil === null) expect(s.turn).toBe('b');
+  });
+
+  it('fewer than two awake: the table waits, then goes on', () => {
+    let s = table({});
+    s = grabTick(s, t(s), awakeBut('b', 'c', 'd'));
+    expect(s.turn).toBeNull();
+    s = grabTick(s, t(s) + 60_000, awakeBut('b', 'c', 'd'));
+    expect(s.turn).toBeNull();
+    expect(total(s)).toBe(80);
+    s = grabTick(s, t(s) + 61_000, awakeBut('d'));
+    expect(s.turn).not.toBeNull();
   });
 });
 

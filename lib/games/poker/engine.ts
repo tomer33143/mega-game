@@ -260,8 +260,26 @@ function post(state: PokerState, idx: number, amount: number, label: ActionLabel
 }
 
 /** Deal the next hand, or end the session (hands done / fewer than 2 with chips). */
-export function startHand(prev: PokerState, now: number, rng: Rng): PokerState {
+export function startHand(
+  prev: PokerState,
+  now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean = () => true,
+): PokerState {
   const withChips = prev.seats.filter((s) => s.stack > 0);
+  // Stage 6.5: a player whose phone is asleep sits this hand out (no cards, no blinds).
+  // With fewer than two awake players the table waits for someone to come back.
+  // Ask once per seat: the answer must not change halfway through dealing.
+  const awakeIds = new Set(prev.seats.filter((s) => isConnected(s.id)).map((s) => s.id));
+  const awake = withChips.filter((s) => awakeIds.has(s.id));
+  if (
+    awake.length < 2 &&
+    withChips.length >= 2 &&
+    prev.handNo < prev.config.handsPerSession &&
+    !prev.stopAfterRound
+  ) {
+    return { ...prev, step: 'showdown', stepEndsAt: now + 2000, toAct: null, turnEndsAt: null };
+  }
   if (prev.handNo >= prev.config.handsPerSession || withChips.length < 2 || prev.stopAfterRound) {
     return {
       ...prev,
@@ -292,8 +310,8 @@ export function startHand(prev: PokerState, now: number, rng: Rng): PokerState {
       bet: 0,
       total: 0,
       hole: [],
-      inHand: s.stack > 0,
-      folded: s.stack <= 0,
+      inHand: s.stack > 0 && awakeIds.has(s.id),
+      folded: s.stack <= 0 || !awakeIds.has(s.id),
       allIn: false,
       acted: false,
       out: s.stack <= 0,
@@ -701,7 +719,7 @@ export function tickPoker(
         : { ...dealt, stepEndsAt: now + ms(state.config.runoutSeconds) };
     }
     case 'showdown':
-      return startHand(state, now, rng);
+      return startHand(state, now, rng, isConnected);
     default:
       return state;
   }

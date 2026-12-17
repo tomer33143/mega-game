@@ -178,6 +178,8 @@ export const CLUE_OVER_SECONDS = 9;
 export const CLUE_BOARD_TURN_SECONDS = 2.5;
 /** Recently used words are kept out of the next boards (localStorage). */
 export const CLUE_RECENT_WORDS = 200;
+/** Stage 6.5: a commander whose phone sleeps this long hands the role to an awake agent. */
+export const CLUE_CAPTAIN_SWAP_SECONDS = 20;
 
 // --- Stage 6: the fast board games --------------------------------------------------
 /** "שלישייה" (triples of cards): prize per player in the game, split by sets taken. */
@@ -216,3 +218,14 @@ export const GRAB_OVER_SECONDS = 8;
  * the screen is logged in ?debug=1 so its layout gets fixed.
  */
 export const TV_MIN_SCALE = 0.35;
+
+// --- Stage 6.5: sleeping phones -------------------------------------------------
+
+/** A phone sends a heartbeat this often while its screen is on. */
+export const PHONE_HEARTBEAT_SECONDS = 10;
+/** Nothing heard from a phone for this long: the TV treats it as asleep. */
+export const SLEEP_SILENT_SECONDS = 30;
+/** The phone said it is going to sleep: asleep after this long unless it is heard again. */
+export const SLEEP_AWAY_SECONDS = 4;
+/** Every phone asleep this long: the TV shows "מחכים לשחקנים..." over the game. */
+export const ALL_ASLEEP_SCREEN_SECONDS = 15;

@@ -122,8 +122,12 @@ export function PixiBackdrop({ lowQuality = false, onQualityDrop }: PixiBackdrop
     };
 
     app.ticker.add(tickerFn);
+    // Stage 6.5: fullscreen resizes at once (resizeTo waits for the window's resize).
+    const onFullscreen = () => app?.resize();
+    document.addEventListener('fullscreenchange', onFullscreen);
 
     return () => {
+      document.removeEventListener('fullscreenchange', onFullscreen);
       if (app) {
         app.ticker.remove(tickerFn);
         app.destroy(true, { children: true, texture: true, baseTexture: true });

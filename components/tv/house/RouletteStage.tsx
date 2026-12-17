@@ -3,6 +3,7 @@
 import { ltr } from '@/lib/ltr';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import {
   colOf,
   fmtChips,
@@ -133,14 +134,29 @@ export function RouletteStage({
     <div className={styles.stage}>
       <div className={styles.wheelSide}>
         <div className={styles.wheel}>
-          <RouletteWheel3D
-            stage={view.stage}
-            result={view.result}
-            rest={rest}
-            settleMs={view.settleMs}
-            sinceStageMs={since}
-            lowQuality={lowQuality}
-          />
+          {/* Stage 6.5: a WebGL failure shows a flat wheel; the board keeps working. */}
+          <ErrorBoundary
+            label="roulette wheel"
+            fallback={() => (
+              <div
+                className={styles.flatWheel}
+                data-spin={view.stage === 'spinning' ? '' : undefined}
+              >
+                <span style={{ background: numberBg(result ?? rest ?? 0) }}>
+                  {result ?? rest ?? '🎡'}
+                </span>
+              </div>
+            )}
+          >
+            <RouletteWheel3D
+              stage={view.stage}
+              result={view.result}
+              rest={rest}
+              settleMs={view.settleMs}
+              sinceStageMs={since}
+              lowQuality={lowQuality}
+            />
+          </ErrorBoundary>
           {result !== null && (
             <div
               className={styles.bigNumber}

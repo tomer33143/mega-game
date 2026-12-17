@@ -42,6 +42,8 @@ export interface PublicClueState {
   winner: ClueTeam | null;
   winReason: 'words' | 'bomb' | 'board' | 'stopped' | null;
   bombAt: number | null;
+  /** Stage 6.5: the commander role moved to an awake agent (the TV says so). */
+  captainSwap: { team: ClueTeam; from: string; to: string; at: number } | null;
   stopAfterRound: boolean;
   remainingMs: number | null;
 }

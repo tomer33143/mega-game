@@ -10,7 +10,9 @@ import styles from './TriplesPhone.module.css';
 /**
  * Stage 6, "שלישייה" on the phone: every card on the table (no scrolling), tap
  * three to pick them (they lift and glow in my colour), and the big "קח סט!" button.
- * Picks of cards that left the table are dropped by themselves.
+ * Stage 6.5, real time: pressing "קח סט!" marks the three cards as sent at once
+ * (no waiting for the host), and when one of my picked cards is taken by someone
+ * else the whole pick resets, with a short note and no penalty.
  */
 export function TriplesPhone({
   meId,
@@ -28,13 +30,34 @@ export function TriplesPhone({
   const byId = new Map(players.map((p) => [p.id, p]));
   const myColor = byId.get(meId)?.color ?? '#22e3ff';
   const [picked, setPicked] = useState<number[]>([]);
+  /** Cards I sent, until the host answers or the table changes. */
+  const [sent, setSent] = useState<number[] | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const hostNow = useHostClock(view.now, view.stage === 'play');
 
   // Cards that left the table leave my picks too.
   const onBoard = useMemo(() => new Set(view.board), [view.board]);
   useEffect(() => {
-    setPicked((p) => (p.every((c) => onBoard.has(c)) ? p : p.filter((c) => onBoard.has(c))));
+    setPicked((p) => {
+      if (p.every((c) => onBoard.has(c))) return p;
+      // Someone took one of my cards: start over, no harm done.
+      if (!sent) setNote('הקלף נלקח, בוחרים מחדש');
+      return [];
+    });
+    setSent(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onBoard]);
+  // A lost answer never leaves the phone stuck on "sent".
+  useEffect(() => {
+    if (!sent) return;
+    const t = setTimeout(() => setSent(null), 2500);
+    return () => clearTimeout(t);
+  }, [sent]);
+  useEffect(() => {
+    if (!note) return;
+    const t = setTimeout(() => setNote(null), 1400);
+    return () => clearTimeout(t);
+  }, [note]);
 
   // Feedback from the host on my last claim.
   const fb = me?.feedback ?? null;
@@ -44,6 +67,7 @@ export function TriplesPhone({
   useEffect(() => {
     if (!fb || fbKey === firstFb.current) return;
     firstFb.current = '';
+    setSent(null);
     if (fb.kind === 'ok') {
       triggerSuccessHaptic();
       soundManager.effect('correct');
@@ -58,6 +82,7 @@ export function TriplesPhone({
       vibrate(25);
       const name = fb.by ? (byId.get(fb.by)?.name ?? 'מישהו') : 'מישהו';
       setBanner({ kind: 'taken', text: `אופס! ${name} הקדים/ה אותך` });
+      setPicked([]);
     }
     const t = setTimeout(() => setBanner(null), 1800);
     return () => clearTimeout(t);
@@ -66,16 +91,17 @@ export function TriplesPhone({
 
   const lockedMs = me?.lockedUntil ? Math.max(0, me.lockedUntil - hostNow) : 0;
   const locked = lockedMs > 0;
-  const ready = picked.length === 3 && !locked && view.stage === 'play';
+  const ready = picked.length === 3 && !locked && !sent && view.stage === 'play';
 
   const tap = (c: number) => {
-    if (view.stage !== 'play' || locked) return;
+    if (view.stage !== 'play' || locked || sent) return;
     vibrate(8);
     setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : p.length >= 3 ? p : [...p, c]));
   };
   const claim = () => {
     if (!ready) return;
     vibrate(20);
+    setSent(picked);
     onAction({ type: 'claim', cards: picked, v: view.boardVersion });
   };
 
@@ -134,6 +160,7 @@ export function TriplesPhone({
             type="button"
             className={styles.card}
             data-on={picked.includes(c) ? '' : undefined}
+            data-sent={sent?.includes(c) ? '' : undefined}
             onPointerDown={(e) => {
               e.preventDefault();
               tap(c);
@@ -160,11 +187,16 @@ export function TriplesPhone({
               claim();
             }}
           >
-            {picked.length === 3 ? 'קח סט!' : `קח סט! (${picked.length}/3)`}
+            {sent ? '⏳ נשלח...' : picked.length === 3 ? 'קח סט!' : `קח סט! (${picked.length}/3)`}
           </button>
         )}
       </div>
 
+      {note && !banner && (
+        <div className={styles.banner} data-kind="taken">
+          {note}
+        </div>
+      )}
       {banner && (
         <div key={fbKey} className={styles.banner} data-kind={banner.kind}>
           {banner.text}

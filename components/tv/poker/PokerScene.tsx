@@ -7,6 +7,11 @@ import { PublicPokerState } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { drawTvCard, onFourColorChange, TV_CARD_H, TV_CARD_W } from '@/components/poker/tvCard';
 import { buildDealer } from './dealerModel';
+import { fitFov } from '@/components/ui/fitFov';
+import { watchSize } from '@/components/ui/watchSize';
+
+/** The scene's width : height on a 1920×1080 TV, where the camera was tuned. */
+const TABLE_ASPECT = 2.4;
 
 /**
  * The 3D poker table (stage 3, M5): an oval of dark green felt with a neon rim
@@ -163,7 +168,8 @@ export function PokerScene(props: PokerSceneProps) {
 
     // --- renderer / scene / camera ----------------------------------------------------
     const renderer = new THREE.WebGLRenderer({ antialias: !low, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, low ? 1 : 2));
+    let maxDpr = low ? 1 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
     renderer.shadowMap.enabled = !low;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -676,16 +682,21 @@ export function PokerScene(props: PokerSceneProps) {
     };
 
     // --- resize -------------------------------------------------------------------------
-    const resize = () => {
-      const w = mount.clientWidth || 1;
-      const h = mount.clientHeight || 1;
-      renderer.setSize(w, h);
+    const resize = (cw: number, ch: number, dpr: number) => {
+      const w = cw || 1;
+      const h = ch || 1;
+      renderer.setPixelRatio(Math.min(dpr, maxDpr));
+      // The canvas fills its box by CSS; setSize must not pin it in pixels (stage 6.5).
+      renderer.setSize(w, h, false);
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
       camera.aspect = w / h;
+      // Narrow screens see the whole table too (stage 6.5).
+      camera.fov = fitFov(36, camera.aspect, TABLE_ASPECT);
       camera.updateProjectionMatrix();
     };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(mount);
+    // Resize, fullscreen and pixel-ratio changes, one call per frame (stage 6.5).
+    const unwatch = watchSize(mount, resize);
 
     // --- loop -------------------------------------------------------------------------
     let raf = 0;
@@ -713,6 +724,7 @@ export function PokerScene(props: PokerSceneProps) {
         slow = fps < 40 ? slow + 1 : 0;
         if (!degraded && slow >= 2) {
           degraded = true;
+          maxDpr = 1;
           renderer.setPixelRatio(1);
           // Turning shadows off at runtime: drop the light's shadow and recompile the
           // materials, or they keep sampling a frozen shadow map (ghost shadows).
@@ -854,7 +866,7 @@ export function PokerScene(props: PokerSceneProps) {
 
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect();
+      unwatch();
       scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         mesh.geometry?.dispose();

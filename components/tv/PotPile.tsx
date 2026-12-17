@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import chip3d from '@/components/chips/Chip3D.module.css';
 import { useCountUp } from './BetReveal';
 import styles from './PotPile.module.css';
+import { renderScale } from '@/components/ui/renderScale';
 
 const chips = (n: number) => n.toLocaleString('he-IL');
 
@@ -99,15 +100,17 @@ export function PotPile({
       const target = pile.getBoundingClientRect();
       const tx = target.left + target.width / 2;
       const ty = target.top + target.height * 0.6;
+      // Screen distances → the pile's own (unscaled) pixels (stage 6.5).
+      const k = renderScale(pile);
       const list: Flight[] = [];
       flyFrom?.current?.querySelectorAll<HTMLElement>('[data-tower]').forEach((el, i) => {
         const r = el.getBoundingClientRect();
         const n = Math.min(4, Number(el.dataset.tower) || 0);
-        for (let k = 0; k < n; k++) {
+        for (let j = 0; j < n; j++) {
           list.push({
-            dx: r.left + r.width / 2 - tx + (k - 1.5) * 10,
-            dy: r.top + r.height * 0.4 - ty,
-            delay: 0.55 + i * 0.07 + k * 0.09,
+            dx: (r.left + r.width / 2 - tx) / k + (j - 1.5) * 10,
+            dy: (r.top + r.height * 0.4 - ty) / k,
+            delay: 0.55 + i * 0.07 + j * 0.09,
             color: el.dataset.color || COLORS[i % COLORS.length],
             out: false,
           });
@@ -121,11 +124,11 @@ export function PotPile({
         const r = el.getBoundingClientRect();
         const share = (Number(el.dataset.payee) || 0) / most;
         const n = 2 + Math.round(share * 4);
-        for (let k = 0; k < n; k++) {
+        for (let j = 0; j < n; j++) {
           list.push({
-            dx: r.left + r.width / 2 - tx + (k - (n - 1) / 2) * 8,
-            dy: r.top + r.height / 2 - ty,
-            delay: PAYOUT_START_S + i * PAYOUT_STEP_S + k * 0.06,
+            dx: (r.left + r.width / 2 - tx) / k + (j - (n - 1) / 2) * 8,
+            dy: (r.top + r.height / 2 - ty) / k,
+            delay: PAYOUT_START_S + i * PAYOUT_STEP_S + j * 0.06,
             color: el.dataset.color || COLORS[(i * 2) % COLORS.length],
             out: true,
           });

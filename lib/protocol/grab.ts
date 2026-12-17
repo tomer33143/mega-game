@@ -16,6 +16,10 @@ export interface PublicGrabMoment {
   collected: Record<string, number>;
   /** Cards that went under the stick (free grab). */
   toMiddle: number;
+  /** Stage 6.5: what matched (for "X was first on the triangles"). */
+  rule?: 'symbol' | 'color';
+  /** The matching face-up card (duel), before it was taken away. */
+  card?: number | null;
 }
 
 export interface PublicGrabSeat {
@@ -33,8 +37,10 @@ export interface PublicGrabState {
   middle: number;
   turn: string | null;
   turnEndsAt: number | null;
-  /** 'color': a coloured-arrows card is out, cards match by colour. */
+  /** 'color': a coloured-arrows card is face up on a pile, cards match by colour. */
   mode: 'symbol' | 'color';
+  /** Players whose phone is asleep: skipped, their cards stay as they are (stage 6.5). */
+  asleep: string[];
   /** An arrows-in card is out: anyone may grab. Until (host clock). */
   freeUntil: number | null;
   /** An arrows-out card: everyone draws at once, at this time. */

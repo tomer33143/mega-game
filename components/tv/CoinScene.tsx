@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { CoinFlipStage as Stage, CoinSide } from '@/lib/games/coinFlip';
 import { soundManager } from '@/lib/sound';
+import { watchSize } from '@/components/ui/watchSize';
 
 export interface CoinSceneProps {
   stage: Stage;
@@ -195,7 +196,8 @@ export function CoinScene(props: CoinSceneProps) {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, propsRef.current.lowQuality ? 1 : 2));
+    let maxDpr = propsRef.current.lowQuality ? 1 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
     renderer.shadowMap.enabled = !propsRef.current.lowQuality;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -386,18 +388,19 @@ export function CoinScene(props: CoinSceneProps) {
     };
 
     // --- sizing -------------------------------------------------------------------------
-    const resize = () => {
-      const w = mount.clientWidth || 1;
-      const h = mount.clientHeight || 1;
+    const resize = (cw: number, ch: number, dpr: number) => {
+      const w = cw || 1;
+      const h = ch || 1;
+      renderer.setPixelRatio(Math.min(dpr, maxDpr));
+      // The canvas fills its box by CSS; setSize must not pin it in pixels (stage 6.5).
       renderer.setSize(w, h, false);
       renderer.domElement.style.width = '100%';
       renderer.domElement.style.height = '100%';
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(mount);
+    // Resize, fullscreen and pixel-ratio changes, one call per frame (stage 6.5).
+    const unwatch = watchSize(mount, resize);
 
     // --- animation state -----------------------------------------------------------
     let raf = 0;
@@ -430,6 +433,7 @@ export function CoinScene(props: CoinSceneProps) {
         slowWindows = fps < 40 ? slowWindows + 1 : 0;
         if (!degraded && slowWindows >= 2) {
           degraded = true;
+          maxDpr = 1;
           renderer.setPixelRatio(1);
           renderer.shadowMap.enabled = false;
           key.castShadow = false;
@@ -558,7 +562,7 @@ export function CoinScene(props: CoinSceneProps) {
 
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect();
+      unwatch();
       buildPotRef.current = null;
       scene.traverse((obj) => {
         const mesh = obj as THREE.Mesh;

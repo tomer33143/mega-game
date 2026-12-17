@@ -91,6 +91,11 @@ export interface PingMessage {
   from: 'host' | 'player';
   playerId?: string;
   sessionId?: string;
+  /**
+   * Stage 6.5: the phone is going to sleep (screen locked, app in the background).
+   * The TV marks the player asleep a moment later unless it hears from them again.
+   */
+  away?: boolean;
 }
 
 export interface PongMessage {

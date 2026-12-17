@@ -32,6 +32,9 @@ describe('trivia question banks', () => {
         } else if (q.type === 'order') {
           expect(q.answer, where).toHaveLength(4);
           expect(new Set(q.answer.map((x) => x.trim())).size, where).toBe(4);
+          // Stage 6.5: a year in an item gives the order away ("אתונה (2004)").
+          for (const item of q.answer)
+            expect(/(^|\D)\d{4}(\D|$)/.test(item), `${where}: a year in "${item}"`).toBe(false);
         } else if (q.type === 'slider') {
           expect(Number.isInteger(q.answer), where).toBe(true);
           expect(q.min, where).toBeLessThan(q.max);

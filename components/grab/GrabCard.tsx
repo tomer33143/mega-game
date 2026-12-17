@@ -10,6 +10,27 @@ import { grabCard } from '@/lib/games/grab/module';
  */
 
 export const GRAB_CARD_COLORS = ['#ff8a1f', '#22e3ff', '#b4ff2a', '#ff3ec8'] as const;
+/** Stage 6.5: names for the TV's "who was first on what" line. */
+export const GRAB_COLOR_NAMES = ['הכתום', 'התכלת', 'הירוק', 'הוורוד'] as const;
+/** The six groups of three look-alike symbols, in SYMBOLS order. */
+export const GRAB_GROUP_NAMES = [
+  'הקווים',
+  'העיגולים השבורים',
+  'המשולשים',
+  'הכוכבים',
+  'האיקסים',
+  'הגלים',
+] as const;
+
+/** "על המשולשים" / "על הצבע הכתום": what a duel was about. */
+export function grabMatchLabel(card: number | null | undefined, rule: 'symbol' | 'color'): string {
+  if (card === null || card === undefined) return '';
+  const c = grabCard(card);
+  if (c.type !== 'symbol') return '';
+  return rule === 'color'
+    ? `על הצבע ${GRAB_COLOR_NAMES[c.color]}`
+    : `על ${GRAB_GROUP_NAMES[Math.floor(c.symbol / 3)]}`;
+}
 
 type Draw = (c: string) => React.ReactNode;
 const S = {

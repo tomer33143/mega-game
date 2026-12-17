@@ -9,6 +9,11 @@ import { BLACKJACK_DEALER_PAUSE_SECONDS } from '@/lib/economy/config';
 import { buildDealer } from '../poker/dealerModel';
 import { cardMaterial, cardTexture, setCardAnisotropy } from '../poker/PokerScene';
 import { onFourColorChange } from '@/components/poker/tvCard';
+import { fitFov } from '@/components/ui/fitFov';
+import { watchSize } from '@/components/ui/watchSize';
+
+/** The scene's width : height on a 1920×1080 TV, where the camera was tuned. */
+const TABLE_ASPECT = 2.4;
 
 /**
  * The 3D blackjack table (stage 4): a half-moon of deep blue felt with the arc
@@ -124,7 +129,8 @@ export function BlackjackScene(props: BlackjackSceneProps) {
     const low = propsRef.current.lowQuality;
 
     const renderer = new THREE.WebGLRenderer({ antialias: !low, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, low ? 1 : 2));
+    let maxDpr = low ? 1 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
     renderer.shadowMap.enabled = !low;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -319,16 +325,21 @@ export function BlackjackScene(props: BlackjackSceneProps) {
         .setY(0.012 + j * 0.004);
     };
 
-    const resize = () => {
-      const w = mount.clientWidth;
-      const h = mount.clientHeight;
+    const resize = (cw: number, ch: number, dpr: number) => {
+      const w = cw || 1;
+      const h = ch || 1;
+      renderer.setPixelRatio(Math.min(dpr, maxDpr));
+      // The canvas fills its box by CSS; setSize must not pin it in pixels (stage 6.5).
       renderer.setSize(w, h, false);
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
       camera.aspect = w / Math.max(1, h);
+      // Narrow screens see the whole table too (stage 6.5).
+      camera.fov = fitFov(36, camera.aspect, TABLE_ASPECT);
       camera.updateProjectionMatrix();
     };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(mount);
+    // Resize, fullscreen and pixel-ratio changes, one call per frame (stage 6.5).
+    const unwatch = watchSize(mount, resize);
 
     let lastHand = -1;
     let lastStage = '';
@@ -566,7 +577,9 @@ export function BlackjackScene(props: BlackjackSceneProps) {
       rimR.intensity = dealerBust ? 40 + Math.cos(time * 10) * 20 : 26;
 
       // HTML labels follow their 3D anchors.
-      const rect = renderer.domElement.getBoundingClientRect();
+      // Layout size, not the on-screen rect: the labels live inside the TV's FitBox,
+      // which would shrink an on-screen size a second time (stage 6.5).
+      const rect = { width: mount.clientWidth, height: mount.clientHeight };
       for (const [id, el] of propsRef.current.anchors.current) {
         let p: THREE.Vector3 | null = null;
         if (id === '__dealer') p = DEALER_CARDS.clone().add(new THREE.Vector3(-1.25, 0, 0));
@@ -577,7 +590,7 @@ export function BlackjackScene(props: BlackjackSceneProps) {
               .clone()
               .add(new THREE.Vector3(Math.sin(s.angle) * 0.55, 0, Math.cos(s.angle) * 0.55));
         }
-        if (!p) {
+        if (!p || !rect.width || !rect.height) {
           el.style.opacity = '0';
           continue;
         }
@@ -592,7 +605,7 @@ export function BlackjackScene(props: BlackjackSceneProps) {
 
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect();
+      unwatch();
       scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         mesh.geometry?.dispose();

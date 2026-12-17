@@ -22,6 +22,7 @@ import {
   toWalletState,
   voteGame,
   wheelExpectedValue,
+  hostPickGame,
 } from './index';
 
 const T0 = 1_700_000_000_000;
@@ -134,16 +135,30 @@ describe('evening start and game vote', () => {
     s = advanceUntil(s, 'playing', now, rng);
     s = finishGame({ ...s, game: null }, [['a'], ['b']], now.t);
     s = advanceUntil(s, 'choosing', now, rng);
-    expect(s.choice?.disabled.coin_flip).toBe('שוחק עכשיו');
-    // With only two games the repeat block is off.
-    let two = startEvening(createEvening(), ['a', 'b'], T0, rng, {
+    // Stage 6.5: no repeat block, the same game can be picked twice in a row.
+    expect(s.lastPlayed).toBe('coin_flip');
+    expect(s.choice?.disabled.coin_flip).toBeUndefined();
+    s = voteGame(s, 'a', 'coin_flip', now.t, rng);
+    s = voteGame(s, 'b', 'coin_flip', now.t, rng);
+    s = advanceUntil(s, 'betting', now, rng);
+    expect(s.currentGame).toBe('coin_flip');
+  });
+
+  it('the picker counts only connected players (stage 6.5)', () => {
+    const rng = seeded(11);
+    let s = startEvening(createEvening(), ['a', 'b', 'c', 'd'], T0, rng, {
       totalGames: 3,
-      gamePool: ['coin_flip', 'poker'],
+      gamePool: ['coin_flip', 'clue', 'poker'],
+      chooser: 'host',
+      waitForPlayers: true,
     });
-    two = { ...two, lastPlayed: 'coin_flip' };
-    expect(
-      tick({ ...two, phase: 'results', phaseEndsAt: T0 }, T0, ctx(rng)).choice?.disabled,
-    ).toEqual({});
+    expect(s.choice?.disabled.clue).toBeUndefined();
+    const sleepy = { rng, isConnected: (id: string) => id !== 'd' };
+    s = tick(s, T0 + 100, sleepy);
+    expect(s.choice?.disabled.clue).toBe('צריך לפחות 4 שחקנים');
+    expect(() => hostPickGame(s, 'clue', T0 + 200)).toThrow('GAME_DISABLED');
+    s = tick(s, T0 + 300, ctx(rng));
+    expect(s.choice?.disabled.clue).toBeUndefined();
   });
 });
 

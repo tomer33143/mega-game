@@ -6,6 +6,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { pocketColor, WHEEL_ORDER } from '@/lib/games/roulette/table';
 import type { RouletteStage } from '@/lib/protocol/roulette';
 import { soundManager } from '@/lib/sound';
+import { fitFov } from '@/components/ui/fitFov';
+import { watchSize } from '@/components/ui/watchSize';
 
 const N = 37;
 const STEP = (Math.PI * 2) / N;
@@ -108,7 +110,8 @@ export function RouletteWheel3D(props: WheelProps) {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, low ? 1 : 2));
+    let maxDpr = low ? 1 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
     renderer.shadowMap.enabled = !low;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -275,16 +278,21 @@ export function RouletteWheel3D(props: WheelProps) {
     ball.castShadow = true;
     scene.add(ball);
 
-    const resize = () => {
-      const w = mount.clientWidth;
-      const h = mount.clientHeight;
+    const resize = (cw: number, ch: number, dpr: number) => {
+      const w = cw || 1;
+      const h = ch || 1;
+      renderer.setPixelRatio(Math.min(dpr, maxDpr));
+      // The canvas fills its box by CSS; setSize must not pin it in pixels (stage 6.5).
       renderer.setSize(w, h, false);
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
       camera.aspect = w / Math.max(1, h);
+      // A narrow, tall box (4:3 TV) would cut the wheel's sides: widen the view (stage 6.5).
+      camera.fov = fitFov(36, camera.aspect, 1.25);
       camera.updateProjectionMatrix();
     };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(mount);
+    // Resize, fullscreen and pixel-ratio changes, one call per frame (stage 6.5).
+    const unwatch = watchSize(mount, resize);
 
     // --- motion -----------------------------------------------------------------------------
     let rho = 0; // rotor angle
@@ -392,7 +400,7 @@ export function RouletteWheel3D(props: WheelProps) {
 
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect();
+      unwatch();
       scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         mesh.geometry?.dispose();
@@ -413,5 +421,7 @@ export function RouletteWheel3D(props: WheelProps) {
     };
   }, []);
 
-  return <div ref={mountRef} style={{ width: '100%', height: '100%' }} />;
+  // Absolute, like the other scenes: the canvas must never feed back into the height of
+  // its own box (with a content-sized stage it grew a little on every frame).
+  return <div ref={mountRef} style={{ position: 'absolute', inset: 0 }} />;
 }

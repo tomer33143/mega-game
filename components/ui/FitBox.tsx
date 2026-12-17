@@ -39,9 +39,14 @@ export function FitBox({
     const inner = innerRef.current;
     if (!outer || !inner) return;
     let floored = false;
+    let retry = 0;
     const measure = () => {
       const availW = outer.clientWidth;
-      if (!availW) return;
+      // Not laid out yet (stage 6.5): try again next frame instead of staying unscaled.
+      if (!availW) {
+        if (!retry) retry = requestAnimationFrame(() => ((retry = 0), measure()));
+        return;
+      }
       // Natural size: without the stretch to full height and without the current scale.
       const prevMin = inner.style.minHeight;
       const prevTransform = inner.style.transform;
@@ -53,7 +58,10 @@ export function FitBox({
       inner.style.transform = prevTransform;
       if (autoHeight) outer.style.height = `${h}px`;
       const availH = outer.clientHeight;
-      if (!availH) return;
+      if (!availH) {
+        if (!retry) retry = requestAnimationFrame(() => ((retry = 0), measure()));
+        return;
+      }
       const want = Math.min(1, availH / h, availW / w);
       const next = Math.max(minScale, want);
       // A screen that needs the floor has a layout to fix: say so in ?debug=1.
@@ -61,7 +69,9 @@ export function FitBox({
         floored = true;
         debugLog(`FitBox ${label}: צריך ${want.toFixed(2)}, מוגבל ל-${minScale}`);
       } else if (want >= minScale) floored = false;
-      setScale((prev) => (Math.abs(prev - next) > 0.005 ? next : prev));
+      // Shrinking always applies (a tall screen cut a few pixels below a 0.005 step);
+      // growing waits for a real step, so small changes don't make the screen jitter.
+      setScale((prev) => (next < prev - 0.0005 || next > prev + 0.005 ? next : prev));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -70,17 +80,33 @@ export function FitBox({
     // Content that changes size without resizing the inner box (e.g. images) is caught here.
     // Coalesced: counters and timers change text many times a second.
     let pending: ReturnType<typeof setTimeout> | null = null;
-    const mo = new MutationObserver(() => {
+    const later = () => {
       if (pending) return;
       pending = setTimeout(() => {
         pending = null;
         measure();
       }, 120);
-    });
+    };
+    const mo = new MutationObserver(later);
     mo.observe(inner, { childList: true, subtree: true, characterData: true });
+    // Stage 6.5: an image that finishes loading (a trivia flag) or an entrance animation
+    // changes the height with no DOM change, and the inner box (stretched by min-height)
+    // does not resize: measure again then too. 'load' does not bubble, so capture it.
+    inner.addEventListener('load', later, true);
+    // The window itself (fullscreen, a TV that changes mode): measure again once settled.
+    window.addEventListener('resize', later);
+    document.addEventListener('fullscreenchange', later);
+    inner.addEventListener('animationend', later);
+    inner.addEventListener('transitionend', later);
     return () => {
       ro.disconnect();
       mo.disconnect();
+      inner.removeEventListener('load', later, true);
+      window.removeEventListener('resize', later);
+      document.removeEventListener('fullscreenchange', later);
+      cancelAnimationFrame(retry);
+      inner.removeEventListener('animationend', later);
+      inner.removeEventListener('transitionend', later);
       if (pending) clearTimeout(pending);
     };
   }, [minScale, autoHeight, label]);

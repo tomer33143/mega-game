@@ -292,3 +292,15 @@
     font-size: 1.3rem;
   }
 }
+
+/* Stage 6.5: my claim, sent and waiting for the host. */
+.card[data-sent] {
+  outline: 4px solid #fff;
+  animation: sentPulse 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes sentPulse {
+  to {
+    outline-color: var(--me);
+  }
+}

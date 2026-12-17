@@ -8,10 +8,14 @@ import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
 import styles from './GrabPhone.module.css';
 
 /**
- * Stage 6, "חטוף!" on the phone: a pure reaction remote. On top, my face-down hand
- * (tap to flip when it is my turn); below, the giant stick button, always ready.
- * The face-up cards are only on the TV: you have to look up, like at a real table.
- * Both react on pointer-down (no tap delay).
+ * Stage 6, "חטוף!" on the phone: a pure reaction remote. The face-up cards are only
+ * on the TV: you have to look up, like at a real table.
+ *
+ * Stage 6.5 layout (after the playtest, where people hit the wrong button): the round
+ * stick button on top (about 45% of the height, always live), then a 40px gap, then
+ * a big "draw" button (about 40%), grey and dead when it is not my turn. Between
+ * them my own two counters: cards in hand and face-up cards. Both buttons react on
+ * pointer-down with a buzz, no text selection, no long-press menu.
  */
 export function GrabPhone({
   meId,
@@ -30,6 +34,7 @@ export function GrabPhone({
   const myColor = byId.get(meId)?.color ?? '#22e3ff';
   const seat = view.seats.find((s) => s.id === meId);
   const hand = me?.hand ?? seat?.hand ?? 0;
+  const faceUp = seat?.pile ?? 0;
   const myTurn = !!me?.myTurn && !view.freeUntil && !view.outAt;
   const hostNow = useHostClock(view.now, myTurn, 100);
   const turnLeft = myTurn && view.turnEndsAt ? Math.max(0, view.turnEndsAt - hostNow) : 0;
@@ -70,7 +75,7 @@ export function GrabPhone({
 
   const draw = () => {
     if (!myTurn || hand <= 0) return;
-    vibrate(12);
+    vibrate(25);
     soundManager.effect('card');
     onAction({ type: 'draw' });
   };
@@ -129,40 +134,13 @@ export function GrabPhone({
 
       <button
         type="button"
-        className={styles.hand}
-        data-turn={myTurn ? '' : undefined}
-        data-empty={hand ? undefined : ''}
-        onPointerDown={(e) => {
-          e.preventDefault();
-          draw();
-        }}
-      >
-        <span className={styles.stack}>
-          {hand > 2 && <GrabCardBack className={styles.back3} />}
-          {hand > 1 && <GrabCardBack className={styles.back2} />}
-          {hand > 0 && <GrabCardBack className={styles.back1} />}
-        </span>
-        <span className={styles.handText}>
-          <b>{hand}</b> קלפים ביד
-          {myTurn ? (
-            <em>
-              תורך! לחץ/י לשלוף קלף
-              <i style={{ width: `${(turnLeft / 4000) * 100}%` }} />
-            </em>
-          ) : view.turn ? (
-            <span className={styles.wait}>תור של {byId.get(view.turn)?.name ?? '...'}</span>
-          ) : null}
-        </span>
-      </button>
-
-      <button
-        type="button"
         className={styles.totem}
         data-armed={view.stage === 'play' ? '' : undefined}
         onPointerDown={(e) => {
           e.preventDefault();
           grab();
         }}
+        onContextMenu={(e) => e.preventDefault()}
         aria-label="חטוף את המקל"
       >
         <span className={styles.ring} />
@@ -172,6 +150,53 @@ export function GrabPhone({
           <i />
         </span>
         <span className={styles.totemText}>חטוף!</span>
+      </button>
+
+      <div className={styles.counters}>
+        <span className={styles.counter}>
+          <span className={styles.miniBack}>
+            <GrabCardBack />
+          </span>
+          <b key={`h${hand}`}>{hand}</b> ביד
+        </span>
+        <span className={styles.counter}>
+          <span className={styles.miniUp} />
+          <b key={`p${faceUp}`}>{faceUp}</b> גלויים
+        </span>
+      </div>
+
+      <button
+        type="button"
+        className={styles.hand}
+        data-turn={myTurn ? '' : undefined}
+        data-empty={hand ? undefined : ''}
+        disabled={!myTurn || hand <= 0}
+        aria-disabled={!myTurn || hand <= 0}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          draw();
+        }}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <span className={styles.stack}>
+          {hand > 2 && <GrabCardBack className={styles.back3} />}
+          {hand > 1 && <GrabCardBack className={styles.back2} />}
+          {hand > 0 && <GrabCardBack className={styles.back1} />}
+        </span>
+        <span className={styles.handText}>
+          {myTurn ? (
+            <em>
+              🃏 שלוף/י קלף!
+              <i style={{ width: `${(turnLeft / 4000) * 100}%` }} />
+            </em>
+          ) : hand <= 0 ? (
+            <span className={styles.wait}>אין קלפים ביד</span>
+          ) : view.turn ? (
+            <span className={styles.wait}>תורו/ה של {byId.get(view.turn)?.name ?? '...'}</span>
+          ) : (
+            <span className={styles.wait}>שלוף/י קלף</span>
+          )}
+        </span>
       </button>
 
       {banner && (

@@ -22,7 +22,12 @@ import { GameModule, Stoppable } from '../types';
  *
  * Special cards: arrows in (anyone may grab; the winner puts their pile under the
  * stick), arrows out (everyone flips at once), coloured arrows (match by colour
- * until the next grab or special card).
+ * for as long as the card is face up on top of a pile; stage 6.5: the rule is read
+ * from the table, never kept as a separate flag that a grab could switch off).
+ *
+ * Stage 6.5, sleeping phones: a player who is not connected is skipped in the turn
+ * order, does not flip on arrows out and does not count in a match. Their cards stay
+ * where they are, and they come back into the turn order when the phone wakes.
  *
  * The host decides who was first: actions are handled one at a time in arrival
  * order, so the first grab that reaches the host wins and later ones are too late
@@ -66,6 +71,9 @@ export interface GrabMoment {
   matched: string[];
   collected: Record<string, number>;
   toMiddle: number;
+  /** Stage 6.5: the rule the grab was judged by, and the grabber's card, for the TV's line. */
+  rule?: 'symbol' | 'color';
+  card?: number | null;
 }
 
 export interface GrabState extends Stoppable {
@@ -82,7 +90,8 @@ export interface GrabState extends Stoppable {
   middle: number[];
   turn: string | null;
   turnEndsAt: number | null;
-  mode: 'symbol' | 'color';
+  /** Players whose phone is asleep right now (refreshed on every tick). */
+  asleep?: string[];
   freeUntil: number | null;
   outAt: number | null;
   lastDraw: { by: string; card: number; at: number } | null;
@@ -133,7 +142,7 @@ export function startGrab(playerIds: string[], now: number, rng: Rng): GrabState
     middle: deck.slice(n * each),
     turn: playerIds[Math.floor(rng() * n)] ?? null,
     turnEndsAt: null,
-    mode: 'symbol',
+    asleep: [],
     freeUntil: null,
     outAt: null,
     lastDraw: null,
@@ -155,14 +164,31 @@ const top = (s: GrabState, id: string): number | null => {
   return p && p.length ? p[p.length - 1] : null;
 };
 
+const isAsleep = (s: GrabState, id: string) => (s.asleep ?? []).includes(id);
+const awakeIds = (s: GrabState) => s.playerIds.filter((id) => !isAsleep(s, id));
+
+/**
+ * The matching rule right now: by colour while a coloured-arrows card lies face up on
+ * top of any pile (of a player who is in play), by symbol otherwise.
+ */
+export function grabMode(s: GrabState): 'symbol' | 'color' {
+  return awakeIds(s).some((id) => {
+    const t = top(s, id);
+    return t !== null && grabCard(t).type === 'color';
+  })
+    ? 'color'
+    : 'symbol';
+}
+
 /** Players whose face-up top matches this player's top (under the current rule). */
 export function matchesOf(s: GrabState, id: string): string[] {
   const mine = top(s, id);
-  if (mine === null) return [];
+  if (mine === null || isAsleep(s, id)) return [];
+  const mode = grabMode(s);
   return s.playerIds.filter((o) => {
-    if (o === id) return false;
+    if (o === id || isAsleep(s, o)) return false;
     const t = top(s, o);
-    return t !== null && cardsMatch(mine, t, s.mode);
+    return t !== null && cardsMatch(mine, t, mode);
   });
 }
 
@@ -171,26 +197,29 @@ export function grabOpen(s: GrabState): boolean {
   return s.freeUntil !== null || s.playerIds.some((id) => matchesOf(s, id).length > 0);
 }
 
-/** The next player after `from` who still has cards in hand (or null when nobody has). */
+/** Can this player flip now (awake, with cards in hand)? */
+const canFlip = (s: GrabState, id: string) => !isAsleep(s, id) && s.hands[id]?.length > 0;
+
+/** The next awake player after `from` who still has cards in hand (or null when nobody has). */
 function nextWithHand(s: GrabState, from: string | null): string | null {
   const n = s.playerIds.length;
   const start = from ? s.playerIds.indexOf(from) : -1;
   for (let k = 1; k <= n; k++) {
     const id = s.playerIds[(start + k + n) % n];
-    if (s.hands[id].length) return id;
+    if (canFlip(s, id)) return id;
   }
   return null;
 }
 
-/** Nobody has a hand left: every face-up pile turns back over into its owner's hand. */
+/** No awake player has a hand left: their face-up piles turn back over into their hands. */
 function recycle(s: GrabState): GrabState {
   const hands = { ...s.hands };
   const piles = { ...s.piles };
-  for (const id of s.playerIds) {
+  for (const id of awakeIds(s)) {
     hands[id] = [...piles[id]].reverse();
     piles[id] = [];
   }
-  return { ...s, hands, piles, mode: 'symbol' };
+  return { ...s, hands, piles };
 }
 
 function withWinner(s: GrabState, now: number): GrabState {
@@ -222,12 +251,17 @@ function toOver(s: GrabState, now: number): GrabState {
   };
 }
 
-/** Sets the turn (skipping empty hands) and its timer; recycles when nobody can flip. */
+/**
+ * Sets the turn (skipping empty hands and sleeping phones) and its timer; recycles when
+ * nobody can flip. With fewer than two awake players the turn waits (turn null) until
+ * someone comes back.
+ */
 function passTurn(s: GrabState, to: string | null, now: number): GrabState {
-  let next = to && s.hands[to]?.length ? to : nextWithHand(s, to);
+  if (awakeIds(s).length < 2) return { ...s, turn: null, turnEndsAt: null };
+  let next = to && canFlip(s, to) ? to : nextWithHand(s, to);
   if (next === null) {
     s = recycle(s);
-    next = to && s.hands[to]?.length ? to : nextWithHand(s, to);
+    next = to && canFlip(s, to) ? to : nextWithHand(s, to);
   }
   return { ...s, turn: next, turnEndsAt: next ? now + sec(GRAB_TURN_SECONDS) : null };
 }
@@ -244,9 +278,9 @@ function flip(s: GrabState, id: string, now: number): { s: GrabState; card: numb
     draws: s.draws + 1,
   };
   const c = grabCard(card);
-  if (c.type === 'in') next = { ...next, freeUntil: now + sec(GRAB_FREE_SECONDS), mode: 'symbol' };
+  if (c.type === 'in') next = { ...next, freeUntil: now + sec(GRAB_FREE_SECONDS) };
   else if (c.type === 'out') next = { ...next, outAt: now + sec(GRAB_OUT_DELAY_SECONDS) };
-  else if (c.type === 'color') next = { ...next, mode: 'color' };
+  // Coloured arrows need nothing here: grabMode() reads them from the table.
   return { s: next, card };
 }
 
@@ -278,6 +312,8 @@ function doGrab(s: GrabState, id: string, now: number): GrabState {
   const hands = { ...s.hands };
   const piles = { ...s.piles };
   let middle = s.middle;
+  const rule = grabMode(s);
+  const card = top(s, id);
   let moment: GrabMoment;
   let nextTurn: string;
   if (s.freeUntil !== null) {
@@ -312,12 +348,12 @@ function doGrab(s: GrabState, id: string, now: number): GrabState {
       nextTurn = id;
     }
   }
+  moment = { ...moment, rule, card };
   const next: GrabState = {
     ...s,
     hands,
     piles,
     middle,
-    mode: 'symbol',
     freeUntil: null,
     outAt: null,
     grab: moment,
@@ -343,6 +379,8 @@ export function grabAction(
 ): GrabState {
   const a = action as { type?: string };
   if (!s.playerIds.includes(playerId)) throw new GrabError('NOT_IN_GAME');
+  // A phone that acts is awake (the next tick confirms it from the connection).
+  if (isAsleep(s, playerId)) s = { ...s, asleep: (s.asleep ?? []).filter((x) => x !== playerId) };
   if (a?.type === 'grab') {
     // Late grabs (someone was faster) land in the pause and are simply too late.
     if (s.stage !== 'play') throw new GrabError('TOO_LATE');
@@ -358,8 +396,26 @@ export function grabAction(
   throw new GrabError('UNKNOWN_ACTION');
 }
 
-export function grabTick(s: GrabState, now: number): GrabState {
+/** Refreshes who is asleep; a waiting turn starts again when enough players are back. */
+function refreshAsleep(s: GrabState, isConnected: (id: string) => boolean, now: number): GrabState {
+  const asleep = s.playerIds.filter((id) => !isConnected(id));
+  const prev = s.asleep ?? [];
+  if (asleep.length === prev.length && asleep.every((id) => prev.includes(id))) return s;
+  let next: GrabState = { ...s, asleep };
+  if (next.stage !== 'play' || next.outAt !== null || next.freeUntil !== null) return next;
+  // The player in turn fell asleep, or the table was waiting: pass the turn on.
+  if (next.turn === null || isAsleep(next, next.turn) || awakeIds(next).length < 2)
+    next = passTurn(next, next.turn, now);
+  return next;
+}
+
+export function grabTick(
+  s: GrabState,
+  now: number,
+  isConnected: (id: string) => boolean = () => true,
+): GrabState {
   if (s.done) return s;
+  s = refreshAsleep(s, isConnected, now);
   if (s.stage === 'intro') {
     if (s.stageEndsAt !== null && now >= s.stageEndsAt)
       return passTurn({ ...s, stage: 'play', stageStartedAt: now, stageEndsAt: null }, s.turn, now);
@@ -385,7 +441,7 @@ export function grabTick(s: GrabState, now: number): GrabState {
   if (s.outAt !== null && now >= s.outAt) {
     // Arrows out: everyone with a hand flips at once.
     let next: GrabState = { ...s, outAt: null };
-    for (const id of s.playerIds) if (next.hands[id].length) next = flip(next, id, now).s;
+    for (const id of s.playerIds) if (canFlip(next, id)) next = flip(next, id, now).s;
     if (next.outAt !== null && next.outAt <= now) next = { ...next, outAt: null };
     const won = withWinner(next, now);
     if (won.winner) return won;
@@ -432,7 +488,8 @@ export function grabPublic(s: GrabState, now: number): PublicGrabState {
     middle: s.middle.length,
     turn: s.turn,
     turnEndsAt: s.turnEndsAt,
-    mode: s.mode,
+    mode: grabMode(s),
+    asleep: s.asleep ?? [],
     freeUntil: s.freeUntil,
     outAt: s.outAt,
     lastDraw: s.lastDraw,
@@ -452,7 +509,7 @@ export const grabModule: GameModule<GrabState, PublicGrabState, PrivateGrabState
   maxPlayers: 12,
   start: ({ playerIds, now, rng }) => startGrab(playerIds, now, rng),
   onAction: (s, playerId, action, ctx) => grabAction(s, playerId, action, ctx.now),
-  onTick: (s, ctx) => grabTick(s, ctx.now),
+  onTick: (s, ctx) => grabTick(s, ctx.now, ctx.isConnected),
   isDone: (s) => s.done,
   outcome: (s) => ({
     kind: 'prize',

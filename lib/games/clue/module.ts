@@ -1,5 +1,6 @@
 import {
   CLUE_BOARD_TURN_SECONDS,
+  CLUE_CAPTAIN_SWAP_SECONDS,
   CLUE_OVER_SECONDS,
   CLUE_PRIZE_PER_PLAYER,
   CLUE_RECENT_WORDS,
@@ -75,6 +76,10 @@ export interface ClueState extends Stoppable {
   winReason: 'words' | 'bomb' | 'board' | 'stopped' | null;
   /** The index that ended the game on the bomb. */
   bombAt: number | null;
+  /** Stage 6.5: since when each team's commander has been asleep (host clock). */
+  captainAway?: Partial<Record<Team, number>>;
+  /** The last time the role moved to an awake agent (for the TV message). */
+  captainSwap?: { team: Team; from: string; to: string; at: number } | null;
   done: boolean;
 }
 
@@ -455,6 +460,47 @@ export function clueAction(
   }
 }
 
+/**
+ * Stage 6.5: a commander whose phone is asleep would hold the whole team. After
+ * CLUE_CAPTAIN_SWAP_SECONDS the role goes to an awake agent of the same team.
+ */
+function swapSleepingCaptains(
+  s: ClueState,
+  isConnected: (id: string) => boolean,
+  now: number,
+): ClueState {
+  if (s.stage !== 'clue' && s.stage !== 'guess') return s;
+  let next = s;
+  for (const team of ['red', 'blue'] as Team[]) {
+    const cap = next.captains[team];
+    const away = next.captainAway?.[team];
+    if (!cap || isConnected(cap)) {
+      if (away !== undefined) {
+        const captainAway = { ...next.captainAway };
+        delete captainAway[team];
+        next = { ...next, captainAway };
+      }
+      continue;
+    }
+    if (away === undefined) {
+      next = { ...next, captainAway: { ...next.captainAway, [team]: now } };
+      continue;
+    }
+    if (now < away + sec(CLUE_CAPTAIN_SWAP_SECONDS)) continue;
+    const to = agentsOf(next, team).find(isConnected);
+    if (!to) continue;
+    const captainAway = { ...next.captainAway };
+    delete captainAway[team];
+    next = {
+      ...next,
+      captains: { ...next.captains, [team]: to },
+      captainAway,
+      captainSwap: { team, from: cap, to, at: now },
+    };
+  }
+  return next;
+}
+
 export function clueTick(
   s: ClueState,
   now: number,
@@ -468,6 +514,7 @@ export function clueTick(
     return boardFlip(s, rng, now);
   const alone = goSolo(s, isConnected, now);
   if (alone !== s) return alone;
+  s = swapSleepingCaptains(s, isConnected, now);
   if (s.vote) {
     // A voter who dropped out may have been the one missing: settle again.
     const settled = settleVote(s, isConnected, now);
@@ -519,6 +566,7 @@ export function cluePublic(s: ClueState, now: number): PublicClueState {
     winner: s.winner,
     winReason: s.winReason,
     bombAt: s.bombAt,
+    captainSwap: s.captainSwap ?? null,
     stopAfterRound: !!s.stopAfterRound,
     remainingMs: s.stageEndsAt === null ? null : Math.max(0, s.stageEndsAt - now),
   };
@@ -565,6 +613,8 @@ export const clueModule: GameModule<ClueState, PublicClueState, PrivateClueState
       ),
     };
   },
+  // The commander swap (stage 6.5) is left out on purpose: it depends on who is
+  // connected, so the live tick handles it (a deadline that cannot fire would loop).
   nextDeadline: (s) =>
     s.done ? null : s.vote ? Math.min(s.vote.endsAt, s.stageEndsAt ?? Infinity) : s.stageEndsAt,
   publicView: cluePublic,

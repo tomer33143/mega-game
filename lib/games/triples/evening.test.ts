@@ -33,11 +33,7 @@ describe('stage 6 in an evening', () => {
   it('the picker: triples from 2, grab from 3', () => {
     expect(GAME_CATALOG.triples.category).toBe('board');
     expect(GAME_CATALOG.grab.category).toBe('board');
-    expect(unavailableReason('grab', { players: 2, withChips: 2, blockedRepeat: null })).toBe(
-      'צריך לפחות 3 שחקנים',
-    );
-    expect(
-      unavailableReason('triples', { players: 2, withChips: 2, blockedRepeat: null }),
-    ).toBeNull();
+    expect(unavailableReason('grab', { players: 2, withChips: 2 })).toBe('צריך לפחות 3 שחקנים');
+    expect(unavailableReason('triples', { players: 2, withChips: 2 })).toBeNull();
   });
 });

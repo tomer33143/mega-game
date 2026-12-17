@@ -10,6 +10,11 @@
  * Needs the dev server (`npm run dev`) and Edge or Chrome on the machine:
  *   npm run test:screens
  * E2E_URL (default http://localhost:3000) and E2E_CHANNEL (msedge / chrome).
+ *
+ * Stage 6.5: every screen also fails on a page error or a console error (a crash
+ * that blanks the TV), and on a game screen with nothing drawn in it.
+ * E2E_SIZES=all checks more kinds of TV (720p, 4K, 4:3, ultrawide, a tall screen);
+ * E2E_ONLY=roulette,grab restricts to the screens whose name contains one of them.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, Browser, Page } from 'playwright-core';
@@ -22,11 +27,22 @@ import { HOST_BACKUP_KEY } from '@/lib/storage';
 
 const BASE = process.env.E2E_URL ?? 'http://localhost:3000';
 const CHANNEL = process.env.E2E_CHANNEL ?? 'msedge';
-const SIZES = [
+const BASE_SIZES: ReadonlyArray<readonly [number, number]> = [
   [1920, 1080],
   [1366, 768],
   [2560, 1440],
-] as const;
+];
+/** Stage 6.5: the kinds of screens a TV computer can have (some bugs showed only on some). */
+const MORE_SIZES: ReadonlyArray<readonly [number, number]> = [
+  [1280, 720],
+  [3840, 2160],
+  [1024, 768],
+  [2560, 1080],
+  [1600, 900],
+  [1080, 1920],
+];
+const SIZES = process.env.E2E_SIZES === 'all' ? [...BASE_SIZES, ...MORE_SIZES] : BASE_SIZES;
+const ONLY = (process.env.E2E_ONLY ?? '').split(',').filter(Boolean);
 
 const NAMES = [
   'אלכסנדרה-מרגריטה',
@@ -139,6 +155,19 @@ function snapshots(): Shot[] {
     );
     if (gi === 0) pick('finished', history[history.length - 1]);
   });
+  // Stage 6.5: the round tables with 3, 6 and 10 seats (centring and spacing).
+  for (const count of [3, 6, 10]) {
+    const few = ids.slice(0, count);
+    (['blackjack', 'grab'] as GameId[]).forEach((game, gi) => {
+      const playing = playEvening(few, 1, 401 + count * 10 + gi, {
+        config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
+        vote: () => game,
+        bet: () => 50,
+      }).history.filter((s) => s.phase === 'playing');
+      const at = playing[Math.floor(playing.length * 0.5)];
+      if (at) shots.push({ name: `${game}:p${count}`, evening: at, ids: few });
+    });
+  }
   // Trivia pictures (stage 5.5): a flag and a country shape on screen, mid-question.
   const geo = playEvening(ids, 1, 303, {
     config: { chooser: 'host', gamePool: ['trivia_geography', 'coin_flip', 'crash'] },
@@ -164,10 +193,20 @@ function snapshots(): Shot[] {
 
 let browser: Browser;
 let page: Page;
+/** Page errors and console errors since the last open() (stage 6.5). */
+let errors: string[] = [];
+
+/** Console noise that is not a bug of ours. */
+const IGNORED = [/Download the React DevTools/, /favicon/, /WebSocket/, /supabase/i, /Hydration/];
 
 beforeAll(async () => {
   browser = await chromium.launch({ channel: CHANNEL, headless: true });
   page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text())))
+      errors.push(`console: ${m.text()}`);
+  });
 }, 60_000);
 
 afterAll(async () => {
@@ -184,6 +223,7 @@ async function open(shot: Shot) {
     evening: shot.evening ? shiftTimes(shot.evening) : undefined,
   };
   await page.goto(`${BASE}/`);
+  errors = [];
   await page.evaluate(
     ([k, v]) => localStorage.setItem(k, v),
     [HOST_BACKUP_KEY, JSON.stringify(record)],
@@ -197,7 +237,7 @@ async function open(shot: Shot) {
       .find((b) => b.textContent === 'המשך ערב קודם')
       ?.click(),
   );
-  await page.waitForSelector('[data-fitbox-inner]', { timeout: 10_000 });
+  await page.waitForSelector('[data-fitbox-inner]', { timeout: 25_000 });
   await page.waitForTimeout(900);
 }
 
@@ -221,8 +261,15 @@ async function measure() {
       inner.style.transform = prevT;
       cut = Math.max(0, h * scale - outer.clientHeight);
     }
+    // Something drawn in the game area: a canvas with a size, or a good amount of text.
+    const stage = inner;
+    const canvases = [...(stage?.querySelectorAll('canvas') ?? [])].filter(
+      (c) => c.clientWidth > 50 && c.clientHeight > 50,
+    ).length;
+    const textLen = (stage?.innerText ?? '').trim().length;
     return {
       hasStage: !!inner,
+      drawn: canvases > 0 || textLen > 40,
       phase: document.querySelector('[data-phase]')?.getAttribute('data-phase') ?? '',
       docScroll: doc.scrollHeight - doc.clientHeight,
       mainScroll: main ? main.scrollHeight - main.clientHeight : 0,
@@ -233,7 +280,9 @@ async function measure() {
 }
 
 describe('TV screens never scroll (stage 5.5)', () => {
-  for (const shot of snapshots()) {
+  const all = snapshots();
+  const shots = ONLY.length ? all.filter((s) => ONLY.some((o) => s.name.includes(o))) : all;
+  for (const shot of shots) {
     it(
       shot.name,
       async () => {
@@ -241,7 +290,13 @@ describe('TV screens never scroll (stage 5.5)', () => {
         for (const [width, height] of SIZES) {
           await page.setViewportSize({ width, height });
           await page.waitForTimeout(700);
-          const r = await measure();
+          let r = await measure();
+          // Headless software WebGL at 4K is slow: give the FitBox time to settle after
+          // a big jump in size before calling it cut (a real TV does not resize all the time).
+          for (let t = 0; r.cut > 2 && t < 4000; t += 300) {
+            await page.waitForTimeout(300);
+            r = await measure();
+          }
           const where = `${shot.name} @ ${width}×${height} (scale ${r.scale.toFixed(2)})`;
           if (process.env.E2E_VERBOSE) console.log(where, r.cut.toFixed(0));
           if (process.env.E2E_SHOTS)
@@ -249,6 +304,8 @@ describe('TV screens never scroll (stage 5.5)', () => {
               path: `${process.env.E2E_SHOTS}/${shot.name.replace(':', '-')}-${width}.png`,
             });
           expect(r.hasStage, `no stage: ${where}`).toBe(true);
+          expect(errors, `errors: ${where}`).toEqual([]);
+          if (shot.evening) expect(r.drawn, `blank game screen: ${where}`).toBe(true);
           expect(r.docScroll, `page scrolls: ${where}`).toBeLessThanOrEqual(1);
           expect(r.mainScroll, `stage overflows: ${where}`).toBeLessThanOrEqual(1);
           expect(r.cut, `content cut below the floor: ${where}`).toBeLessThanOrEqual(2);

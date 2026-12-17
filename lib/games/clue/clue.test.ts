@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CLUE_CAPTAIN_SWAP_SECONDS } from '@/lib/economy/config';
 import { checkBalance } from '@/lib/economy';
 import { GAME_CATALOG, unavailableReason } from '@/lib/evening/games';
 import { playEvening, seeded } from '@/lib/evening/simulate';
@@ -308,10 +309,40 @@ describe('מבצע רמז: a team drops out mid-game', () => {
 
   it('is open from 4 players on the picker', () => {
     expect(GAME_CATALOG.clue.minPlayers).toBe(4);
-    expect(unavailableReason('clue', { players: 3, withChips: 3, blockedRepeat: null })).toBe(
-      'צריך לפחות 4 שחקנים',
-    );
-    expect(unavailableReason('clue', { players: 4, withChips: 4, blockedRepeat: null })).toBeNull();
+    expect(unavailableReason('clue', { players: 3, withChips: 3 })).toBe('צריך לפחות 4 שחקנים');
+    expect(unavailableReason('clue', { players: 4, withChips: 4 })).toBeNull();
+  });
+});
+
+describe('מבצע רמז: a sleeping commander (stage 6.5)', () => {
+  it('after 20 seconds the role goes to an awake agent of the same team', () => {
+    let s = four(3);
+    const team = s.turn;
+    const cap = captainOf(s);
+    const agent = agentOf(s);
+    const isOn = (id: string) => id !== cap;
+    s = clueTick(s, T0 + 1000, seeded(1), isOn);
+    expect(s.captains[team]).toBe(cap);
+    s = clueTick(s, T0 + 1000 + CLUE_CAPTAIN_SWAP_SECONDS * 1000 - 100, seeded(1), isOn);
+    expect(s.captains[team]).toBe(cap);
+    s = clueTick(s, T0 + 1000 + CLUE_CAPTAIN_SWAP_SECONDS * 1000, seeded(1), isOn);
+    expect(s.captains[team]).toBe(agent);
+    expect(s.captainSwap).toMatchObject({ team, from: cap, to: agent });
+    // The new commander sees the key and can give the clue.
+    expect(clueModule.privateView(s, agent, T0)!.key).not.toBeNull();
+    expect(clueModule.privateView(s, cap, T0)!.key).toBeNull();
+    s = clueAction(s, agent, { type: 'clue', word: 'רמז', count: 1 }, T0, isOn);
+    expect(s.stage).toBe('guess');
+  });
+
+  it('a commander back in time keeps the role', () => {
+    let s = four(3);
+    const team = s.turn;
+    const cap = captainOf(s);
+    s = clueTick(s, T0 + 1000, seeded(1), (id) => id !== cap);
+    s = clueTick(s, T0 + 10_000, seeded(1), on);
+    s = clueTick(s, T0 + 60_000, seeded(1), on);
+    expect(s.captains[team]).toBe(cap);
   });
 });
 

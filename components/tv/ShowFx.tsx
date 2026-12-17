@@ -8,6 +8,7 @@ import { soundManager } from '@/lib/sound';
 import { REACTION_SHOW_MS } from '@/lib/economy/config';
 import type { TvReaction } from './useEveningHost';
 import styles from './ShowFx.module.css';
+import { renderScale } from '@/components/ui/renderScale';
 
 /**
  * Stage 4.5 M6: the show on top of the evening. Rolling numbers, a wallet race in
@@ -59,8 +60,9 @@ export function useFlip(container: React.RefObject<HTMLElement>, order: string) 
       next.set(id, r);
       const p = prev.get(id);
       if (!p) continue;
-      const dx = p.left - r.left;
-      const dy = p.top - r.top;
+      const k = renderScale(item);
+      const dx = (p.left - r.left) / k;
+      const dy = (p.top - r.top) / k;
       if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
       item.animate(
         [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
@@ -95,7 +97,9 @@ export function ReactionLayer({
       {reactions.map((r) => {
         const el = root.querySelector<HTMLElement>(`[data-pid="${CSS.escape(r.playerId)}"]`);
         const rect = el?.getBoundingClientRect();
-        const x = rect ? rect.left + rect.width / 2 - box.left : box.width / 2;
+        // Screen pixels → the layer's own pixels (inside the TV's FitBox, stage 6.5).
+        const k = renderScale(root.parentElement ?? root);
+        const x = rect ? (rect.left + rect.width / 2 - box.left) / k : box.width / 2 / k;
         // A little sideways drift so a burst does not stack in one column.
         const drift = ((r.id * 37) % 60) - 30;
         const p = players.get(r.playerId);

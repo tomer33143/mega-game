@@ -119,8 +119,6 @@ export interface EveningConfig {
   buyinSeconds: number;
   /** Pure games: how long spectators may place audience bets after the start. */
   pureAudienceSeconds: number;
-  /** Block picking the same game twice in a row (only when more than 2 games are offered). */
-  noRepeat: boolean;
   /** Override of the offered games (tests and simulations); default: every available game. */
   gamePool?: GameId[];
   /**
@@ -142,7 +140,6 @@ export const DEFAULT_EVENING_CONFIG: EveningConfig = {
   wheelPickSeconds: 4.5,
   buyinSeconds: BUY_IN_SECONDS,
   pureAudienceSeconds: 30,
-  noRepeat: true,
 };
 
 export const MIN_EVENING_GAMES = 1;
@@ -421,21 +418,24 @@ export function startEvening(
 
 /** The games offered by this evening (catalog, or the config override). */
 export function gamePool(state: EveningState): GameId[] {
-  return state.config.gamePool ?? getPlayableGames();
+  // Each game once, even if a config lists it twice (a picker card per game).
+  return Array.from(new Set(state.config.gamePool ?? getPlayableGames()));
 }
 
-function enterChoosing(state: EveningState, now: number): EveningState {
-  const options = gamePool(state);
-  const withChips = state.playerIds.filter((id) => (state.economy.wallets[id] ?? 0) > 0).length;
-  const blockedRepeat =
-    state.config.noRepeat && options.length > 2 ? (state.lastPlayed ?? null) : null;
+/**
+ * Which games cannot be picked right now and why. Stage 6.5: only players who are
+ * connected count (a sleeping phone would make a game look open that then gets stuck).
+ */
+function disabledGames(
+  state: EveningState,
+  options: GameId[],
+  isConnected: (playerId: string) => boolean,
+): Partial<Record<GameId, string>> {
+  const awake = state.playerIds.filter((id) => isConnected(id));
+  const withChips = awake.filter((id) => (state.economy.wallets[id] ?? 0) > 0).length;
   const disabled: Partial<Record<GameId, string>> = {};
   for (const id of options) {
-    const reason = unavailableReason(id, {
-      players: state.playerIds.length,
-      withChips,
-      blockedRepeat,
-    });
+    const reason = unavailableReason(id, { players: awake.length, withChips });
     if (reason) disabled[id] = reason;
   }
   // Never leave nothing to pick: fall back to the games without a wallet requirement.
@@ -443,6 +443,27 @@ function enterChoosing(state: EveningState, now: number): EveningState {
     for (const id of options)
       if (['ranked', 'prize'].includes(GAME_CATALOG[id].kind)) delete disabled[id];
   }
+  return disabled;
+}
+
+/** While the host is picking: keep the greyed-out games in step with who is connected. */
+function refreshChoice(
+  state: EveningState,
+  isConnected: (playerId: string) => boolean,
+): EveningState {
+  const choice = state.choice;
+  if (state.phase !== 'choosing' || !choice || choice.picked) return state;
+  const disabled = disabledGames(state, choice.options, isConnected);
+  const before = choice.disabled ?? {};
+  const same =
+    Object.keys(disabled).length === Object.keys(before).length &&
+    choice.options.every((id) => disabled[id] === before[id]);
+  return same ? state : { ...state, choice: { ...choice, disabled } };
+}
+
+function enterChoosing(state: EveningState, now: number): EveningState {
+  const options = gamePool(state);
+  const disabled = disabledGames(state, options, () => true);
   return {
     ...state,
     phase: 'choosing',
@@ -1517,6 +1538,7 @@ function nextGameOrFinish(state: EveningState, now: number, rng: Rng): EveningSt
 
 /** Advances the machine on deadlines. Safe to call as often as you like. */
 export function tick(state: EveningState, now: number, ctx: TickContext): EveningState {
+  if (state.phase === 'choosing') state = refreshChoice(state, ctx.isConnected);
   if (state.phase === 'playing' && state.game) {
     const mod = getGameModule(state.game.kind);
     if (!mod) return state;

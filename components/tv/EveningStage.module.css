@@ -145,6 +145,7 @@
 }
 
 .playerChip {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -583,4 +584,104 @@
   display: flex;
   gap: 16px;
   justify-content: center;
+}
+
+/* Stage 6.5: sleeping phones and players coming back. */
+.asleepBadge {
+  position: absolute;
+  top: -0.4em;
+  inset-inline-end: -0.4em;
+  font-size: 1.1rem;
+  filter: drop-shadow(0 0 4px #000);
+}
+
+.welcomeBack {
+  position: absolute;
+  top: 1.2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 0.6rem 1.6rem;
+  border-radius: 999px;
+  background: rgba(10, 30, 20, 0.92);
+  border: 2px solid var(--neon-lime, #b6ff3b);
+  color: #fff;
+  font-size: 1.5rem;
+  font-weight: 800;
+  box-shadow: 0 0 24px rgba(182, 255, 59, 0.45);
+  animation: welcomeBack 3.2s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes welcomeBack {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20px);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+
+.allAsleep {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: rgba(5, 5, 20, 0.82);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  text-align: center;
+}
+
+.allAsleep span {
+  font-size: 6rem;
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+.allAsleep b {
+  font-size: 3rem;
+}
+
+.allAsleep small {
+  font-size: 1.4rem;
+  opacity: 0.75;
+}
+
+.gameCrash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 50vh;
+  text-align: center;
+}
+
+.gameCrash span {
+  font-size: 4rem;
+}
+
+.gameCrash b {
+  font-size: 2.2rem;
+}
+
+.gameCrash small {
+  font-size: 1.2rem;
+  opacity: 0.75;
+}
+
+.gameCrash div {
+  display: flex;
+  gap: 1rem;
 }

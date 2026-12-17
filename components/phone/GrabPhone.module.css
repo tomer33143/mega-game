@@ -63,37 +63,66 @@
   animation: blink 0.4s ease-in-out infinite alternate;
 }
 
-.hand {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
-  border-radius: 22px;
-  border: 2px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: inherit;
-  text-align: start;
+.root[data-play] {
+  /* The FitBox gives us the screen; share it out by height. */
+  height: calc(100dvh - 120px);
+  min-height: 420px;
+  gap: 8px;
+}
+
+/* Every button: no text selection, no iOS long-press menu, no double-tap zoom. */
+.hand,
+.totem {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The draw button: big, under the stick, grey when it is not my turn. */
+.hand {
+  flex: 0 0 auto;
+  height: 40%;
+  min-height: 130px;
+  margin-top: 32px; /* with the counters' row: 40px+ from the stick */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 12px 18px;
+  border-radius: 26px;
+  border: 3px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  text-align: start;
   transition:
     box-shadow 0.2s,
-    border-color 0.2s;
+    border-color 0.2s,
+    filter 0.2s;
+}
+
+.hand:disabled {
+  filter: grayscale(1) brightness(0.6);
+  cursor: default;
 }
 
 .hand[data-turn] {
   border-color: var(--me);
+  background: color-mix(in srgb, var(--me) 18%, transparent);
   box-shadow: 0 0 30px color-mix(in srgb, var(--me) 60%, transparent);
   animation: beat 0.8s ease-in-out infinite;
 }
 
-.hand[data-empty] {
-  opacity: 0.5;
+.hand[data-turn]:active {
+  transform: scale(0.97);
 }
 
 .stack {
   position: relative;
-  width: 96px;
-  height: 96px;
+  height: 70%;
+  max-height: 120px;
+  aspect-ratio: 1;
   flex: 0 0 auto;
 }
 
@@ -119,38 +148,74 @@
   min-width: 0;
 }
 
-.handText b {
-  font-family: var(--font-display);
-  font-size: 2.2rem;
-  color: var(--me);
-}
-
 .handText em {
   position: relative;
   font-style: normal;
-  font-size: 1.15rem;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 900;
   color: #fff;
-  padding-bottom: 6px;
+  padding-bottom: 8px;
 }
 
 .handText em i {
   position: absolute;
   inset-inline-start: 0;
   bottom: 0;
-  height: 4px;
-  border-radius: 2px;
+  height: 5px;
+  border-radius: 3px;
   background: var(--me);
 }
 
 .wait {
-  opacity: 0.7;
+  opacity: 0.8;
+  font-size: 1.2rem;
   font-weight: 700;
 }
 
+/* My own two counters, between the buttons. */
+.counters {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 800;
+}
+
+.counter b {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--me);
+  animation: countPop 0.5s ease-out;
+}
+
+.miniBack {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.miniUp {
+  width: 1rem;
+  height: 1.3rem;
+  border-radius: 3px;
+  background: #fff;
+}
+
+/* The stick: round, on top, always live. */
 .totem {
   position: relative;
   align-self: center;
-  width: min(78vw, 46vh, 330px);
+  flex: 0 0 auto;
+  height: 45%;
+  max-width: 92vw;
   aspect-ratio: 1;
   border-radius: 50%;
   border: 0;
@@ -163,8 +228,6 @@
     inset 0 8px 20px rgba(160, 255, 180, 0.25),
     0 14px 0 #04120a,
     0 20px 40px rgba(0, 0, 0, 0.6);
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
   transition: transform 0.06s;
 }
 
@@ -253,6 +316,15 @@
   border: 2px solid var(--neon-cyan);
 }
 
+@keyframes countPop {
+  0% {
+    transform: scale(1.8);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 @keyframes beat {
   50% {
     transform: scale(1.03);
@@ -291,24 +363,35 @@
   }
 }
 
-/* Landscape: hand on one side, the stick on the other. */
+/* Landscape: the stick on one side, counters and the draw button on the other, far apart. */
 @media (orientation: landscape) and (max-height: 560px) {
   .root[data-play] {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    height: calc(100dvh - 70px);
+    min-height: 260px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas:
-      'status totem'
-      'hand totem';
+      'totem status'
+      'totem counters'
+      'totem hand';
+    column-gap: 48px;
     align-items: center;
   }
   .status {
     grid-area: status;
   }
+  .counters {
+    grid-area: counters;
+  }
   .hand {
     grid-area: hand;
+    height: 100%;
+    margin-top: 0;
+    min-height: 0;
   }
   .totem {
     grid-area: totem;
-    width: min(70vh, 280px);
+    height: min(80vh, 300px);
   }
 }

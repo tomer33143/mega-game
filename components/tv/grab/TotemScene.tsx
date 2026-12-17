@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { watchSize } from '@/components/ui/watchSize';
 
 /**
  * Stage 6, "חטוף!": the stick in the middle of the table in Three.js. A carved
@@ -21,7 +22,8 @@ export function TotemScene({ hit, hitColor }: { hit: string; hitColor: string })
     } catch {
       return; // no WebGL: the CSS stick behind stays visible
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    let maxDpr = 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxDpr));
     el.appendChild(renderer.domElement);
     el.dataset.gl = '';
 
@@ -97,16 +99,19 @@ export function TotemScene({ hit, hitColor }: { hit: string; hitColor: string })
       },
     };
 
-    const resize = () => {
-      const w = el.clientWidth || 1;
-      const h = el.clientHeight || 1;
+    const resize = (cw: number, ch: number, dpr: number) => {
+      const w = cw || 1;
+      const h = ch || 1;
+      renderer.setPixelRatio(Math.min(dpr, maxDpr));
+      // The canvas fills its box by CSS; setSize must not pin it in pixels (stage 6.5).
       renderer.setSize(w, h, false);
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
     };
-    resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(el);
+    // Resize, fullscreen and pixel-ratio changes, one call per frame (stage 6.5).
+    const unwatch = watchSize(el, resize);
 
     let raf = 0;
     let last = performance.now();
@@ -131,7 +136,7 @@ export function TotemScene({ hit, hitColor }: { hit: string; hitColor: string })
 
     return () => {
       cancelAnimationFrame(raf);
-      ro.disconnect();
+      unwatch();
       api.current = null;
       scene.traverse((o) => {
         const m = o as THREE.Mesh;

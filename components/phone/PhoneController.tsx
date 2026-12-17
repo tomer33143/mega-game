@@ -1,6 +1,7 @@
 'use client';
 
 import { debugLog } from '@/lib/debug/log';
+import { PHONE_HEARTBEAT_SECONDS } from '@/lib/economy/config';
 import { DebugLog } from '@/components/ui/DebugLog';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -533,6 +534,21 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     const handleVisibility = () => {
       const creds = activeCredsRef.current;
       if (!creds) return;
+      if (document.visibilityState === 'hidden') {
+        // Stage 6.5: tell the TV right away that this phone is going to sleep, so the
+        // game does not wait for it (it is marked asleep a few seconds later).
+        if (actionsChRef.current)
+          void send(actionsChRef.current, 'PING', {
+            v: PROTOCOL_VERSION,
+            type: 'PING',
+            ts: Date.now(),
+            from: 'player',
+            playerId: creds.playerId,
+            sessionId: sessionIdRef.current,
+            away: true,
+          });
+        return;
+      }
       // "visible" and "online" often fire together: one reconnect for both.
       if (Date.now() - lastReconnect < 1500) return;
       if (document.visibilityState === 'visible') {
@@ -563,7 +579,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         playerId: creds.playerId,
         sessionId: sessionIdRef.current,
       });
-    }, 12000);
+    }, PHONE_HEARTBEAT_SECONDS * 1000);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);

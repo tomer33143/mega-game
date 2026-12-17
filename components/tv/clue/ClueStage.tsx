@@ -58,6 +58,18 @@ export function ClueStage({
     if (clueKey) soundManager.effect('shimmer');
   }, [clueKey]);
 
+  // Stage 6.5: a sleeping commander's role moved to an awake agent: say so for a while.
+  const swap = view.captainSwap;
+  const swapKey = swap ? `${swap.team}:${swap.at}` : '';
+  const [swapShown, setSwapShown] = useState('');
+  useEffect(() => {
+    if (!swapKey) return;
+    setSwapShown(swapKey);
+    soundManager.effect('shimmer');
+    const t = setTimeout(() => setSwapShown(''), 6000);
+    return () => clearTimeout(t);
+  }, [swapKey]);
+
   if (view.stage === 'teams')
     return <TeamsLobby view={view} byId={byId} onHostAction={onHostAction} />;
 
@@ -76,6 +88,12 @@ export function ClueStage({
       data-boom={boom ? '' : undefined}
       style={{ ['--tc' as string]: turn.color }}
     >
+      {swap && swapShown === swapKey && (
+        <div className={styles.swap} style={{ ['--sc' as string]: TEAM[swap.team].color }}>
+          📵 הטלפון של {nameOf(swap.from)} נרדם. {nameOf(swap.to)} מפקד/ת עכשיו את{' '}
+          {TEAM[swap.team].short}
+        </div>
+      )}
       <div className={styles.main}>
         <div className={styles.top}>
           {(['red', 'blue'] as ClueTeam[]).map((t) =>

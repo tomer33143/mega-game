@@ -246,24 +246,30 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   }, [roundKey]);
 
   // --- Public broadcast (only when the public view really changes) ------------
-  const broadcastEvening = useCallback(async () => {
-    const ch = publicChannelRef.current;
-    if (!ch) return;
-    const msg: EveningStateMessage = {
-      v: PROTOCOL_VERSION,
-      type: 'EVENING_STATE',
-      state: toPublicEvening(eveningRef.current, Date.now()),
-    };
-    await send(ch, 'EVENING_STATE', msg);
-  }, [publicChannelRef]);
+  // Stage 6.5: one message per real change. A phone action sends right away (before
+  // React renders the TV's animation), and the render after it sends nothing new.
+  const lastSentDigest = useRef('');
+  const broadcastEvening = useCallback(
+    async (onlyIfChanged = false) => {
+      const ch = publicChannelRef.current;
+      if (!ch) return;
+      const digest = digestOf(eveningRef.current);
+      if (onlyIfChanged && digest === lastSentDigest.current) return;
+      lastSentDigest.current = digest;
+      const msg: EveningStateMessage = {
+        v: PROTOCOL_VERSION,
+        type: 'EVENING_STATE',
+        state: toPublicEvening(eveningRef.current, Date.now()),
+      };
+      await send(ch, 'EVENING_STATE', msg);
+    },
+    [publicChannelRef],
+  );
 
-  const publicDigest = useMemo(() => {
-    const pub = toPublicEvening(evening, 0);
-    return JSON.stringify({ ...pub, remainingMs: null });
-  }, [evening]);
+  const publicDigest = useMemo(() => digestOf(evening), [evening]);
 
   useEffect(() => {
-    if (channelReady) void broadcastEvening();
+    if (channelReady) void broadcastEvening(true);
   }, [publicDigest, channelReady, broadcastEvening]);
 
   // --- Private wallet state, only to players whose view changed ---------------
@@ -382,6 +388,11 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         const err = commit((s) =>
           gameAction(s, msg.playerId, msg.action, now, cryptoRandom, isConnected),
         );
+        // The phones get the new table now, not after the TV's next render.
+        if (!err) {
+          void broadcastEvening(true);
+          pushWalletsRef.current();
+        }
         if (err) {
           // The phone acted on a stale view (e.g. a lost update): send it the current one.
           lastWalletDigestRef.current.delete(`game:${msg.playerId}`);
@@ -416,7 +427,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         commit((s) => spinWheel(s, msg.playerId, now, cryptoRandom, Number(msg.power ?? 0.5)));
       }
     },
-    [authorized, commit, isConnected, sendPrivate],
+    [authorized, broadcastEvening, commit, isConnected, sendPrivate],
   );
 
   // --- Host controls -----------------------------------------------------------
@@ -541,4 +552,9 @@ function saveTriviaFeedback(
     at: now,
   });
   return true;
+}
+
+/** The public view without times, to tell a real change from the clock moving. */
+function digestOf(state: EveningState): string {
+  return JSON.stringify({ ...toPublicEvening(state, 0), remainingMs: null });
 }

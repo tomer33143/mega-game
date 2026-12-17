@@ -300,11 +300,11 @@ function advance(s: BlackjackState, ctx: GameTickContext): BlackjackState {
     case 'dealing':
       return now >= s.stageEndsAt ? startPlaying(s, now) : s;
     case 'playing': {
-      // Timeouts stand.
+      // Timeouts stand; so does a player whose phone fell asleep (stage 6.5: no waiting).
       let changed = false;
       const seats = { ...s.seats };
       for (const [id, seat] of Object.entries(seats)) {
-        if (seatDone(seat) || now < seat.deadline) continue;
+        if (seatDone(seat) || (now < seat.deadline && ctx.isConnected(id))) continue;
         seats[id] = standActive(seat, now);
         changed = true;
       }

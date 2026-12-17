@@ -30,11 +30,14 @@ export function GamePicker({
   choice,
   onPick,
   players = 0,
+  lastPlayed = null,
 }: {
   choice: Choice;
   onPick?: (gameId: string) => void;
   /** Players in the evening: games with fewer seats say who will watch. */
   players?: number;
+  /** The game just played: may be picked again (stage 6.5), and says so with a small tag. */
+  lastPlayed?: string | null;
 }) {
   const cats = useMemo(
     () =>
@@ -235,6 +238,9 @@ export function GamePicker({
                     <span className={styles.seats}>
                       🪑 {seatsOf(g.id)} יושבים, {players - seatsOf(g.id)} צופים ומהמרים מהצד
                     </span>
+                  )}
+                  {lastPlayed === g.id && !isPicked && (
+                    <span className={styles.lastTag}>↺ האחרון</span>
                   )}
                   {isPicked && <span className={styles.stamp}>נבחר!</span>}
                 </button>

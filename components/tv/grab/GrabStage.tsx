@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
-import { GrabCardBack, GrabCardFace } from '@/components/grab/GrabCard';
+import { GrabCardBack, GrabCardFace, grabMatchLabel } from '@/components/grab/GrabCard';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { grabCard } from '@/lib/games/grab/module';
 import { PublicGrabState, PublicPlayer } from '@/lib/protocol';
@@ -17,6 +17,13 @@ import { TotemScene } from './TotemScene';
  * face-up top card, big and sharp for the couch. A grab sends an energy hand in the
  * grabber's colour to the stick with a shock wave and a shake, draws a neon line
  * between the matching cards (or a giant red X), and flies the collected cards.
+ *
+ * Stage 6.5, clarity: a status line on top ("X's turn to flip", "now by colour!",
+ * "everyone flips!"), a line after every grab that says why ("X was first on the
+ * triangles", "wrong! no match"), two labelled counters per seat (cards in hand and
+ * face-up cards: you win when both are empty), a glow on whoever is close to winning,
+ * a neon ring round the table while coloured arrows are face up, and sleeping phones
+ * dimmed with 📵.
  */
 /**
  * Seats evenly spaced along the edge of the oval (by length, not by angle, so the
@@ -80,7 +87,8 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
     seen.current = gKey;
     soundManager.effect(g?.kind === 'wrong' ? 'buzz' : 'grab');
     setMoment(gKey);
-    const t = setTimeout(() => setMoment(null), 2600);
+    // The line and the explanation stay up for the whole pause (at least 2 seconds).
+    const t = setTimeout(() => setMoment(null), 2700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gKey]);
@@ -100,11 +108,56 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
   const live = moment && g;
   const cardSize = n <= 5 ? 'big' : n <= 7 ? 'mid' : n <= 9 ? 'small' : 'tiny';
   const turnLeft = view.turnEndsAt ? Math.max(0, view.turnEndsAt - hostNow) : 0;
+  const asleep = new Set(view.asleep ?? []);
+  const name = (id: string | null | undefined) => (id ? (byId.get(id)?.name ?? '?') : '?');
+  // Close to winning: few cards left in both piles together (and in play).
+  const left = view.seats.map((s) => s.hand + s.pile);
+  const fewest = Math.min(...left.filter((x) => x > 0));
+  const closeLimit = Math.max(4, Math.min(8, fewest));
+  const colorMode = view.mode === 'color' && view.stage === 'play';
+  const waiting = view.stage === 'play' && view.turn === null && !view.outAt && !view.freeUntil;
+
+  // Why the last grab went the way it did (shown for the whole pause).
+  const explain = (() => {
+    if (!g) return '';
+    const n = Object.values(g.collected).reduce((a, b) => a + b, 0);
+    if (g.kind === 'wrong') return `✖ טעות! אין התאמה. ${name(g.by)} אוסף/ת ${n} קלפים גלויים`;
+    if (g.kind === 'free')
+      return `✋ ${name(g.by)} חטף/ה ראשון/ה בחצים פנימה, ${g.toMiddle} קלפים מתחת למקל`;
+    const what = grabMatchLabel(g.card ?? null, g.rule ?? 'symbol');
+    const losers = g.matched.map(name).join(' ו');
+    return `✋ ${name(g.by)} הקדים/ה ${what}! ${losers} ${g.matched.length > 1 ? 'אוספים' : 'אוסף/ת'} ${n} קלפים`;
+  })();
 
   return (
     <div className={styles.stage} data-shake={live ? '' : undefined}>
+      <div className={styles.banner} data-color={colorMode ? '' : undefined}>
+        {view.stage === 'intro' ? (
+          <span>🪵 חטוף! הופכים בתור, סמל זהה: חוטפים את המקל</span>
+        ) : view.stage === 'over' ? (
+          <span className={styles.win}>
+            🏆 {view.winner ? `${name(view.winner)} ניצח/ה!` : 'נגמר הזמן'}
+          </span>
+        ) : live ? (
+          <span style={{ color: g.kind === 'wrong' ? '#ff6b88' : gColor }}>{explain}</span>
+        ) : view.freeUntil ? (
+          <span className={styles.hot}>⬇️ חצים פנימה: כולם חוטפים!</span>
+        ) : view.outAt ? (
+          <span className={styles.hot}>⬆️ כולם שולפים!</span>
+        ) : waiting ? (
+          <span>😴 מחכים שעוד שחקנים יחזרו...</span>
+        ) : view.turn ? (
+          <span>
+            {colorMode && <b className={styles.colorWord}>🎨 עכשיו לפי צבע! · </b>}
+            תורו/ה של <b style={{ color: byId.get(view.turn)?.color }}>{name(view.turn)}</b> לשלוף
+          </span>
+        ) : null}
+      </div>
+
       <div className={styles.table} data-size={cardSize}>
         <div className={styles.felt} />
+        {/* Coloured arrows face up: a ring round the table for as long as they are. */}
+        <div className={styles.colorRing} data-on={colorMode ? '' : undefined} />
 
         <div className={styles.center}>
           <div className={styles.cssStick} />
@@ -160,6 +213,12 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
           const isTurn = view.turn === s.id && view.stage === 'play';
           const got = live ? (g.collected[s.id] ?? 0) : 0;
           const hot = live && (g.by === s.id || g.matched.includes(s.id));
+          const sleeping = asleep.has(s.id) || p?.connected === false;
+          const close =
+            view.stage === 'play' &&
+            s.hand + s.pile > 0 &&
+            s.hand + s.pile <= closeLimit &&
+            s.hand + s.pile === fewest;
           return (
             <div
               key={s.id}
@@ -169,7 +228,8 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
               }
               data-turn={isTurn ? '' : undefined}
               data-hot={hot ? '' : undefined}
-              data-off={p?.connected ? undefined : ''}
+              data-off={sleeping ? '' : undefined}
+              data-close={close ? '' : undefined}
               data-winner={view.winner === s.id ? '' : undefined}
             >
               <div className={styles.cardSlot}>
@@ -184,20 +244,34 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
                 ) : (
                   <div className={styles.emptySlot} />
                 )}
-                {s.pile > 1 && <span className={styles.pileCount}>{s.pile}</span>}
+                {sleeping && (
+                  <span className={styles.asleep} title="הטלפון נרדם">
+                    📵
+                  </span>
+                )}
               </div>
               <div className={styles.info}>
                 <span className={styles.av}>
                   <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
                 </span>
                 <span className={styles.name}>{p?.name ?? '?'}</span>
-                <span className={styles.handCount}>
+              </div>
+              {/* Two piles, two labelled counters: in hand (face down) and face up. */}
+              <div className={styles.counters}>
+                <span className={styles.counter} title="קלפים ביד (הפוכים)">
                   <span className={styles.miniBack}>
                     <GrabCardBack />
                   </span>
-                  {s.hand}
+                  <b key={`h${s.hand}`}>{s.hand}</b>
+                  <small>ביד</small>
+                </span>
+                <span className={styles.counter} title="קלפים גלויים">
+                  <span className={styles.miniUp} />
+                  <b key={`p${s.pile}`}>{s.pile}</b>
+                  <small>גלויים</small>
                 </span>
               </div>
+              {close && <span className={styles.closeTag}>🔥 קרוב לנצח</span>}
               {isTurn && (
                 <span className={styles.turnBar}>
                   <i style={{ width: `${(turnLeft / 4000) * 100}%` }} />
@@ -211,32 +285,6 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
             </div>
           );
         })}
-      </div>
-
-      <div className={styles.banner}>
-        {view.stage === 'intro' ? (
-          <span>🪵 חטוף! הופכים בתור, סמל זהה: חוטפים את המקל</span>
-        ) : view.stage === 'over' ? (
-          <span className={styles.win}>
-            🏆 {view.winner ? `${byId.get(view.winner)?.name} ניצח/ה!` : 'נגמר הזמן'}
-          </span>
-        ) : live ? (
-          <span style={{ color: g.kind === 'wrong' ? '#ff6b88' : gColor }}>
-            {g.kind === 'wrong'
-              ? `✖ ${grabber?.name} חטף/ה בלי התאמה ואוסף/ת הכל`
-              : g.kind === 'free'
-                ? `✋ ${grabber?.name} חטף/ה ראשון/ה!`
-                : `✋ ${grabber?.name} מנצח/ת בדו-קרב!`}
-          </span>
-        ) : view.freeUntil ? (
-          <span className={styles.hot}>⬇️ חצים פנימה: כולם חוטפים!</span>
-        ) : view.outAt ? (
-          <span className={styles.hot}>⬆️ חצים החוצה: כולם הופכים!</span>
-        ) : view.mode === 'color' ? (
-          <span className={styles.hot}>🎨 חצים צבעוניים: מתאימים לפי צבע</span>
-        ) : view.turn ? (
-          <span>תור של {byId.get(view.turn)?.name}</span>
-        ) : null}
       </div>
     </div>
   );
