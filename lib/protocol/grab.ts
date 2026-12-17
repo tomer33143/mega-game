@@ -1,0 +1,53 @@
+/**
+ * Stage 6, "חטוף!": everyone flips cards in turn, and when two face-up cards show
+ * the same symbol the two players race to grab the stick in the middle. A card is a
+ * number 0–79; `grabCard` (lib/games/grab) says what is on it.
+ */
+
+export type GrabKind = 'duel' | 'free' | 'wrong';
+
+export interface PublicGrabMoment {
+  by: string;
+  at: number;
+  kind: GrabKind;
+  /** Players whose face-up card matched the grabber's (duel), for the line on the TV. */
+  matched: string[];
+  /** Who collected cards, and how many. */
+  collected: Record<string, number>;
+  /** Cards that went under the stick (free grab). */
+  toMiddle: number;
+}
+
+export interface PublicGrabSeat {
+  id: string;
+  hand: number;
+  pile: number;
+  /** The face-up card on top of the pile, or null. */
+  top: number | null;
+}
+
+export interface PublicGrabState {
+  stage: 'intro' | 'play' | 'grab' | 'over';
+  stageEndsAt: number | null;
+  seats: PublicGrabSeat[];
+  middle: number;
+  turn: string | null;
+  turnEndsAt: number | null;
+  /** 'color': a coloured-arrows card is out, cards match by colour. */
+  mode: 'symbol' | 'color';
+  /** An arrows-in card is out: anyone may grab. Until (host clock). */
+  freeUntil: number | null;
+  /** An arrows-out card: everyone draws at once, at this time. */
+  outAt: number | null;
+  lastDraw: { by: string; card: number; at: number } | null;
+  grab: PublicGrabMoment | null;
+  draws: number;
+  winner: string | null;
+  endsAt: number;
+  now: number;
+}
+
+export interface PrivateGrabState {
+  hand: number;
+  myTurn: boolean;
+}

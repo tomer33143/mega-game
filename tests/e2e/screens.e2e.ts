@@ -109,6 +109,8 @@ function snapshots(): Shot[] {
     'crash',
     'trivia',
     'clue',
+    'triples',
+    'grab',
   ];
   games.forEach((game, gi) => {
     const { history } = playEvening(ids, 1, 101 + gi, {
@@ -174,11 +176,13 @@ afterAll(async () => {
 
 async function open(shot: Shot) {
   const now = Date.now();
-  const record = shiftTimes({
+  // Only the evening's times move (the room is made at "now" already, and would
+  // otherwise make the shift zero).
+  const record = {
     savedAt: now,
     room: room(shot.ids, now),
-    evening: shot.evening,
-  });
+    evening: shot.evening ? shiftTimes(shot.evening) : undefined,
+  };
   await page.goto(`${BASE}/`);
   await page.evaluate(
     ([k, v]) => localStorage.setItem(k, v),

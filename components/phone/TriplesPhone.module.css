@@ -1,0 +1,294 @@
+/* Stage 6, "שלישייה" on the phone: the whole table in a grid, never scrolls (FitBox). */
+.root {
+  --me: var(--neon-cyan);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+
+.rule {
+  margin: 0;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.rule b {
+  color: var(--neon-cyan);
+}
+
+.small {
+  margin: 0;
+  text-align: center;
+  opacity: 0.7;
+  font-size: 0.9rem;
+}
+
+.introCards {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.introCard {
+  width: 30%;
+  aspect-ratio: 3 / 2;
+  animation: bob 1.6s ease-in-out infinite alternate;
+}
+
+.introCard:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.introCard:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+
+.score b {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  color: var(--me);
+  margin-inline-end: 4px;
+}
+
+.left {
+  opacity: 0.75;
+  font-size: 0.85rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  perspective: 700px;
+}
+
+.grid[data-locked] {
+  filter: grayscale(0.8) brightness(0.6);
+}
+
+.card {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  aspect-ratio: 3 / 2;
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.4),
+    box-shadow 0.16s;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: deal 0.35s ease-out both;
+}
+
+.card[data-on] {
+  transform: translateY(-6px) rotateX(14deg) scale(1.05);
+  box-shadow:
+    0 0 0 3px var(--me),
+    0 10px 24px color-mix(in srgb, var(--me) 55%, transparent);
+  z-index: 1;
+}
+
+.foot {
+  min-height: 64px;
+  display: flex;
+}
+
+.claim {
+  flex: 1;
+  min-height: 64px;
+  border: 0;
+  border-radius: 20px;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.08);
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    transform 0.1s;
+  touch-action: manipulation;
+}
+
+.claim[data-ready] {
+  color: #08101f;
+  background: linear-gradient(135deg, var(--me), #ffffff 160%);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--me) 70%, transparent);
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+
+.claim:active {
+  transform: scale(0.97);
+}
+
+.lock {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 20px;
+  font-weight: 900;
+  font-size: 1.2rem;
+  color: #ffd1d8;
+  background: rgba(255, 45, 85, 0.2);
+  border: 2px solid #ff2d55;
+  overflow: hidden;
+}
+
+.lock b {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+
+.lock i {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  height: 5px;
+  background: #ff2d55;
+  transition: width 0.1s linear;
+}
+
+.banner {
+  position: absolute;
+  inset-inline: 6%;
+  top: 38%;
+  padding: 14px 10px;
+  border-radius: 18px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+  z-index: 5;
+  pointer-events: none;
+  animation: pop 1.8s ease-out both;
+}
+
+.banner[data-kind='ok'] {
+  background: #19c46b;
+  color: #04170c;
+  box-shadow: 0 0 40px #19c46b;
+}
+
+.banner[data-kind='wrong'] {
+  background: #ff2d55;
+  color: #fff;
+  box-shadow: 0 0 40px #ff2d55;
+}
+
+.banner[data-kind='taken'] {
+  background: #ffb020;
+  color: #241600;
+  box-shadow: 0 0 40px #ffb020;
+}
+
+.over {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.place {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--neon-yellow, #ffd23f);
+}
+
+.mine {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) rotateY(80deg);
+  }
+}
+
+@keyframes pulse {
+  to {
+    box-shadow: 0 0 54px color-mix(in srgb, var(--me) 90%, transparent);
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  20% {
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+/* Landscape: the table in six columns, the button beside it. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .root[data-play] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 150px;
+    grid-template-areas:
+      'head head'
+      'grid foot';
+    gap: 8px;
+  }
+  .head {
+    grid-area: head;
+  }
+  .grid {
+    grid-area: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .foot {
+    grid-area: foot;
+  }
+  .claim,
+  .lock {
+    min-height: 100%;
+    font-size: 1.3rem;
+  }
+}

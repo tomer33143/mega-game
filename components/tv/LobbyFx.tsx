@@ -113,15 +113,13 @@ export function WelcomeToast({ players }: { players: PublicPlayer[] }) {
 
 /** The games that can be voted on tonight. */
 export function GamesStrip() {
-  // Stage 5.5: one chip per category (with its games as a line under it) keeps the
-  // lobby to one row, however many trivia categories there are.
-  const games = getPlayableGames().map((id) => GAME_CATALOG[id]);
+  // Stage 6: the lobby shows the categories only, not the games inside them: what is
+  // in each category is a surprise for the host's picker.
+  const cats = new Set(getPlayableGames().map((id) => GAME_CATALOG[id].category));
   return (
     <div className={styles.games}>
-      <span className={styles.gamesTitle}>🎮 משחקים הערב</span>
-      {CATEGORY_ORDER.map((cat, i) => {
-        const mine = games.filter((g) => g.category === cat);
-        if (!mine.length) return null;
+      <span className={styles.gamesTitle}>🎮 הקטגוריות הערב</span>
+      {CATEGORY_ORDER.filter((cat) => cats.has(cat)).map((cat, i) => {
         const c = CATEGORIES[cat];
         return (
           <div
@@ -131,10 +129,7 @@ export function GamesStrip() {
           >
             <span className={styles.gameEmoji}>{c.emoji}</span>
             <span className={styles.gameText}>
-              <strong>
-                {c.name} · {mine.length}
-              </strong>
-              <em>{mine.map((g) => g.emoji).join(' ')}</em>
+              <strong>{c.name}</strong>
             </span>
           </div>
         );
@@ -147,7 +142,7 @@ const TIPS = [
   '💡 כל אחד מתחיל עם 1,000 צ׳יפים. מי שמסיים עם הכי הרבה, מנצח את הערב',
   '🎮 המארח בוחר כל משחק בטלוויזיה, ו"יציאה מהמשחק" מחזירה לבחירה בכל רגע',
   '🎨 לכל שחקן צבע וסמל משלו, ואף אחד לא יכול לקחת אותם',
-  '🃏 בפוקר הקלפים שלכם רק בטלפון: גוררים למעלה כדי להציץ',
+  '🃏 הקלפים שלכם רק בטלפון: גוררים למעלה כדי להציץ',
   '🎡 נגמרו הצ׳יפים? גלגל פושטי הרגל נותן הזדמנות שנייה',
   '♾️ משחקים כמה שרוצים. "סיום ערב" בטלוויזיה מביא לפודיום',
   '🎰 בקזינו מהמרים נגד הבית: אפשר לנצח אותו באמת, ואפשר גם להפסיד לו',

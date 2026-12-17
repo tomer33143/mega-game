@@ -1,0 +1,314 @@
+/* Stage 6, "חטוף!" on the phone: the hand on top, the giant stick button below. */
+.root {
+  --me: var(--neon-cyan);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 900;
+}
+
+.rule {
+  margin: 0;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.small {
+  margin: 0;
+  text-align: center;
+  opacity: 0.75;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.place {
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--neon-yellow, #ffd23f);
+}
+
+.status {
+  min-height: 30px;
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.tag {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill, 999px);
+  background: rgba(255, 255, 255, 0.1);
+  font-weight: 800;
+}
+
+.tag[data-hot] {
+  background: #ff3ec8;
+  color: #1a0012;
+  animation: blink 0.4s ease-in-out infinite alternate;
+}
+
+.hand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 22px;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  text-align: start;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+
+.hand[data-turn] {
+  border-color: var(--me);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--me) 60%, transparent);
+  animation: beat 0.8s ease-in-out infinite;
+}
+
+.hand[data-empty] {
+  opacity: 0.5;
+}
+
+.stack {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex: 0 0 auto;
+}
+
+.back1,
+.back2,
+.back3 {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+}
+.back2 {
+  transform: translate(4px, 4px) rotate(3deg);
+}
+.back3 {
+  transform: translate(8px, 8px) rotate(6deg);
+}
+
+.handText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 800;
+  min-width: 0;
+}
+
+.handText b {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  color: var(--me);
+}
+
+.handText em {
+  position: relative;
+  font-style: normal;
+  font-size: 1.15rem;
+  color: #fff;
+  padding-bottom: 6px;
+}
+
+.handText em i {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--me);
+}
+
+.wait {
+  opacity: 0.7;
+  font-weight: 700;
+}
+
+.totem {
+  position: relative;
+  align-self: center;
+  width: min(78vw, 46vh, 330px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 40% 32%, #3d8a4c, #133a1c 60%, #071a0c);
+  box-shadow:
+    inset 0 -10px 30px rgba(0, 0, 0, 0.6),
+    inset 0 8px 20px rgba(160, 255, 180, 0.25),
+    0 14px 0 #04120a,
+    0 20px 40px rgba(0, 0, 0, 0.6);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.06s;
+}
+
+.totem:active {
+  transform: translateY(10px) scale(0.97);
+  box-shadow:
+    inset 0 -6px 20px rgba(0, 0, 0, 0.6),
+    0 4px 0 #04120a,
+    0 0 60px var(--me);
+}
+
+.totem:not([data-armed]) {
+  filter: saturate(0.4) brightness(0.7);
+}
+
+.ring {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  border: 4px solid #7dff9a;
+  box-shadow:
+    0 0 18px #7dff9a,
+    inset 0 0 18px #7dff9a;
+  animation: spin 6s linear infinite;
+  border-style: dashed;
+}
+
+.stick {
+  position: relative;
+  width: 22%;
+  height: 62%;
+  border-radius: 14px 14px 18px 18px;
+  background: linear-gradient(90deg, #6b3d1a, #c98a4a 45%, #8a5428);
+  box-shadow: 0 0 20px rgba(255, 200, 120, 0.35);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  align-items: center;
+}
+
+.stick i {
+  width: 70%;
+  height: 4px;
+  border-radius: 2px;
+  background: #7dff9a;
+  box-shadow: 0 0 8px #7dff9a;
+}
+
+.totemText {
+  position: absolute;
+  bottom: 12%;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: #eaffef;
+  text-shadow: 0 0 14px #7dff9a;
+}
+
+.banner {
+  position: absolute;
+  inset-inline: 4%;
+  top: 30%;
+  padding: 14px 10px;
+  border-radius: 18px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 900;
+  z-index: 5;
+  pointer-events: none;
+  animation: pop 2.2s ease-out both;
+}
+
+.banner[data-kind='win'] {
+  background: #19c46b;
+  color: #04170c;
+  box-shadow: 0 0 40px #19c46b;
+}
+.banner[data-kind='bad'] {
+  background: #ff2d55;
+  color: #fff;
+  box-shadow: 0 0 40px #ff2d55;
+}
+.banner[data-kind='info'] {
+  background: rgba(20, 24, 50, 0.95);
+  border: 2px solid var(--neon-cyan);
+}
+
+@keyframes beat {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes blink {
+  to {
+    opacity: 0.6;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  18% {
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Landscape: hand on one side, the stick on the other. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .root[data-play] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'status totem'
+      'hand totem';
+    align-items: center;
+  }
+  .status {
+    grid-area: status;
+  }
+  .hand {
+    grid-area: hand;
+  }
+  .totem {
+    grid-area: totem;
+    width: min(70vh, 280px);
+  }
+}

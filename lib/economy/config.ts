@@ -179,6 +179,37 @@ export const CLUE_BOARD_TURN_SECONDS = 2.5;
 /** Recently used words are kept out of the next boards (localStorage). */
 export const CLUE_RECENT_WORDS = 200;
 
+// --- Stage 6: the fast board games --------------------------------------------------
+/** "שלישייה" (triples of cards): prize per player in the game, split by sets taken. */
+export const TRIPLES_PRIZE_PER_PLAYER = 100;
+/** A wrong triple locks the player out of claiming for this long. */
+export const TRIPLES_WRONG_LOCK_SECONDS = 4;
+/** Points a wrong triple costs (0 = only the lock). */
+export const TRIPLES_WRONG_PENALTY = 0;
+/** The quick session ends after this many sets (or when the deck and the board run out). */
+export const TRIPLES_SESSION_SETS = 15;
+/** Hard end of a session, whatever the count. */
+export const TRIPLES_MAX_SECONDS = 600;
+/** The opening card on the TV before the board opens. */
+export const TRIPLES_INTRO_SECONDS = 4;
+/** The final board and the scores stay this long. */
+export const TRIPLES_OVER_SECONDS = 8;
+
+/** "חטוף!" (grab the stick): prize per player in the game, split by finishing place. */
+export const GRAB_PRIZE_PER_PLAYER = 100;
+/** A turn that does not draw in time draws by itself. */
+export const GRAB_TURN_SECONDS = 4;
+/** After a grab, the moment on the TV (who took it, who collects) before play goes on. */
+export const GRAB_PAUSE_SECONDS = 2.8;
+/** "Arrows in": how long the free grab waits for someone before play goes on. */
+export const GRAB_FREE_SECONDS = 6;
+/** "Arrows out": the beat before everyone draws at once. */
+export const GRAB_OUT_DELAY_SECONDS = 1.2;
+/** Hard end of a game; the fewest cards wins. */
+export const GRAB_MAX_SECONDS = 480;
+export const GRAB_INTRO_SECONDS = 4;
+export const GRAB_OVER_SECONDS = 8;
+
 // --- TV screen (stage 5.5) -------------------------------------------------------------
 /**
  * The TV content shrinks to fit the screen (FitBox) down to this scale; below it

@@ -24,7 +24,8 @@ const LOUNGE: Array<{ chord: number[]; bass: number }> = [
  * Stage 4.5 M6: the lounge loop in a different color per trivia category
  * (chords, tempo and a walking-bass shape). 'casino' is the original.
  */
-export type MusicFlavor = 'casino' | 'quiz' | 'world' | 'ancient' | 'sport' | 'neon' | 'home';
+export type MusicFlavor =
+  'casino' | 'quiz' | 'world' | 'ancient' | 'sport' | 'neon' | 'home' | 'jungle';
 type Bar = { chord: number[]; bass: number };
 const FLAVORS: Record<MusicFlavor, { bars: Bar[]; tempo: number; walk: number[] }> = {
   casino: { bars: LOUNGE, tempo: 88, walk: [0, 7, 9, 10] },
@@ -93,6 +94,17 @@ const FLAVORS: Record<MusicFlavor, { bars: Bar[]; tempo: number; walk: number[] 
     ],
     tempo: 96,
     walk: [0, 7, 5, 7],
+  },
+  // Stage 6, "חטוף!": fast minor pentatonic, a driving jungle pulse.
+  jungle: {
+    bars: [
+      { chord: [57, 60, 64, 67], bass: 33 }, // Am7
+      { chord: [57, 60, 62, 67], bass: 33 }, // Am(sus)
+      { chord: [55, 60, 62, 65], bass: 43 }, // G(sus)
+      { chord: [52, 55, 59, 62], bass: 40 }, // Em7
+    ],
+    tempo: 132,
+    walk: [0, 0, 7, 10],
   },
 };
 

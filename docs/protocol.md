@@ -180,6 +180,9 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **מבצע רמז** (`kind: 'prize'`, `clue`) עובר מ-choosing ישר ל-playing כמו טריוויה. הפעולות (`team`, `start`, `captain`, `clue`, `propose`, `vote`, `cancel`) מתוארות ב-[`docs/board-games.md`](board-games.md).
 - **`PublicClueState`** (`lib/protocol/clue.ts`) כולל את המילים, `revealed` (צבע רק לקלפים שנחשפו), `left`, `turn`, `clue`, `history`, `vote` (בעד/נגד וזמן שנותר) ו-`teamsProblem`. המפתח המלא מופיע בו רק בשלב `over`.
 - **`PrivateClueState`**: הקבוצה שלי, האם אני המפקד/ת, המפתח (רק למפקד/ת) וההצבעה שלי.
+- **שלב 6, שלישייה** (`triples`): `{type:'claim', cards:[a,b,c], v: boardVersion}`. `PublicTriplesState` (`lib/protocol/triples.ts`) כולל את השולחן, `boardVersion`, ניקוד ושלישיות, נעילות (`lockedUntil`, בשעון המארח), `last` (השלישייה האחרונה והקלפים שנכנסו), `lastWrong` ו-`extra`. `PrivateTriplesState`: הנעילה שלי ו-`feedback` (`ok`, `wrong`, `taken` עם `by`).
+- **שלב 6, חטוף!** (`grab`): `{type:'draw'}` ו-`{type:'grab'}`. `PublicGrabState` (`lib/protocol/grab.ts`): לכל מושב כמה קלפים ביד ובערימה והקלף העליון, התור והזמן שלו, `mode`, `freeUntil`, `outAt`, `lastDraw`, `grab` (מי חטף, סוג, מי התאים ומי אסף כמה) ו-`winner`. `PrivateGrabState`: כמה קלפים ביד והאם התור שלי.
+- **שעון המארח בדפדפן:** בתצוגות של שלב 6 יש `now`, ו-`useHostClock` (`components/ui/useHostClock.ts`) מחשב ממנו טיימרים חיים.
 - **פעולת מארח:** הטלוויזיה שולחת פעולות משחק בשם `HOST_ID` (`'__host__'`) דרך `hostGameAction` ב-`useEveningHost`. כרגע רק `start` במבצע רמז.
 
 ## 9. מראה השחקן

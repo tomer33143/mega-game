@@ -19,6 +19,8 @@ export type GameId =
   | 'roulette'
   | 'blackjack'
   | 'clue'
+  | 'triples'
+  | 'grab'
   | 'impostor'
   | 'poker'
   | 'mafia';
@@ -170,6 +172,27 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 4,
     blurb: 'שתי קבוצות, מפקד/ת אחד/ת ורמז של מילה אחת',
+  },
+  // Stage 6: the fast board games.
+  triples: {
+    id: 'triples',
+    name: 'שלישייה',
+    emoji: '🔺',
+    kind: 'prize',
+    category: 'board',
+    available: true,
+    minPlayers: 2,
+    blurb: 'כולם מחפשים שלישיות על אותו שולחן, הכי מהיר לוקח',
+  },
+  grab: {
+    id: 'grab',
+    name: 'חטוף!',
+    emoji: '🪵',
+    kind: 'prize',
+    category: 'board',
+    available: true,
+    minPlayers: 3,
+    blurb: 'הופכים קלפים בתור, ובסמל זהה חוטפים את המקל',
   },
   dummy_house: {
     id: 'dummy_house',

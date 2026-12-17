@@ -262,6 +262,8 @@ function GamePreview({ id, emoji, live }: { id: string; emoji: string; live: boo
         crash: 'rocket',
         trivia: 'quiz',
         clue: 'grid',
+        triples: 'grid',
+        grab: 'bounce',
       } as Record<string, string>
     )[id] ?? (id.startsWith('trivia') ? 'quiz' : 'bounce');
   return (

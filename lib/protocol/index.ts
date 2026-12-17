@@ -599,3 +599,5 @@ export * from './crash';
 export * from './roulette';
 export * from './blackjack';
 export * from './clue';
+export * from './triples';
+export * from './grab';

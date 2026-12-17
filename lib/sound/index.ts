@@ -218,7 +218,10 @@ class SoundManager {
       | 'correct'
       | 'wrong'
       | 'ball'
-      | 'jackpot',
+      | 'jackpot'
+      | 'slash'
+      | 'grab'
+      | 'buzz',
   ): void {
     switch (name) {
       case 'pop':
@@ -268,6 +271,29 @@ class SoundManager {
           this.blip({ freq: f, duration: 0.3, gain: 0.14, type: 'square', delay: i * 0.07 }),
         );
         this.noise(1.2, 0.05, 6000);
+        break;
+      case 'slash':
+        // Stage 6, a card slapped down hard: a bright swish and a thud.
+        this.noise(0.12, 0.22, 3200);
+        this.blip({
+          freq: 180,
+          endFreq: 70,
+          duration: 0.12,
+          gain: 0.25,
+          type: 'sine',
+          delay: 0.06,
+        });
+        break;
+      case 'grab':
+        // The stick grabbed: a wooden knock under a shock wave.
+        this.blip({ freq: 420, endFreq: 260, duration: 0.09, gain: 0.35, type: 'triangle' });
+        this.blip({ freq: 90, endFreq: 40, duration: 0.6, gain: 0.45, type: 'sine', delay: 0.02 });
+        this.noise(0.45, 0.18, 1400, true);
+        break;
+      case 'buzz':
+        // A wrong grab: a harsh two-tone buzzer.
+        this.blip({ freq: 140, duration: 0.25, gain: 0.2, type: 'sawtooth' });
+        this.blip({ freq: 110, duration: 0.4, gain: 0.2, type: 'sawtooth', delay: 0.22 });
         break;
       case 'card':
         // Card snapping on felt: a short noisy swish.

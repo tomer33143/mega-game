@@ -29,7 +29,16 @@ import { WalletCounter } from './WalletCounter';
 import { PokerPhone } from './PokerPhone';
 import { TriviaPhone } from './TriviaPhone';
 import { CluePhone } from './CluePhone';
-import type { PrivateClueState, PublicClueState } from '@/lib/protocol';
+import { TriplesPhone } from './TriplesPhone';
+import { GrabPhone } from './GrabPhone';
+import type {
+  PrivateClueState,
+  PrivateGrabState,
+  PrivateTriplesState,
+  PublicClueState,
+  PublicGrabState,
+  PublicTriplesState,
+} from '@/lib/protocol';
 import { CrashPhone } from './house/CrashPhone';
 import { RoulettePhone } from './house/RoulettePhone';
 import { BlackjackPhone } from './house/BlackjackPhone';
@@ -483,6 +492,28 @@ function PureGamePanel({
         meId={meId}
         view={evening.game.view as PublicClueState}
         me={gamePrivate?.kind === 'clue' ? (gamePrivate.view as PrivateClueState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'triples') {
+    return (
+      <TriplesPhone
+        meId={meId}
+        view={evening.game.view as PublicTriplesState}
+        me={gamePrivate?.kind === 'triples' ? (gamePrivate.view as PrivateTriplesState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'grab') {
+    return (
+      <GrabPhone
+        meId={meId}
+        view={evening.game.view as PublicGrabState}
+        me={gamePrivate?.kind === 'grab' ? (gamePrivate.view as PrivateGrabState) : null}
         players={players}
         onAction={onAction}
       />

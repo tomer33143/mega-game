@@ -19,7 +19,9 @@ import { GamePicker } from './GamePicker';
 import { PokerStage } from './poker/PokerStage';
 import { TriviaStage } from './trivia/TriviaStage';
 import { ClueStage } from './clue/ClueStage';
-import type { PublicClueState } from '@/lib/protocol';
+import { TriplesStage } from './triples/TriplesStage';
+import { GrabStage } from './grab/GrabStage';
+import type { PublicClueState, PublicGrabState, PublicTriplesState } from '@/lib/protocol';
 import { CrashStage } from './house/CrashStage';
 import { RouletteStage } from './house/RouletteStage';
 import { BlackjackStage } from './blackjack/BlackjackStage';
@@ -332,6 +334,22 @@ export function EveningStage({
             view={pub.game.view as PublicClueState}
             players={players}
             onHostAction={onHostGameAction}
+          />
+        )}
+
+        {pub.phase === 'playing' && pub.game?.kind === 'triples' && (
+          <TriplesStage
+            key={pub.gameNumber}
+            view={pub.game.view as PublicTriplesState}
+            players={players}
+          />
+        )}
+
+        {pub.phase === 'playing' && pub.game?.kind === 'grab' && (
+          <GrabStage
+            key={pub.gameNumber}
+            view={pub.game.view as PublicGrabState}
+            players={players}
           />
         )}
 

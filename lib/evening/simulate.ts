@@ -11,6 +11,8 @@ import type { CrashState } from '@/lib/games/crash/module';
 import type { RouletteState } from '@/lib/games/roulette/module';
 import type { BlackjackState } from '@/lib/games/blackjack/module';
 import { agentsOf, type ClueState, type Team } from '@/lib/games/clue/module';
+import { findSetsOnBoard, type TriplesState } from '@/lib/games/triples/module';
+import { grabOpen, matchesOf, type GrabState } from '@/lib/games/grab/module';
 import { handTotal, legalMoves } from '@/lib/games/blackjack/rules';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
@@ -158,6 +160,39 @@ registerBot('clue', (game, rng, isConnected) => {
       ? mine[Math.floor(rng() * mine.length)]
       : open[Math.floor(rng() * open.length)];
   return [{ playerId: agents[0], action: { type: 'propose', target } }];
+});
+
+// Stage 6: one claim per step, so the game moves on; now and then a wrong one.
+registerBot('triples', (game, rng, isConnected) => {
+  const g = game as TriplesState;
+  if (g.stage !== 'play') return [];
+  const free = g.playerIds.filter((id) => isConnected(id) && !g.lockedUntil[id]);
+  if (!free.length) return [];
+  const who = free[Math.floor(rng() * free.length)];
+  const sets = findSetsOnBoard(g.board);
+  if (rng() < 0.1 || !sets.length) {
+    const cards = g.board.slice(0, 3);
+    return [{ playerId: who, action: { type: 'claim', cards } }];
+  }
+  return [{ playerId: who, action: { type: 'claim', cards: sets[0] } }];
+});
+
+// A grab when there is one (sometimes by mistake), else the player in turn flips;
+// sometimes nobody acts and the turn clock flips by itself.
+registerBot('grab', (game, rng, isConnected) => {
+  const g = game as GrabState;
+  if (g.stage !== 'play') return [];
+  const on = g.playerIds.filter(isConnected);
+  if (grabOpen(g) && rng() < 0.7) {
+    const who = g.freeUntil
+      ? on[Math.floor(rng() * on.length)]
+      : on.find((id) => matchesOf(g, id).length);
+    if (who) return [{ playerId: who, action: { type: 'grab' } }];
+  }
+  if (rng() < 0.01 && on.length) return [{ playerId: on[0], action: { type: 'grab' } }];
+  if (g.turn && isConnected(g.turn) && !g.freeUntil && !g.outAt && rng() < 0.75)
+    return [{ playerId: g.turn, action: { type: 'draw' } }];
+  return [];
 });
 
 registerBot('crash', (game, rng, isConnected) => {
