@@ -126,6 +126,11 @@ export interface EveningConfig {
    * votes, the wheel breaks ties). Missing = 'vote', so old backups and tests keep it.
    */
   chooser?: 'host' | 'vote';
+  /**
+   * Stage 7.5: after the host picks, the rules of the game stay on the TV until the
+   * host presses "start the game" (`hostStartGame`). Missing = no gate (tests, old backups).
+   */
+  rulesGate?: boolean;
 }
 
 export const DEFAULT_EVENING_CONFIG: EveningConfig = {
@@ -157,6 +162,8 @@ export interface GameChoice {
   pickedBy: 'vote' | 'wheel' | 'host' | null;
   /** The games the wheel chose between (a tie, or nobody voted). */
   wheelFrom: GameId[] | null;
+  /** Stage 7.5: the picked game's rules are on the TV until the host starts it. */
+  rules?: boolean;
 }
 
 /** Seating of a pure gambling game (buy-in phase and while it runs). */
@@ -247,6 +254,8 @@ export interface EveningState {
   finalAt?: number | null;
   /** Players who tapped "continue" on the results of `game` (waitForPlayers mode). */
   ready?: { game: number; ids: string[] } | null;
+  /** Stage 7.5: the host paused the game ("עצור"): no clock moves, no action counts. */
+  paused?: { at: number } | null;
 }
 
 export interface TickContext {
@@ -272,7 +281,8 @@ export class EveningError extends Error {
       | 'GAME_DISABLED'
       | 'NOT_SEATED'
       | 'NOT_HOST_PICK'
-      | 'CLOSED',
+      | 'CLOSED'
+      | 'PAUSED',
   ) {
     super(code);
     this.name = 'EveningError';
@@ -391,10 +401,30 @@ export function hostPickGame(state: EveningState, gameId: GameId, now: number): 
   if (state.choice.picked) throw new EveningError('ALREADY_PICKED');
   if (!state.choice.options.includes(gameId)) throw new EveningError('BAD_OPTION');
   if (state.choice.disabled?.[gameId]) throw new EveningError('GAME_DISABLED');
+  // Stage 7.5: with the rules gate the game waits for "start the game".
+  const gate = !!state.config.rulesGate;
   return {
     ...state,
-    choice: { ...state.choice, picked: gameId, pickedBy: 'host', wheelFrom: null },
-    phaseEndsAt: now + sec(state.config.pickedHoldSeconds),
+    choice: { ...state.choice, picked: gameId, pickedBy: 'host', wheelFrom: null, rules: gate },
+    phaseEndsAt: gate ? null : now + sec(state.config.pickedHoldSeconds),
+  };
+}
+
+/** Stage 7.5: the host read the rules out and pressed "start the game". */
+export function hostStartGame(state: EveningState, now: number, rng: Rng): EveningState {
+  if (state.phase !== 'choosing' || !state.choice?.picked) throw new EveningError('WRONG_PHASE');
+  if (!state.choice.rules) throw new EveningError('WRONG_PHASE');
+  return enterGame({ ...state, choice: { ...state.choice, rules: false } }, now, rng);
+}
+
+/** Stage 7.5: from the rules screen back to the picker (another game). */
+export function hostUnpickGame(state: EveningState): EveningState {
+  if (state.phase !== 'choosing' || !state.choice?.picked || !state.choice.rules)
+    throw new EveningError('WRONG_PHASE');
+  return {
+    ...state,
+    choice: { ...state.choice, picked: null, pickedBy: null, rules: false },
+    phaseEndsAt: null,
   };
 }
 
@@ -896,6 +926,7 @@ export function setBuyIn(
   rng: Rng,
   isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
+  if (state.paused) throw new EveningError('PAUSED');
   const table = state.table;
   if (state.phase !== 'buyin' || !table) throw new EveningError('WRONG_PHASE');
   if (!table.seated.includes(playerId)) throw new EveningError('NOT_SEATED');
@@ -974,6 +1005,7 @@ export function placeBet(
   now: number,
   isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
+  if (state.paused) throw new EveningError('PAUSED');
   if (state.phase !== 'betting' || !state.round) throw new EveningError('WRONG_PHASE');
   if (!state.playerIds.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
   if (!confirm) return { ...state, round: draftBet(state.economy, state.round, playerId, amount) };
@@ -1022,6 +1054,7 @@ export function gameAction(
   rng: Rng,
   isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
+  if (state.paused) throw new EveningError('PAUSED');
   if (state.phase !== 'playing' || !state.game) throw new EveningError('WRONG_PHASE');
   const mod = getGameModule(state.game.kind);
   if (!mod) throw new EveningError('WRONG_PHASE');
@@ -1167,6 +1200,7 @@ export function placeAudienceBet(
   amount: number,
   now: number,
 ): EveningState {
+  if (state.paused) throw new EveningError('PAUSED');
   if (!canAudienceBet(state, playerId, now)) throw new EveningError('CLOSED');
   if (targetId === playerId || !state.playerIds.includes(targetId))
     throw new EveningError('BAD_TARGET');
@@ -1538,6 +1572,8 @@ function nextGameOrFinish(state: EveningState, now: number, rng: Rng): EveningSt
 
 /** Advances the machine on deadlines. Safe to call as often as you like. */
 export function tick(state: EveningState, now: number, ctx: TickContext): EveningState {
+  // Stage 7.5: a paused evening stands still until the host resumes it.
+  if (state.paused) return state;
   if (state.phase === 'choosing') state = refreshChoice(state, ctx.isConnected);
   if (state.phase === 'playing' && state.game) {
     const mod = getGameModule(state.game.kind);
@@ -1605,6 +1641,7 @@ export function tick(state: EveningState, now: number, ctx: TickContext): Evenin
 
 /** Next deadline of the evening or of the running game (host clock), or null. */
 export function nextDeadline(state: EveningState): number | null {
+  if (state.paused) return null;
   if (state.phase === 'playing' && state.game) {
     return getGameModule(state.game.kind)?.nextDeadline(state.game) ?? null;
   }
@@ -1686,3 +1723,72 @@ export function resetToLobby(state: EveningState): EveningState {
 }
 
 export { EconomyError };
+
+// --- Stage 7.5: the host's stop button --------------------------------------------
+
+/** Phases in which "עצור" (pause) is offered: a game is being set up or played. */
+export function canPause(state: EveningState): boolean {
+  return ['betting', 'reveal', 'buyin', 'playing'].includes(state.phase);
+}
+
+/** "⏸ עצור": the clock stops for the evening and the game; phones show a pause screen. */
+export function hostPause(state: EveningState, now: number): EveningState {
+  if (state.paused) return state;
+  if (!canPause(state)) throw new EveningError('WRONG_PHASE');
+  return { ...state, paused: { at: now } };
+}
+
+/** Host-clock times (ms since 1970) inside a state: everything between 2001 and 2286. */
+const isClockTime = (v: number) => v > 1e12 && v < 1e13;
+
+/** Moves every host-clock time in `value` by `delta` ms (deadlines, starts, "at"s). */
+function shiftClock<T>(value: T, delta: number): T {
+  const fix = (v: unknown): unknown => {
+    if (typeof v === 'number') return isClockTime(v) ? v + delta : v;
+    if (Array.isArray(v)) return v.map(fix);
+    if (v && typeof v === 'object')
+      return Object.fromEntries(
+        Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, fix(x)]),
+      );
+    return v;
+  };
+  return fix(value) as T;
+}
+
+/**
+ * "▶ המשך": every deadline of the evening and the game moves on by the length of
+ * the pause, so each timer resumes exactly where it stopped. The ledger keeps its
+ * real times.
+ */
+export function hostResume(state: EveningState, now: number): EveningState {
+  if (!state.paused) return state;
+  const delta = Math.max(0, now - state.paused.at);
+  const { economy, config, ...rest } = state;
+  const shifted = shiftClock({ ...rest, paused: null }, delta);
+  return { ...shifted, economy, config } as EveningState;
+}
+
+/**
+ * "⏹ סיום המשחק עכשיו" (from the pause screen): the game ends right away, with no
+ * waiting for the round. What was won so far stays won:
+ * - before play (bets, buy-in): cancelled, everything goes back;
+ * - prize games: the prize by the scores so far (trivia: the share of questions asked);
+ * - house games: settled rounds stay, open bets go back;
+ * - poker: each player keeps their stack, and this hand's bets go back;
+ * - a ranked game mid-play (coin flip): cancelled, the bets go back.
+ */
+export function hostEndGameNow(state: EveningState, now: number): EveningState {
+  const s: EveningState = state.paused ? { ...state, paused: null } : state;
+  if (['betting', 'reveal', 'buyin'].includes(s.phase)) return cancelGame(s, now);
+  if (s.phase !== 'playing') throw new EveningError('WRONG_PHASE');
+  const mod = s.game ? getGameModule(s.game.kind) : null;
+  if (!mod || !s.game) return cancelGame(s, now);
+  try {
+    const stopped = (mod.requestStop ? mod.requestStop(s.game, now) : s.game) as AnyGameState;
+    const outcome = mod.outcome(stopped);
+    if (outcome.kind === 'ranked') return cancelGame(s, now);
+    return finishWithOutcome({ ...s, game: stopped }, outcome, now);
+  } catch {
+    return cancelGame(s, now);
+  }
+}

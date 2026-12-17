@@ -894,6 +894,11 @@ export function TvLobby() {
                   onAdvance={eveningHost.advance}
                   onPickGame={eveningHost.pickGame}
                   onHostGameAction={eveningHost.hostGameAction}
+                  onStartGame={eveningHost.startGame}
+                  onUnpickGame={eveningHost.unpickGame}
+                  onPause={eveningHost.pause}
+                  onResume={eveningHost.resume}
+                  onEndGameNow={eveningHost.endGameNow}
                   reactions={eveningHost.reactions}
                   onEndEvening={handleEndEvening}
                 />

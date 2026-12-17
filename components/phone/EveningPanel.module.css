@@ -307,3 +307,37 @@
   color: #1a0f00;
   font-size: 0.9rem;
 }
+
+/* Stage 7.5: the host paused the game. */
+.pausedCover {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(5, 6, 20, 0.88);
+  backdrop-filter: blur(5px);
+}
+.pausedCover span {
+  font-size: 4.5rem;
+  line-height: 1;
+  animation: pausedPulse 1.8s ease-in-out infinite;
+}
+.pausedCover b {
+  font-size: 1.9rem;
+}
+.pausedCover small {
+  font-size: 1.05rem;
+  opacity: 0.8;
+}
+@keyframes pausedPulse {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+}

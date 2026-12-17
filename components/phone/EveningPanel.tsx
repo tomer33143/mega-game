@@ -48,6 +48,7 @@ import { BlackjackPhone } from './house/BlackjackPhone';
 import styles from './EveningPanel.module.css';
 import { ResultCard } from './ResultCard';
 import { PlayerTag } from '@/components/avatar';
+import { RulesPhone } from '@/components/rules/GameRules';
 import { GameIcon } from '@/components/games/GameIcon';
 
 interface EveningPanelProps {
@@ -157,6 +158,13 @@ export function EveningPanel({
         </div>
         {evening.exitPending && (
           <div className={styles.lastRound}>🏁 סיבוב אחרון, אחריו חוזרים לבחירת משחק</div>
+        )}
+        {evening.paused && (
+          <div className={styles.pausedCover} role="status">
+            <span>⏸</span>
+            <b>המשחק עצור</b>
+            <small>המארח עצר את המשחק. הזמנים קפואים עד שממשיכים.</small>
+          </div>
         )}
 
         <div className={styles.meta}>
@@ -302,6 +310,7 @@ function ChoosingView({
 }) {
   const choice = evening.choice!;
   const myVote = choice.votes[meId] ?? null;
+  if (choice.picked && choice.rules) return <RulesPhone gameId={choice.picked} />;
   if (choice.picked) {
     const game = choice.options.find((g) => g.id === choice.picked);
     return (

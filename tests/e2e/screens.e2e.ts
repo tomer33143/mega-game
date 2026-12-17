@@ -21,6 +21,7 @@ import { chromium, Browser, Page } from 'playwright-core';
 import { PLAYER_PALETTE } from '@/lib/avatar';
 import type { EveningState } from '@/lib/evening';
 import type { GameId } from '@/lib/evening/games';
+import { hostPause, hostPickGame } from '@/lib/evening/evening';
 import { playEvening } from '@/lib/evening/simulate';
 import type { HostPlayer, HostRoomState } from '@/lib/host';
 import { HOST_BACKUP_KEY } from '@/lib/storage';
@@ -200,6 +201,21 @@ function snapshots(): Shot[] {
     });
     if (at) shots.push({ name: `trivia:${kind}`, evening: at, ids });
   }
+  // Stage 7.5: the rules screen of every game (before "start the game"), and a pause.
+  const choosing = shots.find((x) => x.name === 'choosing')?.evening;
+  if (choosing)
+    for (const game of [...games, 'trivia_math' as GameId]) {
+      const gated: EveningState = {
+        ...choosing,
+        config: { ...choosing.config, rulesGate: true },
+        choice: { ...choosing.choice!, options: [game], disabled: {}, picked: null },
+      };
+      shots.push({ name: `rules:${game}`, evening: hostPickGame(gated, game, 0), ids });
+    }
+  const mid = shots.find((x) => x.name === 'poker:mid')?.evening;
+  // Paused at the snapshot's own last moment, so `shiftTimes` moves it with the rest.
+  const lastTs = (e: EveningState) => e.economy.ledger[e.economy.ledger.length - 1]?.ts ?? 0;
+  if (mid) shots.push({ name: 'paused', evening: hostPause(mid, lastTs(mid)), ids });
   return shots;
 }
 

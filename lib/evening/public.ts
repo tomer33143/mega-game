@@ -54,7 +54,9 @@ export function getBetBase(state: EveningState, playerId: string): number {
  * What everyone may see. While betting is open, wallets show the pre-round
  * amount and bets show only "choosing"/"locked", so nothing leaks before the reveal.
  */
-export function toPublicEvening(state: EveningState, now: number): PublicEveningState {
+export function toPublicEvening(state: EveningState, realNow: number): PublicEveningState {
+  // Stage 7.5: while paused every clock on the screens stands at the moment of the pause.
+  const now = state.paused ? state.paused.at : realNow;
   const bettingOpen = state.phase === 'betting';
   const wallets: Record<string, number> = {};
   for (const id of state.playerIds) {
@@ -103,6 +105,7 @@ export function toPublicEvening(state: EveningState, now: number): PublicEvening
     isFinalGame: isFinalGame(state),
     finalAt: lastGameNumber(state),
     exitPending: isExitPending(state),
+    paused: !!state.paused,
     waitForPlayers: !!state.config.waitForPlayers,
     readyIds:
       state.phase === 'results' && state.ready?.game === state.gameNumber
@@ -191,6 +194,7 @@ function toPublicChoice(
     picked: choice.picked,
     pickedBy: choice.pickedBy,
     wheelFrom: choice.wheelFrom ?? null,
+    rules: !!choice.rules,
   };
 }
 
@@ -204,8 +208,9 @@ function toPublicGame(state: EveningState, now: number): PublicEveningState['gam
 export function toGamePrivate(
   state: EveningState,
   playerId: string,
-  now: number,
+  realNow: number,
 ): GamePrivateMessage | null {
+  const now = state.paused ? state.paused.at : realNow;
   if (state.phase !== 'playing' || !state.game) return null;
   const mod = getGameModule(state.game.kind);
   const view = mod?.privateView(state.game, playerId, now) ?? null;

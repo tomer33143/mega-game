@@ -200,6 +200,8 @@ export interface PublicEveningState {
   finalAt: number | null;
   /** Stage 4.5: the host pressed "exit the game"; this is the last round. */
   exitPending?: boolean;
+  /** Stage 7.5: the host pressed "עצור": the game stands still. */
+  paused?: boolean;
   /** No countdown between games: the vote and results wait for everyone. */
   waitForPlayers: boolean;
   /** Players who tapped "continue" on the current results. */
@@ -226,6 +228,8 @@ export interface PublicEveningState {
     pickedBy: 'vote' | 'wheel' | 'host' | null;
     /** The games the wheel chose between (a tie, or nobody voted). */
     wheelFrom: string[] | null;
+    /** Stage 7.5: the picked game's rules are on the TV until the host starts it. */
+    rules?: boolean;
   } | null;
   /** Pure gambling game seating (buy-in phase and while it runs). */
   table: {

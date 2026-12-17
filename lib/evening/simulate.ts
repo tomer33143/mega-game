@@ -34,6 +34,7 @@ import {
   gameAction,
   GameId,
   hostPickGame,
+  hostStartGame,
   isCoinFlip,
   nextDeadline,
   placeBet,
@@ -398,6 +399,11 @@ export function playEvening(
         if (want && enabled.includes(want)) {
           s = hostPickGame(s, want, now);
           check();
+          // Stage 7.5: the host reads the rules out, then presses "start the game".
+          if (s.choice?.rules) {
+            s = hostStartGame(s, now, rng);
+            check();
+          }
         }
       } else if (s.phase === 'choosing' && s.choice && !s.choice.picked) {
         for (const id of s.playerIds) {

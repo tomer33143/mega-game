@@ -44,6 +44,7 @@ import type { TvReaction } from './useEveningHost';
 import styles from './EveningStage.module.css';
 import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
 import { GameIcon } from '@/components/games/GameIcon';
+import { GameRules } from '@/components/rules/GameRules';
 
 interface EveningStageProps {
   evening: EveningState;
@@ -60,6 +61,13 @@ interface EveningStageProps {
   onHostGameAction?: (action: unknown) => void;
   /** Stage 4.5 M6: emojis from the phones. */
   reactions?: TvReaction[];
+  /** Stage 7.5: "▶ התחל משחק" on the rules screen, and back to the picker. */
+  onStartGame?: () => void;
+  onUnpickGame?: () => void;
+  /** Stage 7.5: the stop button: pause, resume, end the game now. */
+  onPause?: () => void;
+  onResume?: () => void;
+  onEndGameNow?: () => void;
 }
 
 function useNow(intervalMs = 200): number {
@@ -138,6 +146,11 @@ export function EveningStage({
   onPickGame,
   onHostGameAction,
   reactions = [],
+  onStartGame,
+  onUnpickGame,
+  onPause,
+  onResume,
+  onEndGameNow,
 }: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
@@ -161,16 +174,34 @@ export function EveningStage({
   const canCancel = ['betting', 'buyin', 'reveal', 'playing'].includes(pub.phase);
   const [confirmExit, setConfirmExit] = useState(false);
   const exit = onExitGame ?? onCancelGame;
+  const paused = !!pub.paused;
+  const [confirmEndNow, setConfirmEndNow] = useState(false);
+  useEffect(() => {
+    if (!paused) setConfirmEndNow(false);
+  }, [paused]);
+  // Stage 7.5: "P" pauses and resumes; Space resumes from the pause screen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!canCancel) return;
+      const k = e.key.toLowerCase();
+      if (k === 'p' || k === 'פ') {
+        if (paused) onResume?.();
+        else if (!confirmExit) onPause?.();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canCancel, paused, confirmExit, onPause, onResume]);
   // Esc opens the exit confirmation (or cancels a pending exit); Esc again closes it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !canCancel) return;
+      if (e.key !== 'Escape' || !canCancel || paused) return;
       if (pub.exitPending) exit();
       else setConfirmExit((c) => !c);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canCancel, pub.exitPending, exit]);
+  }, [canCancel, pub.exitPending, exit, paused]);
   useEffect(() => {
     if (!canCancel) setConfirmExit(false);
   }, [canCancel]);
@@ -225,7 +256,44 @@ export function EveningStage({
           🏁 סיבוב אחרון: בסוף הסיבוב יוצאים מהמשחק, והמארח בוחר משחק אחר
         </div>
       )}
-      {confirmExit && canCancel && (
+      {paused && canCancel && (
+        <div className={styles.pausedOverlay} role="dialog" aria-modal="true">
+          <div className={styles.pausedBox}>
+            <span className={styles.pausedIcon}>⏸</span>
+            <h3>המשחק עצור</h3>
+            {confirmEndNow ? (
+              <>
+                <p>
+                  {pub.phase === 'playing'
+                    ? 'המשחק נגמר עכשיו, בלי לחכות לסוף הסיבוב. מה שכבר הרווחתם נשאר, והימורים פתוחים חוזרים.'
+                    : 'המשחק עוד לא התחיל: כל ההימורים חוזרים לארנקים.'}
+                </p>
+                <div className={styles.confirmButtons}>
+                  <Button variant="primary" size="lg" autoFocus onClick={onEndGameNow}>
+                    כן, לסיים עכשיו
+                  </Button>
+                  <Button variant="ghost" size="lg" onClick={() => setConfirmEndNow(false)}>
+                    חזרה
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p>כל הזמנים קפואים, ואף אחד לא יכול לשחק עד שממשיכים.</p>
+                <div className={styles.confirmButtons}>
+                  <Button variant="primary" size="lg" autoFocus onClick={onResume}>
+                    ▶ המשך (P)
+                  </Button>
+                  <Button variant="ghost" size="lg" onClick={() => setConfirmEndNow(true)}>
+                    ⏹ סיום המשחק עכשיו
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+      {confirmExit && canCancel && !paused && (
         <div className={styles.confirmExit} role="dialog" aria-modal="true">
           <div className={styles.confirmBox}>
             <h3>לצאת מהמשחק?</h3>
@@ -282,7 +350,9 @@ export function EveningStage({
       <section className={styles.body}>
         {pub.phase === 'choosing' &&
           pub.choice &&
-          (pub.choice.chooser === 'host' ? (
+          (pub.choice.chooser === 'host' && pub.choice.rules && pub.choice.picked ? (
+            <GameRules gameId={pub.choice.picked} onStart={onStartGame} onBack={onUnpickGame} />
+          ) : pub.choice.chooser === 'host' ? (
             <GamePicker
               choice={pub.choice}
               onPick={onPickGame}
@@ -667,6 +737,11 @@ export function EveningStage({
           )}
         </div>
         <div className={styles.hostControls}>
+          {canCancel && onPause && !paused && (
+            <Button variant="ghost" size="sm" onClick={onPause}>
+              ⏸ עצור
+            </Button>
+          )}
           {canCancel && (
             <Button
               variant="ghost"

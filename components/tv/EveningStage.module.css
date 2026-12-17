@@ -586,6 +586,53 @@
   justify-content: center;
 }
 
+/* Stage 7.5: the host's stop button. */
+.pausedOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 6, 20, 0.8);
+  backdrop-filter: blur(6px);
+  animation: pausedIn 0.25s ease-out both;
+}
+.pausedBox {
+  max-width: 720px;
+  padding: 32px 44px;
+  border-radius: 28px;
+  background: #121633;
+  border: 2px solid var(--neon-cyan, #22e3ff);
+  text-align: center;
+  box-shadow: 0 0 70px rgba(34, 227, 255, 0.35);
+}
+.pausedBox h3 {
+  margin: 0 0 8px;
+  font-size: 2.6rem;
+}
+.pausedBox p {
+  margin: 0 0 24px;
+  font-size: 1.3rem;
+  color: var(--text-secondary);
+}
+.pausedIcon {
+  display: block;
+  font-size: 4.5rem;
+  line-height: 1;
+  animation: pausedPulse 1.8s ease-in-out infinite;
+}
+@keyframes pausedIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pausedPulse {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+}
+
 /* Stage 6.5: sleeping phones and players coming back. */
 .asleepBadge {
   position: absolute;

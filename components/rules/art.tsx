@@ -1,0 +1,352 @@
+'use client';
+
+import React from 'react';
+import { GameIcon } from '@/components/games/GameIcon';
+import { GrabCardFace } from '@/components/grab/GrabCard';
+import { DieFace } from '@/components/liar/dice';
+import { PlayingCard } from '@/components/poker/PlayingCard';
+import { TriplesCard } from '@/components/triples/TriplesCard';
+import styles from './Rules.module.css';
+
+/**
+ * Stage 7.5: the little animated pictures on the rules cards. Each loops on its own
+ * (CSS only), built from the games' real pieces: cards, dice, chips, the stick.
+ */
+
+const Chip = ({ color = '#1f6fe0', delay = 0 }: { color?: string; delay?: number }) => (
+  <i className={styles.chip} style={{ background: color, animationDelay: `${delay}s` }} />
+);
+
+export const Art = {
+  icon: (id: string) =>
+    function IconArt() {
+      return (
+        <div className={styles.artCenter}>
+          <span className={styles.bob}>
+            <GameIcon id={id} size="5.5rem" />
+          </span>
+        </div>
+      );
+    },
+
+  // --- casino ---------------------------------------------------------------------
+  coinSpin() {
+    return (
+      <div className={styles.artCenter}>
+        <span className={styles.coinSpin}>
+          <GameIcon id="coin_flip" size="5rem" />
+        </span>
+        <span className={styles.pickLeft}>עץ?</span>
+        <span className={styles.pickRight}>פלי?</span>
+      </div>
+    );
+  },
+  chipsIn() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.chipStack}>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Chip
+              key={i}
+              delay={i * 0.25}
+              color={['#1f6fe0', '#e5484d', '#22c55e', '#f2c94c', '#a855f7'][i]}
+            />
+          ))}
+        </div>
+        <span className={styles.potLabel}>🪙 קופה</span>
+      </div>
+    );
+  },
+  podium() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.podium}>
+          <span style={{ height: '55%' }}>2</span>
+          <span style={{ height: '85%' }} data-gold="">
+            1
+          </span>
+          <span style={{ height: '40%' }}>3</span>
+        </div>
+      </div>
+    );
+  },
+  holeCards() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.fan}>
+          <span>
+            <PlayingCard card="As" size="md" />
+          </span>
+          <span>
+            <PlayingCard card="Ah" size="md" />
+          </span>
+        </div>
+        <span className={styles.peek}>☝️</span>
+      </div>
+    );
+  },
+  board() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.dealRow}>
+          {['Kd', '7c', '2s', 'Ks', 'Qh'].map((c, i) => (
+            <span key={c} style={{ animationDelay: `${i * 0.35}s` }}>
+              <PlayingCard card={c} size="sm" />
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  },
+  pokerMoves() {
+    return (
+      <div className={styles.artButtons}>
+        <b data-c="grey">פולד</b>
+        <b data-c="blue">צ׳ק</b>
+        <b data-c="green">קול</b>
+        <b data-c="gold">העלאה</b>
+      </div>
+    );
+  },
+  twentyOne() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.fan}>
+          <span>
+            <PlayingCard card="Ac" size="md" />
+          </span>
+          <span>
+            <PlayingCard card="Kd" size="md" />
+          </span>
+        </div>
+        <span className={styles.badge21}>21!</span>
+      </div>
+    );
+  },
+  dealerFlip() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.fan}>
+          <span>
+            <PlayingCard card="9s" size="md" />
+          </span>
+          <span className={styles.flip}>
+            <PlayingCard card={null} size="md" />
+          </span>
+        </div>
+        <span className={styles.caption}>הדילר עומד על 17</span>
+      </div>
+    );
+  },
+  bjMoves() {
+    return (
+      <div className={styles.artButtons}>
+        <b data-c="green">קלף</b>
+        <b data-c="red">עומד</b>
+        <b data-c="gold">הכפלה</b>
+        <b data-c="blue">פיצול</b>
+      </div>
+    );
+  },
+  rouletteSpin() {
+    return (
+      <div className={styles.artCenter}>
+        <span className={styles.spin}>
+          <GameIcon id="roulette" size="6rem" />
+        </span>
+      </div>
+    );
+  },
+  rouletteBoard() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.miniBoard}>
+          {[3, 6, 9, 2, 5, 8, 1, 4, 7].map((n) => (
+            <span key={n} data-red={[3, 9, 5, 1, 7].includes(n) ? '' : undefined}>
+              {n}
+            </span>
+          ))}
+          <Chip color="#22c55e" />
+        </div>
+      </div>
+    );
+  },
+  rocket() {
+    return (
+      <div className={styles.artRocket}>
+        <span className={styles.rocketLine} />
+        <span className={styles.rocketShip}>🚀</span>
+        <span className={styles.mult}>
+          <span>1.00×</span>
+          <span>2.40×</span>
+          <span>💥</span>
+        </span>
+      </div>
+    );
+  },
+  cashOut() {
+    return (
+      <div className={styles.artCenter}>
+        <span className={styles.bigButton} data-c="green">
+          קח!
+        </span>
+      </div>
+    );
+  },
+
+  // --- trivia -----------------------------------------------------------------------
+  answers() {
+    return (
+      <div className={styles.answers}>
+        <b data-c="red">▲</b>
+        <b data-c="blue" data-right="">
+          ◆
+        </b>
+        <b data-c="gold">●</b>
+        <b data-c="green">■</b>
+      </div>
+    );
+  },
+  speed() {
+    return (
+      <div className={styles.artCenter}>
+        <svg className={styles.ring} viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="16" />
+          <circle cx="20" cy="20" r="16" className={styles.ringRun} />
+        </svg>
+        <span className={styles.ringText}>⚡</span>
+      </div>
+    );
+  },
+  questionTypes() {
+    return (
+      <div className={styles.tags}>
+        <span>אמריקאית</span>
+        <span>נכון / לא נכון</span>
+        <span>סליידר</span>
+        <span>סידור</span>
+        <span>מספר מדויק</span>
+      </div>
+    );
+  },
+
+  // --- board games --------------------------------------------------------------------
+  clueTeams() {
+    const c = [
+      '#e5484d',
+      '#3b82f6',
+      '#d9c7a3',
+      '#e5484d',
+      '#3b82f6',
+      '#e5484d',
+      '#d9c7a3',
+      '#3b82f6',
+      '#222',
+    ];
+    return (
+      <div className={styles.clueGrid}>
+        {c.map((bg, i) => (
+          <span key={i} style={{ ['--bg' as string]: bg, animationDelay: `${i * 0.25}s` }} />
+        ))}
+      </div>
+    );
+  },
+  clueHint() {
+    return (
+      <div className={styles.artCenter}>
+        <span className={styles.bubble}>
+          ים · <b>3</b>
+        </span>
+        <span className={styles.caption}>המפקד/ת נותן/ת מילה ומספר</span>
+      </div>
+    );
+  },
+  clueBomb() {
+    return (
+      <div className={styles.artCenter}>
+        <span className={styles.bomb}>💣</span>
+        <span className={styles.caption}>פצצה = הפסד מיידי</span>
+      </div>
+    );
+  },
+  triplesGood() {
+    return (
+      <div className={styles.cardsRow}>
+        {[0, 13, 26].map((id, i) => (
+          <span key={id} style={{ animationDelay: `${i * 0.2}s` }}>
+            <TriplesCard id={id} />
+          </span>
+        ))}
+        <span className={styles.tick}>✔</span>
+      </div>
+    );
+  },
+  triplesBad() {
+    return (
+      <div className={styles.cardsRow} data-bad="">
+        {[0, 13, 25].map((id) => (
+          <span key={id}>
+            <TriplesCard id={id} />
+          </span>
+        ))}
+        <span className={styles.cross}>✖</span>
+      </div>
+    );
+  },
+  grabFlip() {
+    return (
+      <div className={styles.cardsRow}>
+        <span className={styles.slap}>
+          <GrabCardFace id={3} />
+        </span>
+        <span className={styles.slap} style={{ animationDelay: '0.6s' }}>
+          <GrabCardFace id={21} />
+        </span>
+      </div>
+    );
+  },
+  grabStick() {
+    return (
+      <div className={styles.artCenter}>
+        <span className={styles.bob}>
+          <GameIcon id="grab" size="5.5rem" />
+        </span>
+        <span className={styles.caption}>סמל זהה? חוטפים!</span>
+      </div>
+    );
+  },
+  diceCup() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.cupWrap}>
+          <span className={styles.cupDice}>
+            {[5, 1, 3, 5, 2].map((f, i) => (
+              <DieFace key={i} face={f} color="#e5484d" />
+            ))}
+          </span>
+          <span className={styles.cup} />
+        </div>
+      </div>
+    );
+  },
+  diceBid() {
+    return (
+      <div className={styles.artCenter}>
+        <span className={styles.bidBig}>
+          4 × <DieFace face={5} />
+        </span>
+        <span className={styles.caption}>
+          <DieFace face={1} /> ג׳וקר: נספר כמו כל מספר
+        </span>
+      </div>
+    );
+  },
+  diceCall() {
+    return (
+      <div className={styles.artButtons}>
+        <b data-c="red">צ׳יט!</b>
+        <b data-c="gold">בול!</b>
+      </div>
+    );
+  },
+};

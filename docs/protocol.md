@@ -161,6 +161,8 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **`choice`** — `{ options, votes, picked, pickedBy, wheelFrom }`:
   - לכל אפשרות: `kind`, `minPlayers`, `blurb`, `disabled` (הסיבה שהמשחק אפור), ומספר הקולות.
   - `pickedBy` הוא `'vote'` או `'wheel'`. `wheelFrom` הם המשחקים שהגלגל בחר ביניהם.
+- **`choice.rules`** (שלב 7.5) — `true` כשהמשחק נבחר והחוקים שלו על המסך. הטלוויזיה מראה `GameRules`, והטלפונים את רשימת החוקים (`RulesPhone`) עד שהמארח לוחץ "התחל משחק".
+- **`paused`** (שלב 7.5) — `true` כשהמארח לחץ "⏸ עצור". הטלפונים מכסים את המסך ב"המשחק עצור", והמארח דוחה כל `GAME_ACTION`, הימור, buy-in והימור קהל (`PAUSED`). כל הזמנים בתצוגה קפואים ברגע העצירה.
 - **`table`** — `{ tableId, gameId, seated, spectators, locked, buyIns }`. `buyIns` הוא `null` כל עוד ה-buy-in פתוח, כדי שהסכומים יישארו סודיים.
 - **`game`** — `{ kind, view }`: התצוגה הציבורית של המשחק שרץ. בפוקר זה `PublicPokerState` (`lib/protocol/poker.ts`). קלפי יד מופיעים בה רק בהצגה, בהרצה של אול-אין, או כשהזוכה בחר להראות. בדיקה אוטומטית מוודאת את זה.
 - **`result.pure`** — `true` במשחק טהור. אז `bets` הם ה-buy-ins ו-`payouts` הם הערימות בסוף.

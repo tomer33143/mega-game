@@ -9,6 +9,11 @@ import {
   readyNext,
   finishEvening,
   hostPickGame,
+  hostStartGame,
+  hostUnpickGame,
+  hostPause,
+  hostResume,
+  hostEndGameNow,
   gameAction,
   isCoinFlip,
   setBuyIn,
@@ -439,6 +444,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           waitForPlayers: true,
           // Stage 4: the host picks every game on the TV.
           chooser: 'host',
+          // Stage 7.5: the rules stay on the TV until the host starts the game.
+          rulesGate: true,
         }),
       ),
     [commit],
@@ -466,6 +473,16 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     [commit, isConnected],
   );
   const endEvening = useCallback(() => commit((s) => finishEvening(s, Date.now())), [commit]);
+  /** Stage 7.5: "▶ התחל משחק" on the rules screen, and "משחק אחר" back to the picker. */
+  const startGame = useCallback(() => {
+    const err = commit((s) => hostStartGame(s, Date.now(), cryptoRandom));
+    if (!err) soundManager.play('transition');
+  }, [commit]);
+  const unpickGame = useCallback(() => commit((s) => hostUnpickGame(s)), [commit]);
+  /** Stage 7.5: "⏸ עצור", "▶ המשך" and "⏹ סיום המשחק עכשיו". */
+  const pause = useCallback(() => commit((s) => hostPause(s, Date.now())), [commit]);
+  const resume = useCallback(() => commit((s) => hostResume(s, Date.now())), [commit]);
+  const endGameNow = useCallback(() => commit((s) => hostEndGameNow(s, Date.now())), [commit]);
   const queueJoin = useCallback(
     (playerId: string) => commit((s) => queueLateJoin(s, playerId)),
     [commit],
@@ -495,6 +512,11 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     pickGame,
     hostGameAction,
     endEvening,
+    startGame,
+    unpickGame,
+    pause,
+    resume,
+    endGameNow,
     backToLobby,
     restore,
     queueJoin,

@@ -1,0 +1,837 @@
+/* Stage 7.5: the rules screen before every game (TV) and its short version (phone). */
+.rules {
+  --cat: var(--neon-cyan);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1.6vh;
+  width: 100%;
+  padding: 0.5vh 0.5vw 1vh;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4vw;
+  animation: rise 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.headIcon {
+  width: clamp(4rem, 9vh, 7rem);
+  height: clamp(4rem, 9vh, 7rem);
+  display: grid;
+  place-items: center;
+  font-size: clamp(4rem, 9vh, 7rem);
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--cat) 60%, transparent));
+  animation: bobble 2.4s ease-in-out infinite;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.6vh, 3.4rem);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 0 24px color-mix(in srgb, var(--cat) 70%, transparent);
+}
+.tagline {
+  margin: 0.2em 0 0;
+  font-size: clamp(1.1rem, 2.2vh, 1.6rem);
+  opacity: 0.85;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: 1.2vw;
+}
+.steps[data-n='1'] {
+  --n: 1;
+  max-width: 30rem;
+  margin-inline: auto;
+}
+.steps[data-n='2'] {
+  --n: 2;
+}
+.steps[data-n='4'] {
+  --n: 4;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 1.4vh 1vw 1.6vh;
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      circle at 50% 0%,
+      color-mix(in srgb, var(--cat) 22%, transparent),
+      transparent 70%
+    ),
+    rgba(10, 8, 24, 0.72);
+  border: 2px solid color-mix(in srgb, var(--cat) 45%, transparent);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  animation: cardIn 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.step h3 {
+  margin: 0.6vh 0 0.3vh;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.6vh, 1.9rem);
+  color: var(--cat);
+}
+.step p {
+  margin: 0;
+  font-size: clamp(1rem, 2vh, 1.4rem);
+  line-height: 1.45;
+}
+.num {
+  position: absolute;
+  top: -0.7em;
+  inset-inline-start: -0.5em;
+  width: 2em;
+  height: 2em;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 900;
+  font-size: clamp(1rem, 2vh, 1.4rem);
+  color: #111;
+  background: var(--cat);
+  box-shadow: 0 0 16px var(--cat);
+}
+.art {
+  position: relative;
+  width: 100%;
+  height: clamp(110px, 17vh, 190px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6vh 1.2vw;
+  font-size: clamp(1rem, 2vh, 1.4rem);
+  animation: rise 0.5s ease-out 1.4s both;
+}
+.facts span {
+  padding: 0.35em 0.9em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 1.2vw;
+  animation: rise 0.5s ease-out 1.6s both;
+}
+.actions > button:first-child {
+  font-size: clamp(1.3rem, 2.6vh, 1.9rem);
+  padding-inline: 2.2em;
+  animation: glowPulse 1.6s ease-in-out 2.2s infinite;
+}
+
+/* --- art pieces --------------------------------------------------------------- */
+.artCenter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.bob {
+  animation: bobble 2s ease-in-out infinite;
+}
+.spin {
+  display: inline-block;
+  animation: spinIt 3s linear infinite;
+}
+.coinSpin {
+  display: inline-block;
+  animation: coinFlip 1.4s ease-in-out infinite;
+}
+.pickLeft,
+.pickRight {
+  position: absolute;
+  top: 10%;
+  font-weight: 900;
+  font-size: 1.2rem;
+  padding: 0.15em 0.6em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  animation: blink 1.4s ease-in-out infinite;
+}
+.pickLeft {
+  left: 8%;
+}
+.pickRight {
+  right: 8%;
+  animation-delay: 0.7s;
+}
+.chipStack {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+.chip {
+  width: 4.2rem;
+  height: 0.95rem;
+  margin-top: -0.25rem;
+  border-radius: 50%;
+  border: 3px dashed rgba(255, 255, 255, 0.85);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+  animation: chipDrop 2.5s ease-in infinite both;
+}
+.potLabel {
+  position: absolute;
+  bottom: 4%;
+  font-weight: 800;
+  opacity: 0.85;
+}
+.podium {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 75%;
+}
+.podium span {
+  width: 3.2rem;
+  display: grid;
+  place-items: start center;
+  padding-top: 0.2em;
+  font-weight: 900;
+  font-size: 1.4rem;
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(180deg, #8899bb, #44506a);
+  transform-origin: bottom;
+  animation: growUp 2.4s ease-out infinite;
+}
+.podium span[data-gold] {
+  background: linear-gradient(180deg, #ffe27a, #c8962f);
+  color: #3a2600;
+}
+.fan {
+  display: flex;
+}
+.fan > span {
+  display: inline-block;
+  margin-inline: -0.6rem;
+  transition: transform 0.3s;
+  animation: fanOut 2.6s ease-in-out infinite;
+}
+.fan > span:last-child {
+  animation-name: fanOut2;
+}
+.peek {
+  position: absolute;
+  bottom: 2%;
+  font-size: 1.6rem;
+  animation: peekUp 1.6s ease-in-out infinite;
+}
+.dealRow {
+  display: flex;
+  gap: 4px;
+}
+.dealRow > span {
+  animation: deal 3.2s ease-out infinite both;
+}
+.artButtons,
+.answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 80%;
+}
+.artButtons b,
+.answers b {
+  display: grid;
+  place-items: center;
+  min-height: 2.6rem;
+  border-radius: 12px;
+  font-size: 1.15rem;
+  color: #fff;
+  animation: press 2.8s ease-in-out infinite;
+}
+.artButtons b:nth-child(2),
+.answers b:nth-child(2) {
+  animation-delay: 0.7s;
+}
+.artButtons b:nth-child(3),
+.answers b:nth-child(3) {
+  animation-delay: 1.4s;
+}
+.artButtons b:nth-child(4),
+.answers b:nth-child(4) {
+  animation-delay: 2.1s;
+}
+.artButtons [data-c='red'],
+.answers [data-c='red'],
+.bigButton[data-c='red'] {
+  background: linear-gradient(180deg, #ff4d6a, #c8102e);
+}
+.artButtons [data-c='blue'],
+.answers [data-c='blue'],
+.bigButton[data-c='blue'] {
+  background: linear-gradient(180deg, #4d9bff, #1f5fd0);
+}
+.artButtons [data-c='green'],
+.answers [data-c='green'],
+.bigButton[data-c='green'] {
+  background: linear-gradient(180deg, #3ddc84, #138a46);
+}
+.artButtons [data-c='gold'],
+.answers [data-c='gold'],
+.bigButton[data-c='gold'] {
+  background: linear-gradient(180deg, #ffe27a, #d9a93c);
+  color: #3a2600;
+}
+.artButtons [data-c='grey'],
+.answers [data-c='grey'],
+.bigButton[data-c='grey'] {
+  background: linear-gradient(180deg, #7a7f8f, #4a4f5e);
+}
+.answers b[data-right] {
+  animation: rightAnswer 2.8s ease-in-out infinite;
+}
+.badge21 {
+  position: absolute;
+  bottom: 4%;
+  padding: 0.1em 0.7em;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 1.4rem;
+  color: #fff;
+  background: #139a4a;
+  border: 2px solid #f2c94c;
+  animation: popIn 2.6s ease-out infinite;
+}
+.flip {
+  animation: flipCard 2.6s ease-in-out infinite !important;
+}
+.caption {
+  position: absolute;
+  bottom: 2%;
+  font-size: 1rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.miniBoard {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 2.2rem);
+  gap: 3px;
+}
+.miniBoard span {
+  display: grid;
+  place-items: center;
+  height: 1.9rem;
+  border-radius: 4px;
+  font-weight: 900;
+  background: #15151c;
+  border: 1px solid #d9a93c;
+}
+.miniBoard span[data-red] {
+  background: #c8102e;
+}
+.miniBoard .chip {
+  position: absolute;
+  width: 1.6rem;
+  height: 1.6rem;
+  left: 38%;
+  top: 38%;
+  margin: 0;
+  animation: placeChip 2.4s ease-out infinite;
+}
+.artRocket {
+  position: relative;
+  width: 90%;
+  height: 100%;
+}
+.rocketLine {
+  position: absolute;
+  left: 5%;
+  bottom: 10%;
+  width: 0;
+  height: 3px;
+  background: #ff3e7a;
+  transform-origin: left bottom;
+  transform: rotate(-28deg);
+  animation: lineGrow 3s ease-in infinite;
+}
+.rocketShip {
+  position: absolute;
+  left: 2%;
+  bottom: 6%;
+  font-size: 2.2rem;
+  animation: rocketFly 3s ease-in infinite;
+}
+.mult {
+  position: absolute;
+  top: 6%;
+  right: 4%;
+  font-weight: 900;
+  font-size: 1.6rem;
+  color: #ffd23f;
+}
+.mult span {
+  position: absolute;
+  right: 0;
+  opacity: 0;
+  animation: multStep 3s steps(1) infinite;
+}
+.mult span:nth-child(2) {
+  animation-delay: 1s;
+}
+.mult span:nth-child(3) {
+  animation-delay: 2s;
+}
+.bigButton {
+  padding: 0.4em 1.6em;
+  border-radius: 18px;
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: #fff;
+  animation: press 1.2s ease-in-out infinite;
+}
+.ring {
+  width: 6rem;
+  height: 6rem;
+  transform: rotate(-90deg);
+}
+.ring circle {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.15);
+  stroke-width: 4;
+}
+.ring .ringRun {
+  stroke: var(--cat);
+  stroke-dasharray: 100.5;
+  animation: ringDown 3s linear infinite;
+}
+.ringText {
+  position: absolute;
+  font-size: 2rem;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  width: 90%;
+}
+.tags span {
+  padding: 0.25em 0.7em;
+  border-radius: 999px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--cat) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--cat) 60%, transparent);
+  animation: cardIn 0.5s ease-out both;
+}
+.tags span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.tags span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+.tags span:nth-child(4) {
+  animation-delay: 0.6s;
+}
+.tags span:nth-child(5) {
+  animation-delay: 0.8s;
+}
+.clueGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 2.6rem);
+  gap: 5px;
+}
+.clueGrid span {
+  height: 1.9rem;
+  border-radius: 5px;
+  background: #d9c7a3;
+  animation: clueFlip 3s ease-in-out infinite both;
+}
+.bubble {
+  padding: 0.3em 1em;
+  border-radius: 18px;
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: #111;
+  background: #fff;
+  animation: bobble 2s ease-in-out infinite;
+}
+.bubble b {
+  color: #e5484d;
+}
+.bomb {
+  font-size: 4rem;
+  animation: shakeIt 0.6s ease-in-out infinite;
+}
+.cardsRow {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  height: 80%;
+  align-items: center;
+}
+.cardsRow > span {
+  height: 100%;
+  aspect-ratio: 0.66;
+  display: block;
+  animation: cardIn 0.6s ease-out both;
+}
+.cardsRow > span > * {
+  width: 100%;
+  height: 100%;
+}
+.cardsRow[data-bad] > span:last-of-type {
+  animation: shakeIt 0.6s ease-in-out 0.8s 3;
+}
+.tick,
+.cross {
+  position: absolute !important;
+  inset: auto 0 -6% auto !important;
+  width: auto !important;
+  aspect-ratio: auto !important;
+  height: auto !important;
+  font-size: 2rem;
+  font-weight: 900;
+}
+.tick {
+  color: #3ddc84;
+}
+.cross {
+  color: #ff4d6a;
+}
+.slap {
+  animation: slap 2.4s ease-out infinite both !important;
+}
+.cupWrap {
+  position: relative;
+  width: 9rem;
+  height: 100%;
+  display: grid;
+  place-items: end center;
+}
+.cupDice {
+  display: flex;
+  gap: 3px;
+  font-size: 1.5rem;
+  margin-bottom: 4%;
+}
+.cup {
+  position: absolute;
+  bottom: 2%;
+  width: 6.5rem;
+  height: 6.8rem;
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.4),
+      transparent 35%,
+      rgba(255, 255, 255, 0.2) 55%,
+      transparent 70%
+    ),
+    #e5484d;
+  animation: cupLift 3s ease-in-out infinite;
+}
+.bidBig {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 900;
+  animation: popIn 2.4s ease-out infinite;
+}
+
+/* --- phone ---------------------------------------------------------------------- */
+.phone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.phone h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+}
+.phone ol {
+  margin: 0;
+  padding-inline-start: 1.3em;
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.45;
+}
+.phoneIcon {
+  animation: bobble 2s ease-in-out infinite;
+}
+.phoneTag {
+  margin: 0;
+  opacity: 0.85;
+}
+.phoneWait {
+  margin: 4px 0 0;
+  font-weight: 800;
+  animation: blink 1.6s ease-in-out infinite;
+}
+
+/* --- keyframes ------------------------------------------------------------------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.92);
+  }
+}
+@keyframes bobble {
+  50% {
+    transform: translateY(-8px) rotate(-3deg);
+  }
+}
+@keyframes spinIt {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes coinFlip {
+  50% {
+    transform: rotateY(180deg) translateY(-14px);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes chipDrop {
+  0% {
+    transform: translateY(-120px);
+    opacity: 0;
+  }
+  25%,
+  85% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes growUp {
+  0% {
+    transform: scaleY(0);
+  }
+  40%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes fanOut {
+  50% {
+    transform: rotate(-12deg) translateY(-6px);
+  }
+}
+@keyframes fanOut2 {
+  50% {
+    transform: rotate(12deg) translateY(-6px);
+  }
+}
+@keyframes peekUp {
+  50% {
+    transform: translateY(-16px);
+  }
+}
+@keyframes deal {
+  0% {
+    opacity: 0;
+    transform: translateY(-40px) rotate(-20deg);
+  }
+  15%,
+  90% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes press {
+  0%,
+  20%,
+  100% {
+    transform: none;
+    filter: none;
+  }
+  10% {
+    transform: scale(0.9);
+    filter: brightness(1.4);
+  }
+}
+@keyframes rightAnswer {
+  0%,
+  40% {
+    box-shadow: none;
+  }
+  55%,
+  90% {
+    box-shadow:
+      0 0 0 3px #fff,
+      0 0 24px #3ddc84;
+    transform: scale(1.06);
+  }
+}
+@keyframes popIn {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  20%,
+  85% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes flipCard {
+  0%,
+  40% {
+    transform: rotateY(0);
+  }
+  60%,
+  100% {
+    transform: rotateY(180deg);
+  }
+}
+@keyframes placeChip {
+  0% {
+    transform: translate(60px, -60px) scale(1.4);
+    opacity: 0;
+  }
+  35%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes lineGrow {
+  0% {
+    width: 0;
+  }
+  70% {
+    width: 85%;
+  }
+  100% {
+    width: 85%;
+    opacity: 0;
+  }
+}
+@keyframes rocketFly {
+  0% {
+    transform: none;
+  }
+  70% {
+    transform: translate(220%, -150%);
+  }
+  75%,
+  100% {
+    transform: translate(220%, -150%) scale(0);
+  }
+}
+@keyframes multStep {
+  0% {
+    opacity: 1;
+  }
+  33.3% {
+    opacity: 0;
+  }
+}
+@keyframes ringDown {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 100.5;
+  }
+}
+@keyframes clueFlip {
+  0%,
+  30% {
+    background: #d9c7a3;
+    transform: none;
+  }
+  45%,
+  100% {
+    background: var(--bg);
+    transform: rotateX(360deg);
+  }
+}
+@keyframes shakeIt {
+  25% {
+    transform: translateX(-6px) rotate(-4deg);
+  }
+  75% {
+    transform: translateX(6px) rotate(4deg);
+  }
+}
+@keyframes slap {
+  0% {
+    transform: translateY(-60px) rotate(-25deg) scale(1.3);
+    opacity: 0;
+  }
+  20%,
+  90% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes cupLift {
+  0%,
+  25% {
+    transform: none;
+  }
+  45%,
+  75% {
+    transform: translateY(-70%) rotate(-8deg);
+  }
+  95%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes glowPulse {
+  50% {
+    box-shadow: 0 0 30px var(--cat);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rules *,
+  .phone * {
+    animation: none !important;
+  }
+}
