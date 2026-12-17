@@ -349,4 +349,46 @@ export const Art = {
       </div>
     );
   },
+
+  // --- card games (stage 8) -------------------------------------------------------
+  /** A row of cards dealt one by one, with an optional label over some of them. */
+  cards: (cards: Array<string | null>, tags: Record<number, string> = {}, note?: string) =>
+    function CardsArt() {
+      return (
+        <div className={styles.artCenter}>
+          <div className={styles.dealRow}>
+            {cards.map((c, i) => (
+              <span key={i} style={{ animationDelay: `${i * 0.3}s`, position: 'relative' }}>
+                <PlayingCard card={c} size="sm" />
+                {tags[i] && <em className={styles.cardTag}>{tags[i]}</em>}
+              </span>
+            ))}
+          </div>
+          {note && <span className={styles.cardNote}>{note}</span>}
+        </div>
+      );
+    },
+  yanivCall() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.fan}>
+          {['As', '2c', '3d'].map((c) => (
+            <span key={c}>
+              <PlayingCard card={c} size="sm" />
+            </span>
+          ))}
+        </div>
+        <span className={styles.cardNote}>6 ≤ 7 · יניב!</span>
+      </div>
+    );
+  },
+  queenEnd() {
+    return (
+      <div className={styles.artCenter}>
+        <span className={styles.bob}>
+          <PlayingCard card="Bs" size="md" />
+        </span>
+      </div>
+    );
+  },
 };

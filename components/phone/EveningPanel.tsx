@@ -32,14 +32,23 @@ import { CluePhone } from './CluePhone';
 import { TriplesPhone } from './TriplesPhone';
 import { GrabPhone } from './GrabPhone';
 import { LiarPhone } from './LiarPhone';
+import { CheatPhone } from './cards/CheatPhone';
+import { QueenPhone } from './cards/QueenPhone';
+import { YanivPhone } from './cards/YanivPhone';
 import type {
   PrivateClueState,
   PrivateGrabState,
   PrivateLiarState,
+  PrivateYanivState,
+  PrivateQueenState,
+  PrivateCheatState,
   PrivateTriplesState,
   PublicClueState,
   PublicGrabState,
   PublicLiarState,
+  PublicYanivState,
+  PublicQueenState,
+  PublicCheatState,
   PublicTriplesState,
 } from '@/lib/protocol';
 import { CrashPhone } from './house/CrashPhone';
@@ -531,6 +540,39 @@ function PureGamePanel({
         meId={meId}
         view={evening.game.view as PublicGrabState}
         me={gamePrivate?.kind === 'grab' ? (gamePrivate.view as PrivateGrabState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'yaniv') {
+    return (
+      <YanivPhone
+        meId={meId}
+        view={evening.game.view as PublicYanivState}
+        me={gamePrivate?.kind === 'yaniv' ? (gamePrivate.view as PrivateYanivState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'queen') {
+    return (
+      <QueenPhone
+        meId={meId}
+        view={evening.game.view as PublicQueenState}
+        me={gamePrivate?.kind === 'queen' ? (gamePrivate.view as PrivateQueenState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'cheat') {
+    return (
+      <CheatPhone
+        meId={meId}
+        view={evening.game.view as PublicCheatState}
+        me={gamePrivate?.kind === 'cheat' ? (gamePrivate.view as PrivateCheatState) : null}
         players={players}
         onAction={onAction}
       />

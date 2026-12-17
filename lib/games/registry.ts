@@ -5,6 +5,9 @@ import { blackjackModule } from './blackjack/module';
 import { clueModule } from './clue/module';
 import { grabModule } from './grab/module';
 import { liarModule } from './liar/module';
+import { yanivModule } from './yaniv/module';
+import { queenModule } from './queen/module';
+import { cheatModule } from './cheat/module';
 import { triplesModule } from './triples/module';
 import { dummyHouseModule } from './dummyHouse';
 import { dummyPureModule } from './dummyPure';
@@ -36,6 +39,9 @@ const MODULES: Record<string, GameModule<any, any, any>> = {
   triples: triplesModule,
   grab: grabModule,
   liar: liarModule,
+  yaniv: yanivModule,
+  queen: queenModule,
+  cheat: cheatModule,
 };
 
 export function getGameModule(id: string): GameModule<any, any, any> | null {

@@ -1,0 +1,417 @@
+/* Stage 8: the card games on the phone (יניב, מלכה שחורה, צ'יט). One layout for all:
+   a status line, the table (what is in the middle), the hand, the buttons. */
+.root {
+  --me: var(--neon-cyan);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.root[data-play] {
+  height: calc(100dvh - 120px);
+  min-height: 470px;
+}
+
+.head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 2.6rem;
+  /* Room for the corner badge on the left. */
+  padding-left: 88px;
+}
+.status {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.35;
+}
+.status b {
+  color: #ffd23f;
+}
+.status[data-kind='good'] {
+  color: #7dffa0;
+}
+.status[data-kind='bad'] {
+  color: #ff6b88;
+}
+.timer {
+  width: 70%;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.timer i {
+  display: block;
+  height: 100%;
+  background: var(--me);
+  transition: width 0.25s linear;
+}
+
+/* The corner badge: hand value (יניב) or score. */
+.corner {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 2px solid var(--me);
+  font-weight: 900;
+  font-size: 1.1rem;
+  line-height: 1.1;
+  text-align: center;
+}
+.corner small {
+  display: block;
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+.corner[data-hot] {
+  border-color: #ffb800;
+  color: #ffd23f;
+  box-shadow: 0 0 16px rgba(255, 184, 0, 0.6);
+}
+.cornerEnd {
+  left: auto;
+  right: 0;
+}
+
+.table {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 92px;
+  padding: 6px 8px;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 40%, #1f6b45, #0c3322 75%);
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.5);
+}
+.tableLabel {
+  font-size: 0.8rem;
+  font-weight: 800;
+  opacity: 0.8;
+  text-align: center;
+}
+.pileCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.group {
+  display: flex;
+  direction: ltr;
+}
+.group > * + * {
+  margin-left: -14px;
+}
+.group [data-end] {
+  outline: 3px solid #ffd23f;
+  outline-offset: 1px;
+  border-radius: 6px;
+}
+.count {
+  font-weight: 900;
+  font-size: 0.95rem;
+}
+
+.handArea {
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 140px;
+  padding-top: 26px;
+}
+
+.hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.btn {
+  flex: 1 1 30%;
+  min-height: 52px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 14px;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 1.05rem;
+  color: #fff;
+  background: linear-gradient(180deg, #2b74ff, #1747b8);
+  box-shadow: 0 4px 0 #0d2c78;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn:disabled {
+  opacity: 0.4;
+  box-shadow: none;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #0d2c78;
+}
+.btn[data-c='green'] {
+  background: linear-gradient(180deg, #2fd36b, #13873f);
+  box-shadow: 0 4px 0 #0b5226;
+}
+.btn[data-c='grey'] {
+  background: linear-gradient(180deg, #5c6273, #393d4a);
+  box-shadow: 0 4px 0 #23262e;
+}
+.btn[data-c='red'] {
+  background: linear-gradient(180deg, #ff4d6a, #c8102e);
+  box-shadow: 0 4px 0 #7a0a1c;
+}
+.btn[data-c='purple'] {
+  background: linear-gradient(180deg, #a855f7, #6b21a8);
+  box-shadow: 0 4px 0 #3f1366;
+}
+
+/* "יניב!": golden fire when allowed. */
+.yaniv {
+  flex: 1 1 100%;
+  min-height: 60px;
+  font-size: 1.6rem;
+  background: linear-gradient(180deg, #4a4f5e, #2c2f38);
+  box-shadow: 0 4px 0 #1b1d23;
+}
+.yaniv[data-fire] {
+  color: #3a1800;
+  background: linear-gradient(180deg, #ffe066, #ff9d00 60%, #ff5a00);
+  box-shadow:
+    0 4px 0 #8a3a00,
+    0 0 26px rgba(255, 150, 0, 0.8);
+  animation: fire 0.9s ease-in-out infinite alternate;
+}
+@keyframes fire {
+  to {
+    box-shadow:
+      0 4px 0 #8a3a00,
+      0 0 44px rgba(255, 90, 0, 0.95);
+    filter: brightness(1.12);
+  }
+}
+
+/* The slam-down popup. */
+.slam {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 20px;
+  background: rgba(10, 6, 30, 0.92);
+  border: 3px solid #39ff9e;
+  box-shadow: 0 0 40px rgba(57, 255, 158, 0.6);
+  animation: popIn 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.slamBtn {
+  width: 100%;
+  min-height: 64px;
+  border: 0;
+  border-radius: 16px;
+  font-family: inherit;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #062a16;
+  background: linear-gradient(180deg, #7dffc0, #1fd17a);
+  animation: pulse 0.6s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    transform: scale(1.04);
+  }
+}
+@keyframes popIn {
+  from {
+    transform: translateY(40%) scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* מלכה שחורה: the offered cards, face down, with fixed labels. */
+.offers {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+}
+.offer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.offerTag {
+  padding: 1px 10px;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #1a1200;
+  font-weight: 900;
+  font-size: 0.9rem;
+}
+.offer[data-locked] .offerTag {
+  background: #ff4fd8;
+  color: #fff;
+  animation: lockIn 0.5s ease-out;
+}
+@keyframes lockIn {
+  from {
+    transform: scale(2) rotate(-12deg);
+    opacity: 0;
+  }
+}
+.offer .btn {
+  min-height: 42px;
+  flex: none;
+  padding: 4px 16px;
+}
+
+/* צ'יט: the declaration panel and the call. */
+.ranks {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.ranks[data-two] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rank {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.25rem;
+  color: #1a1200;
+  background: linear-gradient(180deg, #fff3c4, #ffd23f);
+  box-shadow: 0 3px 0 #a07a00;
+  direction: ltr;
+}
+.ranks[data-two] .rank {
+  min-height: 60px;
+  font-size: 1.5rem;
+}
+.bubble {
+  padding: 6px 14px;
+  border-radius: 16px;
+  background: #fff;
+  color: #111;
+  font-weight: 900;
+  font-size: 1.1rem;
+}
+.callBtn {
+  flex: 1 1 100%;
+  min-height: 74px;
+  font-size: 2rem;
+  letter-spacing: 0.05em;
+  background: linear-gradient(180deg, #ff4d6a, #c8102e);
+  box-shadow:
+    0 5px 0 #7a0a1c,
+    0 0 30px rgba(255, 40, 80, 0.6);
+  animation: pulse 0.5s ease-in-out infinite alternate;
+}
+
+.big {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+}
+.small {
+  margin: 0;
+  text-align: center;
+  opacity: 0.8;
+  line-height: 1.5;
+}
+.revealList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  font-weight: 800;
+}
+.revealList > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.revealList > div[data-me] {
+  outline: 2px solid var(--me);
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .root[data-play] {
+    display: grid;
+    height: calc(100dvh - 70px);
+    min-height: 280px;
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 30%);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'head head'
+      'table side'
+      'hand side';
+    column-gap: 12px;
+    row-gap: 6px;
+  }
+  .head {
+    grid-area: head;
+  }
+  .table {
+    grid-area: table;
+    min-height: 70px;
+  }
+  .handArea {
+    grid-area: hand;
+    min-height: 90px;
+    padding-top: 18px;
+  }
+  .actions {
+    grid-area: side;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+  .actions .btn {
+    flex: none;
+    min-height: 46px;
+  }
+  .yaniv {
+    flex: none;
+  }
+  .ranks {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .status {
+    font-size: 1.05rem;
+  }
+}

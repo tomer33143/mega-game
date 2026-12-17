@@ -19,7 +19,7 @@ const GREEN = '#139a4a';
 const GOLD = '#f2c94c';
 
 /** A real European roulette wheel from above: 37 pockets, a wooden rim, the turret. */
-function Roulette() {
+function Roulette({ ball = true }: { ball?: boolean } = {}) {
   const n = 37;
   const pockets = Array.from({ length: n }, (_, i) => {
     const a0 = (i / n) * Math.PI * 2 - Math.PI / 2;
@@ -55,7 +55,7 @@ function Roulette() {
       ))}
       <circle cx="32" cy="32" r="3" fill={GOLD} stroke="#8a6a1c" strokeWidth="0.8" />
       {/* The ball, in a pocket. */}
-      <circle cx="46.5" cy="20" r="2.4" fill="#fff" stroke="#bbb" strokeWidth="0.5" />
+      {ball && <circle cx="46.5" cy="20" r="2.4" fill="#fff" stroke="#bbb" strokeWidth="0.5" />}
     </>
   );
 }
@@ -378,6 +378,140 @@ function DiceCup() {
   );
 }
 
+// --- stage 8: card games ------------------------------------------------------------
+
+/** A small card for the icons: white face, a rank in the corner and a suit. */
+function MiniCard({
+  x,
+  y,
+  rot,
+  rank,
+  suit,
+  red,
+}: {
+  x: number;
+  y: number;
+  rot: number;
+  rank: string;
+  suit: string;
+  red?: boolean;
+}) {
+  const ink = red ? '#d10f2b' : '#111';
+  return (
+    <g transform={`rotate(${rot} ${x + 11} ${y + 30})`}>
+      <rect
+        x={x}
+        y={y}
+        width="22"
+        height="31"
+        rx="3"
+        fill="#fdfdfb"
+        stroke="#b9bcc8"
+        strokeWidth="0.8"
+      />
+      <text
+        x={x + 4}
+        y={y + 9}
+        fontSize="8"
+        fontWeight="900"
+        fill={ink}
+        fontFamily="Georgia, serif"
+      >
+        {rank}
+      </text>
+      <text x={x + 11} y={y + 23} fontSize="11" textAnchor="middle" fill={ink}>
+        {suit}
+      </text>
+    </g>
+  );
+}
+
+/** יניב: a low hand fanned out, with the golden "7" flame of the call. */
+function Yaniv() {
+  return (
+    <>
+      <MiniCard x={10} y={22} rot={-22} rank="A" suit="♠" />
+      <MiniCard x={21} y={18} rot={0} rank="2" suit="♥" red />
+      <MiniCard x={32} y={22} rot={22} rank="3" suit="♣" />
+      <path
+        d="M32 2 C38 10 44 12 40 20 C46 18 46 12 46 10 C52 18 50 26 44 30 L20 30 C14 26 12 18 18 10 C18 12 18 18 24 20 C20 12 26 10 32 2Z"
+        fill="#ffb800"
+        opacity="0.9"
+      />
+      <text
+        x="32"
+        y="27"
+        textAnchor="middle"
+        fontSize="13"
+        fontWeight="900"
+        fill="#5a2a00"
+        fontFamily="Georgia, serif"
+      >
+        7
+      </text>
+    </>
+  );
+}
+
+/** מלכה שחורה: the dark queen card with a gold crown and a spade. */
+function BlackQueen() {
+  return (
+    <>
+      <rect
+        x="15"
+        y="5"
+        width="34"
+        height="54"
+        rx="5"
+        fill="#1d0b33"
+        stroke="#ffd36b"
+        strokeWidth="2"
+      />
+      <path d="M21 26 L24 14 L29 21 L32 11 L35 21 L40 14 L43 26 Z" fill="#ffd36b" />
+      <circle cx="32" cy="10.5" r="1.8" fill="#ff4fd8" />
+      <path
+        d="M32 31 C28 36 22 39 22 44 A5 5 0 0 0 31 47 L29 53 H35 L33 47 A5 5 0 0 0 42 44 C42 39 36 36 32 31Z"
+        fill="#ffd36b"
+      />
+      <text x="19" y="15" fontSize="7" fontWeight="900" fill="#ffd36b" fontFamily="Georgia, serif">
+        Q
+      </text>
+    </>
+  );
+}
+
+/** צ'יט: two face-down cards on the pile and a red "!" bubble. */
+function Cheat() {
+  const back = (x: number, rot: number) => (
+    <g transform={`rotate(${rot} ${x + 11} 46)`}>
+      <rect
+        x={x}
+        y="28"
+        width="22"
+        height="31"
+        rx="3"
+        fill="#a1125d"
+        stroke="#fff"
+        strokeWidth="1.6"
+      />
+      <path d={`M${x + 4} 32 l14 23 M${x + 18} 32 l-14 23`} stroke="#ff8fc7" strokeWidth="1" />
+    </g>
+  );
+  return (
+    <>
+      {back(14, -14)}
+      {back(26, 10)}
+      <path
+        d="M30 4 H58 a4 4 0 0 1 4 4 V22 a4 4 0 0 1 -4 4 H44 L38 32 L39 26 H30 a4 4 0 0 1 -4 -4 V8 a4 4 0 0 1 4 -4Z"
+        fill="#ff3b5c"
+      />
+      <text x="44" y="21" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff">
+        ?!
+      </text>
+    </>
+  );
+}
+
 type Icon = { svg: () => React.ReactElement } | { emoji: string };
 
 export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
@@ -403,7 +537,27 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   triples: { svg: Triples },
   grab: { svg: Grab },
   liar: { svg: DiceCup },
+  yaniv: { svg: Yaniv },
+  queen: { svg: BlackQueen },
+  cheat: { svg: Cheat },
 };
+
+/**
+ * Stage 8: the roulette wheel of the icon, spinning, with the ball running the other
+ * way round the track and slowing down (the phone while the ball is rolling).
+ */
+export function SpinningRoulette({ size = '9rem' }: { size?: string }) {
+  return (
+    <span className="mg-roulette-spin" style={{ width: size, height: size }} aria-hidden>
+      <svg viewBox="0 0 64 64" className="mg-roulette-wheel">
+        <Roulette ball={false} />
+      </svg>
+      <svg viewBox="0 0 64 64" className="mg-roulette-ball">
+        <circle cx="32" cy="10.5" r="2.6" fill="#fff" stroke="#bbb" strokeWidth="0.5" />
+      </svg>
+    </span>
+  );
+}
 
 /** A game's own icon, 1em square by default so it sits inside text. */
 export function GameIcon({

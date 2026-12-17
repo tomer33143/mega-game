@@ -1,0 +1,271 @@
+/* Stage 8: the card games' TV table. */
+.stage {
+  position: relative;
+  width: 100%;
+  height: calc(min(74vh, 880px) - var(--tv-safe-y, 0vh));
+  display: flex;
+  flex-direction: column;
+  gap: 0.6vh;
+}
+
+.banner {
+  min-height: 3rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5em;
+  font-size: clamp(1.4rem, 2vw, 2.2rem);
+  font-weight: 900;
+  text-align: center;
+}
+.banner > * {
+  animation: drop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes drop {
+  from {
+    transform: translateY(-40%);
+    opacity: 0;
+  }
+}
+
+.table {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.felt {
+  --felt: #17603f;
+  position: absolute;
+  inset: 9% 9%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    color-mix(in srgb, var(--felt) 80%, white) 0%,
+    var(--felt) 45%,
+    color-mix(in srgb, var(--felt) 45%, black) 100%
+  );
+  border: 1.2vw solid #5a3518;
+  box-shadow:
+    inset 0 0 6vw rgba(0, 0, 0, 0.55),
+    0 2vw 4vw rgba(0, 0, 0, 0.6),
+    0 0 0 0.25vw #c9953f;
+}
+/* A call or a reveal: the room goes dark, a spotlight on the middle. */
+.table::after {
+  content: '';
+  position: absolute;
+  inset: -2% -6%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse 32% 36% at 50% 50%,
+    transparent 55%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%);
+  transition: opacity 0.6s;
+  z-index: 3;
+}
+.table[data-spot]::after {
+  opacity: 1;
+}
+
+.middle {
+  position: absolute;
+  inset: 22% 24%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The page is right to left: the first item (the stock) goes on the left. */
+  flex-direction: row-reverse;
+  gap: 2vw;
+  z-index: 4;
+}
+
+.seat {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25vw;
+  width: 11vw;
+  padding: 0.5vw 0.4vw;
+  border-radius: 1vw;
+  background: rgba(6, 8, 20, 0.72);
+  border: 0.18vw solid color-mix(in srgb, var(--c) 55%, transparent);
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s,
+    opacity 0.3s;
+}
+.seat[data-mark='turn'] {
+  transform: translate(-50%, -50%) scale(1.1);
+  border-color: var(--c);
+  box-shadow: 0 0 1.6vw var(--c);
+}
+.seat[data-mark='gold'] {
+  border-color: #ffd23f;
+  box-shadow: 0 0 2.4vw #ffd23f;
+}
+.seat[data-mark='bad'] {
+  border-color: #ff3b5c;
+  box-shadow: 0 0 2vw #ff3b5c;
+}
+.seat[data-mark='queen'] {
+  border-color: #b44dff;
+  box-shadow:
+    0 0 2.6vw #7a1cff,
+    0 0 6vw rgba(20, 0, 40, 0.9);
+  animation: blast 1s ease-out;
+}
+@keyframes blast {
+  0% {
+    box-shadow:
+      0 0 0 0 #b44dff,
+      0 0 0 0 #000;
+  }
+  40% {
+    box-shadow:
+      0 0 6vw 3vw #7a1cff,
+      0 0 12vw 6vw rgba(10, 0, 20, 0.95);
+  }
+}
+.seat[data-dim] {
+  opacity: 0.45;
+}
+.avatar {
+  width: 3.6vw;
+  height: 3.6vw;
+  font-size: 3vw;
+  display: grid;
+  place-items: center;
+}
+.avatar > * {
+  width: 100%;
+  height: 100%;
+}
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 900;
+  font-size: 1.05vw;
+  color: var(--c);
+}
+
+.backs {
+  display: flex;
+  align-items: center;
+  direction: ltr;
+}
+.backs i {
+  width: 0.9vw;
+  height: 1.3vw;
+  margin-left: -0.35vw;
+  border-radius: 0.15vw;
+  background: radial-gradient(circle at 50% 40%, #ff4fa8, #a1125d 70%);
+  border: 0.08vw solid #fff;
+}
+.backs b {
+  margin-left: 0.35vw;
+  font-size: 0.95vw;
+}
+
+.seatTimer {
+  width: 90%;
+  height: 0.3vw;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+.seatTimer i {
+  display: block;
+  height: 100%;
+  background: var(--c);
+}
+
+/* A card (or a pile) flying between two points of the table. */
+.flight {
+  position: absolute;
+  z-index: 8;
+  left: var(--x1);
+  top: var(--y1);
+  display: flex;
+  transform: translate(-50%, -50%) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+  animation: fly 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+.flight > span {
+  display: inline-block;
+  margin-inline: -1.2vw;
+}
+@keyframes fly {
+  0% {
+    left: var(--x0);
+    top: var(--y0);
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  50% {
+    transform: translate(-50%, -80%) scale(0.85);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: var(--x1);
+    top: var(--y1);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+}
+
+/* Shared bits of the middle of the table. */
+.pile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4vw;
+}
+.pileStack {
+  position: relative;
+}
+.pileStack > * + * {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+}
+.label {
+  padding: 0.15vw 0.8vw;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  font-weight: 900;
+  font-size: 1.1vw;
+  white-space: nowrap;
+}
+.bubble {
+  padding: 0.6vw 1.4vw;
+  border-radius: 1.4vw;
+  background: #fff;
+  color: #111;
+  font-weight: 900;
+  font-size: 1.7vw;
+  box-shadow: 0 0.6vw 1.6vw rgba(0, 0, 0, 0.5);
+  animation: drop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+  white-space: nowrap;
+}
+.row {
+  display: flex;
+  direction: ltr;
+  gap: 0.4vw;
+}
+.big {
+  font-size: 1.1em;
+}

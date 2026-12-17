@@ -14,6 +14,7 @@ import { ROULETTE_CHIPS } from '@/lib/economy/config';
 import { betReturn } from '@/lib/games/roulette/table';
 import { PrivateRouletteState, PublicRouletteState } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
+import { SpinningRoulette } from '@/components/games/GameIcon';
 import { fmt, useDeadline } from './HouseBet';
 import styles from './RoulettePhone.module.css';
 
@@ -145,7 +146,9 @@ export function RoulettePhone({
         <div className={styles.center}>
           {!revealed ? (
             <>
-              <p className={styles.spin}>🎡</p>
+              <div className={styles.spin}>
+                <SpinningRoulette size="min(42vmin, 12rem)" />
+              </div>
               <p className={styles.big}>הכדור מסתובב...</p>
             </>
           ) : (

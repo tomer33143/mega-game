@@ -155,6 +155,8 @@ export const BLACKJACK_DEAL_PER_CARD_SECONDS = 0.45;
 export const BLACKJACK_HOLE_REVEAL_SECONDS = 3;
 /** A breath after the last player's card lands, before the dealer's turn (inside the reveal stage). */
 export const BLACKJACK_DEALER_PAUSE_SECONDS = 1.3;
+/** Stage 8: the last player went bust: the hole card waits this much longer, to let it sink in. */
+export const BLACKJACK_BUST_PAUSE_SECONDS = 2.2;
 /** Each dealer card, with rising tension. */
 export const BLACKJACK_DEALER_CARD_SECONDS = 2;
 export const BLACKJACK_SETTLE_SECONDS = 7;
@@ -253,3 +255,63 @@ export const SLEEP_SILENT_SECONDS = 30;
 export const SLEEP_AWAY_SECONDS = 4;
 /** Every phone asleep this long: the TV shows "מחכים לשחקנים..." over the game. */
 export const ALL_ASLEEP_SCREEN_SECONDS = 15;
+
+// --- Stage 8: card games (יניב, מלכה שחורה, צ'יט) ---------------------------------------
+
+/** יניב: prize per participant, by place. */
+export const YANIV_PRIZE_PER_PLAYER = 100;
+/** Seats with one deck; up to YANIV_MAX_SEATS with two decks mixed. */
+export const YANIV_ONE_DECK_SEATS = 6;
+export const YANIV_MAX_SEATS = 8;
+export const YANIV_HAND = 5;
+/** "יניב!" is allowed with this hand value or less. */
+export const YANIV_CALL_MAX = 7;
+/** Penalty for the caller when someone has as little or less ("אסאף"). */
+export const YANIV_ASSAF_PENALTY = 30;
+/** Exactly this score resets to 0. */
+export const YANIV_RESET_AT = 50;
+/** Exactly this score drops to YANIV_HUNDRED_TO (50, or 0 in another house rule). */
+export const YANIV_HUNDRED_AT = 100;
+export const YANIV_HUNDRED_TO = 50;
+/** Over this score a player is out. */
+export const YANIV_OUT_OVER = 100;
+export const YANIV_TURN_SECONDS = 30;
+export const YANIV_ASLEEP_TURN_SECONDS = 3;
+/** How long a slam-down ("הדבקה") stays open after drawing a matching card. */
+export const YANIV_SLAM_SECONDS = 4;
+export const YANIV_INTRO_SECONDS = 5;
+export const YANIV_REVEAL_SECONDS = 9;
+export const YANIV_OVER_SECONDS = 9;
+export const YANIV_MAX_SECONDS = 1500;
+
+/** מלכה שחורה: prize per participant (the quad wins most, the queen's holder nothing). */
+export const QUEEN_PRIZE_PER_PLAYER = 100;
+export const QUEEN_MIN_SEATS = 3;
+export const QUEEN_MAX_SEATS = 8;
+/** Time to choose a card to offer (also each extra card asked for). */
+export const QUEEN_OFFER_SECONDS = 25;
+/** Time for the receiver to take or ask for another card. */
+export const QUEEN_TAKE_SECONDS = 20;
+export const QUEEN_ASLEEP_SECONDS = 3;
+export const QUEEN_INTRO_SECONDS = 5;
+/** The pass is shown (card flying) before the next turn. */
+export const QUEEN_PASS_SECONDS = 2.2;
+export const QUEEN_OVER_SECONDS = 10;
+export const QUEEN_MAX_SECONDS = 1200;
+
+/** צ'יט: prize per participant, by place. */
+export const CHEAT_PRIZE_PER_PLAYER = 100;
+export const CHEAT_MIN_SEATS = 3;
+/** One deck up to this many seats, two decks above (8 cards each). */
+export const CHEAT_ONE_DECK_SEATS = 6;
+export const CHEAT_MAX_SEATS = 8;
+export const CHEAT_HAND = 8;
+export const CHEAT_TURN_SECONDS = 30;
+export const CHEAT_ASLEEP_TURN_SECONDS = 3;
+/** After each play, the others have this long to call "צ'יט!". */
+export const CHEAT_CALL_SECONDS = 5;
+/** The called cards turn over and the pile flies. */
+export const CHEAT_REVEAL_SECONDS = 5;
+export const CHEAT_INTRO_SECONDS = 5;
+export const CHEAT_OVER_SECONDS = 9;
+export const CHEAT_MAX_SECONDS = 1200;

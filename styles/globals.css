@@ -115,3 +115,38 @@ html.phone-screen body {
   overflow: hidden;
   overscroll-behavior: none;
 }
+
+/* Stage 8: the roulette wheel spinning on the phone (SpinningRoulette in GameIcon). */
+.mg-roulette-spin {
+  position: relative;
+  display: inline-block;
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(255, 184, 0, 0.25));
+}
+.mg-roulette-spin > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mg-roulette-wheel {
+  animation: mgWheelTurn 2.4s linear infinite;
+}
+.mg-roulette-ball {
+  animation: mgBallRun 0.9s linear infinite;
+}
+@keyframes mgWheelTurn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes mgBallRun {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mg-roulette-wheel,
+  .mg-roulette-ball {
+    animation-duration: 8s;
+  }
+}

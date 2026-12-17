@@ -20,9 +20,18 @@ import {
   totalDice as liarTotal,
   type LiarState,
 } from '@/lib/games/liar/module';
+import {
+  autoPlay as yanivAutoPlay,
+  cardValue as yanivCardValue,
+  handValue as yanivHandValue,
+  type YanivState,
+} from '@/lib/games/yaniv/module';
+import { autoOffer as queenAutoOffer, type QueenState } from '@/lib/games/queen/module';
+import { autoMove as cheatAutoMove, type CheatState } from '@/lib/games/cheat/module';
 import { handTotal, legalMoves } from '@/lib/games/blackjack/rules';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
+import { YANIV_CALL_MAX } from '@/lib/economy/config';
 import { CoinSide } from '@/lib/games/coinFlip';
 import { Rng, shuffle } from '@/lib/random';
 import {
@@ -221,6 +230,53 @@ registerBot('liar', (game, rng, isConnected) => {
     return [{ playerId: id, action: { type: 'dudo' } }];
   const pick = options.length ? options[Math.floor(rng() * Math.min(3, options.length))] : null;
   return pick ? [{ playerId: id, action: { type: 'bid', ...pick } }] : [];
+});
+
+// יניב: call at 7 or less, slam when it can, else throw the best group and take
+// from the stock (or the pile's end card when it is low).
+registerBot('yaniv', (game, rng, isConnected) => {
+  const g = game as YanivState;
+  if (g.stage !== 'turn') return [];
+  if (g.slam && isConnected(g.slam.by) && rng() < 0.8)
+    return [{ playerId: g.slam.by, action: { type: 'slam' } }];
+  const id = g.turn;
+  if (!id || !isConnected(id) || rng() < 0.1) return [];
+  if (yanivHandValue(g.hands[id]) <= YANIV_CALL_MAX && rng() < 0.7)
+    return [{ playerId: id, action: { type: 'yaniv' } }];
+  const cards = yanivAutoPlay(g, id);
+  const top = g.discard[g.discard.length - 1];
+  const low = top && yanivCardValue(top.cards[0]) <= 3 && !cards.includes(top.cards[0]);
+  return [{ playerId: id, action: { type: 'play', cards, take: low ? 'first' : 'stock' } }];
+});
+
+// מלכה שחורה: the passer offers its rarest card (the queen first); the receiver
+// takes #1, sometimes asks for more.
+registerBot('queen', (game, rng, isConnected) => {
+  const g = game as QueenState;
+  if (g.stage === 'offer' && g.from && isConnected(g.from) && rng() < 0.85)
+    return [{ playerId: g.from, action: { type: 'offer', card: queenAutoOffer(g) } }];
+  if (g.stage === 'take' && g.to && isConnected(g.to) && rng() < 0.85) {
+    if (g.offer.length < 3 && rng() < 0.3) return [{ playerId: g.to, action: { type: 'more' } }];
+    return [
+      { playerId: g.to, action: { type: 'take', pick: 1 + Math.floor(rng() * g.offer.length) } },
+    ];
+  }
+  return [];
+});
+
+// צ'יט: plays honestly when it can (else lies), sometimes draws; others call now and then.
+registerBot('cheat', (game, rng, isConnected) => {
+  const g = game as CheatState;
+  if (g.stage === 'window' && g.open) {
+    const callers = g.playerIds.filter((p) => p !== g.open!.by && isConnected(p));
+    if (callers.length && rng() < 0.25)
+      return [{ playerId: callers[Math.floor(rng() * callers.length)], action: { type: 'call' } }];
+    return [];
+  }
+  if (g.stage !== 'turn' || !g.turn || !isConnected(g.turn) || rng() < 0.1) return [];
+  if (g.stock.length && rng() < 0.1) return [{ playerId: g.turn, action: { type: 'draw' } }];
+  const m = cheatAutoMove(g, g.turn);
+  return [{ playerId: g.turn, action: { type: 'play', ...m } }];
 });
 
 registerBot('crash', (game, rng, isConnected) => {

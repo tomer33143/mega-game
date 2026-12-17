@@ -835,3 +835,30 @@
     animation: none !important;
   }
 }
+
+/* Stage 8: labels on the card-game pictures. */
+.cardTag {
+  position: absolute;
+  top: -0.9rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 0.45rem;
+  border-radius: 999px;
+  background: #ffd23f;
+  color: #1a1200;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.cardNote {
+  position: absolute;
+  bottom: 4%;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-weight: 800;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}

@@ -67,15 +67,17 @@ export function BlackjackStage({
   const dealerBust = view.stage === 'settle' && (view.dealerTotal ?? 0) > 21;
   // Until the hole card has turned on screen, the label shows only the up card.
   const [holeShownAt, setHoleShownAt] = useState<number | null>(null);
+  // Stage 8: after a last-player bust the hole card arrives later; time from its arrival.
+  const holeIn = view.stage === 'dealer' && !!view.dealer[1];
   useEffect(() => {
-    if (view.stage !== 'dealer') {
+    if (!holeIn) {
       setHoleShownAt(null);
       return;
     }
     const wait = BLACKJACK_DEALER_PAUSE_SECONDS * 1000 + HOLE_FLIP_MS * 0.6;
     const t = setTimeout(() => setHoleShownAt(Date.now()), wait);
     return () => clearTimeout(t);
-  }, [view.stage, view.hand]);
+  }, [holeIn, view.hand]);
   const dealerShown =
     view.stage === 'dealer' && holeShownAt === null && view.dealer[0]
       ? handTotal([view.dealer[0]]).total
@@ -97,7 +99,7 @@ export function BlackjackStage({
     0,
   );
   useEffect(() => {
-    if (busts > 0) soundManager.effect('boom');
+    if (busts > 0) soundManager.effect('bust');
   }, [busts]);
 
   const bind = (id: string) => (el: HTMLElement | null) => {

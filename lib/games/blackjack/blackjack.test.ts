@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BLACKJACK_BUST_PAUSE_SECONDS } from '@/lib/economy/config';
 import { checkBalance } from '@/lib/economy';
 import { createEvening, gameAction, hostPickGame, startEvening, tick } from '@/lib/evening';
 import { playEvening, refresh, seeded } from '@/lib/evening/simulate';
@@ -204,6 +205,22 @@ describe('blackjack hands', () => {
       a: { staked: 100, returned: 0 },
       b: { staked: 200, returned: 200 }, // doubled 21 against 21: push
     });
+  });
+
+  it('stage 8: when the last player busts, the hole card waits a little longer', () => {
+    let s = dealt({ a: ['Ts', '6d'] }, ['9c', '7h'], ['Kd']);
+    s = blackjackModule.onAction(s, 'a', { type: 'hit' }, ctx(T0 + 5_000));
+    expect(s.stage).toBe('dealer');
+    expect(blackjackModule.publicView(s, T0 + 5_000).dealer).toEqual(['9c', null]);
+    const at = blackjackModule.nextDeadline(s)!;
+    expect(at - (T0 + 5_000)).toBe(BLACKJACK_BUST_PAUSE_SECONDS * 1000);
+    s = blackjackModule.onTick(s, ctx(at));
+    expect(blackjackModule.publicView(s, at).dealer).toEqual(['9c', '7h']);
+    expect(s.stage).toBe('dealer');
+    // A stand has no extra wait.
+    let t = dealt({ a: ['Ts', '6d'] }, ['9c', '7h']);
+    t = blackjackModule.onAction(t, 'a', { type: 'stand' }, ctx(T0 + 5_000));
+    expect(blackjackModule.publicView(t, T0 + 5_000).dealer).toEqual(['9c', '7h']);
   });
 
   it('a dealer blackjack ends the hand at once (peek); a player natural pushes', () => {

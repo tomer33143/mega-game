@@ -226,7 +226,12 @@ class SoundManager {
       | 'cheat'
       | 'bull'
       | 'lift'
-      | 'cheer',
+      | 'cheer'
+      | 'bust'
+      | 'slam'
+      | 'yaniv'
+      | 'assaf'
+      | 'queen',
   ): void {
     switch (name) {
       case 'pop':
@@ -357,6 +362,62 @@ class SoundManager {
             delay: 0.1 + i * 0.08,
           }),
         );
+        break;
+      case 'bust':
+        // Blackjack, over 21: a soft, friendly "oh no": three falling glass notes and a
+        // little slide down, no thump.
+        [659.25, 587.33, 493.88].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.26, gain: 0.07, type: 'sine', delay: i * 0.14 }),
+        );
+        this.blip({
+          freq: 392,
+          endFreq: 330,
+          duration: 0.55,
+          gain: 0.06,
+          type: 'triangle',
+          delay: 0.42,
+        });
+        break;
+      case 'slam':
+        // Stage 8, a card slapped on the pile: a crisp smack and a bright tick.
+        this.noise(0.09, 0.3, 3200);
+        this.blip({ freq: 240, endFreq: 120, duration: 0.08, gain: 0.25, type: 'triangle' });
+        this.blip({ freq: 1760, duration: 0.12, gain: 0.06, type: 'sine', delay: 0.05 });
+        break;
+      case 'yaniv':
+        // "יניב!": a short brass call.
+        [392, 523.25, 659.25, 783.99].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.22, gain: 0.11, type: 'sawtooth', delay: i * 0.08 }),
+        );
+        this.blip({ freq: 1046.5, duration: 0.6, gain: 0.08, type: 'triangle', delay: 0.34 });
+        break;
+      case 'assaf':
+        // "אסאף!": the call turned around, a cheeky twist down and up.
+        this.blip({ freq: 784, endFreq: 392, duration: 0.3, gain: 0.12, type: 'triangle' });
+        this.blip({
+          freq: 392,
+          endFreq: 988,
+          duration: 0.35,
+          gain: 0.12,
+          type: 'triangle',
+          delay: 0.3,
+        });
+        this.noise(0.5, 0.06, 1200, true);
+        break;
+      case 'queen':
+        // The black queen revealed: a deep dark chord and a sweep.
+        [65.4, 98, 155.6].forEach((f) =>
+          this.blip({ freq: f, duration: 1.4, gain: 0.18, type: 'sawtooth' }),
+        );
+        this.noise(1.1, 0.12, 600, true);
+        this.blip({
+          freq: 1200,
+          endFreq: 200,
+          duration: 0.9,
+          gain: 0.05,
+          type: 'sine',
+          delay: 0.1,
+        });
         break;
       case 'card':
         // Card snapping on felt: a short noisy swish.

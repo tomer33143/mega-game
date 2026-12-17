@@ -3,6 +3,7 @@ import {
   BLACKJACK_DEAL_PER_CARD_SECONDS,
   BLACKJACK_DEAL_SECONDS,
   BLACKJACK_DEALER_CARD_SECONDS,
+  BLACKJACK_BUST_PAUSE_SECONDS,
   BLACKJACK_DEALER_PAUSE_SECONDS,
   BLACKJACK_DECISION_SECONDS,
   BLACKJACK_DECKS,
@@ -81,6 +82,8 @@ export interface BlackjackState {
   seats: Record<string, BjSeat>;
   dealer: Card[];
   holeHidden: boolean;
+  /** Stage 8: the hole card turns only at this time (after the last player went bust). */
+  holeAt?: number | null;
   results: Record<string, { staked: number; returned: number }>;
   /** Stage 8 stats. */
   naturals: Record<string, number>;
@@ -220,13 +223,17 @@ function startPlaying(s: BlackjackState, now: number): BlackjackState {
   return Object.values(seats).every(seatDone) ? revealDealer(next, now) : next;
 }
 
-function revealDealer(s: BlackjackState, now: number): BlackjackState {
+function revealDealer(s: BlackjackState, now: number, afterBust = false): BlackjackState {
+  // After a bust the table waits a little longer with the hole card down.
+  const holeAt = afterBust ? now + sec(BLACKJACK_BUST_PAUSE_SECONDS) : null;
   return {
     ...s,
     stage: 'dealer',
-    holeHidden: false,
+    holeHidden: afterBust,
+    holeAt,
     stageStartedAt: now,
-    stageEndsAt: now + sec(BLACKJACK_DEALER_PAUSE_SECONDS + BLACKJACK_HOLE_REVEAL_SECONDS),
+    stageEndsAt:
+      (holeAt ?? now) + sec(BLACKJACK_DEALER_PAUSE_SECONDS + BLACKJACK_HOLE_REVEAL_SECONDS),
   };
 }
 
@@ -313,6 +320,8 @@ function advance(s: BlackjackState, ctx: GameTickContext): BlackjackState {
       return Object.values(seats).every(seatDone) ? revealDealer(next, now) : next;
     }
     case 'dealer':
+      if (s.holeHidden && s.holeAt && now >= s.holeAt)
+        return { ...s, holeHidden: false, holeAt: null };
       return now >= s.stageEndsAt ? dealerStep(s, now) : s;
     case 'settle':
       if (now < s.stageEndsAt) return s;
@@ -446,7 +455,13 @@ export const blackjackModule: GameModule<
         throw new HouseGameError('BAD_ACTION');
     }
     let next = withEffects({ ...cur, seats: { ...cur.seats, [playerId]: newSeat } }, ...extra);
-    if (Object.values(next.seats).every(seatDone)) next = revealDealer(next, ctx.now);
+    if (Object.values(next.seats).every(seatDone)) {
+      // The last move went over 21: give the table a moment before the dealer.
+      const busted =
+        (a.type === 'hit' || a.type === 'double') &&
+        newSeat.hands.some((h) => handTotal(h.cards).total > 21);
+      next = revealDealer(next, ctx.now, busted);
+    }
     return next;
   },
   onTick: (s, ctx) => {
@@ -470,6 +485,7 @@ export const blackjackModule: GameModule<
   },
   nextDeadline: (s) => {
     if (s.finished) return null;
+    if (s.stage === 'dealer' && s.holeHidden && s.holeAt) return s.holeAt;
     if (s.stage !== 'playing') return s.stageEndsAt;
     const open = Object.values(s.seats).filter((seat) => !seatDone(seat));
     return open.length ? Math.min(...open.map((seat) => seat.deadline)) : s.stageEndsAt;

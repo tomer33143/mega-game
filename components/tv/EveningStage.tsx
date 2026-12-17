@@ -24,10 +24,16 @@ import { ClueStage } from './clue/ClueStage';
 import { TriplesStage } from './triples/TriplesStage';
 import { GrabStage } from './grab/GrabStage';
 import { LiarStage } from './liar/LiarStage';
+import { CheatStage } from './cards/CheatStage';
+import { QueenStage } from './cards/QueenStage';
+import { YanivStage } from './cards/YanivStage';
 import type {
   PublicClueState,
   PublicGrabState,
   PublicLiarState,
+  PublicYanivState,
+  PublicQueenState,
+  PublicCheatState,
   PublicTriplesState,
 } from '@/lib/protocol';
 import { CrashStage } from './house/CrashStage';
@@ -544,6 +550,30 @@ export function EveningStage({
               <LiarStage
                 key={pub.gameNumber}
                 view={pub.game.view as PublicLiarState}
+                players={players}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'yaniv' && (
+              <YanivStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicYanivState}
+                players={players}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'queen' && (
+              <QueenStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicQueenState}
+                players={players}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'cheat' && (
+              <CheatStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicCheatState}
                 players={players}
               />
             )}

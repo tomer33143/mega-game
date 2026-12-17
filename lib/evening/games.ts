@@ -22,6 +22,9 @@ export type GameId =
   | 'triples'
   | 'grab'
   | 'liar'
+  | 'yaniv'
+  | 'queen'
+  | 'cheat'
   | 'impostor'
   | 'poker'
   | 'mafia';
@@ -204,6 +207,36 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 2,
     blurb: 'קוביות בכוס, מעלים טענות ומבלפים. צ׳יט! או בול!',
+  },
+  yaniv: {
+    id: 'yaniv',
+    name: 'יניב',
+    emoji: '🀄',
+    kind: 'prize',
+    category: 'cards',
+    available: true,
+    minPlayers: 2,
+    blurb: 'זורקים קבוצות, מורידים את היד ל-7 וקוראים יניב!',
+  },
+  queen: {
+    id: 'queen',
+    name: 'מלכה שחורה',
+    emoji: '👸',
+    kind: 'prize',
+    category: 'cards',
+    available: true,
+    minPlayers: 3,
+    blurb: 'אוספים רביעייה ומעבירים קלפים. מי שנשאר עם המלכה מפסיד',
+  },
+  cheat: {
+    id: 'cheat',
+    name: 'צ׳יט',
+    emoji: '🤥',
+    kind: 'prize',
+    category: 'cards',
+    available: true,
+    minPlayers: 3,
+    blurb: 'מניחים קלפים הפוכים ומצהירים. צ׳יט! תופס את השקרנים',
   },
   dummy_house: {
     id: 'dummy_house',

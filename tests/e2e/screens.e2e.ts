@@ -129,6 +129,9 @@ function snapshots(): Shot[] {
     'triples',
     'grab',
     'liar',
+    'yaniv',
+    'queen',
+    'cheat',
   ];
   games.forEach((game, gi) => {
     const { history } = playEvening(ids, 1, 101 + gi, {
@@ -160,7 +163,7 @@ function snapshots(): Shot[] {
   // Stage 6.5: the round tables with 3, 6 and 10 seats (centring and spacing).
   for (const count of [3, 6, 10]) {
     const few = ids.slice(0, count);
-    (['blackjack', 'grab', 'liar'] as GameId[]).forEach((game, gi) => {
+    (['blackjack', 'grab', 'liar', 'yaniv', 'queen', 'cheat'] as GameId[]).forEach((game, gi) => {
       const playing = playEvening(few, 1, 401 + count * 10 + gi, {
         config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
         vote: () => game,
@@ -181,6 +184,22 @@ function snapshots(): Shot[] {
   if (reveal) shots.push({ name: 'liar:reveal', evening: reveal, ids: ids.slice(0, 6) });
   const pal = liarAt((g) => g.stage === 'bidding' && !!g.palifico);
   if (pal) shots.push({ name: 'liar:palifico', evening: pal, ids: ids.slice(0, 6) });
+  // Stage 8, the card games' big moments: a יניב reveal, the black queen, a צ'יט call.
+  const moments: Array<[GameId, string, (g: Record<string, unknown>) => boolean]> = [
+    ['yaniv', 'yaniv:reveal', (g) => g.stage === 'reveal'],
+    ['queen', 'queen:take', (g) => g.stage === 'take'],
+    ['queen', 'queen:over', (g) => g.stage === 'over'],
+    ['cheat', 'cheat:call', (g) => g.stage === 'reveal'],
+  ];
+  moments.forEach(([game, name, test], i) => {
+    const at = playEvening(ids.slice(0, 6), 1, 808 + i, {
+      config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
+      vote: () => game,
+    }).history.find(
+      (s) => s.phase === 'playing' && test((s.game ?? {}) as Record<string, unknown>),
+    );
+    if (at) shots.push({ name, evening: at, ids: ids.slice(0, 6) });
+  });
   // Trivia pictures (stage 5.5): a flag and a country shape on screen, mid-question.
   const geo = playEvening(ids, 1, 303, {
     config: { chooser: 'host', gamePool: ['trivia_geography', 'coin_flip', 'crash'] },

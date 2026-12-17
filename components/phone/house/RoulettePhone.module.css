@@ -364,9 +364,9 @@
   color: var(--text-secondary);
 }
 .spin {
-  margin: 0;
-  font-size: 5rem;
-  animation: spin 1.2s linear infinite;
+  display: grid;
+  place-items: center;
+  line-height: 0;
 }
 .resultNum {
   margin: 0;
@@ -444,11 +444,6 @@
   }
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @keyframes pop {
   from {
     transform: scale(0.3);
