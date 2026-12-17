@@ -23,7 +23,13 @@ import { TriviaStage } from './trivia/TriviaStage';
 import { ClueStage } from './clue/ClueStage';
 import { TriplesStage } from './triples/TriplesStage';
 import { GrabStage } from './grab/GrabStage';
-import type { PublicClueState, PublicGrabState, PublicTriplesState } from '@/lib/protocol';
+import { LiarStage } from './liar/LiarStage';
+import type {
+  PublicClueState,
+  PublicGrabState,
+  PublicLiarState,
+  PublicTriplesState,
+} from '@/lib/protocol';
 import { CrashStage } from './house/CrashStage';
 import { RouletteStage } from './house/RouletteStage';
 import { BlackjackStage } from './blackjack/BlackjackStage';
@@ -37,6 +43,7 @@ import { ReactionLayer, RollingNumber, TvFilm, useFlip, WalletRace, WinBanner } 
 import type { TvReaction } from './useEveningHost';
 import styles from './EveningStage.module.css';
 import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
+import { GameIcon } from '@/components/games/GameIcon';
 
 interface EveningStageProps {
   evening: EveningState;
@@ -251,7 +258,7 @@ export function EveningStage({
           {pub.phase === 'finished' ? 'הערב הסתיים' : `משחק ${pub.gameNumber}`}
           {pub.currentGame && pub.phase !== 'finished' && (
             <span className={styles.gameName}>
-              {pub.currentGame.emoji} {pub.currentGame.name}
+              <GameIcon id={pub.currentGame.id} /> {pub.currentGame.name}
             </span>
           )}
         </div>
@@ -306,7 +313,7 @@ export function EveningStage({
         {pub.phase === 'buyin' && pub.table && (
           <>
             <h2 className={styles.phaseTitle}>
-              {pub.currentGame?.emoji} קונים צ׳יפים לשולחן! כמה מביאים?
+              <GameIcon id={pub.currentGame?.id} /> קונים צ׳יפים לשולחן! כמה מביאים?
             </h2>
             <div className={styles.towerRow}>
               {pub.table.seated.map((id) => (
@@ -453,6 +460,14 @@ export function EveningStage({
             />
           )}
 
+          {pub.phase === 'playing' && pub.game?.kind === 'liar' && (
+            <LiarStage
+              key={pub.gameNumber}
+              view={pub.game.view as PublicLiarState}
+              players={players}
+            />
+          )}
+
           {pub.phase === 'playing' && pub.game?.kind === 'poker' && (
             <PokerStage
               key={pub.gameNumber}
@@ -494,13 +509,19 @@ export function EveningStage({
                 <div className={styles.resultsHead}>
                   {paid && <PotPile amount={result.potTotal} size="medium" flyTo={resultsRef} />}
                   <h2 className={styles.phaseTitle}>
+                    {!result.refunded &&
+                      (isPrize || result.pure || (isHouse && !result.ranking.length)) && (
+                        <>
+                          <GameIcon id={result.game.id} />{' '}
+                        </>
+                      )}
                     {result.refunded
                       ? '↩️ המשחק בוטל — ההימורים הוחזרו'
                       : isPrize
-                        ? `${result.game.emoji} חלוקת הפרס (${chips(result.potTotal)} 🪙)`
+                        ? `חלוקת הפרס (${chips(result.potTotal)} 🪙)`
                         : isHouse
                           ? result.ranking.length === 0
-                            ? `${result.game.emoji} אף אחד לא הימר הפעם`
+                            ? `אף אחד לא הימר הפעם`
                             : `🏦 סיכום מול הבית: ${(() => {
                                 const n = Object.values(result.net).reduce((a, b) => a + b, 0);
                                 return n >= 0
@@ -508,7 +529,7 @@ export function EveningStage({
                                   : `הבית לקח ${chips(-n)} 🪙`;
                               })()}`
                           : result.pure
-                            ? `${result.game.emoji} השולחן נסגר: כל אחד לוקח את הערימה שלו`
+                            ? `השולחן נסגר: כל אחד לוקח את הערימה שלו`
                             : `🏆 חלוקת הקופה (${chips(result.potTotal)} 🪙)`}
                   </h2>
                 </div>

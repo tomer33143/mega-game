@@ -1,0 +1,332 @@
+/* Stage 7, "שקרן!" on the phone: my cup, the bid picker, "צ'יט!" and "בול!". */
+.root {
+  --me: var(--neon-cyan);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.root[data-play] {
+  height: calc(100dvh - 120px);
+  min-height: 460px;
+}
+
+.title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 900;
+}
+.rule {
+  margin: 0;
+  text-align: center;
+  line-height: 1.6;
+}
+.small {
+  margin: 0;
+  text-align: center;
+  opacity: 0.8;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.red {
+  color: #ff3b5c;
+}
+.gold {
+  color: #ffd23f;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.tag {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #ffe9a8;
+  background: rgba(120, 70, 10, 0.55);
+  border: 1px solid #d9a93c;
+}
+.bidLine {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  text-align: center;
+}
+.bidLine b {
+  color: #ffd23f;
+  font-size: 1.3em;
+}
+.bidLine[data-kind='bad'] {
+  color: #ff6b88;
+}
+.bidLine[data-kind='good'] {
+  color: #7dffa0;
+}
+
+.cupArea {
+  position: relative;
+  flex: 1;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+.cupHit {
+  position: relative;
+  width: min(62vw, 240px);
+  flex: 1;
+  min-height: 120px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  touch-action: none;
+  cursor: grab;
+}
+.dice {
+  position: absolute;
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  font-size: clamp(1.6rem, 9vw, 2.4rem);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.dice[data-open] {
+  opacity: 1;
+}
+.cup {
+  position: relative;
+  width: 74%;
+  aspect-ratio: 1 / 1.05;
+  max-height: 100%;
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+  border-radius: 10px 10px 6px 6px;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.45),
+      transparent 30%,
+      rgba(255, 255, 255, 0.18) 55%,
+      transparent 70%,
+      rgba(0, 0, 0, 0.5)
+    ),
+    var(--me);
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.55);
+  transform-origin: 50% 100%;
+  transition: transform 0.12s ease-out;
+  display: grid;
+  place-items: center;
+}
+.cup[data-shake] {
+  animation: rattle 0.55s ease-in-out;
+}
+.band,
+.band2 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6%;
+  background: linear-gradient(90deg, #8a6410, #f6d36b, #8a6410);
+}
+.band {
+  bottom: 10%;
+}
+.band2 {
+  top: 12%;
+}
+.count {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.shakeBtn {
+  padding: 6px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-weight: 800;
+  font-size: 1rem;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.faces {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.face {
+  aspect-ratio: 1;
+  padding: 4px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.06);
+}
+.face[data-on] {
+  border-color: var(--me);
+  background: color-mix(in srgb, var(--me) 25%, transparent);
+  box-shadow: 0 0 14px var(--me);
+}
+.face:disabled {
+  opacity: 0.2;
+}
+.countRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.step {
+  width: 56px;
+  height: 52px;
+  border-radius: 14px;
+  border: 0;
+  font-size: 2rem;
+  font-weight: 900;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+.step:disabled {
+  opacity: 0.25;
+}
+.countBig {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 900;
+}
+.bidBtn {
+  position: relative;
+  overflow: hidden;
+  min-height: 56px;
+  border-radius: 16px;
+  border: 0;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #111;
+  background: var(--me);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--me) 50%, transparent);
+}
+.bidBtn:disabled {
+  opacity: 0.4;
+}
+.bidBtn i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.45);
+  transition: width 0.2s linear;
+}
+
+.wait {
+  margin: 0;
+  text-align: center;
+  opacity: 0.8;
+  font-size: 1.1rem;
+}
+
+.calls {
+  display: flex;
+  gap: 10px;
+}
+.cheat,
+.bull {
+  flex: 1;
+  min-height: 70px;
+  border-radius: 18px;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 900;
+}
+.cheat {
+  color: #fff;
+  background: linear-gradient(180deg, #ff4d6a, #c8102e);
+  box-shadow: 0 6px 24px rgba(255, 40, 70, 0.55);
+}
+.bull {
+  color: #3a2600;
+  background: linear-gradient(180deg, #ffe27a, #d9a93c);
+  box-shadow: 0 6px 24px rgba(255, 210, 63, 0.5);
+}
+.cheat:active,
+.bull:active,
+.bidBtn:active {
+  transform: scale(0.96);
+}
+
+@keyframes rattle {
+  10%,
+  50%,
+  90% {
+    transform: translateX(-8px) rotate(-6deg);
+  }
+  30%,
+  70% {
+    transform: translateX(8px) rotate(6deg);
+  }
+}
+
+/* Landscape: the cup on one side, the picker and the buttons on the other. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .root[data-play] {
+    display: grid;
+    height: calc(100dvh - 70px);
+    min-height: 280px;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'head head'
+      'cup picker'
+      'cup calls';
+    column-gap: 16px;
+  }
+  .head {
+    grid-area: head;
+  }
+  .cupArea {
+    grid-area: cup;
+    min-height: 0;
+  }
+  .picker,
+  .wait {
+    grid-area: picker;
+    align-self: center;
+  }
+  .calls {
+    grid-area: calls;
+  }
+  .cheat,
+  .bull {
+    min-height: 54px;
+  }
+  .step {
+    height: 44px;
+  }
+}

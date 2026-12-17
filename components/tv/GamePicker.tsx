@@ -6,6 +6,7 @@ import { CATEGORIES, CATEGORY_ORDER, CategoryId } from '@/lib/evening/categories
 import { PublicEveningState, PublicGameOption } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import styles from './GamePicker.module.css';
+import { GameIcon } from '@/components/games/GameIcon';
 
 type Choice = NonNullable<PublicEveningState['choice']>;
 
@@ -141,7 +142,7 @@ export function GamePicker({
       <h2 className={styles.title}>
         {pickedGame ? (
           <span className={styles.pickedTitle}>
-            {pickedGame.emoji} {pickedGame.name}!
+            <GameIcon id={pickedGame.id} /> {pickedGame.name}!
           </span>
         ) : row ? (
           <>
@@ -191,7 +192,7 @@ export function GamePicker({
                 <span className={styles.catIcons} aria-hidden>
                   {games.slice(0, 8).map((g) => (
                     <span key={g.id} data-off={g.disabled ? '' : undefined}>
-                      {g.emoji}
+                      <GameIcon id={g.id} />
                     </span>
                   ))}
                 </span>
@@ -229,7 +230,7 @@ export function GamePicker({
                   onClick={() => !g.disabled && onPick?.(g.id)}
                   aria-label={`${g.name}${g.disabled ? `: ${g.disabled}` : ''}`}
                 >
-                  <GamePreview id={g.id} emoji={g.emoji} live={focus === g.id || isPicked} />
+                  <GamePreview id={g.id} live={focus === g.id || isPicked} />
                   <span className={styles.name}>{g.name}</span>
                   <span className={styles.blurb}>{g.blurb}</span>
                   <span className={styles.kind}>{KIND_LABEL[g.kind]}</span>
@@ -257,48 +258,27 @@ export function GamePicker({
 const COLS = 4;
 
 /** A small animated scene per game; plays while the card is focused or hovered. */
-function GamePreview({ id, emoji, live }: { id: string; emoji: string; live: boolean }) {
+function GamePreview({ id, live }: { id: string; live: boolean }) {
+  // Stage 7: every game draws its own icon (GameIcon); the card only picks a motion.
   const kind =
-    (
-      {
-        coin_flip: 'coin',
-        poker: 'cards',
-        blackjack: 'cards',
-        roulette: 'spin',
-        crash: 'rocket',
-        trivia: 'quiz',
-        clue: 'grid',
-        triples: 'grid',
-        grab: 'bounce',
-      } as Record<string, string>
-    )[id] ?? (id.startsWith('trivia') ? 'quiz' : 'bounce');
+    ({ coin_flip: 'coin', roulette: 'spin', crash: 'rocket' } as Record<string, string>)[id] ??
+    (id.startsWith('trivia') ? 'quiz' : 'bounce');
+  const icon = <GameIcon id={id} size="3.6rem" className={styles.big} />;
   return (
     <span className={styles.preview} data-anim={kind} data-live={live ? '' : undefined}>
-      {kind === 'cards' ? (
-        <>
-          <span className={styles.fan}>🂡</span>
-          <span className={styles.fan}>🂮</span>
-          <span className={styles.fan}>{emoji}</span>
-        </>
-      ) : kind === 'quiz' ? (
+      {kind === 'quiz' ? (
         <>
           <span className={styles.q}>?</span>
-          <span className={styles.big}>{emoji}</span>
+          {icon}
           <span className={styles.q}>!</span>
         </>
-      ) : kind === 'grid' ? (
-        <span className={styles.miniGrid}>
-          {Array.from({ length: 9 }, (_, i) => (
-            <span key={i} data-c={'rbnrbrnbk'[i]} />
-          ))}
-        </span>
       ) : kind === 'rocket' ? (
         <>
           <span className={styles.graph} />
-          <span className={styles.big}>{emoji}</span>
+          {icon}
         </>
       ) : (
-        <span className={styles.big}>{emoji}</span>
+        icon
       )}
     </span>
   );

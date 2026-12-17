@@ -221,7 +221,12 @@ class SoundManager {
       | 'jackpot'
       | 'slash'
       | 'grab'
-      | 'buzz',
+      | 'buzz'
+      | 'rattle'
+      | 'cheat'
+      | 'bull'
+      | 'lift'
+      | 'cheer',
   ): void {
     switch (name) {
       case 'pop':
@@ -294,6 +299,64 @@ class SoundManager {
         // A wrong grab: a harsh two-tone buzzer.
         this.blip({ freq: 140, duration: 0.25, gain: 0.2, type: 'sawtooth' });
         this.blip({ freq: 110, duration: 0.4, gain: 0.2, type: 'sawtooth', delay: 0.22 });
+        break;
+      case 'rattle':
+        // Stage 7, dice shaken in a leather cup: a run of little clicks over a rumble.
+        this.noise(0.5, 0.08, 400, true);
+        for (let i = 0; i < 9; i++)
+          this.blip({
+            freq: 1800 + ((i * 337) % 900),
+            endFreq: 1200,
+            duration: 0.025,
+            gain: 0.09,
+            type: 'triangle',
+            delay: i * 0.05 + (i % 3) * 0.012,
+          });
+        break;
+      case 'cheat':
+        // "צ'יט!": a hard slam on the table and a falling brass stab.
+        this.blip({ freq: 110, endFreq: 45, duration: 0.4, gain: 0.5, type: 'sine' });
+        this.noise(0.18, 0.3, 1500, true);
+        [392, 370, 311].forEach((f, i) =>
+          this.blip({
+            freq: f,
+            duration: 0.22,
+            gain: 0.12,
+            type: 'sawtooth',
+            delay: 0.06 + i * 0.1,
+          }),
+        );
+        break;
+      case 'bull':
+        // "בול!": a bright gong and a rising sparkle.
+        this.blip({ freq: 196, duration: 1.1, gain: 0.25, type: 'sine' });
+        this.blip({ freq: 294, duration: 0.9, gain: 0.1, type: 'sine', delay: 0.01 });
+        [1046.5, 1318.5, 1568, 2093].forEach((f, i) =>
+          this.blip({
+            freq: f,
+            duration: 0.3,
+            gain: 0.06,
+            type: 'triangle',
+            delay: 0.1 + i * 0.06,
+          }),
+        );
+        break;
+      case 'lift':
+        // A cup lifted off the table: a short hollow pop.
+        this.blip({ freq: 340, endFreq: 520, duration: 0.09, gain: 0.18, type: 'sine' });
+        break;
+      case 'cheer':
+        // A small crowd: a noise swell and a fanfare.
+        this.noise(1.4, 0.07, 900, true);
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+          this.blip({
+            freq: f,
+            duration: 0.3,
+            gain: 0.12,
+            type: 'triangle',
+            delay: 0.1 + i * 0.08,
+          }),
+        );
         break;
       case 'card':
         // Card snapping on felt: a short noisy swish.

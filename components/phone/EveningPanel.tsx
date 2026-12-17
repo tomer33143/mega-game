@@ -31,12 +31,15 @@ import { TriviaPhone } from './TriviaPhone';
 import { CluePhone } from './CluePhone';
 import { TriplesPhone } from './TriplesPhone';
 import { GrabPhone } from './GrabPhone';
+import { LiarPhone } from './LiarPhone';
 import type {
   PrivateClueState,
   PrivateGrabState,
+  PrivateLiarState,
   PrivateTriplesState,
   PublicClueState,
   PublicGrabState,
+  PublicLiarState,
   PublicTriplesState,
 } from '@/lib/protocol';
 import { CrashPhone } from './house/CrashPhone';
@@ -45,6 +48,7 @@ import { BlackjackPhone } from './house/BlackjackPhone';
 import styles from './EveningPanel.module.css';
 import { ResultCard } from './ResultCard';
 import { PlayerTag } from '@/components/avatar';
+import { GameIcon } from '@/components/games/GameIcon';
 
 interface EveningPanelProps {
   evening: PublicEveningState;
@@ -303,7 +307,7 @@ function ChoosingView({
     return (
       <div className={styles.center}>
         <p className={styles.big}>
-          {game?.emoji} {game?.name}
+          <GameIcon id={game?.id} /> {game?.name}
         </p>
         <p className={styles.sub}>
           {choice.pickedBy === 'host'
@@ -347,7 +351,9 @@ function ChoosingView({
               onChoose(g.id);
             }}
           >
-            <span className={styles.voteEmoji}>{g.emoji}</span>
+            <span className={styles.voteEmoji}>
+              <GameIcon id={g.id} />
+            </span>
             <span className={styles.voteName}>{g.name}</span>
             <span className={styles.voteTag} data-kind={g.kind}>
               {g.kind === 'pure' ? 'הימור חובה' : 'הימור אופציונלי'}
@@ -401,7 +407,9 @@ function BuyInView({
   }
   return (
     <>
-      <p className={styles.buyInTitle}>{game?.emoji} כמה צ׳יפים מביאים לשולחן?</p>
+      <p className={styles.buyInTitle}>
+        <GameIcon id={game?.id} /> כמה צ׳יפים מביאים לשולחן?
+      </p>
       <BetTower
         roundId={table.tableId}
         wallet={{
@@ -519,6 +527,17 @@ function PureGamePanel({
       />
     );
   }
+  if (evening.game?.kind === 'liar') {
+    return (
+      <LiarPhone
+        meId={meId}
+        view={evening.game.view as PublicLiarState}
+        me={gamePrivate?.kind === 'liar' ? (gamePrivate.view as PrivateLiarState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
   if (evening.game?.kind === 'poker') {
     return (
       <PokerPhone
@@ -533,7 +552,7 @@ function PureGamePanel({
   return (
     <div className={styles.center}>
       <p className={styles.big}>
-        {evening.currentGame?.emoji} {evening.currentGame?.name}
+        <GameIcon id={evening.currentGame?.id} /> {evening.currentGame?.name}
       </p>
       <p className={styles.sub}>המשחק רץ. הביטו בטלוויזיה!</p>
     </div>

@@ -182,6 +182,7 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **`PrivateClueState`**: הקבוצה שלי, האם אני המפקד/ת, המפתח (רק למפקד/ת) וההצבעה שלי.
 - **שלב 6, שלישייה** (`triples`): `{type:'claim', cards:[a,b,c], v: boardVersion}`. `PublicTriplesState` (`lib/protocol/triples.ts`) כולל את השולחן, `boardVersion`, ניקוד ושלישיות, נעילות (`lockedUntil`, בשעון המארח), `last` (השלישייה האחרונה והקלפים שנכנסו), `lastWrong` ו-`extra`. `PrivateTriplesState`: הנעילה שלי ו-`feedback` (`ok`, `wrong`, `taken` עם `by`).
 - **שלב 6, חטוף!** (`grab`): `{type:'draw'}` ו-`{type:'grab'}`. `PublicGrabState` (`lib/protocol/grab.ts`): לכל מושב כמה קלפים ביד ובערימה והקלף העליון, התור והזמן שלו, `mode`, `freeUntil`, `outAt`, `lastDraw`, `grab` (מי חטף, סוג, מי התאים ומי אסף כמה) ו-`winner`. `PrivateGrabState`: כמה קלפים ביד והאם התור שלי.
+- **שלב 7, שקרן!** (`liar`): `{type:'bid', count, face}`, `{type:'dudo'}` ו-`{type:'calza'}`. `PublicLiarState` (`lib/protocol/liar.ts`): לכל מושב כמה קוביות ו-`out`, הצופים, סך הקוביות, התור והזמן שלו, הטענה וההיסטוריה של הסיבוב, `palifico`, `calza`, `reveal` (כל הכוסות, רק אחרי צ'יט/בול) ו-`winner`. `PrivateLiarState`: הקוביות שלי והאם התור שלי.
 - **שעון המארח בדפדפן:** בתצוגות של שלב 6 יש `now`, ו-`useHostClock` (`components/ui/useHostClock.ts`) מחשב ממנו טיימרים חיים.
 - **פעולת מארח:** הטלוויזיה שולחת פעולות משחק בשם `HOST_ID` (`'__host__'`) דרך `hostGameAction` ב-`useEveningHost`. כרגע רק `start` במבצע רמז.
 

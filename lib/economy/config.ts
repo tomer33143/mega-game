@@ -212,6 +212,30 @@ export const GRAB_MAX_SECONDS = 480;
 export const GRAB_INTRO_SECONDS = 4;
 export const GRAB_OVER_SECONDS = 8;
 
+/** "שקרן!" (stage 7, liar's dice): prize per player in the game, split by finishing place. */
+export const LIAR_PRIZE_PER_PLAYER = 100;
+/** Dice each player starts with (and the most a "בול!" can bring back). */
+export const LIAR_START_DICE = 5;
+/** With this many players or more, everyone starts with LIAR_BIG_TABLE_DICE instead. */
+export const LIAR_BIG_TABLE_FROM = 7;
+export const LIAR_BIG_TABLE_DICE = 4;
+/** Seats at the table; more players watch. */
+export const LIAR_MAX_SEATS = 8;
+/** A turn: after it the smallest legal raise is made by itself (or "צ'יט!" if none). */
+export const LIAR_TURN_SECONDS = 25;
+/** A sleeping phone's turn is played by itself after this. */
+export const LIAR_ASLEEP_TURN_SECONDS = 3;
+/** "בול!" (exactly that many) is allowed. */
+export const LIAR_CALZA = true;
+/** Cups shaking at the start of a round. */
+export const LIAR_ROLL_SECONDS = 2.5;
+/** The cups lifting one by one, the count and the verdict. */
+export const LIAR_REVEAL_SECONDS = 8;
+export const LIAR_INTRO_SECONDS = 5;
+export const LIAR_OVER_SECONDS = 8;
+/** Hard end of a game; most dice left wins. */
+export const LIAR_MAX_SECONDS = 1200;
+
 // --- TV screen (stage 5.5) -------------------------------------------------------------
 /**
  * The TV content shrinks to fit the screen (FitBox) down to this scale; below it

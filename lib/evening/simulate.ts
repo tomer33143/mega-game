@@ -13,6 +13,13 @@ import type { BlackjackState } from '@/lib/games/blackjack/module';
 import { agentsOf, type ClueState, type Team } from '@/lib/games/clue/module';
 import { findSetsOnBoard, type TriplesState } from '@/lib/games/triples/module';
 import { grabOpen, matchesOf, type GrabState } from '@/lib/games/grab/module';
+import {
+  countFor,
+  getValidBids,
+  rulesFor,
+  totalDice as liarTotal,
+  type LiarState,
+} from '@/lib/games/liar/module';
 import { handTotal, legalMoves } from '@/lib/games/blackjack/rules';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
@@ -193,6 +200,30 @@ registerBot('grab', (game, rng, isConnected) => {
   if (g.turn && isConnected(g.turn) && !g.freeUntil && !g.outAt && rng() < 0.75)
     return [{ playerId: g.turn, action: { type: 'draw' } }];
   return [];
+});
+
+// The player in turn raises on what looks likely (own dice + a share of the rest),
+// or calls "צ'יט!"; now and then someone else calls "בול!". Sometimes nobody acts.
+registerBot('liar', (game, rng, isConnected) => {
+  const g = game as LiarState;
+  if (g.stage !== 'bidding' || !g.turn || !isConnected(g.turn)) return [];
+  const id = g.turn;
+  if (g.bid && g.calza && rng() < 0.04) {
+    const other = g.playerIds.find((p) => p !== g.bid!.by && g.dice[p].length && isConnected(p));
+    const left = g.playerIds.filter((p) => g.dice[p].length).length;
+    if (other && left > 2) return [{ playerId: other, action: { type: 'calza' } }];
+  }
+  if (rng() < 0.15) return [];
+  const rules = rulesFor(g, id);
+  const jokers = !g.palifico;
+  const expect = (face: number) =>
+    countFor({ me: g.dice[id] }, face, jokers) +
+    (liarTotal(g) - g.dice[id].length) / (jokers && face !== 1 ? 3 : 6);
+  const options = getValidBids(g.bid, rules).filter((b) => b.count <= expect(b.face) + 0.5);
+  if (g.bid && (!options.length || rng() < 0.2))
+    return [{ playerId: id, action: { type: 'dudo' } }];
+  const pick = options.length ? options[Math.floor(rng() * Math.min(3, options.length))] : null;
+  return pick ? [{ playerId: id, action: { type: 'bid', ...pick } }] : [];
 });
 
 registerBot('crash', (game, rng, isConnected) => {

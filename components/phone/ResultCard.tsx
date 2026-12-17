@@ -7,6 +7,7 @@ import { PublicEveningState, PublicPlayer } from '@/lib/protocol';
 import { WIN_TIER_LABEL, winTier } from '@/lib/evening/fx';
 import { vibrate } from '@/lib/sound';
 import styles from './ResultCard.module.css';
+import { GameIcon } from '@/components/games/GameIcon';
 
 type Result = NonNullable<PublicEveningState['result']>;
 
@@ -122,7 +123,9 @@ export function ResultCard({
         </div>
       )}
       <div className={styles.top}>
-        <span className={styles.game}>{result.game.emoji}</span>
+        <span className={styles.game}>
+          <GameIcon id={result.game.id} />
+        </span>
         {played && place !== null && order.length > 1 && (
           <span className={styles.place}>
             {MEDAL[place - 1] ?? '🎖️'} מקום {place} מתוך {order.length}

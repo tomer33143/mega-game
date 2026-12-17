@@ -21,6 +21,7 @@ export type GameId =
   | 'clue'
   | 'triples'
   | 'grab'
+  | 'liar'
   | 'impostor'
   | 'poker'
   | 'mafia';
@@ -57,7 +58,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   dummy: {
     id: 'dummy',
     name: 'משחק דמה',
-    emoji: '🎲',
+    emoji: '🧪',
     kind: 'ranked',
     category: 'casino',
     available: false,
@@ -67,7 +68,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   dummy_pure: {
     id: 'dummy_pure',
     name: 'שולחן דמה',
-    emoji: '🎰',
+    emoji: '⚗️',
     kind: 'pure',
     category: 'casino',
     available: false,
@@ -111,11 +112,11 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   trivia_israel: triviaGame('trivia_israel', 'ישראל', '🕎', 'המדינה, המפה והאנשים'),
   trivia_sports: triviaGame('trivia_sports', 'ספורט', '⚽', 'כדורגל, אולימפיאדות ושיאים'),
   trivia_math: triviaGame('trivia_math', 'מתמטיקה', '➗', 'חשבון מהיר: מקישים את המספר'),
-  trivia_mix: triviaGame('trivia_mix', 'מיקס', '🎲', 'קצת מכל קטגוריה'),
+  trivia_mix: triviaGame('trivia_mix', 'מיקס', '🔀', 'קצת מכל קטגוריה'),
   impostor: {
     id: 'impostor',
     name: 'אימפוסטר',
-    emoji: '🕵️',
+    emoji: '🎭',
     kind: 'ranked',
     category: 'trivia',
     available: false,
@@ -145,7 +146,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   roulette: {
     id: 'roulette',
     name: 'רולטה',
-    emoji: '🎡',
+    emoji: '🔴',
     kind: 'house',
     category: 'casino',
     available: true,
@@ -193,6 +194,16 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 3,
     blurb: 'הופכים קלפים בתור, ובסמל זהה חוטפים את המקל',
+  },
+  liar: {
+    id: 'liar',
+    name: 'שקרן!',
+    emoji: '🎲',
+    kind: 'prize',
+    category: 'board',
+    available: true,
+    minPlayers: 2,
+    blurb: 'קוביות בכוס, מעלים טענות ומבלפים. צ׳יט! או בול!',
   },
   dummy_house: {
     id: 'dummy_house',

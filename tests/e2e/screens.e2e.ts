@@ -127,6 +127,7 @@ function snapshots(): Shot[] {
     'clue',
     'triples',
     'grab',
+    'liar',
   ];
   games.forEach((game, gi) => {
     const { history } = playEvening(ids, 1, 101 + gi, {
@@ -158,7 +159,7 @@ function snapshots(): Shot[] {
   // Stage 6.5: the round tables with 3, 6 and 10 seats (centring and spacing).
   for (const count of [3, 6, 10]) {
     const few = ids.slice(0, count);
-    (['blackjack', 'grab'] as GameId[]).forEach((game, gi) => {
+    (['blackjack', 'grab', 'liar'] as GameId[]).forEach((game, gi) => {
       const playing = playEvening(few, 1, 401 + count * 10 + gi, {
         config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
         vote: () => game,
@@ -168,6 +169,17 @@ function snapshots(): Shot[] {
       if (at) shots.push({ name: `${game}:p${count}`, evening: at, ids: few });
     });
   }
+  // Stage 7, "שקרן!": the cups open (a reveal) and a last-die round, with 6 players.
+  const liar = playEvening(ids.slice(0, 6), 1, 707, {
+    config: { chooser: 'host', gamePool: ['liar', 'coin_flip', 'crash'] },
+    vote: () => 'liar',
+  }).history.filter((s) => s.phase === 'playing');
+  const liarAt = (test: (g: { stage?: string; palifico?: unknown }) => boolean) =>
+    liar.find((s) => test((s.game ?? {}) as { stage?: string; palifico?: unknown }));
+  const reveal = liarAt((g) => g.stage === 'reveal');
+  if (reveal) shots.push({ name: 'liar:reveal', evening: reveal, ids: ids.slice(0, 6) });
+  const pal = liarAt((g) => g.stage === 'bidding' && !!g.palifico);
+  if (pal) shots.push({ name: 'liar:palifico', evening: pal, ids: ids.slice(0, 6) });
   // Trivia pictures (stage 5.5): a flag and a country shape on screen, mid-question.
   const geo = playEvening(ids, 1, 303, {
     config: { chooser: 'host', gamePool: ['trivia_geography', 'coin_flip', 'crash'] },

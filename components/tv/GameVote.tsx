@@ -5,6 +5,7 @@ import { PublicEveningState, PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import styles from './GameVote.module.css';
 import { Avatar } from '@/components/avatar';
+import { GameIcon } from '@/components/games/GameIcon';
 
 type Choice = NonNullable<PublicEveningState['choice']>;
 
@@ -54,15 +55,20 @@ export function GameVote({ choice, byId }: { choice: Choice; byId: Map<string, P
       .map(([pid]) => byId.get(pid))
       .filter(Boolean) as PublicPlayer[];
 
-  const title = !choice.picked
-    ? '🗳️ הצביעו בטלפון: מה משחקים עכשיו?'
-    : choice.pickedBy === 'wheel' && spinning
-      ? choice.wheelFrom && Object.keys(choice.votes).length > 0
-        ? '🎡 תיקו! הגלגל מכריע...'
-        : '🎡 אף אחד לא הצביע, הגלגל בוחר...'
-      : `${choice.options.find((o) => o.id === choice.picked)?.emoji ?? ''} ${
-          choice.options.find((o) => o.id === choice.picked)?.name ?? ''
-        }!`;
+  const title = !choice.picked ? (
+    '🗳️ הצביעו בטלפון: מה משחקים עכשיו?'
+  ) : choice.pickedBy === 'wheel' && spinning ? (
+    choice.wheelFrom && Object.keys(choice.votes).length > 0 ? (
+      '🎡 תיקו! הגלגל מכריע...'
+    ) : (
+      '🎡 אף אחד לא הצביע, הגלגל בוחר...'
+    )
+  ) : (
+    <>
+      <GameIcon id={choice.picked} />{' '}
+      {choice.options.find((o) => o.id === choice.picked)?.name ?? ''}!
+    </>
+  );
 
   return (
     <div className={styles.root}>
@@ -86,7 +92,9 @@ export function GameVote({ choice, byId }: { choice: Choice; byId: Map<string, P
               <div className={styles.count} data-zero={o.votes === 0 ? '' : undefined}>
                 <span key={o.votes}>{o.votes}</span>
               </div>
-              <span className={styles.emoji}>{o.emoji}</span>
+              <span className={styles.emoji}>
+                <GameIcon id={o.id} />
+              </span>
               <span className={styles.name}>{o.name}</span>
               <span className={styles.tag} data-kind={o.kind}>
                 {o.kind === 'pure' ? 'הימור חובה' : 'הימור אופציונלי'}

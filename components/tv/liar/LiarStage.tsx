@@ -1,0 +1,340 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Avatar } from '@/components/avatar';
+import { bidText, DieFace } from '@/components/liar/dice';
+import { cupLiftAt, liftOrder, verdictAt } from '@/components/liar/timeline';
+import { useHostClock } from '@/components/ui/useHostClock';
+import { PublicLiarState, PublicPlayer } from '@/lib/protocol';
+import { soundManager } from '@/lib/sound';
+import { tableMusic } from '@/lib/sound/music';
+import { LiarScene } from './LiarScene';
+import styles from './LiarStage.module.css';
+
+/**
+ * Stage 7, "שקרן!" on the TV: the 3D table (LiarScene) with a label on every cup
+ * (avatar, name, dice left as little dice, the turn ring), a status line on top,
+ * the bid big in the middle, this round's bids down the side, and the reveal: the
+ * live count as the cups lift, then the verdict with confetti or a red flash.
+ */
+export function LiarStage({ view, players }: { view: PublicLiarState; players: PublicPlayer[] }) {
+  const byId = new Map(players.map((p) => [p.id, p]));
+  const name = (id: string | null | undefined) => (id ? (byId.get(id)?.name ?? '?') : '?');
+  const color = (id: string | null | undefined) => (id ? (byId.get(id)?.color ?? '#ccc') : '#ccc');
+  const hostNow = useHostClock(view.now, view.stage === 'bidding', 200);
+  const [points, setPoints] = useState<Record<string, { x: number; y: number }>>({});
+
+  useEffect(() => {
+    tableMusic.setFlavor('tavern');
+    tableMusic.setMood(view.stage === 'reveal' ? 'tension' : 'lounge');
+  }, [view.stage]);
+  useEffect(() => () => tableMusic.stop(), []);
+
+  const jokers = !view.palifico;
+  const r = view.reveal;
+  const revealKey = r ? `${r.by}:${r.at}` : '';
+
+  // Sounds: the rattle on a new roll, a knock on a bid, the call, a heartbeat as the
+  // cups lift, the verdict.
+  const rollKey = view.stage === 'roll' ? `r${view.round}` : '';
+  useEffect(() => {
+    if (rollKey) soundManager.effect('rattle');
+  }, [rollKey]);
+  const bidKey = view.bid ? `${view.bid.by}:${view.bid.count}:${view.bid.face}` : '';
+  useEffect(() => {
+    if (bidKey) soundManager.effect('knock');
+  }, [bidKey]);
+  useEffect(() => {
+    if (view.stage === 'over') soundManager.effect('jackpot');
+  }, [view.stage]);
+
+  // The reveal clock: ms since the call, ticking locally.
+  const [since, setSince] = useState(-1);
+  useEffect(() => {
+    if (!r) {
+      setSince(-1);
+      return;
+    }
+    soundManager.effect(r.kind === 'calza' ? 'bull' : 'cheat');
+    const start = performance.now();
+    const cups = view.seats.length;
+    const timers: number[] = [];
+    for (let i = 0; i < cups; i++) {
+      timers.push(window.setTimeout(() => soundManager.effect('lift'), cupLiftAt(i)));
+      timers.push(window.setTimeout(() => soundManager.effect('heartbeat'), cupLiftAt(i) - 200));
+    }
+    const good = (r.kind === 'dudo' && r.loser === r.bid.by) || (r.kind === 'calza' && r.gainer);
+    timers.push(
+      window.setTimeout(() => soundManager.effect(good ? 'cheer' : 'lose'), verdictAt(cups)),
+    );
+    const iv = window.setInterval(() => setSince(performance.now() - start), 60);
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+      clearInterval(iv);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [revealKey]);
+
+  // The live count: dice that count under the cups lifted so far.
+  const order = useMemo(
+    () =>
+      r
+        ? liftOrder(
+            view.seats.map((s) => s.id),
+            r.bid.by,
+          )
+        : [],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [revealKey, view.seats.length],
+  );
+  const counts = (v: number) =>
+    !!r && (v === r.bid.face || (r.jokers && r.bid.face !== 1 && v === 1));
+  const lifted = (id: string) => r && since >= cupLiftAt(order.indexOf(id)) + 260;
+  const liveCount = r
+    ? order.filter(lifted).reduce((n, id) => n + (r.dice[id] ?? []).filter(counts).length, 0)
+    : 0;
+  const verdict = !!r && since >= verdictAt(view.seats.length);
+
+  const verdictText = (() => {
+    if (!r) return '';
+    const out = r.loser && view.seats.find((s) => s.id === r.loser)?.out;
+    const tail = out ? ` · ${name(r.loser)} יצא/ה מהמשחק` : '';
+    if (r.kind === 'calza')
+      return r.gainer
+        ? `🎯 בול מדויק! ${name(r.gainer)} מקבל/ת קובייה`
+        : `❌ לא בול! ${name(r.by)} מאבד/ת קובייה${tail}`;
+    return r.loser === r.bid.by
+      ? `🎯 צ'יט מוצלח! ${name(r.bid.by)} בלף/ה ומאבד/ת קובייה${tail}`
+      : `😬 היו מספיק! ${name(r.by)} מאבד/ת קובייה${tail}`;
+  })();
+  const good = !!r && ((r.kind === 'dudo' && r.loser === r.bid.by) || !!r.gainer);
+
+  const turnLeft = view.turnEndsAt ? Math.max(0, view.turnEndsAt - hostNow) : 0;
+  const turnTotal = 25000;
+
+  const banner = (() => {
+    if (view.stage === 'intro')
+      return <span>🎲 שקרן! מעלים טענות על כל הקוביות שבשולחן. לא מאמינים? צ׳יט!</span>;
+    if (view.stage === 'roll') return <span>🥤 מנערים את הכוסות... סיבוב {view.round}</span>;
+    if (view.stage === 'over')
+      return (
+        <span className={styles.win}>
+          🏆 {view.winner ? `${name(view.winner)} ניצח/ה!` : 'המשחק נגמר'}
+        </span>
+      );
+    if (r && verdict)
+      return (
+        <span className={good ? styles.good : styles.bad} key="v">
+          {verdictText}
+        </span>
+      );
+    if (r)
+      return (
+        <span className={r.kind === 'calza' ? styles.bull : styles.cheat}>
+          {r.kind === 'calza' ? '🎯 בול!' : "🚨 צ'יט!"} {name(r.by)}{' '}
+          {r.kind === 'calza' ? 'אומר/ת שיש בדיוק' : 'לא מאמין/ה ל'}-
+          {bidText(r.bid.count, r.bid.face, r.jokers)}
+        </span>
+      );
+    if (view.turn)
+      return (
+        <span>
+          תורו/ה של <b style={{ color: color(view.turn) }}>{name(view.turn)}</b>
+          {view.bid ? ': להעלות או צ׳יט!' : ': פותח/ת את הסיבוב'}
+        </span>
+      );
+    return null;
+  })();
+
+  return (
+    <div
+      className={styles.stage}
+      data-reveal={r ? '' : undefined}
+      data-flash={verdict ? (good ? 'good' : 'bad') : undefined}
+    >
+      <div className={styles.banner}>{banner}</div>
+      {view.palifico && view.stage !== 'over' && (
+        <div className={styles.palifico}>
+          ☝️ סיבוב קובייה אחרונה של {name(view.palifico.by)}: בלי ג׳וקרים
+          {view.palifico.face ? (
+            <>
+              , רק <DieFace face={view.palifico.face} joker={false} /> בסיבוב הזה
+            </>
+          ) : null}
+        </div>
+      )}
+
+      <div className={styles.table}>
+        <div className={styles.cssTable} />
+        <LiarScene
+          seats={view.seats.map((s) => ({ ...s, color: color(s.id) }))}
+          turn={view.stage === 'bidding' ? view.turn : null}
+          bid={view.bid}
+          jokers={jokers}
+          reveal={
+            r
+              ? {
+                  key: revealKey,
+                  dice: r.dice,
+                  face: r.bid.face,
+                  jokers: r.jokers,
+                  bidder: r.bid.by,
+                  loser: r.loser,
+                  gainer: r.gainer,
+                }
+              : null
+          }
+          rollKey={rollKey}
+          onLayout={setPoints}
+        />
+
+        {/* The bid, big in the middle (the 3D die floats just above it). */}
+        {view.bid && !r && view.stage === 'bidding' && (
+          <div className={styles.bid} key={bidKey}>
+            <span className={styles.bidCount}>{view.bid.count}</span>
+            <span className={styles.bidX}>×</span>
+            <DieFace face={view.bid.face} joker={jokers} size="1em" />
+            <span className={styles.bidBy} style={{ color: color(view.bid.by) }}>
+              {name(view.bid.by)}
+            </span>
+          </div>
+        )}
+        {view.stage === 'bidding' && !view.bid && (
+          <div className={styles.bidEmpty}>🎲 {view.totalDice} קוביות על השולחן</div>
+        )}
+
+        {/* The live count during the reveal. */}
+        {r && (
+          <div
+            className={styles.count}
+            data-verdict={verdict ? (good ? 'good' : 'bad') : undefined}
+          >
+            <span className={styles.countLabel}>
+              {r.kind === 'calza' ? 'בול על' : 'הטענה'}:{' '}
+              {bidText(r.bid.count, r.bid.face, r.jokers)}
+            </span>
+            <span className={styles.countNum} key={liveCount}>
+              {liveCount}
+            </span>
+            <span className={styles.countLabel}>
+              נמצאו{r.jokers && r.bid.face !== 1 ? ' (עם הג׳וקרים)' : ''}
+            </span>
+          </div>
+        )}
+
+        {view.seats.map((s) => {
+          const p = byId.get(s.id);
+          const pt = points[s.id];
+          if (!pt) return null;
+          const isTurn = view.stage === 'bidding' && view.turn === s.id;
+          const dice = r?.dice[s.id];
+          const showDice = !!dice && lifted(s.id);
+          return (
+            <div
+              key={s.id}
+              className={styles.seat}
+              style={{ left: `${pt.x}%`, top: `${pt.y}%`, ['--c' as string]: p?.color ?? '#888' }}
+              data-turn={isTurn ? '' : undefined}
+              data-out={s.out ? '' : undefined}
+              data-off={p?.connected === false ? '' : undefined}
+              data-loser={verdict && r?.loser === s.id ? '' : undefined}
+              data-winner={view.winner === s.id ? '' : undefined}
+            >
+              {isTurn && (
+                <svg className={styles.ring} viewBox="0 0 40 40" aria-hidden>
+                  <circle cx="20" cy="20" r="17" />
+                  <circle
+                    cx="20"
+                    cy="20"
+                    r="17"
+                    className={styles.ringLeft}
+                    style={{ strokeDashoffset: `${(1 - turnLeft / turnTotal) * 106.8}` }}
+                  />
+                </svg>
+              )}
+              <span className={styles.av}>
+                <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
+              </span>
+              <span className={styles.name}>
+                {p?.name ?? '?'}
+                {p?.connected === false && ' 📵'}
+              </span>
+              {showDice ? (
+                <span className={styles.diceRow}>
+                  {dice!.map((v, i) => (
+                    <DieFace
+                      key={i}
+                      face={v}
+                      color={p?.color}
+                      joker={r!.jokers}
+                      glow={counts(v)}
+                      className={counts(v) ? styles.hit : styles.miss}
+                    />
+                  ))}
+                </span>
+              ) : (
+                <span className={styles.diceLeft}>
+                  {s.out ? (
+                    <small>בחוץ</small>
+                  ) : (
+                    <>
+                      {Array.from({ length: s.dice }, (_, i) => (
+                        <i key={i} />
+                      ))}
+                      <b>{s.dice}</b>
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
+          );
+        })}
+
+        {verdict && good && <Confetti key={revealKey} />}
+      </div>
+
+      {view.history.length > 0 && view.stage !== 'over' && (
+        <ol className={styles.history}>
+          {view.history.slice(-7).map((b, i, arr) => (
+            <li
+              key={`${b.by}${b.count}${b.face}`}
+              data-last={i === arr.length - 1 ? '' : undefined}
+            >
+              <span style={{ color: color(b.by) }}>{name(b.by)}</span>
+              <b>{b.count}</b>×<DieFace face={b.face} joker={jokers} />
+            </li>
+          ))}
+        </ol>
+      )}
+      {view.watchers.length > 0 && (
+        <div className={styles.watchers}>👀 צופים: {view.watchers.map(name).join(', ')}</div>
+      )}
+    </div>
+  );
+}
+
+function Confetti() {
+  const bits = useRef(
+    Array.from({ length: 60 }, (_, i) => ({
+      left: Math.random() * 100,
+      delay: Math.random() * 0.6,
+      hue: (i * 47) % 360,
+      dur: 1.6 + Math.random() * 1.2,
+    })),
+  );
+  return (
+    <div className={styles.confetti} aria-hidden>
+      {bits.current.map((b, i) => (
+        <i
+          key={i}
+          style={{
+            left: `${b.left}%`,
+            animationDelay: `${b.delay}s`,
+            animationDuration: `${b.dur}s`,
+            background: `hsl(${b.hue} 90% 60%)`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
