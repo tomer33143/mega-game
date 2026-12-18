@@ -117,6 +117,7 @@ export function toPublicEvening(state: EveningState, realNow: number): PublicEve
     pendingIds: state.pendingIds ?? [],
     lateJoinChips: lateJoinChips(state),
     currentGame: state.currentGame ? gameInfo(state.currentGame) : null,
+    gamePlayers: state.phase === 'playing' ? (state.gamePlayers ?? null) : null,
     choice: state.choice ? toPublicChoice(state.choice, state.config.chooser ?? 'vote') : null,
     table: state.table
       ? {

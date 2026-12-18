@@ -25,6 +25,7 @@ export type GameId =
   | 'yaniv'
   | 'queen'
   | 'cheat'
+  | 'president'
   | 'impostor'
   | 'poker'
   | 'mafia';
@@ -237,6 +238,16 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 3,
     blurb: 'מניחים קלפים הפוכים ומצהירים. צ׳יט! תופס את השקרנים',
+  },
+  president: {
+    id: 'president',
+    name: 'פרזידנט',
+    emoji: '🎩',
+    kind: 'prize',
+    category: 'cards',
+    available: true,
+    minPlayers: 3,
+    blurb: 'נפטרים מהקלפים ראשונים. 2 חותך, פרזידנט לוקח מהאסול',
   },
   dummy_house: {
     id: 'dummy_house',

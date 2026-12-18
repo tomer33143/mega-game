@@ -246,6 +246,11 @@ export interface EveningState {
   table?: PureTable | null;
   /** The game played last (for "no repeat"). */
   lastPlayed?: GameId | null;
+  /**
+   * Who is in the running game. A phone that is asleep when the game starts only
+   * watches (stage 9). Missing = everyone (old backups).
+   */
+  gamePlayers?: string[] | null;
   /** M6 extras. Optional so evenings backed up before M6 still restore. */
   extras?: EveningExtras;
   /** Players who joined mid-evening; they enter at the next betting phase. */
@@ -411,10 +416,15 @@ export function hostPickGame(state: EveningState, gameId: GameId, now: number): 
 }
 
 /** Stage 7.5: the host read the rules out and pressed "start the game". */
-export function hostStartGame(state: EveningState, now: number, rng: Rng): EveningState {
+export function hostStartGame(
+  state: EveningState,
+  now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean = () => true,
+): EveningState {
   if (state.phase !== 'choosing' || !state.choice?.picked) throw new EveningError('WRONG_PHASE');
   if (!state.choice.rules) throw new EveningError('WRONG_PHASE');
-  return enterGame({ ...state, choice: { ...state.choice, rules: false } }, now, rng);
+  return enterGame({ ...state, choice: { ...state.choice, rules: false } }, now, rng, isConnected);
 }
 
 /** Stage 7.5: from the rules screen back to the picker (another game). */
@@ -608,10 +618,15 @@ function admitLateJoiners(state: EveningState, now: number): EveningState {
   return { ...state, economy, playerIds, pendingIds: [] };
 }
 
-function enterGame(state: EveningState, now: number, rng: Rng): EveningState {
+function enterGame(
+  state: EveningState,
+  now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean = () => true,
+): EveningState {
   const gameId = state.choice!.picked!;
   const kind = GAME_CATALOG[gameId].kind;
-  if (kind === 'house' || kind === 'prize') return enterDirectGame(state, now, rng);
+  if (kind === 'house' || kind === 'prize') return enterDirectGame(state, now, rng, isConnected);
   return kind === 'pure' ? enterBuyIn(state, now) : enterBetting(state, now);
 }
 
@@ -625,10 +640,20 @@ const housePrefix = (gameNumber: number) => `h${gameNumber}:`;
  * House and prize games start right away with everyone: no evening-level bets
  * and no buy-in. House games take their bets round by round inside the game.
  */
-function enterDirectGame(prev: EveningState, now: number, rng: Rng): EveningState {
+function enterDirectGame(
+  prev: EveningState,
+  now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean = () => true,
+): EveningState {
   const state = admitLateJoiners(prev, now);
   const gameId = state.choice!.picked!;
   const mod = getGameModule(gameId);
+  // Stage 9: a phone asleep at the start only watches. If that leaves too few for the
+  // game (someone dozed off on the rules screen), everyone plays as before.
+  const awake = state.playerIds.filter((id) => isConnected(id));
+  const seats =
+    awake.length > 0 && awake.length >= (mod?.minPlayers ?? 1) ? awake : state.playerIds;
   const base: EveningState = {
     ...state,
     phase: 'playing',
@@ -639,10 +664,11 @@ function enterDirectGame(prev: EveningState, now: number, rng: Rng): EveningStat
     table: null,
     extras: { ...getExtras(state), challenges: [], audience: {}, audienceClosesAt: null },
     game: null,
+    gamePlayers: seats,
   };
   if (!mod) return finishDirectGame(base, { kind: 'house' }, now);
   const game = mod.start({
-    playerIds: state.playerIds,
+    playerIds: seats,
     now,
     rng,
     finalGame: false,
@@ -975,6 +1001,7 @@ export function closeBuyIn(
     ...next,
     phase: 'playing',
     phaseEndsAt: null,
+    gamePlayers: seated,
     game: mod.start({
       playerIds: seated,
       now,
@@ -1600,7 +1627,7 @@ export function tick(state: EveningState, now: number, ctx: TickContext): Evenin
   if (state.phaseEndsAt === null || now < state.phaseEndsAt) return state;
   switch (state.phase) {
     case 'choosing':
-      if (state.choice?.picked) return enterGame(state, now, ctx.rng);
+      if (state.choice?.picked) return enterGame(state, now, ctx.rng, ctx.isConnected);
       return hostPicks(state)
         ? autoHostPick(state, now, ctx.rng)
         : resolveChoice(state, now, ctx.rng);
@@ -1611,13 +1638,18 @@ export function tick(state: EveningState, now: number, ctx: TickContext): Evenin
     case 'reveal': {
       // The game itself now runs until it reports its outcome.
       const mod = state.currentGame ? getGameModule(state.currentGame) : null;
+      // Stage 9: an asleep phone that did not bet only watches (a bettor always plays).
+      const bets = state.round?.locked ?? {};
+      const inGame = state.playerIds.filter((id) => ctx.isConnected(id) || (bets[id] ?? 0) > 0);
+      const playing = inGame.length >= (mod?.minPlayers ?? 1) ? inGame : state.playerIds;
       return {
         ...state,
         phase: 'playing',
         phaseEndsAt: null,
+        gamePlayers: playing,
         game: mod
           ? mod.start({
-              playerIds: state.playerIds,
+              playerIds: playing,
               now,
               rng: ctx.rng,
               finalGame: isFinalGame(state),

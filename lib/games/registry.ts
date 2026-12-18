@@ -8,6 +8,7 @@ import { liarModule } from './liar/module';
 import { yanivModule } from './yaniv/module';
 import { queenModule } from './queen/module';
 import { cheatModule } from './cheat/module';
+import { presidentModule } from './president/module';
 import { triplesModule } from './triples/module';
 import { dummyHouseModule } from './dummyHouse';
 import { dummyPureModule } from './dummyPure';
@@ -42,6 +43,7 @@ const MODULES: Record<string, GameModule<any, any, any>> = {
   yaniv: yanivModule,
   queen: queenModule,
   cheat: cheatModule,
+  president: presidentModule,
 };
 
 export function getGameModule(id: string): GameModule<any, any, any> | null {

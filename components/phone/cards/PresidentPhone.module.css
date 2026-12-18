@@ -1,0 +1,108 @@
+/* Stage 9, פרזידנט on the phone: the exchange switch, the request panel, the offer. */
+.switch {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(255, 210, 63, 0.5);
+}
+.switch button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.7);
+  background: transparent;
+}
+.switch button[data-on] {
+  color: #1a1200;
+  background: linear-gradient(180deg, #ffe680, #ffc21a);
+  box-shadow: 0 0 18px rgba(255, 200, 40, 0.55);
+}
+
+.panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.value {
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.2rem;
+  color: #111;
+  background: linear-gradient(180deg, #ffffff, #dfe4ee);
+  box-shadow: 0 3px 0 #8a92a6;
+  direction: ltr;
+}
+.value[data-red] {
+  font-size: 0.85rem;
+  color: #fff;
+  background: linear-gradient(180deg, #b44dff, #6b21a8);
+  box-shadow: 0 3px 0 #3f1366;
+}
+.value:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #8a92a6;
+}
+.value[data-miss] {
+  color: #fff;
+  background: linear-gradient(180deg, #ff4d6a, #c8102e);
+  animation: miss 0.18s ease-in-out 6 alternate;
+}
+@keyframes miss {
+  to {
+    transform: translateX(3px);
+    filter: brightness(1.4);
+  }
+}
+.missText {
+  position: absolute;
+  inset: auto 0 -1.6rem 0;
+  text-align: center;
+  font-weight: 900;
+  color: #ff6b88;
+  animation: fadeOut 1.4s ease-in forwards;
+}
+@keyframes fadeOut {
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.offer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.offerBtns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.offerBtns > * {
+  min-width: 9rem;
+}
+
+.pass {
+  font-size: 1.4rem;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .value {
+    min-height: 34px;
+    font-size: 1rem;
+  }
+}

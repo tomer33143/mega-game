@@ -33,6 +33,7 @@ import { TriplesPhone } from './TriplesPhone';
 import { GrabPhone } from './GrabPhone';
 import { LiarPhone } from './LiarPhone';
 import { CheatPhone } from './cards/CheatPhone';
+import { PresidentPhone } from './cards/PresidentPhone';
 import { QueenPhone } from './cards/QueenPhone';
 import { YanivPhone } from './cards/YanivPhone';
 import type {
@@ -42,6 +43,7 @@ import type {
   PrivateYanivState,
   PrivateQueenState,
   PrivateCheatState,
+  PrivatePresidentState,
   PrivateTriplesState,
   PublicClueState,
   PublicGrabState,
@@ -49,6 +51,7 @@ import type {
   PublicYanivState,
   PublicQueenState,
   PublicCheatState,
+  PublicPresidentState,
   PublicTriplesState,
 } from '@/lib/protocol';
 import { CrashPhone } from './house/CrashPhone';
@@ -125,6 +128,13 @@ export function EveningPanel({
   // Only players with a wallet this evening (late joiners wait for the next game).
   const players = roomPlayers.filter((p) => p.id in evening.wallets);
   const waiting = (evening.pendingIds ?? []).includes(me.id);
+  // Stage 9: asleep when the game started: this game only watches (poker seats on its own).
+  const watchOnly =
+    evening.phase === 'playing' &&
+    !!evening.gamePlayers &&
+    !evening.gamePlayers.includes(me.id) &&
+    evening.game?.kind !== 'poker' &&
+    !evening.table;
   const nameOf = (id: string | null) => players.find((p) => p.id === id)?.name ?? '';
   const rawBalance = wallet?.balance ?? evening.wallets[me.id] ?? 0;
   // Keep the prize a secret until my wheel stops turning.
@@ -201,15 +211,20 @@ export function EveningPanel({
           />
         )}
 
-        {evening.phase === 'playing' && evening.game && evening.game.kind !== 'coin_flip' && (
-          <PureGamePanel
-            evening={evening}
-            meId={me.id}
-            gamePrivate={gamePrivate}
-            players={players}
-            onAction={onGameAction}
-          />
-        )}
+        {watchOnly && <WatchOnly evening={evening} />}
+
+        {!watchOnly &&
+          evening.phase === 'playing' &&
+          evening.game &&
+          evening.game.kind !== 'coin_flip' && (
+            <PureGamePanel
+              evening={evening}
+              meId={me.id}
+              gamePrivate={gamePrivate}
+              players={players}
+              onAction={onGameAction}
+            />
+          )}
 
         {evening.phase === 'betting' && evening.betting && (
           <BettingView
@@ -224,7 +239,7 @@ export function EveningPanel({
           />
         )}
 
-        {evening.phase === 'playing' && evening.coinFlip && (
+        {!watchOnly && evening.phase === 'playing' && evening.coinFlip && (
           <CoinPanel coin={evening.coinFlip} meId={me.id} onGuess={onGuess} />
         )}
 
@@ -455,6 +470,22 @@ function BuyInView({
   );
 }
 
+/**
+ * Stage 9: the phone was asleep when the game started, so this game it only watches
+ * (poker keeps its own spectator screen with side bets).
+ */
+function WatchOnly({ evening }: { evening: PublicEveningState }) {
+  return (
+    <div className={styles.center} data-testid="watch-only">
+      <p className={styles.big}>
+        👀 <GameIcon id={evening.currentGame?.id} /> {evening.currentGame?.name}
+      </p>
+      <p className={styles.sub}>הטלפון היה כבוי כשהמשחק התחיל, אז הפעם צופים. הביטו בטלוויזיה!</p>
+      <p className={styles.sub}>נכנסים שוב במשחק הבא 🙌</p>
+    </div>
+  );
+}
+
 /** A pure game on the common interface: poker has its own screen. */
 function PureGamePanel({
   evening,
@@ -562,6 +593,17 @@ function PureGamePanel({
         meId={meId}
         view={evening.game.view as PublicQueenState}
         me={gamePrivate?.kind === 'queen' ? (gamePrivate.view as PrivateQueenState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'president') {
+    return (
+      <PresidentPhone
+        meId={meId}
+        view={evening.game.view as PublicPresidentState}
+        me={gamePrivate?.kind === 'president' ? (gamePrivate.view as PrivatePresidentState) : null}
         players={players}
         onAction={onAction}
       />

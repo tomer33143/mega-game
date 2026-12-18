@@ -906,6 +906,8 @@ export function TvLobby() {
                   onPause={eveningHost.pause}
                   onResume={eveningHost.resume}
                   onEndGameNow={eveningHost.endGameNow}
+                  roomCode={room.code}
+                  joinUrl={fullJoinUrl}
                   reactions={eveningHost.reactions}
                   onEndEvening={handleEndEvening}
                 />

@@ -116,6 +116,12 @@
   z-index: 4;
   overflow: visible;
 }
+.arrow path[data-step='give'] {
+  stroke: #ff7ad9;
+}
+.arrow path[data-step='done'] {
+  opacity: 0.25;
+}
 .arrow path {
   fill: none;
   stroke: #ffd23f;

@@ -475,9 +475,9 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   const endEvening = useCallback(() => commit((s) => finishEvening(s, Date.now())), [commit]);
   /** Stage 7.5: "▶ התחל משחק" on the rules screen, and "משחק אחר" back to the picker. */
   const startGame = useCallback(() => {
-    const err = commit((s) => hostStartGame(s, Date.now(), cryptoRandom));
+    const err = commit((s) => hostStartGame(s, Date.now(), cryptoRandom, isConnected));
     if (!err) soundManager.play('transition');
-  }, [commit]);
+  }, [commit, isConnected]);
   const unpickGame = useCallback(() => commit((s) => hostUnpickGame(s)), [commit]);
   /** Stage 7.5: "⏸ עצור", "▶ המשך" and "⏹ סיום המשחק עכשיו". */
   const pause = useCallback(() => commit((s) => hostPause(s, Date.now())), [commit]);

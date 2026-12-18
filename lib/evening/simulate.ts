@@ -28,6 +28,14 @@ import {
 } from '@/lib/games/yaniv/module';
 import { autoOffer as queenAutoOffer, type QueenState } from '@/lib/games/queen/module';
 import { autoMove as cheatAutoMove, type CheatState } from '@/lib/games/cheat/module';
+import {
+  autoMove as presidentAutoMove,
+  isCutCard,
+  power as presPower,
+  readPlay,
+  sortByPower,
+  type PresidentState,
+} from '@/lib/games/president/module';
 import { handTotal, legalMoves } from '@/lib/games/blackjack/rules';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { checkBalance } from '@/lib/economy';
@@ -277,6 +285,55 @@ registerBot('cheat', (game, rng, isConnected) => {
   if (g.stock.length && rng() < 0.1) return [{ playerId: g.turn, action: { type: 'draw' } }];
   const m = cheatAutoMove(g, g.turn);
   return [{ playerId: g.turn, action: { type: 'play', ...m } }];
+});
+
+// פרזידנט: follows with the lowest group that beats the pile, cuts now and then, else
+// passes; in the exchange it asks the panel, sometimes negotiates, and gives its lowest.
+registerBot('president', (game, rng, isConnected) => {
+  const g = game as PresidentState;
+  if (g.stage === 'exchange' && g.swaps) {
+    const out: ReturnType<GameBot> = [];
+    for (const sw of g.swaps) {
+      if (sw.step === 'done' || !isConnected(sw.top) || rng() < 0.3) continue;
+      if (sw.step === 'give') {
+        out.push({
+          playerId: sw.top,
+          action: { type: 'give', cards: sortByPower(g.hands[sw.top]).slice(0, sw.need) },
+        });
+      } else if (sw.mode === 'panel') {
+        if (rng() < 0.15) out.push({ playerId: sw.top, action: { type: 'mode', mode: 'veto' } });
+        else
+          out.push({
+            playerId: sw.top,
+            action: { type: 'ask', power: 10 + Math.floor(rng() * 7) },
+          });
+      } else if (sw.offer) {
+        out.push({ playerId: sw.top, action: { type: rng() < 0.35 ? 'veto' : 'accept' } });
+      } else if (isConnected(sw.bottom)) {
+        const pool = g.hands[sw.bottom].filter((c) => !sw.vetoed.includes(c));
+        if (pool.length)
+          out.push({
+            playerId: sw.bottom,
+            action: { type: 'offer', card: pool[Math.floor(rng() * pool.length)] },
+          });
+      }
+    }
+    return out.slice(0, 1);
+  }
+  if (g.stage !== 'turn' || !g.turn || !isConnected(g.turn) || rng() < 0.1) return [];
+  const id = g.turn;
+  if (!g.top) return [{ playerId: id, action: presidentAutoMove(g, id) }];
+  const hand = sortByPower(g.hands[id]);
+  const n = g.top.cards.length;
+  const byPower = new Map<number, string[]>();
+  for (const c of hand)
+    if (!isCutCard(c)) byPower.set(presPower(c), [...(byPower.get(presPower(c)) ?? []), c]);
+  for (const [p, cards] of byPower)
+    if (p > g.top.power && cards.length >= n && readPlay(cards.slice(0, n)))
+      return [{ playerId: id, action: { type: 'play', cards: cards.slice(0, n) } }];
+  const cut = hand.find(isCutCard);
+  if (cut && rng() < 0.35) return [{ playerId: id, action: { type: 'play', cards: [cut] } }];
+  return [{ playerId: id, action: { type: 'pass' } }];
 });
 
 registerBot('crash', (game, rng, isConnected) => {

@@ -158,3 +158,104 @@ export interface PrivateCheatState {
   /** I may call "צ'יט!" now (someone else's play is open). */
   canCall: boolean;
 }
+
+// --- פרזידנט (stage 9) ----------------------------------------------------------------------
+
+export type PresidentTitle = 'president' | 'vp' | 'citizen' | 'viceAsshole' | 'asshole';
+
+/** One pair in the exchange: the top title takes from the bottom one, then gives back. */
+export interface PresidentSwap {
+  top: string;
+  bottom: string;
+  need: number;
+  /** How many the top has taken so far. */
+  got: number;
+  /** panel: the top asks by value; veto: the bottom offers a card at a time. */
+  mode: 'panel' | 'veto';
+  /** A card is on offer (veto mode); its face only in the top's private view. */
+  offered: boolean;
+  vetoed: number;
+  step: 'take' | 'give' | 'done';
+  /** The last thing that happened, for the TV arrows. */
+  event: { kind: 'take' | 'veto' | 'miss' | 'give' | 'offer'; at: number; cards?: string[] } | null;
+}
+
+export interface PresidentPlay {
+  by: string;
+  cards: string[];
+  /** 3 … 16 (2 is 15, a joker 16); the power the group plays as. */
+  power: number;
+  cut: boolean;
+  at: number;
+}
+
+export interface PublicPresidentState {
+  stage: 'intro' | 'exchange' | 'threes' | 'turn' | 'roundEnd' | 'over';
+  stageEndsAt: number | null;
+  round: number;
+  rounds: number;
+  finalRound: boolean;
+  multiplier: number;
+  seats: Array<{
+    id: string;
+    cards: number;
+    score: number;
+    /** The title from the last round (null in round 1). */
+    title: PresidentTitle | null;
+    /** Finished this round: their place (0 = first), or null. */
+    place: number | null;
+    /** Finished with a 2: an automatic asshole. */
+    twoOut: boolean;
+    passed: boolean;
+  }>;
+  watchers: string[];
+  /** The play on top of the pile (cards on the table are open). */
+  top: PresidentPlay | null;
+  /** Cards in the current trick. */
+  pileCount: number;
+  turn: string | null;
+  turnEndsAt: number | null;
+  last: (PresidentPlay & { kind: 'play' }) | { kind: 'pass'; by: string; at: number } | null;
+  /** The pile was cut: by a 2, a joker or everyone passing. */
+  cut: { by: string; how: 'two' | 'joker' | 'pass'; at: number } | null;
+  /** Finished with a 2 just now (the siren). */
+  twoOutAt: { id: string; at: number } | null;
+  /** The 3s each player threw at the start of the round. */
+  threes: Record<string, string[]>;
+  exchange: PresidentSwap[] | null;
+  roundResult: {
+    order: string[];
+    titles: Record<string, PresidentTitle>;
+    points: Record<string, number>;
+    multiplier: number;
+  } | null;
+  finishOrder: string[];
+  winner: string | null;
+  stopAfterRound: boolean;
+  now: number;
+}
+
+export interface PrivatePresidentState {
+  hand: string[];
+  myTurn: boolean;
+  /** Cards that can be part of a legal play now (the others are dimmed). */
+  playable: string[];
+  canPass: boolean;
+  swap: {
+    role: 'top' | 'bottom';
+    other: string;
+    need: number;
+    step: PresidentSwap['step'];
+    mode: PresidentSwap['mode'];
+    /** Top: the cards taken so far; bottom: the cards taken from me. */
+    got: string[];
+    /** Top: the card on offer; bottom: the card I offered. */
+    offer: string | null;
+    /** Bottom: the cards the top vetoed (may not be offered again). */
+    vetoed: string[];
+    /** Top, panel: the last value asked and whether it was there. */
+    ask: { power: number; ok: boolean; at: number } | null;
+    /** Bottom: the cards the top gave me. */
+    received: string[];
+  } | null;
+}

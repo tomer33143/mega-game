@@ -88,7 +88,7 @@ function shiftTimes<T>(value: T): T {
   let latest = 0;
   const scan = (v: unknown, key = '') => {
     if (typeof v === 'number') {
-      if (/^(at|startedAt|stageStartedAt|joinedAt)$/.test(key) && v > 1e12)
+      if (/^(at|ts|startedAt|stageStartedAt|joinedAt)$/.test(key) && v > 1e12)
         latest = Math.max(latest, v);
     } else if (Array.isArray(v)) v.forEach((x) => scan(x));
     else if (v && typeof v === 'object')
@@ -132,6 +132,7 @@ function snapshots(): Shot[] {
     'yaniv',
     'queen',
     'cheat',
+    'president',
   ];
   games.forEach((game, gi) => {
     const { history } = playEvening(ids, 1, 101 + gi, {
@@ -163,15 +164,17 @@ function snapshots(): Shot[] {
   // Stage 6.5: the round tables with 3, 6 and 10 seats (centring and spacing).
   for (const count of [3, 6, 10]) {
     const few = ids.slice(0, count);
-    (['blackjack', 'grab', 'liar', 'yaniv', 'queen', 'cheat'] as GameId[]).forEach((game, gi) => {
-      const playing = playEvening(few, 1, 401 + count * 10 + gi, {
-        config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
-        vote: () => game,
-        bet: () => 50,
-      }).history.filter((s) => s.phase === 'playing');
-      const at = playing[Math.floor(playing.length * 0.5)];
-      if (at) shots.push({ name: `${game}:p${count}`, evening: at, ids: few });
-    });
+    (['blackjack', 'grab', 'liar', 'yaniv', 'queen', 'cheat', 'president'] as GameId[]).forEach(
+      (game, gi) => {
+        const playing = playEvening(few, 1, 401 + count * 10 + gi, {
+          config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
+          vote: () => game,
+          bet: () => 50,
+        }).history.filter((s) => s.phase === 'playing');
+        const at = playing[Math.floor(playing.length * 0.5)];
+        if (at) shots.push({ name: `${game}:p${count}`, evening: at, ids: few });
+      },
+    );
   }
   // Stage 7, "שקרן!": the cups open (a reveal) and a last-die round, with 6 players.
   const liar = playEvening(ids.slice(0, 6), 1, 707, {
@@ -190,6 +193,19 @@ function snapshots(): Shot[] {
     ['queen', 'queen:take', (g) => g.stage === 'take'],
     ['queen', 'queen:over', (g) => g.stage === 'over'],
     ['cheat', 'cheat:call', (g) => g.stage === 'reveal'],
+    // Stage 9, פרזידנט: the exchange, a cut, the standings, the final round's sign.
+    ['president', 'president:exchange', (g) => g.stage === 'exchange'],
+    [
+      'president',
+      'president:cut',
+      (g) =>
+        g.stage === 'turn' &&
+        (g.cut as { how?: string } | null)?.how === 'two' &&
+        (g.cut as { at?: number }).at === (g.last as { at?: number } | null)?.at,
+    ],
+    ['president', 'president:round', (g) => g.stage === 'roundEnd'],
+    ['president', 'president:final', (g) => g.stage === 'threes' && g.round === g.rounds],
+    ['president', 'president:over', (g) => g.stage === 'over'],
   ];
   moments.forEach(([game, name, test], i) => {
     const at = playEvening(ids.slice(0, 6), 1, 808 + i, {
@@ -198,7 +214,14 @@ function snapshots(): Shot[] {
     }).history.find(
       (s) => s.phase === 'playing' && test((s.game ?? {}) as Record<string, unknown>),
     );
-    if (at) shots.push({ name, evening: at, ids: ids.slice(0, 6) });
+    if (!at) return;
+    // A short moment (a sign, a reveal) stays on screen for the shot.
+    const g = at.game as { stageEndsAt?: number | null } | null;
+    const hold =
+      g && typeof g.stageEndsAt === 'number'
+        ? { ...at, game: { ...g, stageEndsAt: g.stageEndsAt + 120_000 } as typeof at.game }
+        : at;
+    shots.push({ name, evening: hold, ids: ids.slice(0, 6) });
   });
   // Trivia pictures (stage 5.5): a flag and a country shape on screen, mid-question.
   const geo = playEvening(ids, 1, 303, {
@@ -231,6 +254,16 @@ function snapshots(): Shot[] {
       };
       shots.push({ name: `rules:${game}`, evening: hostPickGame(gated, game, 0), ids });
     }
+  // Stage 9: the picker itself (categories, then one category's games) beside the way in.
+  if (choosing) {
+    const open: EveningState = {
+      ...choosing,
+      phaseEndsAt: null,
+      config: { ...choosing.config, chooser: 'host' },
+      choice: { ...choosing.choice!, picked: null, pickedBy: null },
+    };
+    shots.push({ name: 'picker', evening: open, ids });
+  }
   const mid = shots.find((x) => x.name === 'poker:mid')?.evening;
   // Paused at the snapshot's own last moment, so `shiftTimes` moves it with the rest.
   const lastTs = (e: EveningState) => e.economy.ledger[e.economy.ledger.length - 1]?.ts ?? 0;

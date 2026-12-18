@@ -23,6 +23,7 @@ export function CardHand({
   group = false,
   tags,
   disabled = false,
+  dim,
   color = 'var(--neon-cyan)',
 }: {
   cards: string[];
@@ -33,6 +34,8 @@ export function CardHand({
   /** A label over some cards (#1, #2…). */
   tags?: Record<string, string>;
   disabled?: boolean;
+  /** Cards that cannot be played now: dimmed a little (still tappable). */
+  dim?: string[];
   color?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -123,7 +126,11 @@ export function CardHand({
             onClick={() => tap(it)}
             aria-pressed={on}
           >
-            <PlayingCard card={it.card} style={{ ['--w' as string]: `${w}px` }} />
+            <PlayingCard
+              card={it.card}
+              dim={!!dim && it.all.every((c) => dim.includes(c))}
+              style={{ ['--w' as string]: `${w}px` }}
+            />
             {dense && it.count > 1 && (
               <span className={styles.count}>
                 {on ? `${it.picked}/${it.count}` : `×${it.count}`}

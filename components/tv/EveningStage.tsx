@@ -18,6 +18,7 @@ import {
 import { TowerCard } from './BetReveal';
 import { GameVote } from './GameVote';
 import { GamePicker } from './GamePicker';
+import { JoinPanel } from './JoinPanel';
 import { PokerStage } from './poker/PokerStage';
 import { TriviaStage } from './trivia/TriviaStage';
 import { ClueStage } from './clue/ClueStage';
@@ -25,6 +26,7 @@ import { TriplesStage } from './triples/TriplesStage';
 import { GrabStage } from './grab/GrabStage';
 import { LiarStage } from './liar/LiarStage';
 import { CheatStage } from './cards/CheatStage';
+import { PresidentStage } from './cards/PresidentStage';
 import { QueenStage } from './cards/QueenStage';
 import { YanivStage } from './cards/YanivStage';
 import type {
@@ -34,6 +36,7 @@ import type {
   PublicYanivState,
   PublicQueenState,
   PublicCheatState,
+  PublicPresidentState,
   PublicTriplesState,
 } from '@/lib/protocol';
 import { CrashStage } from './house/CrashStage';
@@ -74,6 +77,9 @@ interface EveningStageProps {
   onPause?: () => void;
   onResume?: () => void;
   onEndGameNow?: () => void;
+  /** Stage 9: the way in (QR and code) beside the game picker. */
+  roomCode?: string;
+  joinUrl?: string;
 }
 
 function useNow(intervalMs = 200): number {
@@ -157,6 +163,8 @@ export function EveningStage({
   onPause,
   onResume,
   onEndGameNow,
+  roomCode,
+  joinUrl,
 }: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
@@ -367,12 +375,21 @@ export function EveningStage({
             (pub.choice.chooser === 'host' && pub.choice.rules && pub.choice.picked ? (
               <GameRules gameId={pub.choice.picked} onStart={onStartGame} onBack={onUnpickGame} />
             ) : pub.choice.chooser === 'host' ? (
-              <GamePicker
-                choice={pub.choice}
-                onPick={onPickGame}
-                players={Object.keys(pub.wallets).length}
-                lastPlayed={evening.lastPlayed ?? null}
-              />
+              <div className={styles.pickerRow}>
+                <div className={styles.pickerMain}>
+                  <GamePicker
+                    choice={pub.choice}
+                    onPick={onPickGame}
+                    players={Object.keys(pub.wallets).length}
+                    lastPlayed={evening.lastPlayed ?? null}
+                  />
+                </div>
+                {roomCode && joinUrl && (
+                  <div className={styles.pickerSide}>
+                    <JoinPanel code={roomCode} joinUrl={joinUrl} players={players} />
+                  </div>
+                )}
+              </div>
             ) : (
               <GameVote choice={pub.choice} byId={byId} />
             ))}
@@ -566,6 +583,14 @@ export function EveningStage({
               <QueenStage
                 key={pub.gameNumber}
                 view={pub.game.view as PublicQueenState}
+                players={players}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'president' && (
+              <PresidentStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicPresidentState}
                 players={players}
               />
             )}

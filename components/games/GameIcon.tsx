@@ -480,6 +480,30 @@ function BlackQueen() {
   );
 }
 
+/** פרזידנט: a 2 that cuts and an ace under a gold crown, a slash through the pile. */
+function President() {
+  return (
+    <>
+      <MiniCard x={11} y={27} rot={-16} rank="A" suit="♥" red />
+      <MiniCard x={31} y={27} rot={14} rank="2" suit="♠" />
+      <path
+        d="M17 21 L20 7 L26 15 L32 4 L38 15 L44 7 L47 21 Z"
+        fill="#ffd23f"
+        stroke="#a86b00"
+        strokeWidth="1.2"
+      />
+      <circle cx="32" cy="4" r="2.2" fill="#ff4f6d" />
+      <path
+        d="M8 58 L56 30"
+        stroke="#ff3b5c"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        opacity="0.9"
+      />
+    </>
+  );
+}
+
 /** צ'יט: two face-down cards on the pile and a red "!" bubble. */
 function Cheat() {
   const back = (x: number, rot: number) => (
@@ -540,6 +564,7 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   yaniv: { svg: Yaniv },
   queen: { svg: BlackQueen },
   cheat: { svg: Cheat },
+  president: { svg: President },
 };
 
 /**

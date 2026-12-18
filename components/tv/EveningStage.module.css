@@ -770,3 +770,30 @@
   display: flex;
   gap: 1rem;
 }
+
+/* Stage 9: the picker with the way in (QR, code, players) beside it. */
+.pickerRow {
+  display: flex;
+  align-items: center;
+  gap: 1.6vw;
+  width: 100%;
+}
+.pickerMain {
+  flex: 1;
+  min-width: 0;
+}
+.pickerSide {
+  flex: 0 0 clamp(290px, 26vw, 560px);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+@media (orientation: portrait) {
+  .pickerRow {
+    flex-direction: column;
+  }
+  .pickerSide {
+    flex-basis: auto;
+    width: min(100%, 560px);
+  }
+}

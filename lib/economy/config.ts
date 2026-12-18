@@ -315,3 +315,30 @@ export const CHEAT_REVEAL_SECONDS = 5;
 export const CHEAT_INTRO_SECONDS = 5;
 export const CHEAT_OVER_SECONDS = 9;
 export const CHEAT_MAX_SECONDS = 1200;
+
+// --- Stage 9: פרזידנט (President) --------------------------------------------------------
+export const PRES_PRIZE_PER_PLAYER = 100;
+export const PRES_MIN_SEATS = 3;
+export const PRES_MAX_SEATS = 8;
+/** Rounds in a session; the last one counts ×PRES_FINAL_MULTIPLIER. */
+export const PRES_ROUNDS = 10;
+export const PRES_FINAL_MULTIPLIER = 3;
+/** Points per round by title. */
+export const PRES_POINTS_PRESIDENT = 4;
+export const PRES_POINTS_VP = 3;
+export const PRES_POINTS_CITIZEN = 2;
+export const PRES_POINTS_VICE_ASSHOLE = 1;
+export const PRES_POINTS_ASSHOLE = 0;
+/** Cards the president / the vice president take (and give back). */
+export const PRES_SWAP_PRESIDENT = 2;
+export const PRES_SWAP_VP = 1;
+export const PRES_TURN_SECONDS = 30;
+export const PRES_ASLEEP_TURN_SECONDS = 3;
+/** The whole exchange phase; then it finishes itself (best cards up, lowest back). */
+export const PRES_EXCHANGE_SECONDS = 60;
+export const PRES_INTRO_SECONDS = 5;
+/** Everyone's 3s fly to the middle. The final round shows its banner here. */
+export const PRES_THREES_SECONDS = 3;
+export const PRES_FINAL_BANNER_SECONDS = 4;
+export const PRES_ROUND_END_SECONDS = 7;
+export const PRES_OVER_SECONDS = 10;

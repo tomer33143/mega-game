@@ -231,7 +231,10 @@ class SoundManager {
       | 'slam'
       | 'yaniv'
       | 'assaf'
-      | 'queen',
+      | 'queen'
+      | 'cut'
+      | 'siren'
+      | 'crown',
   ): void {
     switch (name) {
       case 'pop':
@@ -403,6 +406,39 @@ class SoundManager {
           delay: 0.3,
         });
         this.noise(0.5, 0.06, 1200, true);
+        break;
+      case 'cut':
+        // Stage 9, "חתך!": a laser sweep through the pile and a hiss.
+        this.blip({ freq: 2400, endFreq: 180, duration: 0.28, gain: 0.12, type: 'sawtooth' });
+        this.noise(0.22, 0.2, 5200);
+        this.blip({ freq: 90, endFreq: 50, duration: 0.25, gain: 0.22, type: 'sine', delay: 0.06 });
+        break;
+      case 'siren':
+        // Finished with a 2: a comic siren, up and down twice.
+        [0, 0.36].forEach((d) => {
+          this.blip({
+            freq: 660,
+            endFreq: 990,
+            duration: 0.18,
+            gain: 0.09,
+            type: 'square',
+            delay: d,
+          });
+          this.blip({
+            freq: 990,
+            endFreq: 660,
+            duration: 0.18,
+            gain: 0.09,
+            type: 'square',
+            delay: d + 0.18,
+          });
+        });
+        break;
+      case 'crown':
+        // A new president: a bright little fanfare.
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.3, gain: 0.09, type: 'triangle', delay: i * 0.09 }),
+        );
         break;
       case 'queen':
         // The black queen revealed: a deep dark chord and a sweep.

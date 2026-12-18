@@ -217,6 +217,8 @@ export interface PublicEveningState {
   /** What a late joiner would start with right now. */
   lateJoinChips: number;
   currentGame: PublicGameInfo | null;
+  /** Stage 9: who is in the running game (an asleep phone at the start only watches). */
+  gamePlayers?: string[] | null;
   /** The vote on the next game (stage 3). */
   choice: {
     /** Stage 4: 'host' = the host picks on the TV, phones wait. */
