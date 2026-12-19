@@ -146,7 +146,7 @@ export function TvLobby() {
     debugLog(`🤖 bot removed: ${target.name}`);
   }, []);
 
-  /** Stage 10: a new bot, from a phone (`BOT_ADD`) or the TV's own button. Lobby or between games. */
+  /** Stage 10: a new bot, from the TV's own button only. Lobby or between games. */
   const addBotNow = useCallback((level: BotLevel, by: string) => {
     const current = roomRef.current;
     if (!current) return;
@@ -474,7 +474,7 @@ export function TvLobby() {
           reason: outcome.reason,
           message:
             outcome.reason === 'ROOM_FULL' && botsHere
-              ? 'החדר מלא. אפשר להסיר בוט כדי לפנות מקום (בטלוויזיה או בטלפון של שחקן/ית)'
+              ? 'החדר מלא. אפשר לבקש מהמארח להסיר בוט בטלוויזיה כדי לפנות מקום'
               : outcome.message,
           sessionId: msg.sessionId,
         };
@@ -505,25 +505,6 @@ export function TvLobby() {
       if (next === current) return;
       roomRef.current = next;
       setRoom(next);
-    });
-
-    // Stage 10: any player adds a bot, or removes any bot (lobby or between games).
-    onMessage<ActionChannelMessage>(actionsCh, 'BOT_ADD', (msg) => {
-      if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'BOT_ADD') return;
-      const current = roomRef.current;
-      const who = current?.players.find((p) => p.id === msg.playerId);
-      if (!current || !who || who.secret !== msg.token || who.isBot) return;
-      const level: BotLevel = (['easy', 'normal', 'shark'] as const).includes(msg.level)
-        ? msg.level
-        : 'normal';
-      addBotNow(level, who.name);
-    });
-    onMessage<ActionChannelMessage>(actionsCh, 'BOT_REMOVE', (msg) => {
-      if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'BOT_REMOVE') return;
-      const current = roomRef.current;
-      const who = current?.players.find((p) => p.id === msg.playerId);
-      if (!current || !who || who.secret !== msg.token) return;
-      removeBotNow(msg.botId);
     });
 
     // Stage 2: bets, game choice and wheel pulls from phones
@@ -1045,6 +1026,7 @@ export function TvLobby() {
                   onEndGameNow={eveningHost.endGameNow}
                   roomCode={room.code}
                   joinUrl={fullJoinUrl}
+                  onRemoveBot={removeBotNow}
                   onAddBot={
                     room.players.length < room.maxPlayers
                       ? (level) => addBotNow(level, 'TV')

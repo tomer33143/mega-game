@@ -62,7 +62,6 @@ import { ResultCard } from './ResultCard';
 import { PlayerTag } from '@/components/avatar';
 import { RulesPhone } from '@/components/rules/GameRules';
 import { GameIcon } from '@/components/games/GameIcon';
-import { BotControls, type BotLevelChoice } from './BotControls';
 
 interface EveningPanelProps {
   evening: PublicEveningState;
@@ -83,9 +82,6 @@ interface EveningPanelProps {
   onAudienceBet: (targetId: string, amount: number) => void;
   /** "Continue" on the results screen (no timer between games). */
   onReady: () => void;
-  /** Stage 10: add or remove a bot between games. */
-  onAddBot?: (level: BotLevelChoice) => void;
-  onRemoveBot?: (botId: string) => void;
 }
 
 const chips = (n: number) => n.toLocaleString('he-IL');
@@ -126,8 +122,6 @@ export function EveningPanel({
   onSpin,
   onAudienceBet,
   onReady,
-  onAddBot,
-  onRemoveBot,
   players: roomPlayers,
 }: EveningPanelProps) {
   const secondsLeft = useSecondsLeft(deadline);
@@ -205,9 +199,6 @@ export function EveningPanel({
       <div className={styles.body}>
         {evening.phase === 'choosing' && evening.choice && (
           <ChoosingView evening={evening} meId={me.id} onChoose={onChoose} />
-        )}
-        {evening.phase === 'choosing' && !evening.choice?.picked && onAddBot && onRemoveBot && (
-          <BotControls players={roomPlayers} onAdd={onAddBot} onRemove={onRemoveBot} />
         )}
 
         {evening.phase === 'buyin' && evening.table && (

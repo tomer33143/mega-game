@@ -58,7 +58,6 @@ import { initPhoneFx } from '@/lib/device/phoneFx';
 import { AvatarStudio } from './AvatarStudio';
 import { CodeInputBoxes } from './CodeInputBoxes';
 import { PhoneSheet } from './PhoneSheet';
-import { BotControls, type BotLevelChoice } from './BotControls';
 import { EveningPanel } from './EveningPanel';
 import { ReactionButton } from './ReactionButton';
 import styles from './PhoneController.module.css';
@@ -615,15 +614,6 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     [],
   );
 
-  // Stage 10: any player adds a bot or removes any bot (the host decides when it is allowed).
-  const [botSheetFor, setBotSheetFor] = useState<string | null>(null);
-  const handleAddBot = (level: BotLevelChoice) =>
-    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'BOT_ADD', ...c, level }));
-  const handleRemoveBot = (botId: string) => {
-    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'BOT_REMOVE', ...c, botId }));
-    setBotSheetFor(null);
-  };
-
   const handleBet = (roundId: string, amount: number, confirm: boolean) =>
     sendAction((c) => ({
       v: PROTOCOL_VERSION,
@@ -899,8 +889,6 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
               onSpin={handleSpin}
               onAudienceBet={handleAudienceBet}
               onReady={handleReady}
-              onAddBot={handleAddBot}
-              onRemoveBot={handleRemoveBot}
             />
           </Card>
         )}
@@ -965,20 +953,11 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
                       data-off={p.connected ? undefined : ''}
                       style={{ ['--c' as string]: p.color }}
                       title={p.name}
-                      role={p.isBot ? 'button' : undefined}
-                      onClick={p.isBot ? () => setBotSheetFor(p.id) : undefined}
                     >
                       <Avatar value={p.avatar} color={p.color} />
                     </span>
                   ))}
                 </div>
-                <BotControls
-                  players={roster}
-                  onAdd={handleAddBot}
-                  onRemove={handleRemoveBot}
-                  openFor={botSheetFor}
-                  onOpenChange={(o) => !o && setBotSheetFor(null)}
-                />
               </div>
 
               <p className={styles.subtitle}>

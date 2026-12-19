@@ -20,12 +20,15 @@ export function JoinPanel({
   joinUrl,
   players,
   onAddBot,
+  onRemoveBot,
 }: {
   code: string;
   joinUrl: string;
   players: PublicPlayer[];
   /** Stage 10: add a bot from the TV, between games. */
   onAddBot?: (level: BotLevel) => void;
+  /** Stage 10: a bot's circle gets a small ✕ that removes it (between games). */
+  onRemoveBot?: (botId: string) => void;
 }) {
   const awake = players.filter((p) => p.connected).length;
   return (
@@ -56,6 +59,17 @@ export function JoinPanel({
             <span className={styles.circle}>
               <Avatar value={p.avatar} color={p.color} />
               {!p.connected && <span className={styles.off}>📵</span>}
+              {p.isBot && onRemoveBot && (
+                <button
+                  type="button"
+                  className={styles.removeBot}
+                  title={`להסיר את ${p.name}`}
+                  aria-label={`להסיר את ${p.name}`}
+                  onClick={() => onRemoveBot(p.id)}
+                >
+                  ✕
+                </button>
+              )}
             </span>
             <span className={styles.name}>{p.name}</span>
           </li>

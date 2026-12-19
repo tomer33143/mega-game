@@ -107,3 +107,28 @@
   left: -0.3em;
   font-size: 0.55em;
 }
+
+.removeBot {
+  position: absolute;
+  top: -0.35em;
+  left: -0.35em;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  font-size: 0.45em;
+  font-weight: 900;
+  color: #fff;
+  background: #ff2e5b;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.players li:hover .removeBot,
+.removeBot:focus-visible {
+  opacity: 1;
+}

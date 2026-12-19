@@ -83,6 +83,8 @@ interface EveningStageProps {
   joinUrl?: string;
   /** Stage 10: "🤖 הוסף בוט" beside the picker (absent when the room is full). */
   onAddBot?: (level: BotLevel) => void;
+  /** Stage 10: remove a bot from its circle beside the picker. */
+  onRemoveBot?: (botId: string) => void;
 }
 
 function useNow(intervalMs = 200): number {
@@ -169,6 +171,7 @@ export function EveningStage({
   roomCode,
   joinUrl,
   onAddBot,
+  onRemoveBot,
 }: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
@@ -388,6 +391,7 @@ export function EveningStage({
                       joinUrl={joinUrl}
                       players={players}
                       onAddBot={onAddBot}
+                      onRemoveBot={onRemoveBot}
                     />
                   </div>
                 )}
