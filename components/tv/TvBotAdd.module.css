@@ -1,0 +1,64 @@
+.wrap {
+  display: flex;
+  justify-content: center;
+}
+.add,
+.level,
+.close {
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  border-radius: 999px;
+  color: #fff;
+}
+.add {
+  padding: 0.45em 1.2em;
+  border: 2px dashed rgba(159, 179, 255, 0.75);
+  background: rgba(159, 179, 255, 0.1);
+  color: #d6e2ff;
+  font-size: 1.15rem;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+.add:hover:not(:disabled) {
+  background: rgba(159, 179, 255, 0.22);
+  transform: scale(1.04);
+}
+.add:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.levels {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+}
+.level {
+  padding: 0.45em 1em;
+  border: 2px solid;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 1.15rem;
+}
+.level:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.level[data-level='easy'] {
+  border-color: #3ddc97;
+}
+.level[data-level='normal'] {
+  border-color: #00f0ff;
+}
+.level[data-level='shark'] {
+  border-color: #ff2e93;
+}
+.close {
+  padding: 0.3em 0.7em;
+  border: 0;
+  background: rgba(255, 255, 255, 0.1);
+}
+.wrap[data-compact] .add,
+.wrap[data-compact] .level {
+  font-size: 0.85rem;
+  padding: 0.35em 0.8em;
+}

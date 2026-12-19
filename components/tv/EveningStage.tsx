@@ -19,6 +19,7 @@ import { TowerCard } from './BetReveal';
 import { GameVote } from './GameVote';
 import { GamePicker } from './GamePicker';
 import { JoinPanel } from './JoinPanel';
+import type { BotLevel } from '@/lib/bots/brain';
 import { PokerStage } from './poker/PokerStage';
 import { TriviaStage } from './trivia/TriviaStage';
 import { ClueStage } from './clue/ClueStage';
@@ -80,6 +81,8 @@ interface EveningStageProps {
   /** Stage 9: the way in (QR and code) beside the game picker. */
   roomCode?: string;
   joinUrl?: string;
+  /** Stage 10: "🤖 הוסף בוט" beside the picker (absent when the room is full). */
+  onAddBot?: (level: BotLevel) => void;
 }
 
 function useNow(intervalMs = 200): number {
@@ -165,6 +168,7 @@ export function EveningStage({
   onEndGameNow,
   roomCode,
   joinUrl,
+  onAddBot,
 }: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
@@ -379,7 +383,12 @@ export function EveningStage({
                 {/* Stage 10: the way in on the right (RTL start), the categories on the left. */}
                 {roomCode && joinUrl && (
                   <div className={styles.pickerSide}>
-                    <JoinPanel code={roomCode} joinUrl={joinUrl} players={players} />
+                    <JoinPanel
+                      code={roomCode}
+                      joinUrl={joinUrl}
+                      players={players}
+                      onAddBot={onAddBot}
+                    />
                   </div>
                 )}
                 <div className={styles.pickerMain}>

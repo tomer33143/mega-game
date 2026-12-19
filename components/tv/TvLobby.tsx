@@ -74,6 +74,7 @@ import { useEveningHost } from './useEveningHost';
 import { useBotRunner } from './useBotRunner';
 import { addBot, removeBot as removeBotFromRoom } from '@/lib/bots/roster';
 import type { BotLevel } from '@/lib/bots/brain';
+import { TvBotAdd } from './TvBotAdd';
 import { cryptoRandom } from '@/lib/random';
 import { Avatar } from '@/components/avatar';
 
@@ -143,6 +144,23 @@ export function TvLobby() {
     setRoom(next);
     soundManager.play('click');
     debugLog(`🤖 bot removed: ${target.name}`);
+  }, []);
+
+  /** Stage 10: a new bot, from a phone (`BOT_ADD`) or the TV's own button. Lobby or between games. */
+  const addBotNow = useCallback((level: BotLevel, by: string) => {
+    const current = roomRef.current;
+    if (!current) return;
+    const host = eveningHostRef.current;
+    const between = host.evening.phase === 'lobby' || host.canRemoveBot();
+    if (!between) return;
+    const result = addBot(current, level, Date.now(), cryptoRandom);
+    if (!result.ok) return;
+    roomRef.current = result.room;
+    setRoom(result.room);
+    // Mid-evening it enters (with a wallet) at the next game, like a late phone.
+    if (host.evening.phase !== 'lobby') host.queueJoin(result.bot.id);
+    soundManager.play('join');
+    debugLog(`🤖 bot added by ${by}: ${result.bot.name} (${level})`);
   }, []);
 
   // Room phase mirrors the evening: new players can join only in the lobby.
@@ -495,20 +513,10 @@ export function TvLobby() {
       const current = roomRef.current;
       const who = current?.players.find((p) => p.id === msg.playerId);
       if (!current || !who || who.secret !== msg.token || who.isBot) return;
-      const host = eveningHostRef.current;
-      const between = host.evening.phase === 'lobby' || host.canRemoveBot();
-      if (!between) return;
       const level: BotLevel = (['easy', 'normal', 'shark'] as const).includes(msg.level)
         ? msg.level
         : 'normal';
-      const result = addBot(current, level, Date.now(), cryptoRandom);
-      if (!result.ok) return;
-      roomRef.current = result.room;
-      setRoom(result.room);
-      // Mid-evening it enters (with a wallet) at the next game, like a late phone.
-      if (host.evening.phase !== 'lobby') host.queueJoin(result.bot.id);
-      soundManager.play('join');
-      debugLog(`🤖 bot added by ${who.name}: ${result.bot.name} (${level})`);
+      addBotNow(level, who.name);
     });
     onMessage<ActionChannelMessage>(actionsCh, 'BOT_REMOVE', (msg) => {
       if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'BOT_REMOVE') return;
@@ -629,7 +637,14 @@ export function TvLobby() {
       void publicCh.unsubscribe();
       void actionsCh.unsubscribe();
     };
-  }, [activeCode, broadcastPublicState, sendToHandshake, sendToPlayerPrivate, removeBotNow]);
+  }, [
+    activeCode,
+    broadcastPublicState,
+    sendToHandshake,
+    sendToPlayerPrivate,
+    removeBotNow,
+    addBotNow,
+  ]);
 
   // Fullscreen listener
   useEffect(() => {
@@ -980,6 +995,11 @@ export function TvLobby() {
                     ))}
                   </div>
 
+                  <TvBotAdd
+                    onAdd={(level) => addBotNow(level, 'TV')}
+                    disabled={room.players.length >= room.maxPlayers}
+                  />
+
                   <GamesStrip />
 
                   <div className={styles.lobbyFooter}>
@@ -1025,6 +1045,11 @@ export function TvLobby() {
                   onEndGameNow={eveningHost.endGameNow}
                   roomCode={room.code}
                   joinUrl={fullJoinUrl}
+                  onAddBot={
+                    room.players.length < room.maxPlayers
+                      ? (level) => addBotNow(level, 'TV')
+                      : undefined
+                  }
                   reactions={eveningHost.reactions}
                   onEndEvening={handleEndEvening}
                 />

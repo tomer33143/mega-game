@@ -6,6 +6,8 @@ import { PublicPlayer } from '@/lib/protocol';
 import { QrFrame, RoomCodeTiles } from './LobbyFx';
 import styles from './JoinPanel.module.css';
 import { QrDisplay } from './QrDisplay';
+import { TvBotAdd } from './TvBotAdd';
+import type { BotLevel } from '@/lib/bots/brain';
 
 /**
  * Beside the game picker (stage 9, laid out again in stage 10): the way in stays
@@ -17,10 +19,13 @@ export function JoinPanel({
   code,
   joinUrl,
   players,
+  onAddBot,
 }: {
   code: string;
   joinUrl: string;
   players: PublicPlayer[];
+  /** Stage 10: add a bot from the TV, between games. */
+  onAddBot?: (level: BotLevel) => void;
 }) {
   const awake = players.filter((p) => p.connected).length;
   return (
@@ -56,6 +61,7 @@ export function JoinPanel({
           </li>
         ))}
       </ul>
+      {onAddBot && <TvBotAdd onAdd={onAddBot} compact />}
     </aside>
   );
 }
