@@ -1,4 +1,5 @@
 import { isValidAvatar, isValidPlayerColor, PLAYER_PALETTE, snapToPalette } from '@/lib/avatar';
+import type { BotProfile } from '@/lib/bots/brain';
 import { PublicPlayer, PublicRoomState, RejectReason, RoomPhase } from '@/lib/protocol';
 
 /**
@@ -54,6 +55,8 @@ export const PLAYER_AVATARS = [
 ] as const;
 
 export interface HostPlayer extends PublicPlayer {
+  /** Stage 10: how a bot plays (only bots have it). */
+  bot?: BotProfile;
   secret: string;
   sessionId: string;
   lastSeenAt: number;
@@ -560,6 +563,7 @@ export function toPublicRoomState(room: HostRoomState): PublicRoomState {
       avatar: p.avatar,
       connected: p.connected,
       joinedAt: p.joinedAt,
+      ...(p.isBot ? { isBot: true } : {}),
     })),
   };
 }

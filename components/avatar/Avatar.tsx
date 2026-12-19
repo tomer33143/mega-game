@@ -17,8 +17,16 @@ interface AvatarProps {
  * A player's avatar, sized 1em so it sits in text like an emoji.
  * Scale it with `font-size` on the parent.
  */
-export function Avatar({ value, color = '#00F0FF', className, title }: AvatarProps) {
+export function Avatar({ value: raw, color = '#00F0FF', className, title }: AvatarProps) {
+  // Stage 10: a bot's avatar is `b:` + an emoji, and wears a small 🤖 everywhere.
+  const isBot = !!raw && raw.startsWith('b:');
+  const value = isBot ? raw!.slice(2) : raw;
   const ch = value ? parseCharacter(value) : null;
+  const botMark = isBot ? (
+    <span className={styles.bot} aria-label="בוט">
+      🤖
+    </span>
+  ) : null;
   // Stage 4.5: the palette color's symbol on the frame, for color-blind players.
   const sym = paletteEntry(color)?.symbol;
   const badge = sym ? (
@@ -31,6 +39,7 @@ export function Avatar({ value, color = '#00F0FF', className, title }: AvatarPro
       <span className={`${styles.emoji} ${className ?? ''}`} title={title} aria-hidden={!title}>
         {value || '❔'}
         {badge}
+        {botMark}
       </span>
     );
   }
@@ -38,6 +47,7 @@ export function Avatar({ value, color = '#00F0FF', className, title }: AvatarPro
     <span className={`${styles.char} ${className ?? ''}`} title={title} aria-hidden={!title}>
       <CharacterSvg character={ch} color={color} />
       {badge}
+      {botMark}
     </span>
   );
 }

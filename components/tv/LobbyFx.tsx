@@ -29,7 +29,7 @@ export function RoomCodeTiles({ code }: { code: string }) {
   );
 }
 
-/** A spinning neon frame around the QR code. */
+/** A still neon frame around the QR code (stage 10: no animation). */
 export function QrFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className={styles.qrFrame}>

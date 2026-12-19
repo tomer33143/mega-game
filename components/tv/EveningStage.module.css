@@ -783,7 +783,7 @@
   min-width: 0;
 }
 .pickerSide {
-  flex: 0 0 clamp(290px, 26vw, 560px);
+  flex: 0 0 clamp(260px, 22vw, 480px);
   align-self: stretch;
   display: flex;
   align-items: center;

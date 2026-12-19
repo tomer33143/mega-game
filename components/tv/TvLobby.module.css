@@ -434,3 +434,55 @@
   font-size: 0.85rem;
   color: var(--text-muted);
 }
+
+/* Stage 10: why each bot did what it did (?debug=1 only). */
+.botWhys {
+  position: fixed;
+  left: 0.6vw;
+  bottom: 9vh;
+  z-index: 60;
+  max-width: 34vw;
+  padding: 0.5em 0.8em;
+  border-radius: 0.6em;
+  background: rgba(5, 8, 20, 0.82);
+  color: #cfe0ff;
+  font-size: max(11px, 0.7vw);
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+/* Stage 10: a person could not join a full room that has bots in it. */
+.fullNotice {
+  position: fixed;
+  top: 2.5vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.7em 1.2em;
+  border-radius: 1em;
+  background: rgba(20, 10, 30, 0.94);
+  border: 2px solid #ff2e93;
+  box-shadow: 0 0 2em rgba(255, 46, 147, 0.45);
+  color: #fff;
+  font-size: max(15px, 1.15vw);
+}
+.fullNotice button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.4em 0.9em;
+  border-radius: 0.7em;
+  border: 0;
+  background: #ff2e93;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.fullNoticeAvatar {
+  font-size: 1.5em;
+  display: inline-flex;
+}

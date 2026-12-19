@@ -35,3 +35,20 @@
   display: grid;
   place-items: center;
 }
+
+/* Stage 10: the bot mark, top right, always (same size logic as the colour symbol). */
+.bot {
+  position: absolute;
+  top: -0.18em;
+  right: -0.18em;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: #0b0e1e;
+  border: 0.08em solid #9fb3ff;
+  font-size: 0.3em;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}

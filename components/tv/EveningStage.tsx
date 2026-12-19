@@ -376,6 +376,12 @@ export function EveningStage({
               <GameRules gameId={pub.choice.picked} onStart={onStartGame} onBack={onUnpickGame} />
             ) : pub.choice.chooser === 'host' ? (
               <div className={styles.pickerRow}>
+                {/* Stage 10: the way in on the right (RTL start), the categories on the left. */}
+                {roomCode && joinUrl && (
+                  <div className={styles.pickerSide}>
+                    <JoinPanel code={roomCode} joinUrl={joinUrl} players={players} />
+                  </div>
+                )}
                 <div className={styles.pickerMain}>
                   <GamePicker
                     choice={pub.choice}
@@ -384,11 +390,6 @@ export function EveningStage({
                     lastPlayed={evening.lastPlayed ?? null}
                   />
                 </div>
-                {roomCode && joinUrl && (
-                  <div className={styles.pickerSide}>
-                    <JoinPanel code={roomCode} joinUrl={joinUrl} players={players} />
-                  </div>
-                )}
               </div>
             ) : (
               <GameVote choice={pub.choice} byId={byId} />

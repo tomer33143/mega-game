@@ -8,9 +8,10 @@ import styles from './JoinPanel.module.css';
 import { QrDisplay } from './QrDisplay';
 
 /**
- * Stage 9: beside the game picker (categories and games) the way in stays on screen:
- * the QR, the room code and who is in the room, avatar and name. A phone that is asleep
- * is dimmed with 📵 (it will only watch the next game).
+ * Beside the game picker (stage 9, laid out again in stage 10): the way in stays
+ * on screen. From the top: the QR (still, no animation), the room code under it,
+ * then a small circle for every player in the room, avatar and name, four in a
+ * row (12 at most, so three rows). An asleep phone is dimmed with 📵.
  */
 export function JoinPanel({
   code,
@@ -24,17 +25,14 @@ export function JoinPanel({
   const awake = players.filter((p) => p.connected).length;
   return (
     <aside className={styles.panel} data-testid="join-panel">
-      <div className={styles.join}>
-        <div className={styles.qr}>
-          <QrFrame>
-            <QrDisplay joinUrl={joinUrl} />
-          </QrFrame>
-        </div>
-        <div className={styles.code}>
-          <span className={styles.label}>קוד החדר</span>
-          <RoomCodeTiles code={code} />
-          <span className={styles.hint}>סורקים, או נכנסים לאתר ומקלידים את הקוד</span>
-        </div>
+      <div className={styles.qr}>
+        <QrFrame>
+          <QrDisplay joinUrl={joinUrl} />
+        </QrFrame>
+      </div>
+      <div className={styles.code}>
+        <span className={styles.label}>קוד החדר</span>
+        <RoomCodeTiles code={code} />
       </div>
       <div className={styles.head}>
         <span>בחדר</span>
@@ -43,18 +41,18 @@ export function JoinPanel({
           {awake !== players.length ? ` / ${players.length}` : ''}
         </b>
       </div>
-      <ul className={styles.players} data-many={players.length > 6 ? '' : undefined}>
+      <ul className={styles.players}>
         {players.map((p, i) => (
           <li
             key={p.id}
             data-off={p.connected ? undefined : ''}
             style={{ ['--c' as string]: p.color, animationDelay: `${i * 50}ms` }}
           >
-            <span className={styles.avatar}>
+            <span className={styles.circle}>
               <Avatar value={p.avatar} color={p.color} />
+              {!p.connected && <span className={styles.off}>📵</span>}
             </span>
             <span className={styles.name}>{p.name}</span>
-            {!p.connected && <span className={styles.off}>📵</span>}
           </li>
         ))}
       </ul>

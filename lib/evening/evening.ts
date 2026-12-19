@@ -1,5 +1,6 @@
 import {
   addPlayer,
+  exitPlayer,
   audiencePayouts,
   AUDIENCE_BET_MAX,
   AUDIENCE_BET_MIN,
@@ -596,6 +597,51 @@ export function queueLateJoin(state: EveningState, playerId: string): EveningSta
   const pending = state.pendingIds ?? [];
   if (state.playerIds.includes(playerId) || pending.includes(playerId)) return state;
   return { ...state, pendingIds: [...pending, playerId] };
+}
+
+/**
+ * Stage 10: may a bot leave now? Only when no game runs: the lobby, the picker
+ * before a game is picked, and the podium. (Nothing of it is in escrow then.)
+ */
+export function canRemoveBot(state: EveningState): boolean {
+  return (
+    state.phase === 'lobby' ||
+    state.phase === 'finished' ||
+    state.phase === 'results' ||
+    (state.phase === 'choosing' && !state.choice?.picked)
+  );
+}
+
+/**
+ * Stage 10: a bot leaves the evening. Its wallet goes out through `bot_exit`
+ * (lib/economy), so the balance holds. Throws WRONG_PHASE while a game runs.
+ */
+export function removeBotFromEvening(
+  state: EveningState,
+  botId: string,
+  now: number,
+): EveningState {
+  if (!canRemoveBot(state)) throw new EveningError('WRONG_PHASE');
+  let next = dropLateJoin(state, botId);
+  if (!next.playerIds.includes(botId)) return next;
+  const economy =
+    botId in next.economy.wallets ? exitPlayer(next.economy, botId, now) : next.economy;
+  const votes = { ...(next.choice?.votes ?? {}) };
+  delete votes[botId];
+  next = {
+    ...next,
+    economy,
+    playerIds: next.playerIds.filter((id) => id !== botId),
+    choice: next.choice ? { ...next.choice, votes } : next.choice,
+    ready: next.ready
+      ? { ...next.ready, ids: next.ready.ids.filter((id) => id !== botId) }
+      : next.ready,
+    wheel: {
+      ...next.wheel,
+      queue: next.wheel.queue.filter((id) => id !== botId),
+    },
+  };
+  return next;
 }
 
 /** A queued player left the room before entering. */

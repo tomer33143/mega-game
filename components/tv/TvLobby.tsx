@@ -71,6 +71,11 @@ import styles from './TvLobby.module.css';
 
 const SAFE_FRAME_KEY = 'mega_game_tv_safe_v1';
 import { useEveningHost } from './useEveningHost';
+import { useBotRunner } from './useBotRunner';
+import { addBot, removeBot as removeBotFromRoom } from '@/lib/bots/roster';
+import type { BotLevel } from '@/lib/bots/brain';
+import { cryptoRandom } from '@/lib/random';
+import { Avatar } from '@/components/avatar';
 
 export function TvLobby() {
   const [room, setRoom] = useState<HostRoomState | null>(null);
@@ -113,10 +118,32 @@ export function TvLobby() {
     roomCode: room?.code ?? '',
   });
   const { evening } = eveningHost;
+  // Stage 10: the bots play from here (the TV), through the same door as phones.
+  const botWhys = useBotRunner(evening, roomRef, room, eveningHost.handleAction);
+  /** Stage 10: someone could not join a full room while bots sit in it. */
+  const [fullNotice, setFullNotice] = useState<{ name: string; at: number } | null>(null);
+  useEffect(() => {
+    if (!fullNotice) return;
+    const t = setTimeout(() => setFullNotice(null), 20000);
+    return () => clearTimeout(t);
+  }, [fullNotice]);
   const eveningActive = evening.phase !== 'lobby';
   // Handlers registered once per channel call through these refs.
   const eveningHostRef = useRef(eveningHost);
   eveningHostRef.current = eveningHost;
+
+  /** Stage 10: a bot leaves the room (refused while a game runs: its chips are in play). */
+  const removeBotNow = useCallback((botId: string) => {
+    const current = roomRef.current;
+    const target = current?.players.find((p) => p.id === botId && p.isBot);
+    if (!current || !target) return;
+    if (eveningHostRef.current.removeBot(botId)) return;
+    const next = removeBotFromRoom(current, botId);
+    roomRef.current = next;
+    setRoom(next);
+    soundManager.play('click');
+    debugLog(`🤖 bot removed: ${target.name}`);
+  }, []);
 
   // Room phase mirrors the evening: new players can join only in the lobby.
   // M7: TV text scales with the screen so it reads from the couch (see globals.css).
@@ -420,11 +447,17 @@ export function TvLobby() {
           pendingPayload,
         );
       } else {
+        const botsHere = current.players.some((p) => p.isBot);
+        if (outcome.reason === 'ROOM_FULL' && botsHere)
+          setFullNotice({ name: msg.name, at: Date.now() });
         const rejectedPayload: JoinRejectedMessage = {
           v: PROTOCOL_VERSION,
           type: 'JOIN_REJECTED',
           reason: outcome.reason,
-          message: outcome.message,
+          message:
+            outcome.reason === 'ROOM_FULL' && botsHere
+              ? 'החדר מלא. אפשר להסיר בוט כדי לפנות מקום (בטלוויזיה או בטלפון של שחקן/ית)'
+              : outcome.message,
           sessionId: msg.sessionId,
         };
         void sendToHandshake(current.code, msg.handshakeId, 'JOIN_REJECTED', rejectedPayload);
@@ -454,6 +487,35 @@ export function TvLobby() {
       if (next === current) return;
       roomRef.current = next;
       setRoom(next);
+    });
+
+    // Stage 10: any player adds a bot, or removes any bot (lobby or between games).
+    onMessage<ActionChannelMessage>(actionsCh, 'BOT_ADD', (msg) => {
+      if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'BOT_ADD') return;
+      const current = roomRef.current;
+      const who = current?.players.find((p) => p.id === msg.playerId);
+      if (!current || !who || who.secret !== msg.token || who.isBot) return;
+      const host = eveningHostRef.current;
+      const between = host.evening.phase === 'lobby' || host.canRemoveBot();
+      if (!between) return;
+      const level: BotLevel = (['easy', 'normal', 'shark'] as const).includes(msg.level)
+        ? msg.level
+        : 'normal';
+      const result = addBot(current, level, Date.now(), cryptoRandom);
+      if (!result.ok) return;
+      roomRef.current = result.room;
+      setRoom(result.room);
+      // Mid-evening it enters (with a wallet) at the next game, like a late phone.
+      if (host.evening.phase !== 'lobby') host.queueJoin(result.bot.id);
+      soundManager.play('join');
+      debugLog(`🤖 bot added by ${who.name}: ${result.bot.name} (${level})`);
+    });
+    onMessage<ActionChannelMessage>(actionsCh, 'BOT_REMOVE', (msg) => {
+      if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'BOT_REMOVE') return;
+      const current = roomRef.current;
+      const who = current?.players.find((p) => p.id === msg.playerId);
+      if (!current || !who || who.secret !== msg.token) return;
+      removeBotNow(msg.botId);
     });
 
     // Stage 2: bets, game choice and wheel pulls from phones
@@ -527,7 +589,8 @@ export function TvLobby() {
     const silenceTimer = setInterval(() => {
       const cutoff = Date.now() - SLEEP_SILENT_SECONDS * 1000;
       const silent = (roomRef.current?.players ?? []).filter(
-        (p) => p.connected && p.lastSeenAt < cutoff,
+        // A bot has no phone to fall asleep (stage 10).
+        (p) => p.connected && !p.isBot && p.lastSeenAt < cutoff,
       );
       if (!silent.length) return;
       setRoom((prev) => {
@@ -566,7 +629,7 @@ export function TvLobby() {
       void publicCh.unsubscribe();
       void actionsCh.unsubscribe();
     };
-  }, [activeCode, broadcastPublicState, sendToHandshake, sendToPlayerPrivate]);
+  }, [activeCode, broadcastPublicState, sendToHandshake, sendToPlayerPrivate, removeBotNow]);
 
   // Fullscreen listener
   useEffect(() => {
@@ -598,6 +661,10 @@ export function TvLobby() {
 
   const handleRemovePlayer = (playerId: string) => {
     if (!room) return;
+    if (room.players.find((p) => p.id === playerId)?.isBot) {
+      removeBotNow(playerId);
+      return;
+    }
     soundManager.play('click');
     const target = room.players.find((p) => p.id === playerId);
     setRoom((prev) => (prev ? removePlayer(prev, playerId) : prev));
@@ -700,7 +767,7 @@ export function TvLobby() {
     const restored: HostRoomState = {
       ...saved,
       // On TV refresh, players start disconnected until their auto-reconnect / Presence arrives
-      players: saved.players.map((p) => ({ ...p, connected: false })),
+      players: saved.players.map((p) => ({ ...p, connected: !!p.isBot })),
       pendingTakeovers: [],
     };
     saved.players.forEach((p) => seenPlayersOnceRef.current.add(p.id));
@@ -724,6 +791,50 @@ export function TvLobby() {
   return (
     <>
       <DebugLog who="TV" />
+      {Object.keys(botWhys).length > 0 && (
+        <div className={styles.botWhys} aria-hidden>
+          {room?.players
+            .filter((p) => p.isBot && botWhys[p.id])
+            .map((p) => (
+              <div key={p.id}>
+                <b>{p.name}</b> {botWhys[p.id]}
+              </div>
+            ))}
+        </div>
+      )}
+      {fullNotice && (
+        <div className={styles.fullNotice} role="status">
+          <span>
+            🚪 <b>{fullNotice.name}</b> רוצה להיכנס, אבל החדר מלא
+          </span>
+          {eveningHost.canRemoveBot() || evening.phase === 'lobby' ? (
+            <button
+              type="button"
+              onClick={() => {
+                const last = [...(room?.players ?? [])].reverse().find((p) => p.isBot);
+                if (last) removeBotNow(last.id);
+                setFullNotice(null);
+              }}
+            >
+              {(() => {
+                const last = [...(room?.players ?? [])].reverse().find((p) => p.isBot);
+                return last ? (
+                  <>
+                    <span className={styles.fullNoticeAvatar}>
+                      <Avatar value={last.avatar} color={last.color} />
+                    </span>{' '}
+                    להסיר את {last.name}
+                  </>
+                ) : (
+                  'להסיר בוט'
+                );
+              })()}
+            </button>
+          ) : (
+            <span>אפשר להסיר בוט בסוף המשחק</span>
+          )}
+        </div>
+      )}
       <PixiBackdrop lowQuality={lowQuality} onQualityDrop={() => setLowQuality(true)} />
 
       {showSplash && (
@@ -854,7 +965,13 @@ export function TvLobby() {
                       <PlayerTile
                         key={player.id}
                         player={player}
-                        nickname={nicknameFor(player.id)}
+                        nickname={
+                          player.bot
+                            ? { easy: '🐣 בוט קל', normal: '🙂 בוט רגיל', shark: '🦈 בוט כריש' }[
+                                player.bot.level
+                              ]
+                            : nicknameFor(player.id)
+                        }
                         onRemove={handleRemovePlayer}
                       />
                     ))}

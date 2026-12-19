@@ -31,7 +31,8 @@ export type LedgerEntryType =
   | 'house_bet' // wallet → escrow: a bet locked against the house (casino games)
   | 'house_take' // the locked stake goes to the house (logged for every settled house bet)
   | 'house_payout' // the house pays the player: stake back + winnings (only when > 0)
-  | 'trivia_prize'; // new chips from the trivia prize
+  | 'trivia_prize' // new chips from the trivia prize
+  | 'bot_exit'; // stage 10: a removed bot's whole wallet leaves the room (destroys chips)
 
 /**
  * Ledger types that create chips out of nothing (the house paying is one of
@@ -43,7 +44,7 @@ export const MINTING_TYPES: ReadonlyArray<LedgerEntryType> = [
   'trivia_prize',
   'house_payout',
 ];
-export const BURNING_TYPES: ReadonlyArray<LedgerEntryType> = ['house_take'];
+export const BURNING_TYPES: ReadonlyArray<LedgerEntryType> = ['house_take', 'bot_exit'];
 
 export interface LedgerEntry {
   seq: number;
@@ -94,6 +95,19 @@ export function appendLedger(
   let seq = state.seq;
   const added = entries.map((e) => ({ ...e, seq: seq++, ts: now }));
   return { ...state, ledger: [...state.ledger, ...added], seq };
+}
+
+/**
+ * Stage 10: a bot leaves the evening. Its whole wallet is written off as
+ * `bot_exit`, so the balance stays: wallets + escrow = grants + … − bot_exit.
+ * Only with nothing in escrow (the lobby, between games).
+ */
+export function exitPlayer(state: EconomyState, playerId: string, now: number): EconomyState {
+  const amount = getBalance(state, playerId);
+  if (getEscrowed(state, playerId) > 0) throw new EconomyError('ROUND_LOCKED');
+  const wallets = { ...state.wallets };
+  delete wallets[playerId];
+  return appendLedger({ ...state, wallets }, [{ type: 'bot_exit', playerId, amount }], now);
 }
 
 /** Give a new player their starting chips for the evening. */

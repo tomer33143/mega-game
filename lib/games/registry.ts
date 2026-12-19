@@ -15,42 +15,92 @@ import { dummyPureModule } from './dummyPure';
 import { pokerModule } from './poker/module';
 import { makeTriviaModule, triviaModule } from './trivia/module';
 import { GameModule } from './types';
+import type { GameId } from '@/lib/evening/games';
+import type { BotModule } from '@/lib/bots/brain';
+import { coinFlipBot } from './coinFlipBot';
+import { crashBot } from './crash/bot';
+import { rouletteBot } from './roulette/bot';
+import { blackjackBot } from './blackjack/bot';
+import { clueBot } from './clue/bot';
+import { grabBot, triplesBot } from './speedBots';
+import { liarBot } from './liar/bot';
+import { cheatBot, presidentBot, queenBot, yanivBot } from './cards/bots';
+import { pokerBot } from './poker/botBrain';
+import { triviaBot } from './trivia/bot';
 
 /**
- * Every game that runs through the common interface, by GameId. A game missing
- * here (the ranked "dummy") is played by the host's dummy timer instead.
+ * Stage 10: a game and its bot are registered together, and the record is keyed
+ * by every runnable GameId, so a game without a bot does not compile. (The
+ * ranked "dummy" runs on the host's dummy timer; impostor and mafia are not
+ * built yet.)
  */
-const MODULES: Record<string, GameModule<any, any, any>> = {
-  coin_flip: coinFlipModule,
-  dummy_pure: dummyPureModule,
-  dummy_house: dummyHouseModule,
-  poker: pokerModule,
-  trivia: triviaModule,
-  trivia_geography: makeTriviaModule('geography'),
-  trivia_history: makeTriviaModule('history'),
-  trivia_bible: makeTriviaModule('bible'),
-  trivia_israel: makeTriviaModule('israel'),
-  trivia_sports: makeTriviaModule('sports'),
-  trivia_math: makeTriviaModule('math'),
-  trivia_mix: makeTriviaModule('mix'),
-  crash: crashModule,
-  roulette: rouletteModule,
-  blackjack: blackjackModule,
-  clue: clueModule,
-  triples: triplesModule,
-  grab: grabModule,
-  liar: liarModule,
-  yaniv: yanivModule,
-  queen: queenModule,
-  cheat: cheatModule,
-  president: presidentModule,
-};
+export type RunnableGameId = Exclude<GameId, 'dummy' | 'impostor' | 'mafia'>;
 
-export function getGameModule(id: string): GameModule<any, any, any> | null {
-  return MODULES[id] ?? null;
+export interface GameEntry {
+  game: GameModule<any, any, any>;
+  bot: BotModule;
+  /**
+   * The one sanctioned look past the views, given to the bot lazily (trivia:
+   * the right answer, used only after the bot rolled whether it knows it).
+   */
+  hint?: (state: any) => unknown;
 }
 
-/** Adds a module (used by later games and by tests). */
-export function registerGameModule(mod: GameModule<any, any, any>): void {
-  MODULES[mod.id] = mod;
+export function registerGame(entry: GameEntry): GameEntry {
+  return entry;
+}
+
+/** Test games: they play themselves, the bot only sits there. */
+const idleBot = (gameId: string): BotModule => ({ gameId, decide: () => null });
+
+const triviaHint = (s: { questions: Array<{ correct: unknown }>; index: number }) =>
+  s.questions[s.index]?.correct;
+
+const trivia = (game: GameModule<any, any, any>) =>
+  registerGame({ game, bot: { ...triviaBot, gameId: game.id }, hint: triviaHint });
+
+const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
+  coin_flip: registerGame({ game: coinFlipModule, bot: coinFlipBot }),
+  dummy_pure: registerGame({ game: dummyPureModule, bot: idleBot('dummy_pure') }),
+  dummy_house: registerGame({ game: dummyHouseModule, bot: idleBot('dummy_house') }),
+  poker: registerGame({ game: pokerModule, bot: pokerBot }),
+  trivia: trivia(triviaModule),
+  trivia_geography: trivia(makeTriviaModule('geography')),
+  trivia_history: trivia(makeTriviaModule('history')),
+  trivia_bible: trivia(makeTriviaModule('bible')),
+  trivia_israel: trivia(makeTriviaModule('israel')),
+  trivia_sports: trivia(makeTriviaModule('sports')),
+  trivia_math: trivia(makeTriviaModule('math')),
+  trivia_mix: trivia(makeTriviaModule('mix')),
+  crash: registerGame({ game: crashModule, bot: crashBot }),
+  roulette: registerGame({ game: rouletteModule, bot: rouletteBot }),
+  blackjack: registerGame({ game: blackjackModule, bot: blackjackBot }),
+  clue: registerGame({ game: clueModule, bot: clueBot }),
+  triples: registerGame({ game: triplesModule, bot: triplesBot }),
+  grab: registerGame({ game: grabModule, bot: grabBot }),
+  liar: registerGame({ game: liarModule, bot: liarBot }),
+  yaniv: registerGame({ game: yanivModule, bot: yanivBot }),
+  queen: registerGame({ game: queenModule, bot: queenBot }),
+  cheat: registerGame({ game: cheatModule, bot: cheatBot }),
+  president: registerGame({ game: presidentModule, bot: presidentBot }),
+};
+
+export function getGameEntry(id: string): GameEntry | null {
+  return ENTRIES[id] ?? null;
+}
+
+export function getGameModule(id: string): GameModule<any, any, any> | null {
+  return ENTRIES[id]?.game ?? null;
+}
+
+export function getBotModule(id: string): BotModule | null {
+  return ENTRIES[id]?.bot ?? null;
+}
+
+/** Every registered game id (the bot catalog test walks these). */
+export const registeredGameIds = (): string[] => Object.keys(ENTRIES);
+
+/** Adds a game (used by tests); a bot is required here too. */
+export function registerGameModule(mod: GameModule<any, any, any>, bot?: BotModule): void {
+  ENTRIES[mod.id] = { game: mod, bot: bot ?? idleBot(mod.id) };
 }

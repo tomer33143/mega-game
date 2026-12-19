@@ -22,7 +22,9 @@ interface EconomyState {
 }
 ```
 
-**חוק האיזון:** `סכום הארנקים + סכום ה-escrow === grant + wheel_injection + trivia_prize + house_payout − house_take` (לפי היומן, `mintedChips`). מאז שלב 4 יש שני מקורות צ'יפים חדשים: פרס הטריוויה, והבית שמשלם זכיות. הבית גם מוציא צ'יפים מהמחזור כשהוא לוקח הימור. פירוט ב-[`docs/casino.md`](casino.md).
+**חוק האיזון:** `סכום הארנקים + סכום ה-escrow === grant + wheel_injection + trivia_prize + house_payout − house_take − bot_exit` (לפי היומן, `mintedChips`). מאז שלב 4 יש שני מקורות צ'יפים חדשים: פרס הטריוויה, והבית שמשלם זכיות. הבית גם מוציא צ'יפים מהמחזור כשהוא לוקח הימור. פירוט ב-[`docs/casino.md`](casino.md).
+
+**`bot_exit` (שלב 10):** בוט שיוצא מהערב (בלובי או בין משחקים) לוקח איתו את כל הארנק, והצ'יפים יוצאים מהמחזור (`exitPlayer`). פירוט ב-[`docs/bots.md`](bots.md).
 
 **סוגי רשומות ביומן משלב 4:** `house_bet` (הימור נגד הבית עבר לאסקרו), `house_take` (הבית לקח את ההימור), `house_payout` (הבית שילם: ההימור והזכייה), `trivia_prize` (פרס טריוויה חדש). כל פעולה שמזיזה צ'יפים מסתיימת ב-`assertBalanced`, שזורק `EconomyError('UNBALANCED')` אם נוצר או נעלם צ'יפ.
 
@@ -356,6 +358,17 @@ npm test
 | `BLACKJACK_BET_SECONDS`                                                 | שם                                      | 15                                                              | זמן הימור                                                         |
 | `BLACKJACK_DECISION_SECONDS`                                            | שם                                      | 15                                                              | זמן להחלטה (אחריו עומדים)                                         |
 | זמני האנימציה בבלאק ג'ק                                                 | שם                                      | חלוקה 2.8 + 0.45 לקלף, נשימה 1.3 + חשיפה 3, קלף דילר 2, סיכום 7 | קצב השולחן                                                        |
+| `BOT_TEMP_EASY` / `BOT_TEMP_NORMAL`                                     | `lib/economy/config.ts`                 | 1.5 / 0.15 (כריש 0)                                             | כמה הבוט מפזר בין המהלכים (softmax)                               |
+| `BOT_THINK_CAP_MS` / `BOT_THINK_JITTER`                                 | שם                                      | 6000 / 0.3                                                      | זמן חשיבה מקסימלי ופיזור                                          |
+| `BOT_KNOWLEDGE_BASE` / `SPREAD`                                         | שם                                      | 0.3 / 0.52 / 0.8, ±0.2                                          | ידע הבסיס בטריוויה לפי רמה                                        |
+| `BOT_TRIVIA_LEVEL_STEP` / `MIN_MS`                                      | שם                                      | 0.12 / 1200                                                     | כמה קושי השאלה מוריד, זמן תשובה מינימלי                           |
+| `BOT_BET_MIN_SHARE` / `MAX_SHARE` / `WALLET_CAP`                        | שם                                      | 0.02 / 0.15 / 0.5                                               | גודל הימור של בוט מהארנק                                          |
+| `BOT_POKER_ROLLOUTS`                                                    | שם                                      | 60 / 220 / 420                                                  | הגרלות מונטה קרלו בפוקר לפי רמה                                   |
+| `BOT_TRIPLES_SEARCH_S` / `FLOOR_MS`                                     | שם                                      | 15–35 / 8–18 / 4–9 שניות, לפחות 2500ms                          | זמן חיפוש שלישייה                                                 |
+| `BOT_TRIPLES_MISS` / `WRONG`                                            | שם                                      | 0.3/0.12/0.04, 0.12/0.05/0.02                                   | פספוס וטענה שגויה בשלישייה                                        |
+| `BOT_GRAB_REACTION_MS` / `BOT_REACTION_FLOOR_MS`                        | שם                                      | 420–600 / 330–520 / 260–420, לפחות 250                          | זמן תגובה ב-חטוף!                                                 |
+| `BOT_GRAB_MISTAKE`                                                      | שם                                      | 0.12 / 0.06 / 0.02                                              | חטיפה שגויה                                                       |
+| `BOT_READY_MS`                                                          | שם                                      | 2500–5000                                                       | מתי בוט לוחץ "המשך למשחק הבא"                                     |
 | `STREAK_ON_FIRE`                                                        | `lib/evening/extras.ts`                 | 2                                                               | מאיזה רצף ניצחונות האווטאר בוער                                   |
 | גודל טקסט בטלוויזיה                                                     | `styles/globals.css` (`html.tv-screen`) | `clamp(16px, 1.25vw, 30px)`                                     | קריאות מרחוק                                                      |
 | `TV_MIN_SCALE`                                                          | `lib/economy/config.ts`                 | 0.35                                                            | הכי קטן ש-FitBox מקטין את הטלוויזיה (מתחת לזה נרשם ב-`?debug=1`)  |

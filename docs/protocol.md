@@ -191,6 +191,12 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **שעון המארח בדפדפן:** בתצוגות של שלב 6 יש `now`, ו-`useHostClock` (`components/ui/useHostClock.ts`) מחשב ממנו טיימרים חיים.
 - **פעולת מארח:** הטלוויזיה שולחת פעולות משחק בשם `HOST_ID` (`'__host__'`) דרך `hostGameAction` ב-`useEveningHost`. כרגע רק `start` במבצע רמז.
 
+## 8.6 שלב 10: בוטים
+
+- **`BOT_ADD`** (שחקן → מארח) — `{ playerId, token, level: 'easy' | 'normal' | 'shark' }`. כל שחקן מאומת יכול לשלוח. המארח מוסיף רק בלובי או בין משחקים, ורק אם יש מקום בחדר.
+- **`BOT_REMOVE`** (שחקן → מארח) — `{ playerId, token, botId }`. כל שחקן יכול להסיר כל בוט, באותם זמנים. הארנק נרשם כ-`bot_exit`.
+- **`PublicPlayer.isBot`** — לתצוגה בלבד (🤖 בפינת האווטאר, שהוא `b:<אימוג'י>`). הבוט עצמו רץ בטלוויזיה ושולח את ההודעות הרגילות (`GAME_ACTION`, `PLACE_BET`, `READY_NEXT`...) עם ה-secret שלו, דרך אותו `handleAction`. פירוט ב-[`docs/bots.md`](bots.md).
+
 ## 9. מראה השחקן
 
 - **`JOIN_REQUEST.avatar`** — אימוג'י מהקטלוג (`lib/avatar`) או דמות בנויה `c:<גוף>-<עיניים>-<פה>-<ראש>` (כל חלק 0–7). ערך אחר נזרק, והמארח בוחר אווטאר פנוי.

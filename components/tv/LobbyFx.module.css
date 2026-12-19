@@ -64,18 +64,17 @@
 }
 
 .qrSpin {
+  /* Stage 10: a still frame. The spinning glow made the code look like it shook. */
   position: absolute;
-  inset: -50%;
+  inset: 0;
   z-index: -1;
-  background: conic-gradient(
-    from 0deg,
+  background: linear-gradient(
+    135deg,
     var(--neon-cyan),
-    var(--neon-pink),
-    var(--neon-amber),
-    var(--neon-lime),
-    var(--neon-cyan)
+    var(--neon-pink) 35%,
+    var(--neon-amber) 65%,
+    var(--neon-lime)
   );
-  animation: spin 6s linear infinite;
 }
 
 .qrInner {
@@ -90,10 +89,8 @@
   box-shadow: none !important;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+.qrInner img {
+  image-rendering: pixelated;
 }
 
 /* --- welcome toast ----------------------------------------------------------- */

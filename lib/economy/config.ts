@@ -342,3 +342,48 @@ export const PRES_THREES_SECONDS = 3;
 export const PRES_FINAL_BANNER_SECONDS = 4;
 export const PRES_ROUND_END_SECONDS = 7;
 export const PRES_OVER_SECONDS = 10;
+
+// --- Stage 10: bots ------------------------------------------------------------
+
+/** Softmax temperature of the move choice: easy picks almost anything legal, shark always the best. */
+export const BOT_TEMP_EASY = 1.5;
+export const BOT_TEMP_NORMAL = 0.15;
+/** Longest a bot thinks over a turn, and the random wobble on every think time (±30%). */
+export const BOT_THINK_CAP_MS = 6000;
+export const BOT_THINK_JITTER = 0.3;
+/** Trivia knowledge per level, and how much one category differs from the bot's average. */
+export const BOT_KNOWLEDGE_BASE = { easy: 0.3, normal: 0.52, shark: 0.8 } as const;
+export const BOT_KNOWLEDGE_SPREAD = 0.2;
+/** Each question level away from "medium" moves the chance to know by this much. */
+export const BOT_TRIVIA_LEVEL_STEP = 0.12;
+/** Nobody reads a question and answers in under 1.2 seconds. */
+export const BOT_TRIVIA_MIN_MS = 1200;
+/** A bot's bet in a casino game: 2%–15% of the wallet by aggression, never past half of it. */
+export const BOT_BET_MIN_SHARE = 0.02;
+export const BOT_BET_MAX_SHARE = 0.15;
+export const BOT_BET_WALLET_CAP = 0.5;
+/** Poker equity rollouts per decision after the flop. */
+export const BOT_POKER_ROLLOUTS = { easy: 60, normal: 220, shark: 420 } as const;
+/** Triples: search seconds on a 12-card board with one set, per level (more sets = faster). */
+export const BOT_TRIPLES_SEARCH_S = {
+  easy: [15, 35],
+  normal: [8, 18],
+  shark: [4, 9],
+} as const;
+/** Never faster than this to find a set. */
+export const BOT_TRIPLES_FLOOR_MS = 2500;
+/** Chance per board to miss the sets altogether / to claim a wrong one. */
+export const BOT_TRIPLES_MISS = { easy: 0.3, normal: 0.12, shark: 0.04 } as const;
+export const BOT_TRIPLES_WRONG = { easy: 0.12, normal: 0.05, shark: 0.02 } as const;
+/** חטוף!: reaction range from the moment a card is visible, ms, per level. */
+export const BOT_GRAB_REACTION_MS = {
+  easy: [420, 600],
+  normal: [330, 520],
+  shark: [260, 420],
+} as const;
+/** The floor no bot reaction ever goes under (above the fastest people). */
+export const BOT_REACTION_FLOOR_MS = 250;
+/** Chance to grab by mistake on a near match (same colour, another symbol). */
+export const BOT_GRAB_MISTAKE = { easy: 0.12, normal: 0.06, shark: 0.02 } as const;
+/** Bots answer "continue" between games after 2.5–5 seconds. */
+export const BOT_READY_MS = [2500, 5000] as const;

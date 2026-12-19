@@ -18,6 +18,8 @@ export interface PublicPlayer {
   avatar: string;
   connected: boolean;
   joinedAt: number;
+  /** Stage 10: a bot (display only; no game logic reads it). */
+  isBot?: boolean;
 }
 
 export interface PublicRoomState {
@@ -512,6 +514,8 @@ export interface WheelSpinRequestMessage {
 }
 
 export type ProtocolMessage =
+  | BotAddMessage
+  | BotRemoveMessage
   | JoinRequestMessage
   | JoinAcceptedMessage
   | JoinRejectedMessage
@@ -544,7 +548,27 @@ export type ProtocolMessage =
 export type PublicChannelMessage =
   PlayerListMessage | HostStateMessage | EveningStateMessage | PingMessage | PongMessage;
 
+/** Stage 10: any player in the room adds a bot (lobby or between games). */
+export interface BotAddMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'BOT_ADD';
+  playerId: string;
+  token: string;
+  level: 'easy' | 'normal' | 'shark';
+}
+
+/** Stage 10: any player removes any bot (lobby or between games). */
+export interface BotRemoveMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'BOT_REMOVE';
+  playerId: string;
+  token: string;
+  botId: string;
+}
+
 export type ActionChannelMessage =
+  | BotAddMessage
+  | BotRemoveMessage
   | JoinRequestMessage
   | BetRequestMessage
   | GameChoiceMessage

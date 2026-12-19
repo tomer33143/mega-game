@@ -20,7 +20,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { chromium, Browser, Page } from 'playwright-core';
 import { PLAYER_PALETTE } from '@/lib/avatar';
 import type { EveningState } from '@/lib/evening';
-import type { GameId } from '@/lib/evening/games';
+import { getPlayableGames, type GameId } from '@/lib/evening/games';
 import { hostPause, hostPickGame } from '@/lib/evening/evening';
 import { playEvening } from '@/lib/evening/simulate';
 import type { HostPlayer, HostRoomState } from '@/lib/host';
@@ -260,7 +260,14 @@ function snapshots(): Shot[] {
       ...choosing,
       phaseEndsAt: null,
       config: { ...choosing.config, chooser: 'host' },
-      choice: { ...choosing.choice!, picked: null, pickedBy: null },
+      // Every game of the catalog, so the four categories show as in a real evening.
+      choice: {
+        ...choosing.choice!,
+        options: getPlayableGames(),
+        disabled: {},
+        picked: null,
+        pickedBy: null,
+      },
     };
     shots.push({ name: 'picker', evening: open, ids });
   }

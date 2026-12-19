@@ -82,8 +82,11 @@ export function GamePicker({
           cats.findIndex((r) => r.cat.id === focusCat),
         );
         let to = i;
+        // Stage 10: the categories sit in a 2×2 grid (RTL: left = next).
         if (e.key === 'ArrowLeft') to = Math.min(cats.length - 1, i + 1);
         else if (e.key === 'ArrowRight') to = Math.max(0, i - 1);
+        else if (e.key === 'ArrowDown') to = Math.min(cats.length - 1, i + 2);
+        else if (e.key === 'ArrowUp') to = i >= 2 ? i - 2 : i;
         else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           if (cats[i]) enter(cats[i].cat.id);
@@ -156,12 +159,12 @@ export function GamePicker({
         <p className={styles.hint}>
           {row
             ? 'חצים בין משחקים, Enter בוחר, Backspace חוזר לקטגוריות'
-            : 'בוחרים קטגוריה: עכבר או ← → ו-Enter'}
+            : 'בוחרים קטגוריה: עכבר, או חצים ו-Enter'}
         </p>
       )}
 
       {!row ? (
-        <div className={styles.catGrid}>
+        <div className={styles.catGrid} data-count={cats.length}>
           {cats.map(({ cat, games }, i) => {
             const open = games.filter((g) => !g.disabled).length;
             return (

@@ -321,18 +321,28 @@
 
 /* --- stage 5: the category screen ---------------------------------------------- */
 .catGrid {
-  display: flex;
-  gap: clamp(18px, 2vw, 36px);
-  padding: 2vh 1vw;
+  /* Stage 10: four categories in a 2×2 grid that takes the whole left side. */
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(16px, 1.6vw, 32px);
+  height: clamp(320px, 44vh, 900px);
+  padding: 1.2vh 0.6vw;
   perspective: 1400px;
+}
+
+.catGrid[data-count='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.catGrid[data-count='3'] > :first-child {
+  grid-column: span 2;
 }
 
 .catBtn {
   position: relative;
-  flex: 1 1 0;
   min-width: 0;
-  min-height: clamp(300px, 46vh, 520px);
-  padding: 3vh 1.5vw;
+  min-height: 0;
+  padding: 1.6vh 1.2vw;
   border-radius: 32px;
   display: flex;
   flex-direction: column;
@@ -362,7 +372,7 @@
 }
 
 .catBtn[data-focus] {
-  transform: translateY(-14px) scale(1.04);
+  transform: scale(1.03);
   border-color: var(--cat);
   box-shadow:
     0 0 0 4px color-mix(in srgb, var(--cat) 35%, transparent),
@@ -394,7 +404,7 @@
 }
 
 .catEmoji {
-  font-size: clamp(4rem, 8vw, 7.5rem);
+  font-size: clamp(3rem, 6.5vh, 6.5rem);
   line-height: 1;
   filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.5));
 }
@@ -405,7 +415,7 @@
 
 .catName {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 3.4vw, 3.4rem);
+  font-size: clamp(1.8rem, 4.4vh, 3.6rem);
   font-weight: 900;
   color: var(--cat);
   text-shadow: 0 0 24px color-mix(in srgb, var(--cat) 70%, transparent);
@@ -487,4 +497,42 @@
 }
 .preview[data-live] .miniGrid span:nth-child(odd) {
   animation-delay: 0.25s;
+}
+
+/* Stage 10: in the 2×2 grid each category is a wide card: the big emoji on the
+   right (RTL start), its name, line, count and games beside it. */
+.catGrid .catBtn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: repeat(4, auto);
+  align-content: center;
+  justify-items: center;
+  column-gap: 1.4vw;
+  row-gap: 0.5vh;
+  padding-block: 1vh;
+}
+.catGrid .catEmoji {
+  grid-row: 1 / span 4;
+  align-self: center;
+  font-size: clamp(2.4rem, min(9vh, 5vw), 8rem);
+}
+.catGrid .catName {
+  font-size: clamp(1.3rem, min(3.9vh, 2.3vw), 3.4rem);
+  white-space: nowrap;
+}
+.catGrid .catCount {
+  padding: 0.3vh 1vw;
+  font-size: clamp(0.8rem, min(1.7vh, 1vw), 1.3rem);
+  white-space: nowrap;
+}
+.catGrid .catTag {
+  font-size: clamp(0.85rem, 1.6vh, 1.3rem);
+}
+.catGrid .catIcons {
+  font-size: clamp(1.1rem, 2.6vh, 2rem);
+}
+.catGrid[data-count='1'] .catBtn,
+.catGrid[data-count='3'] > :first-child {
+  grid-template-columns: auto auto;
+  justify-content: center;
 }

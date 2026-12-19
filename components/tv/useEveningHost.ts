@@ -29,6 +29,8 @@ import {
   resetToLobby,
   queueLateJoin,
   dropLateJoin,
+  removeBotFromEvening,
+  canRemoveBot,
   spinWheel,
   startEvening,
   tick,
@@ -491,6 +493,11 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     (playerId: string) => commit((s) => dropLateJoin(s, playerId)),
     [commit],
   );
+  /** Stage 10: a bot leaves (lobby or between games); its chips leave through `bot_exit`. */
+  const removeBot = useCallback(
+    (botId: string) => commit((s) => removeBotFromEvening(s, botId, Date.now())),
+    [commit],
+  );
   const backToLobby = useCallback(() => commit((s) => resetToLobby(s)), [commit]);
   const restore = useCallback(
     (saved: EveningState) => {
@@ -518,6 +525,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     resume,
     endGameNow,
     backToLobby,
+    removeBot,
+    canRemoveBot: () => canRemoveBot(eveningRef.current),
     restore,
     queueJoin,
     dropJoin,
