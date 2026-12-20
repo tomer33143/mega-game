@@ -3,7 +3,15 @@ import { stable } from '@/lib/bots/casino';
 import { between, pickScored, thinkDelay } from '@/lib/bots/select';
 import type { ClueCell, ClueTeam, PrivateClueState, PublicClueState } from '@/lib/protocol/clue';
 import { cluesFor, linkOf, normWord, readClue, stem, THEME_LIST, type Theme } from './links';
-import { meaning, standout, type Similarity } from './semantic';
+import {
+  cluesByAi,
+  meaning,
+  rankByAi,
+  standout,
+  type ClueIdea,
+  type RankedWord,
+  type Similarity,
+} from './semantic';
 
 /**
  * Stage 10, מבצע רמז. The hardest bot: it has to understand words, and people's
@@ -18,6 +26,12 @@ import { meaning, standout, type Similarity } from './semantic';
  *  - a bot agent reads a person's clue through the same index (plurals, a ה/ב/ל
  *    prefix, part of a word), lets the people lead (it waits before proposing),
  *    and backs a person's proposal: the person may know a link the map does not.
+ *
+ * With a thinking model (stage 10, Ollama on the TV's computer, semantic.ts): the agent
+ * gives the model the clue and the cards, the model scores the cards, and the agent
+ * guesses the top ones, as many as the clue says. The commander gives the model its
+ * words and the others, takes its clue ideas, and checks each one by asking the model to
+ * guess it as an agent would: the clue counts only the words a guesser finds in order.
  *
  * Teams: bots pick last (they wait for the people), and fill the smaller team,
  * so the teams come out even; a team of bots only is fine, so bots are also
@@ -140,6 +154,9 @@ function captainMove(
   withPeople: boolean,
 ) {
   if (!me.key || !me.team) return null;
+  const ai = captainByAi(ctx, pub, me.key, me.team, withPeople);
+  if (ai === 'pending') return null;
+  if (ai) return ai;
   // People on the team: only clear clues, for 2 words (3 for the shark).
   const strictPlans = withPeople
     ? captainPlans(pub, me.key, me.team, true, ctx.level === 'shark' ? 3 : 2)
@@ -175,6 +192,82 @@ function captainMove(
     action: { type: 'clue', word: plan.word, count: Math.min(9, plan.count) },
     delayMs,
     why: `${plan.word} ${plan.count}: ${plan.targets.map((i) => pub.words[i]).join(', ')}`,
+  };
+}
+
+/** The words of each kind still hidden, for the model. */
+function boardFor(pub: PublicClueState, key: ClueCell[], team: Team) {
+  const hiddenI = pub.words.map((_, i) => i).filter((i) => pub.revealed[i] === null);
+  const of = (f: (c: ClueCell) => boolean) =>
+    hiddenI.filter((i) => f(key[i])).map((i) => pub.words[i]);
+  return {
+    hiddenI,
+    ours: of((c) => c === team),
+    theirs: of((c) => c === other(team)),
+    neutral: of((c) => c === 'neutral'),
+    bomb: of((c) => c === 'bomb'),
+  };
+}
+
+/**
+ * Checks a clue idea the way an agent would read it: the model guesses the clue on the
+ * board, and the clue is worth the words of ours it finds in order before anything else.
+ * A clue whose first guess is the bomb, or whose bomb comes right after, is thrown away.
+ */
+export function verifyIdea(
+  idea: ClueIdea,
+  ranked: RankedWord[],
+  pub: PublicClueState,
+  key: ClueCell[],
+  team: Team,
+  max: number,
+): { count: number; targets: number[] } | null {
+  const idx = (w: string) => pub.words.findIndex((x, i) => x === w && pub.revealed[i] === null);
+  const targets: number[] = [];
+  for (const r of ranked) {
+    const i = idx(r.word);
+    if (i < 0) continue;
+    if (key[i] !== team || r.score < 3 || targets.length >= max) {
+      if (key[i] === 'bomb' && r.score >= 3) return null;
+      break;
+    }
+    targets.push(i);
+  }
+  return targets.length ? { count: targets.length, targets } : null;
+}
+
+/** The commander with the thinking model; null: no model (use the map). */
+function captainByAi(
+  ctx: BotContext,
+  pub: PublicClueState,
+  key: ClueCell[],
+  team: Team,
+  withPeople: boolean,
+) {
+  const b = boardFor(pub, key, team);
+  if (!b.ours.length) return null;
+  const max = withPeople ? (ctx.level === 'shark' ? 3 : 2) : ctx.level === 'easy' ? 2 : 4;
+  const turn = `${pub.history.length}:${team}`;
+  const ideas = cluesByAi(turn, { ...b, max });
+  if (ideas === 'pending' || ideas === null) return ideas;
+  const tries = ideas
+    .filter((x) => clueAllowed(x.clue, pub))
+    .slice(0, ctx.level === 'easy' ? 1 : 3);
+  const hiddenWords = b.hiddenI.map((i) => pub.words[i]);
+  let best: { word: string; count: number; targets: number[] } | null = null;
+  for (const idea of tries) {
+    const guess = rankByAi(`v:${turn}:${idea.clue}`, idea.clue, idea.targets.length, hiddenWords);
+    if (guess === 'pending') return 'pending';
+    if (guess === null) continue;
+    const v = verifyIdea(idea, guess, pub, key, team, max);
+    if (v && (!best || v.count > best.count)) best = { word: idea.clue, ...v };
+    if (best && best.count >= max) break;
+  }
+  if (!best) return null;
+  return {
+    action: { type: 'clue', word: best.word, count: best.count },
+    delayMs: thinkDelay(ctx, 1500, 0.5, 800, 4000),
+    why: `🧠 ${best.word} ${best.count}: ${best.targets.map((i) => pub.words[i]).join(', ')}`,
   };
 }
 
@@ -263,6 +356,22 @@ export function agentScores(
   return out.sort((a, b) => b.s - a.s);
 }
 
+/** The model's scores (0–10) as the agent's reading, the word map breaking ties. */
+export function aiScores(
+  pub: PublicClueState,
+  ranked: RankedWord[],
+): Array<{ i: number; s: number }> {
+  const clue = pub.clue!;
+  return pub.words
+    .map((w, i) => ({ w, i }))
+    .filter((x) => pub.revealed[x.i] === null)
+    .map(({ w, i }) => {
+      const r = ranked.find((x) => x.word === w)?.score ?? 0;
+      return { i, s: r / 10 + 0.04 * Math.min(1, closeness(clue.word, w)) };
+    })
+    .sort((a, b) => b.s - a.s);
+}
+
 function humansIn(view: BotView, ids: string[]): string[] {
   return ids.filter((id) => {
     const p = view.players.find((x) => x.id === id);
@@ -326,15 +435,23 @@ export const clueBot: BotModule<PublicClueState, PrivateClueState> = {
     if (pub.stage === 'clue') return me.captain ? captainMove(ctx, pub, me, peopleOnTeam) : null;
     if (pub.stage !== 'guess' || me.captain || !pub.clue) return null;
 
-    // Read the clue by meaning too; while the model is still thinking, wait a beat.
+    // The thinking model scores the cards for the clue (asked once per clue); without it,
+    // read the clue by meaning (embeddings) and the map. While a model thinks, wait.
     const hidden = pub.words.filter((_, i) => pub.revealed[i] === null);
-    const sim = meaning([pub.clue.word, ...hidden]);
+    const ranked = rankByAi(
+      `${me.team}:${pub.history.length}:${pub.clue.word}`,
+      pub.clue.word,
+      pub.clue.count,
+      hidden,
+    );
+    if (ranked === 'pending') return null;
+    const sim = ranked ? null : meaning([pub.clue.word, ...hidden]);
     if (sim === 'pending') return null;
-    const scores = agentScores(pub, me.team, sim);
+    const scores = ranked ? aiScores(pub, ranked) : agentScores(pub, me.team, sim);
     const best = scores[0];
     const picks = pub.clue.picks.length;
     const count = pub.clue.count > 0 ? pub.clue.count : 9;
-    const cut = ctx.level === 'shark' ? 0.5 : ctx.level === 'normal' ? 0.45 : 0.3;
+    const cut = ranked ? 0.35 : ctx.level === 'shark' ? 0.5 : ctx.level === 'normal' ? 0.45 : 0.3;
     const strong = scores.filter((x) => x.s >= cut);
 
     // A vote is open: agree or not, by the bot's own reading (not always the same).
@@ -367,8 +484,14 @@ export const clueBot: BotModule<PublicClueState, PrivateClueState> = {
     const peopleHere = humansIn(view, agents).length > 0;
     // Stop when the next word drops off (or the count is used, bar one bonus guess). With
     // people, only once the count is used: unsure is theirs to decide.
-    const sure = best && best.s >= cut;
-    const bonus = picks >= count && !(best && best.s >= 0.9 && picks <= count);
+    // With the model: as many words as the clue says, the top scored ones (an open count:
+    // while the model is fairly sure).
+    const sure = ranked
+      ? !!best && (pub.clue.count > 0 ? best.s > 0.05 : best.s >= 0.5)
+      : best && best.s >= cut;
+    const bonus = ranked
+      ? picks >= count
+      : picks >= count && !(best && best.s >= 0.9 && picks <= count);
     if (picks > 0 && (peopleHere ? picks >= count && bonus : !sure || bonus))
       return {
         action: { type: 'propose', target: 'end' },
@@ -377,15 +500,17 @@ export const clueBot: BotModule<PublicClueState, PrivateClueState> = {
       };
     if (!sure && peopleHere) return null;
     if (!best) return null;
-    const cands: Scored<number>[] = scores.slice(0, 6).map((x) => ({ move: x.i, score: x.s }));
+    const cands: Scored<number>[] = scores
+      .slice(0, ranked ? 3 : 6)
+      .map((x) => ({ move: x.i, score: x.s }));
     const pickI = pickScored(cands, ctx.level, ctx.rng).move;
     const s = scores.find((x) => x.i === pickI)!.s;
     return {
       action: { type: 'propose', target: pickI },
       delayMs: peopleHere
         ? thinkDelay(ctx, 9000, 0.3, 7000, 14000)
-        : thinkDelay(ctx, 2200, 1 - Math.min(1, s), 3000, 9000),
-      why: `${pub.words[pickI]} (${Math.round(s * 100)})`,
+        : thinkDelay(ctx, ranked ? 1200 : 2200, 1 - Math.min(1, s), 3000, 9000),
+      why: `${ranked ? '🧠 ' : ''}${pub.words[pickI]} (${Math.round(s * 100)})`,
     };
   },
 };
