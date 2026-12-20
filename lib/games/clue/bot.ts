@@ -2,15 +2,21 @@ import type { BotContext, BotModule, BotView, Scored } from '@/lib/bots/brain';
 import { stable } from '@/lib/bots/casino';
 import { between, pickScored, thinkDelay } from '@/lib/bots/select';
 import type { ClueCell, ClueTeam, PrivateClueState, PublicClueState } from '@/lib/protocol/clue';
-import { stem, THEME_LIST, type Theme } from './links';
+import { cluesFor, linkOf, normWord, readClue, stem, THEME_LIST, type Theme } from './links';
 
 /**
- * Stage 10, מבצע רמז. The hardest bot: it has to understand words. It reads
- * them through a closed map of themes (links.ts): every board word sits in a
- * few, and a theme's own word is a clue. What makes it precise is that the
- * commander checks the whole board, not only its own words: a clue is given
- * only if none of its theme's words on the board is the other team's or the
- * bomb. Then the agent, reading the same theme back, finds exactly those words.
+ * Stage 10, מבצע רמז. The hardest bot: it has to understand words, and people's
+ * words too. It reads them through one index of links (links.ts): the themes, and
+ * a hand-written list of what people say for each board word (assoc.ts). The
+ * commander checks the whole board, not only its own words: a clue is given only
+ * if none of the words it reaches on the board is the other team's or the bomb.
+ *
+ * With people (stage 10 fix, after "they only understand each other"):
+ *  - a bot commander whose team has people gives only strong, natural clues (a
+ *    word people say for each target), for at most 2–3 words;
+ *  - a bot agent reads a person's clue through the same index (plurals, a ה/ב/ל
+ *    prefix, part of a word), lets the people lead (it waits before proposing),
+ *    and backs a person's proposal: the person may know a link the map does not.
  *
  * Teams: bots pick last (they wait for the people), and fill the smaller team,
  * so the teams come out even; a team of bots only is fine, so bots are also
@@ -38,19 +44,12 @@ export function themesFor(clue: string): Array<{ theme: Theme; w: number }> {
   return out;
 }
 
-const norm = (w: string) => stem(w.replace(/׳/g, "'"));
+const norm = normWord;
 
-/** How close a board word is to a clue, 0..~1.5. */
-export function closeness(clue: string, word: string, themes = themesFor(clue)): number {
+/** How close a board word is to a clue, 0..~1.15. */
+export function closeness(clue: string, word: string): number {
   const target = norm(word);
-  let score = 0;
-  let hits = 0;
-  for (const { theme, w } of themes)
-    if (theme.members.some((m) => norm(m) === target)) {
-      score = Math.max(score, w);
-      hits++;
-    }
-  if (hits > 1) score += Math.min(0.3, (hits - 1) * 0.1);
+  let score = readClue(clue).get(target) ?? 0;
   // The clue itself contains the word or the other way round (כלבלב → כלב).
   const c = norm(clue);
   if (
@@ -63,12 +62,20 @@ export function closeness(clue: string, word: string, themes = themesFor(clue)):
   return score;
 }
 
-/** Is a clue word allowed here: one word, not a form of a word still on the board? */
+/**
+ * Is a clue word allowed here: one word, not given before, and not a form of a word
+ * still on the board (no "מצלמות" for מצלמה, no "כלבלב" for כלב).
+ */
 export function clueAllowed(word: string, pub: PublicClueState): boolean {
   if (!word || /\s/.test(word) || /[0-9]/.test(word)) return false;
   const c = stem(word);
   if (pub.history.some((h) => stem(h.word) === c)) return false;
-  return pub.words.every((w, i) => pub.revealed[i] !== null || norm(w) !== c);
+  return pub.words.every((w, i) => {
+    if (pub.revealed[i] !== null) return true;
+    const t = norm(w);
+    if (t === c) return false;
+    return !(Math.min(t.length, c.length) >= 3 && (t.includes(c) || c.includes(t)));
+  });
 }
 
 export interface CaptainPlan {
@@ -79,37 +86,66 @@ export interface CaptainPlan {
 }
 
 /**
- * The commander's search: every theme, scored by how many of its board words
- * are ours (still hidden), minus a big price for each word of the other team,
- * a small one for a bystander and a prohibitive one for the bomb.
+ * The commander's search: every clue that reaches one of our hidden words, scored by
+ * how strongly it reaches ours, minus a big price for each word of the other team it
+ * may reach (read the way an agent reads it, loosely), a small one for a bystander and
+ * a prohibitive one for the bomb. `strict` (people on the team): a target counts only
+ * if people really say that clue for it, and at most `maxCount` of them.
  */
-export function captainPlans(pub: PublicClueState, key: ClueCell[], team: Team): CaptainPlan[] {
+export function captainPlans(
+  pub: PublicClueState,
+  key: ClueCell[],
+  team: Team,
+  strict = false,
+  maxCount = 9,
+): CaptainPlan[] {
+  const hidden = pub.words.map((w, i) => ({ w, i })).filter((x) => pub.revealed[x.i] === null);
+  const minW = strict ? 0.85 : 0.55;
+  const seen = new Set<string>();
   const plans: CaptainPlan[] = [];
-  const hidden = pub.words
-    .map((w, i) => ({ w: norm(w), i }))
-    .filter((x) => pub.revealed[x.i] === null);
-  for (const theme of THEME_LIST) {
-    const word = theme.forms.find((f) => clueAllowed(f, pub));
-    if (!word) continue;
-    const members = new Set(theme.members.map(norm));
-    const on = hidden.filter((h) => members.has(h.w));
-    if (!on.length) continue;
-    const mine = on.filter((h) => key[h.i] === team).map((h) => h.i);
-    if (!mine.length) continue;
-    const theirs = on.filter((h) => key[h.i] === other(team)).length;
-    const neutral = on.filter((h) => key[h.i] === 'neutral').length;
-    const bomb = on.filter((h) => key[h.i] === 'bomb').length;
-    // Big themes are vaguer for a person too: a slight preference for tight ones.
-    const tight = Math.min(0.4, 2 / theme.members.length);
-    const score = mine.length - neutral * 0.7 - theirs * 2.5 - bomb * 50 + tight;
-    plans.push({ word, count: mine.length, targets: mine, score });
+  for (const h of hidden) {
+    if (key[h.i] !== team) continue;
+    for (const { key: k, display } of cluesFor(h.w)) {
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (!clueAllowed(display, pub)) continue;
+      const loose = readClue(display);
+      let mine: Array<{ i: number; w: number }> = [];
+      let danger = 0;
+      for (const x of hidden) {
+        const exact = linkOf(k, x.w);
+        const read = Math.max(exact, loose.get(norm(x.w)) ?? 0);
+        if (!read) continue;
+        const cell = key[x.i];
+        if (cell === team) {
+          if (exact >= minW) mine.push({ i: x.i, w: exact });
+        } else if (cell === 'bomb') danger += read >= 0.3 ? 50 : 0;
+        else if (cell === 'neutral') danger += read >= 0.45 ? 0.7 * read : 0;
+        else danger += read >= 0.4 ? 2.5 * read : 0;
+      }
+      if (!mine.length) continue;
+      mine = mine.sort((a, b) => b.w - a.w).slice(0, maxCount);
+      const score = mine.reduce((a, m) => a + m.w, 0) - danger;
+      plans.push({ word: display, count: mine.length, targets: mine.map((m) => m.i), score });
+    }
   }
-  return plans.sort((a, b) => b.score - a.score);
+  return plans.sort((a, b) => b.score - a.score || a.word.localeCompare(b.word));
 }
 
-function captainMove(ctx: BotContext, pub: PublicClueState, me: PrivateClueState) {
+function captainMove(
+  ctx: BotContext,
+  pub: PublicClueState,
+  me: PrivateClueState,
+  withPeople: boolean,
+) {
   if (!me.key || !me.team) return null;
-  const plans = captainPlans(pub, me.key, me.team);
+  // People on the team: only clear clues, for 2 words (3 for the shark).
+  const strictPlans = withPeople
+    ? captainPlans(pub, me.key, me.team, true, ctx.level === 'shark' ? 3 : 2)
+    : [];
+  const plans = strictPlans.some((p) => p.score > 0)
+    ? strictPlans
+    : captainPlans(pub, me.key, me.team, false, withPeople ? 2 : 9);
   const safe = plans.filter((p) => p.score > 0);
   // The shark only gives clean clues; easy/normal sometimes stretch for more.
   const cands: Scored<CaptainPlan>[] = (safe.length ? safe : plans).slice(0, 12).map((p) => ({
@@ -139,21 +175,18 @@ function captainMove(ctx: BotContext, pub: PublicClueState, me: PrivateClueState
 /** How the agent sees each hidden word now: the current clue first, older ones of ours after. */
 function agentScores(pub: PublicClueState, team: Team): Array<{ i: number; s: number }> {
   const clue = pub.clue!;
-  const themes = themesFor(clue.word);
-  const older = pub.history
-    .filter((h) => h.team === team && h !== clue && h.word !== clue.word)
-    .map((h) => ({ h, themes: themesFor(h.word) }));
+  const older = pub.history.filter((h) => h.team === team && h !== clue && h.word !== clue.word);
   const out: Array<{ i: number; s: number }> = [];
   pub.words.forEach((w, i) => {
     if (pub.revealed[i] !== null) return;
-    let s = closeness(clue.word, w, themes);
+    let s = closeness(clue.word, w);
     // A word an old clue of ours pointed at and nobody found yet: a smaller bonus.
-    for (const o of older) {
+    for (const h of older) {
       const found = pub.words.filter(
-        (x, j) => pub.revealed[j] === team && closeness(o.h.word, x, o.themes) >= 0.55,
+        (x, j) => pub.revealed[j] === team && closeness(h.word, x) >= 0.55,
       ).length;
-      const max = o.h.count > 0 ? o.h.count : 9;
-      if (found < max) s = Math.max(s, closeness(o.h.word, w, o.themes) * 0.45);
+      const max = h.count > 0 ? h.count : 9;
+      if (found < max) s = Math.max(s, closeness(h.word, w) * 0.45);
     }
     out.push({ i, s });
   });
@@ -216,7 +249,11 @@ export const clueBot: BotModule<PublicClueState, PrivateClueState> = {
     const { pub, me } = view;
     if (pub.stage === 'teams') return teamsMove(ctx, view, id);
     if (!me?.team || pub.turn !== me.team) return null;
-    if (pub.stage === 'clue') return me.captain ? captainMove(ctx, pub, me) : null;
+    const mates = Object.entries(pub.teams)
+      .filter(([p, t]) => t === me.team && p !== id)
+      .map(([p]) => p);
+    const peopleOnTeam = humansIn(view, mates).length > 0;
+    if (pub.stage === 'clue') return me.captain ? captainMove(ctx, pub, me, peopleOnTeam) : null;
     if (pub.stage !== 'guess' || me.captain || !pub.clue) return null;
 
     const scores = agentScores(pub, me.team);
@@ -232,11 +269,15 @@ export const clueBot: BotModule<PublicClueState, PrivateClueState> = {
       const t = pub.vote.target;
       const byHuman = !view.players.find((p) => p.id === pub.vote!.by)?.isBot;
       let yes: boolean;
-      if (t === 'end') yes = !strong.length || picks >= count;
+      if (byHuman) {
+        // A person proposed: they may know a link the map does not (or the captain is a
+        // person who meant it). Back them, unless the bot is sure of a far better word.
+        const s = t === 'end' ? 1 : (scores.find((x) => x.i === t)?.s ?? 0);
+        yes = !(ctx.level !== 'easy' && best && best.s >= 1 && s === 0 && picks < count);
+      } else if (t === 'end') yes = !strong.length || picks >= count;
       else {
         const s = scores.find((x) => x.i === t)?.s ?? 0;
-        // A person may know a link the map does not: trust them unless the bot sees better.
-        yes = s >= cut * 0.8 || (byHuman && (!best || best.s < 0.8 || s >= best.s * 0.6));
+        yes = s >= cut * 0.8;
         if (ctx.level === 'easy' && stable(id, t, picks, 'v') < 0.2) yes = !yes;
       }
       return {
@@ -246,24 +287,20 @@ export const clueBot: BotModule<PublicClueState, PrivateClueState> = {
       };
     }
 
-    // Stop when the next word drops off (or the count is used, bar one bonus guess).
+    // A team with people: they lead. The bot waits for them when it reads nothing, and
+    // even when it is sure it gives them a good while first.
+    const agents = mates.filter((p) => p !== pub.captains[me.team!]);
+    const peopleHere = humansIn(view, agents).length > 0;
+    // Stop when the next word drops off (or the count is used, bar one bonus guess). With
+    // people, only once the count is used: unsure is theirs to decide.
     const sure = best && best.s >= cut;
     const bonus = picks >= count && !(best && best.s >= 0.9 && picks <= count);
-    if (picks > 0 && (!sure || bonus))
+    if (picks > 0 && (peopleHere ? picks >= count && bonus : !sure || bonus))
       return {
         action: { type: 'propose', target: 'end' },
-        delayMs: thinkDelay(ctx, 1800),
+        delayMs: thinkDelay(ctx, peopleHere ? 5000 : 1800),
         why: 'מספיק',
       };
-    // A team with people waits for them to lead when the bot reads nothing.
-    const team = Object.entries(pub.teams).filter(
-      ([p, t]) => t === me.team && p !== pub.captains[me.team!],
-    );
-    const peopleHere =
-      humansIn(
-        view,
-        team.map(([p]) => p),
-      ).length > 0;
     if (!sure && peopleHere) return null;
     if (!best) return null;
     const cands: Scored<number>[] = scores.slice(0, 6).map((x) => ({ move: x.i, score: x.s }));
@@ -271,7 +308,9 @@ export const clueBot: BotModule<PublicClueState, PrivateClueState> = {
     const s = scores.find((x) => x.i === pickI)!.s;
     return {
       action: { type: 'propose', target: pickI },
-      delayMs: thinkDelay(ctx, 2200, 1 - Math.min(1, s), 3000, 9000),
+      delayMs: peopleHere
+        ? thinkDelay(ctx, 9000, 0.3, 7000, 14000)
+        : thinkDelay(ctx, 2200, 1 - Math.min(1, s), 3000, 9000),
       why: `${pub.words[pickI]} (${Math.round(s * 100)})`,
     };
   },

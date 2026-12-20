@@ -308,8 +308,11 @@ export const CHEAT_MAX_SEATS = 8;
 export const CHEAT_HAND = 8;
 export const CHEAT_TURN_SECONDS = 30;
 export const CHEAT_ASLEEP_TURN_SECONDS = 3;
-/** After each play, the others have this long to call "צ'יט!". */
-export const CHEAT_CALL_SECONDS = 5;
+/**
+ * Stage 10: only the next player may call "צ'יט!", any time during their own turn. After
+ * someone lays their last card, the next player has this long to call or let them win.
+ */
+export const CHEAT_CALL_SECONDS = 10;
 /** The called cards turn over and the pile flies. */
 export const CHEAT_REVEAL_SECONDS = 5;
 export const CHEAT_INTRO_SECONDS = 5;

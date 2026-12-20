@@ -48,7 +48,14 @@ import { DummyPureState } from '@/lib/games/dummyPure';
 import { getGameModule } from '@/lib/games/registry';
 import { GameOutcome, HouseEffect } from '@/lib/games/types';
 import { Rng } from '@/lib/random';
-import { GAME_CATALOG, GameId, getPlayableGames, unavailableReason, wheelPick } from './games';
+import {
+  GAME_CATALOG,
+  GameId,
+  getPlayableGames,
+  isBotId,
+  unavailableReason,
+  wheelPick,
+} from './games';
 import {
   audiencePoolId,
   Challenge,
@@ -476,7 +483,11 @@ function disabledGames(
   const withChips = awake.filter((id) => (state.economy.wallets[id] ?? 0) > 0).length;
   const disabled: Partial<Record<GameId, string>> = {};
   for (const id of options) {
-    const reason = unavailableReason(id, { players: awake.length, withChips });
+    const reason = unavailableReason(id, {
+      players: awake.length,
+      withChips,
+      people: awake.filter((p) => !isBotId(p)).length,
+    });
     if (reason) disabled[id] = reason;
   }
   // Never leave nothing to pick: fall back to the games without a wallet requirement.
@@ -697,9 +708,12 @@ function enterDirectGame(
   const mod = getGameModule(gameId);
   // Stage 9: a phone asleep at the start only watches. If that leaves too few for the
   // game (someone dozed off on the rules screen), everyone plays as before.
-  const awake = state.playerIds.filter((id) => isConnected(id));
-  const seats =
-    awake.length > 0 && awake.length >= (mod?.minPlayers ?? 1) ? awake : state.playerIds;
+  // Stage 10: a game for people only (Black Queen): the bots watch.
+  const allowed = GAME_CATALOG[gameId].noBots
+    ? state.playerIds.filter((id) => !isBotId(id))
+    : state.playerIds;
+  const awake = allowed.filter((id) => isConnected(id));
+  const seats = awake.length > 0 && awake.length >= (mod?.minPlayers ?? 1) ? awake : allowed;
   const base: EveningState = {
     ...state,
     phase: 'playing',

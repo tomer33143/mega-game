@@ -43,7 +43,15 @@ export interface GameDefinition {
   minPlayers: number;
   /** One line for the choice cards. */
   blurb: string;
+  /**
+   * Stage 10: a game that needs free talk between people (Black Queen): bots sit it
+   * out and watch, and it opens only with enough people.
+   */
+  noBots?: boolean;
 }
+
+/** Stage 10: bots get ids `bot_…` (`lib/bots/roster.ts`); people's ids have no `_`. */
+export const isBotId = (id: string): boolean => id.startsWith('bot_');
 
 function triviaGame(id: GameId, name: string, emoji: string, blurb: string): GameDefinition {
   return {
@@ -228,6 +236,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 3,
     blurb: 'אוספים רביעייה ומעבירים קלפים. מי שנשאר עם המלכה מפסיד',
+    noBots: true,
   },
   cheat: {
     id: 'cheat',
@@ -276,11 +285,15 @@ export function unavailableReason(
     players: number;
     /** Players with chips in their wallet. */
     withChips: number;
+    /** People (not bots) in the evening, for `noBots` games. */
+    people?: number;
   },
 ): string | null {
   // Stage 6.5: no repeat block. The host may pick the same game twice in a row; the
   // picker only tags the last one ("האחרון").
   const g = GAME_CATALOG[gameId];
+  if (g.noBots && ctx.people !== undefined && ctx.people < g.minPlayers)
+    return `בלי בוטים: צריך לפחות ${g.minPlayers} אנשים`;
   if ((g.kind === 'pure' || g.kind === 'house') && ctx.withChips < g.minPlayers)
     return g.minPlayers === 1
       ? 'אין לאף אחד צ׳יפים'

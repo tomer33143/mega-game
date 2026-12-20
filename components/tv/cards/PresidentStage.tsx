@@ -50,6 +50,10 @@ export function PresidentStage({
   const lastKey = view.last ? `${view.last.by}:${view.last.at}` : '';
   const cutKey = view.cut ? `${view.cut.by}:${view.cut.at}` : '';
   const twoKey = view.twoOutAt ? `${view.twoOutAt.id}:${view.twoOutAt.at}` : '';
+  const skipKey = view.skip ? `${view.skip.skipped}:${view.skip.at}` : '';
+  useEffect(() => {
+    if (skipKey) window.setTimeout(() => soundManager.effect('whoosh'), 250);
+  }, [skipKey]);
   useEffect(() => {
     if (view.last?.kind === 'play' && !view.last.cut) soundManager.effect('slam');
     if (view.last?.kind === 'pass') soundManager.effect('knock');
@@ -116,6 +120,18 @@ export function PresidentStage({
   const cutFresh = !!view.cut && view.cut.how !== 'pass' && now - view.cut.at < 1600;
   const twoFresh = !!view.twoOutAt && now - view.twoOutAt.at < 3000;
   const passCut = !!view.cut && view.cut.how === 'pass' && now - view.cut.at < 1600;
+  // Stage 10: the same value skips the next player: an arrow jumps over their seat.
+  const skipFresh = !!view.skip && now - view.skip.at < 2600;
+  const skipArc = (() => {
+    if (!skipFresh || !view.skip) return null;
+    const a = posOf(view.skip.by);
+    const k = posOf(view.skip.skipped);
+    const b = view.turn ? posOf(view.turn) : MIDDLE;
+    // The bend sits beyond the skipped seat, away from the middle: the arrow hops over it.
+    const cx = k.x + (k.x - 50) * 0.55;
+    const cy = k.y + (k.y - 50) * 0.55;
+    return { d: `M ${a.x} ${a.y} Q ${cx} ${cy} ${b.x} ${b.y}`, at: k };
+  })();
 
   const roundPill = (
     <span className={own.roundPill} data-final={view.finalRound ? '' : undefined}>
@@ -131,6 +147,13 @@ export function PresidentStage({
         <span className={styles.gold}>
           🏆 {name(view.winner)} הפרזידנט/ית של הערב! (
           {view.seats.find((s) => s.id === view.winner)?.score} נק׳)
+        </span>
+      );
+    if (skipFresh && view.skip)
+      return (
+        <span key={skipKey}>
+          ⏭️ {name(view.skip.by)} שם/ה אותו דבר!{' '}
+          <b style={{ color: color(view.skip.skipped) }}>{name(view.skip.skipped)}</b> מדולג/ת
         </span>
       );
     if (twoFresh)
@@ -212,6 +235,45 @@ export function PresidentStage({
             </svg>
           )}
           {cutFresh && <div className={own.slash} key={cutKey} aria-hidden />}
+          {skipArc && (
+            <>
+              <svg
+                className={own.skipArc}
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden
+                key={`a${skipKey}`}
+              >
+                <defs>
+                  <marker
+                    id="skipHead"
+                    viewBox="0 0 10 10"
+                    refX="7"
+                    refY="5"
+                    markerWidth="4"
+                    markerHeight="4"
+                    orient="auto"
+                  >
+                    <path d="M0 0 L10 5 L0 10z" fill="#3df5ff" />
+                  </marker>
+                </defs>
+                <path
+                  d={skipArc.d}
+                  pathLength={100}
+                  vectorEffect="non-scaling-stroke"
+                  markerEnd="url(#skipHead)"
+                />
+              </svg>
+              <span
+                className={own.skipStamp}
+                key={`s${skipKey}`}
+                style={{ left: `${skipArc.at.x}%`, top: `${skipArc.at.y}%` }}
+                aria-hidden
+              >
+                ⏭️ דילוג!
+              </span>
+            </>
+          )}
         </>
       }
       seats={view.seats.map((s) => {

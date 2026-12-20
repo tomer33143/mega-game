@@ -167,33 +167,46 @@ export const cheatBot: BotModule<PublicCheatState, PrivateCheatState> = {
     const { pub, me } = view;
     if (!me?.hand) return null;
     const decks = pub.seats.length > CHEAT_ONE_DECK_SEATS ? 2 : 1;
-    if (pub.stage === 'window' && me.canCall) {
-      const last = pub.plays[pub.plays.length - 1];
-      if (!last || last.by === id) return null;
+    if (pub.stage !== 'turn' || !me.myTurn) return null;
+    // Stage 10: only on its own turn, on the play right before it.
+    const last = pub.plays[pub.plays.length - 1];
+    if (pub.lastCard) {
+      // A last card: calling costs nothing (wrong, and they win anyway), so call it.
+      const pass = ctx.level === 'easy' && stable(id, last?.at ?? 0, 'pass') < 0.2;
+      return {
+        action: { type: pass ? 'pass' : 'call' },
+        delayMs: thinkDelay(ctx, 1500, 0.5),
+        why: pass ? 'מאמין/ה' : 'קלף אחרון: צ׳יט!',
+      };
+    }
+    if (me.canCall && last && last.by !== id) {
       // What the bot holds of the declared rank says a lot: 4 claimed while it holds 2 = a lie.
       const held = me.hand.filter((c) => rankOf(c) === last.rank).length;
       const maxOthers = decks * 4 - held;
       const by = pub.seats.find((s) => s.id === last.by);
-      let pLie = 0.2 + (last.count - 1) * 0.15 + (held >= 2 ? 0.15 : 0);
+      let pLie = 0.3 + (last.count - 1) * 0.18 + held * 0.12;
       if (last.count > maxOthers) pLie = 1;
-      if (by && by.cards === 0) pLie += 0.25; // the last card: everyone calls
-      pLie -= ctx.traits.caution * 0.1;
+      if (by && by.cards <= 2) pLie += 0.15; // close to the end: more reason to lie
+      pLie -= ctx.traits.caution * 0.08;
       // The pile it would take when wrong makes a call cost more.
-      const threshold = 0.5 + Math.min(0.25, pub.pile * 0.012);
+      const threshold = 0.42 + Math.min(0.2, pub.pile * 0.01);
       const roll = stable(id, last.by, last.at, 'call');
       const want =
-        ctx.level === 'easy' ? roll < 0.3 : pLie >= 1 || (pLie > threshold && roll < 0.85);
-      if (!want) return null;
-      // The race: first to reach the host wins; speed and sure calls are quicker.
-      return {
-        action: { type: 'call' },
-        delayMs: Math.round(
-          700 + (1 - ctx.traits.speed) * 1800 + (pLie >= 1 ? 0 : 900) * ctx.rng(),
-        ),
-        why: `${Math.round(Math.min(1, pLie) * 100)}% שקר`,
-      };
+        pLie >= 1 ||
+        (ctx.level === 'easy'
+          ? roll < 0.2 + pLie * 0.3
+          : ctx.level === 'normal'
+            ? pLie > threshold
+              ? roll < 0.9
+              : roll < 0.12
+            : pLie > threshold);
+      if (want)
+        return {
+          action: { type: 'call' },
+          delayMs: thinkDelay(ctx, pLie >= 1 ? 900 : 1800, 0.5),
+          why: `${Math.round(Math.min(1, pLie) * 100)}% שקר`,
+        };
     }
-    if (pub.stage !== 'turn' || !me.myTurn) return null;
     const hand = me.hand;
     const cands: Scored<unknown>[] = [];
     for (const rank of pub.allowed) {
@@ -283,11 +296,13 @@ export const presidentBot: BotModule<PublicPresidentState, PrivatePresidentState
       if (lead) {
         // Leading: shed the low groups whole (a pair of 4s is one turn, not two).
         cands.push({ move: { type: 'play', cards }, score: 20 - p + cards.length * 1.5 });
-      } else if (p > pub.top!.power && cards.length >= n && readPlay(cards.slice(0, n))) {
-        // Breaking a bigger group costs a little.
+      } else if (p >= pub.top!.power && cards.length >= n && readPlay(cards.slice(0, n))) {
+        // Breaking a bigger group costs a little. The same value (stage 10) skips the
+        // next player: a cheap play, worth a bit more.
+        const same = p === pub.top!.power;
         cands.push({
           move: { type: 'play', cards: cards.slice(0, n) },
-          score: 18 - p - (cards.length - n) * 2,
+          score: 18 - p - (cards.length - n) * 2 + (same ? 2 : 0),
         });
       }
     }

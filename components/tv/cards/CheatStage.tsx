@@ -23,7 +23,7 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
   const byId = new Map(players.map((p) => [p.id, p]));
   const name = (id: string | null | undefined) => (id ? (byId.get(id)?.name ?? '?') : '?');
   const color = (id: string | null | undefined) => (id ? (byId.get(id)?.color ?? '#ccc') : '#ccc');
-  const live = view.stage === 'turn' || view.stage === 'window';
+  const live = view.stage === 'turn';
   const now = useHostClock(view.now, live, 200);
   const n = view.seats.length;
   const posOf = (id: string) =>
@@ -71,7 +71,7 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
         cards: Array(Math.min(6, c.pile)).fill(null),
         delayMs: 1800,
       });
-    else if (last && view.stage === 'window')
+    else if (last && view.stage === 'turn' && now - last.at < 1500)
       out.push({
         key: `p${playKey}`,
         from: posOf(last.by),
@@ -83,11 +83,6 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callKey, playKey, drawKey, view.stage]);
-
-  const windowLeft =
-    view.stage === 'window' && view.stageEndsAt
-      ? Math.max(0, Math.ceil((view.stageEndsAt - now) / 1000))
-      : 0;
 
   const banner = (() => {
     if (view.stage === 'intro')
@@ -103,10 +98,19 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
             : `${name(c.target)} אמר/ה אמת! ${name(c.by)} לוקח/ת ${c.pile} קלפים`}
         </span>
       );
-    if (view.stage === 'window' && last)
+    if (view.lastCard && view.turn)
       return (
         <span key={playKey}>
-          מישהו לא מאמין/ה? <b className={styles.red}>צ׳יט!</b> ({windowLeft})
+          {name(view.lastCard)} הניח/ה את הקלף האחרון!{' '}
+          <b style={{ color: color(view.turn) }}>{name(view.turn)}</b>: מאמין/ה, או{' '}
+          <b className={styles.red}>צ׳יט!</b>
+        </span>
+      );
+    if (view.turn && last && last.by !== view.turn)
+      return (
+        <span key={playKey}>
+          תורו/ה של <b style={{ color: color(view.turn) }}>{name(view.turn)}</b> · רק הוא/היא יכול/ה
+          לקרוא <b className={styles.red}>צ׳יט!</b> על {name(last.by)}
         </span>
       );
     if (view.turn)
@@ -121,7 +125,9 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
     return null;
   })();
 
-  const turnLeft = view.turnEndsAt ? (view.turnEndsAt - now) / (CHEAT_TURN_SECONDS * 1000) : 0;
+  const turnLeft = view.turnEndsAt
+    ? (view.turnEndsAt - now) / ((view.lastCard ? CHEAT_CALL_SECONDS : CHEAT_TURN_SECONDS) * 1000)
+    : 0;
   const reveal = view.stage === 'reveal' && !!c;
 
   return (
@@ -142,7 +148,7 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
               ? s.id === c!.taker
                 ? 'bad'
                 : null
-              : view.turn === s.id || (view.stage === 'window' && last?.by === s.id)
+              : view.turn === s.id
                 ? 'turn'
                 : null,
         extra: (
@@ -154,11 +160,6 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
               </span>
             )}
             {view.turn === s.id && view.stage === 'turn' && <SeatTimer left={turnLeft} />}
-            {view.stage === 'window' && last?.by === s.id && (
-              <SeatTimer
-                left={view.stageEndsAt ? (view.stageEndsAt - now) / (CHEAT_CALL_SECONDS * 1000) : 0}
-              />
-            )}
           </>
         ),
       }))}

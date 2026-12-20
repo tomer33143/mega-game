@@ -27,10 +27,11 @@ import { GameModule, Stoppable } from '../types';
  * fresh pile is free; after that only one rank above or one below the last one (with
  * a wrap: after A, K or 2). Instead of laying, a player may draw a card from the stock.
  *
- * After every play the others have a few seconds to call "צ'יט!": the cards turn
- * over. A lie, and the liar takes the whole pile; the truth, and the caller takes it.
- * The pile starts fresh. The first player to lay their last card without being caught
- * wins.
+ * Stage 10 (house rules): only the next player may call "צ'יט!" on the play before
+ * them, at any moment of their own turn until they play or draw. The cards turn over:
+ * a lie, and the liar takes the whole pile; the truth, and the caller takes it. The pile
+ * starts fresh and the caller plays. After someone lays their last card, the next player
+ * has `CHEAT_CALL_SECONDS` to call or let them win ("pass").
  *
  * The cards on the pile never leave the host: the public view has counts and
  * declarations, and a call shows only the checked cards.
@@ -47,7 +48,7 @@ export interface CheatState extends Stoppable {
   /** Every card on the pile (secret). */
   pile: Card[];
   plays: CheatPlay[];
-  /** The last play and its real cards, open to a call during the window. */
+  /** The last play and its real cards: the player in turn may call it. */
   open: { by: string; cards: Card[]; rank: number } | null;
   current: number | null;
   turn: string | null;
@@ -62,7 +63,13 @@ export interface CheatState extends Stoppable {
 }
 
 export type CheatAction =
-  { type: 'play'; cards: Card[]; rank: number } | { type: 'draw' } | { type: 'call' };
+  | { type: 'play'; cards: Card[]; rank: number }
+  | { type: 'draw' }
+  | { type: 'call' }
+  | { type: 'pass' };
+
+/** The player before laid their last card: the turn is only "צ'יט!" or "pass". */
+export const lastCardUp = (s: CheatState): boolean => !!s.open && s.hands[s.open.by]?.length === 0;
 
 function fail(code: string): never {
   const e = new Error(code) as Error & { code: string };
@@ -108,14 +115,9 @@ export function startCheat(allIds: string[], now: number, rng: Rng): CheatState 
 }
 
 function toTurn(s: CheatState, id: string | null, now: number): CheatState {
-  return {
-    ...s,
-    stage: 'turn',
-    stageEndsAt: null,
-    turn: id,
-    turnEndsAt: now + CHEAT_TURN_SECONDS * 1000,
-    asleepSince: null,
-  };
+  const st: CheatState = { ...s, stage: 'turn', stageEndsAt: null, turn: id, asleepSince: null };
+  const secs = lastCardUp(st) ? CHEAT_CALL_SECONDS : CHEAT_TURN_SECONDS;
+  return { ...st, turnEndsAt: now + secs * 1000 };
 }
 
 const after = (s: CheatState, id: string) =>
@@ -125,19 +127,18 @@ function play(s: CheatState, by: string, cards: Card[], rank: number, now: numbe
   if (!cards.length || cards.length > 4 || new Set(cards).size !== cards.length) fail('BAD_CARDS');
   if (!cards.every((c) => s.hands[by].includes(c))) fail('NOT_IN_HAND');
   if (!allowedRanks(s.current).includes(rank)) fail('BAD_RANK');
-  return {
+  const st: CheatState = {
     ...s,
     hands: { ...s.hands, [by]: s.hands[by].filter((c) => !cards.includes(c)) },
     pile: [...s.pile, ...cards],
     plays: [...s.plays, { by, count: cards.length, rank, at: now }],
     open: { by, cards, rank },
     current: rank,
-    stage: 'window',
-    stageEndsAt: now + CHEAT_CALL_SECONDS * 1000,
-    turnEndsAt: null,
-    asleepSince: null,
     call: null,
   };
+  if (st.stopAfterRound || now >= st.endsAt) return toOver(st, now, null);
+  // Straight to the next player, who may call this play during their turn.
+  return toTurn(st, after(st, by), now);
 }
 
 function draw(s: CheatState, by: string, now: number): CheatState {
@@ -147,6 +148,8 @@ function draw(s: CheatState, by: string, now: number): CheatState {
     hands: { ...s.hands, [by]: [...s.hands[by], s.stock[0]] },
     stock: s.stock.slice(1),
     lastDraw: { by, at: now },
+    // Drawing ends the turn: the play before can no longer be called.
+    open: null,
   };
   return toTurn(st, after(st, by), now);
 }
@@ -185,13 +188,19 @@ export function cheatAction(
   const a = raw as CheatAction;
   if (s.done) fail('NOT_NOW');
   if (!s.playerIds.includes(playerId)) fail('NOT_PLAYING');
+  if (s.stage !== 'turn') fail('NOT_NOW');
   if (a?.type === 'call') {
-    if (s.stage !== 'window' || !s.open) fail('NOT_NOW');
+    if (!s.open) fail('NOT_NOW');
     if (s.open.by === playerId) fail('OWN_PLAY');
+    // Stage 10: only the player right after, during their own turn.
+    if (s.turn !== playerId) fail('NOT_YOUR_TURN');
     return call(s, playerId, now);
   }
-  if (s.stage !== 'turn') fail('NOT_NOW');
   if (s.turn !== playerId) fail('NOT_YOUR_TURN');
+  if (lastCardUp(s)) {
+    if (a?.type === 'pass') return toOver(s, now, s.open!.by);
+    fail('LAST_CARD');
+  }
   if (a?.type === 'play') {
     if (!Array.isArray(a.cards)) fail('BAD_CARDS');
     return play(s, playerId, a.cards.map(String), Number(a.rank), now);
@@ -223,7 +232,7 @@ function toOver(s: CheatState, now: number, winner: string | null): CheatState {
   };
 }
 
-/** The window closed (no call) or the reveal ended: who plays next, or the game is won. */
+/** The reveal ended: the target won with an honest last card, or the next player plays. */
 function settle(s: CheatState, now: number): CheatState {
   const by = s.call?.target ?? s.open?.by ?? s.turn!;
   if (s.hands[by].length === 0) return toOver(s, now, by);
@@ -240,13 +249,14 @@ export function cheatTick(
   switch (s.stage) {
     case 'intro':
       return now >= (s.stageEndsAt ?? 0) ? toTurn(s, s.turn, now) : s;
-    case 'window':
     case 'reveal':
       return now >= (s.stageEndsAt ?? 0) ? settle(s, now) : s;
     case 'turn': {
       if (now >= s.endsAt) return toOver(s, now, null);
       const id = s.turn!;
       const auto = () => {
+        // Nobody called the last card in time: it wins.
+        if (lastCardUp(s)) return toOver(s, now, s.open!.by);
         const m = autoMove(s, id);
         return play(s, id, m.cards, m.rank, now);
       };
@@ -296,6 +306,7 @@ export function cheatPublic(s: CheatState, now: number): PublicCheatState {
     allowed: allowedRanks(s.current),
     // The checked cards are shown only once someone called.
     call: s.stage === 'reveal' ? s.call : null,
+    lastCard: s.stage === 'turn' && lastCardUp(s) ? s.open!.by : null,
     lastDraw: s.lastDraw,
     finishers: s.winner ? [s.winner] : [],
     winner: s.winner,
@@ -330,7 +341,7 @@ export const cheatModule: GameModule<CheatState, PublicCheatState, PrivateCheatS
     return {
       hand: sortHand(s.hands[playerId]),
       myTurn: s.stage === 'turn' && s.turn === playerId,
-      canCall: s.stage === 'window' && !!s.open && s.open.by !== playerId,
+      canCall: s.stage === 'turn' && s.turn === playerId && !!s.open && s.open.by !== playerId,
     };
   },
   requestStop: cheatRequestStop,

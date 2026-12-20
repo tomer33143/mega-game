@@ -450,3 +450,60 @@
     opacity: 0;
   }
 }
+
+/* --- stage 10: the whole board over the full screen ---------------------------------- */
+.full {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  background: #04170d;
+  direction: rtl;
+}
+.fullBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.fullBar .chip {
+  width: 44px;
+  height: 44px;
+}
+.fullClose {
+  margin-inline-start: auto;
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.12);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 800;
+}
+.full .boardWrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.full .boardPort {
+  flex: 1;
+  grid-template-columns: 0.5fr 0.55fr 3.6fr;
+  grid-template-rows: 46px minmax(0, 1fr) 40px;
+}
+.full .boardLand {
+  flex: 1;
+  grid-template-columns: 46px minmax(0, 1fr) 50px;
+  grid-template-rows: minmax(0, 1fr) 38px 38px;
+}
+.full .num {
+  font-size: 1.35rem;
+}
+.full .spot {
+  width: 26px;
+  height: 26px;
+}

@@ -294,7 +294,7 @@ export function LiarPhone({
       {myTurn && pick && (
         <div className={styles.picker}>
           <div className={styles.faces}>
-            {[2, 3, 4, 5, 6, 1].map((f) => {
+            {[2, 3, 4, 5, 6].map((f) => {
               const ok = Number.isFinite(minFor(f));
               return (
                 <button
@@ -304,7 +304,7 @@ export function LiarPhone({
                   data-on={pick.face === f ? '' : undefined}
                   disabled={!ok}
                   onClick={() => chooseFace(f)}
-                  aria-label={f === 1 && jokers ? 'ג׳וקרים' : `קוביות של ${f}`}
+                  aria-label={`קוביות של ${f}`}
                 >
                   <DieFace face={f} joker={jokers} size="100%" />
                 </button>

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { GAME_CATALOG, type GameId } from '@/lib/evening/games';
 import { getBotModule, getGameModule } from '@/lib/games/registry';
 import { driveBotsOnly } from './drive';
+import { hostPickGame, hostStartGame, startEvening, createEvening } from '@/lib/evening/evening';
+import { seededRng } from '@/lib/random';
 
 const PLAYABLE = (Object.keys(GAME_CATALOG) as GameId[]).filter(
   (id) => GAME_CATALOG[id].available && getGameModule(id),
@@ -15,7 +17,8 @@ describe('every game has a bot', () => {
 
 describe('bots only, from start to a legal end', () => {
   const cases: Array<[GameId, number]> = [];
-  for (const id of PLAYABLE) {
+  // Black Queen needs people talking (stage 10): no bots at that table.
+  for (const id of PLAYABLE.filter((g) => !GAME_CATALOG[g].noBots)) {
     const g = GAME_CATALOG[id];
     const mod = getGameModule(id)!;
     const min = Math.max(2, g.minPlayers);
@@ -29,5 +32,34 @@ describe('bots only, from start to a legal end', () => {
     expect(r.stuck, `${id} stuck in ${r.final.phase} after ${r.steps} steps`).toBe(false);
     expect(r.illegal).toEqual([]);
     expect(r.moves).toBeGreaterThan(0);
+  });
+});
+
+describe('a game for people only (Black Queen)', () => {
+  const ids = ['h1aaaaaaaaaa', 'h2aaaaaaaaaa', 'h3aaaaaaaaaa', 'bot_1', 'bot_2'];
+  const start = () =>
+    startEvening(createEvening(), ids, 0, seededRng(3), {
+      chooser: 'host',
+      rulesGate: true,
+      waitForPlayers: true,
+    });
+  it('bots watch, people play', () => {
+    const s = hostStartGame(hostPickGame(start(), 'queen', 1), 2, seededRng(4), () => true);
+    expect(s.phase).toBe('playing');
+    expect(s.gamePlayers).toEqual(ids.slice(0, 3));
+  });
+  it('is closed without enough people', () => {
+    const s = startEvening(
+      createEvening(),
+      ['h1aaaaaaaaaa', 'h2aaaaaaaaaa', 'bot_1'],
+      0,
+      seededRng(3),
+      {
+        chooser: 'host',
+        rulesGate: true,
+        waitForPlayers: true,
+      },
+    );
+    expect(s.choice?.disabled?.queen).toMatch(/בוטים/);
   });
 });

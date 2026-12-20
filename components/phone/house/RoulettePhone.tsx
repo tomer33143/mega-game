@@ -2,6 +2,7 @@
 
 import { ltr } from '@/lib/ltr';
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   colOf,
   fmtChips,
@@ -44,7 +45,9 @@ const EVEN_MONEY = ['low', 'even', 'red', 'black', 'odd', 'high'] as const;
 /**
  * Roulette on the phone (stage 4): the full board, tap a chip value and then a
  * number, a line between numbers (split), a corner, or an outside bet. "🔍"
- * zooms into half the numbers with big targets. The cap is on the sum.
+ * zooms into half the numbers with big targets. "⛶" (stage 10) opens the whole board
+ * over the full screen (a portal to <body>, outside the FitBox), with the chips and the
+ * sum in a thin bar. The cap is on the sum.
  */
 export function RoulettePhone({
   view,
@@ -64,6 +67,7 @@ export function RoulettePhone({
   const deadline = useDeadline(view.remainingMs, key);
   const [chip, setChip] = useState<number>(25);
   const [zoom, setZoom] = useState<null | 0 | 1>(null);
+  const [full, setFull] = useState(false);
   const [, setTick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setTick((x) => x + 1), 250);
@@ -310,25 +314,44 @@ export function RoulettePhone({
     );
 
   const lastTotal = Object.values(me?.last ?? {}).reduce((a, b) => a + b, 0);
+  const chipButtons = ROULETTE_CHIPS.map((c) => (
+    <button
+      key={c}
+      type="button"
+      className={styles.chip}
+      data-on={chip === c ? '' : undefined}
+      disabled={c > room && total > 0}
+      style={{ ['--cc' as string]: CHIP_COLORS[c] }}
+      onClick={() => {
+        setChip(c);
+        vibrate(8);
+      }}
+    >
+      {c}
+    </button>
+  ));
+  const sum = (
+    <span className={styles.sum}>
+      <b>{fmt(total)}</b>
+      <small>/ {fmt(max)}</small>
+    </span>
+  );
   const controls = (
     <div className={styles.controls}>
       <div className={styles.chips}>
-        {ROULETTE_CHIPS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            className={styles.chip}
-            data-on={chip === c ? '' : undefined}
-            disabled={c > room && total > 0}
-            style={{ ['--cc' as string]: CHIP_COLORS[c] }}
-            onClick={() => {
-              setChip(c);
-              vibrate(8);
-            }}
-          >
-            {c}
-          </button>
-        ))}
+        {chipButtons}
+        <button
+          type="button"
+          className={styles.zoomBtn}
+          aria-label="לוח במסך מלא"
+          onClick={() => {
+            setZoom(null);
+            setFull(true);
+            vibrate(10);
+          }}
+        >
+          ⛶
+        </button>
         <button
           type="button"
           className={styles.zoomBtn}
@@ -337,10 +360,7 @@ export function RoulettePhone({
         >
           {zoom === null ? '🔍' : zoom === 0 ? '1–18 ⇢' : '✕'}
         </button>
-        <span className={styles.sum}>
-          <b>{fmt(total)}</b>
-          <small>/ {fmt(max)}</small>
-        </span>
+        {sum}
       </div>
       <div className={styles.actions}>
         <button
@@ -372,8 +392,29 @@ export function RoulettePhone({
     </div>
   );
 
+  // Stage 10: the whole board over the full screen, for exact taps.
+  const fullBoard =
+    full && typeof document !== 'undefined'
+      ? createPortal(
+          <div className={styles.full} data-land={land ? '' : undefined}>
+            <div className={styles.fullBar}>
+              {chipButtons}
+              {sum}
+              <button type="button" className={styles.fullClose} onClick={() => setFull(false)}>
+                ✕ סגור
+              </button>
+            </div>
+            <div className={styles.boardWrap} dir="ltr">
+              {board}
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div className={styles.root} data-land={land ? '' : undefined}>
+      {fullBoard}
       {head}
       <div className={styles.layout}>
         <div className={styles.boardWrap} dir="ltr">

@@ -275,13 +275,12 @@ registerBot('queen', (game, rng, isConnected) => {
 // צ'יט: plays honestly when it can (else lies), sometimes draws; others call now and then.
 registerBot('cheat', (game, rng, isConnected) => {
   const g = game as CheatState;
-  if (g.stage === 'window' && g.open) {
-    const callers = g.playerIds.filter((p) => p !== g.open!.by && isConnected(p));
-    if (callers.length && rng() < 0.25)
-      return [{ playerId: callers[Math.floor(rng() * callers.length)], action: { type: 'call' } }];
-    return [];
-  }
   if (g.stage !== 'turn' || !g.turn || !isConnected(g.turn) || rng() < 0.1) return [];
+  // Stage 10: only the player in turn calls, on the play right before.
+  if (g.open && g.open.by !== g.turn && rng() < 0.25)
+    return [{ playerId: g.turn, action: { type: 'call' } }];
+  if (g.open && g.hands[g.open.by].length === 0)
+    return [{ playerId: g.turn, action: { type: 'pass' } }];
   if (g.stock.length && rng() < 0.1) return [{ playerId: g.turn, action: { type: 'draw' } }];
   const m = cheatAutoMove(g, g.turn);
   return [{ playerId: g.turn, action: { type: 'play', ...m } }];

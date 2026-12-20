@@ -51,9 +51,9 @@ describe('declarations', () => {
 
   it('turn order and legal declarations', () => {
     let s = cheatAction(table(HANDS), 'a', { type: 'play', cards: ['7s', '7h'], rank: 7 }, T0);
-    expect(s.stage).toBe('window');
+    // Stage 10: straight to the next player (no shared call window).
+    expect(s.stage).toBe('turn');
     expect(s.hands.a).toEqual(['2c', 'Kd']);
-    s = cheatTick(s, T0 + CHEAT_CALL_SECONDS * 1000);
     expect(s.turn).toBe('b');
     expect(code(() => cheatAction(s, 'b', { type: 'play', cards: ['8s'], rank: 9 }, T0))).toBe(
       'BAD_RANK',
@@ -77,13 +77,28 @@ describe('calls', () => {
   it('a lie: the liar takes the pile', () => {
     let s = cheatAction(table(HANDS), 'a', { type: 'play', cards: ['2c'], rank: 7 }, T0);
     expect(code(() => cheatAction(s, 'a', { type: 'call' }, T0))).toBe('OWN_PLAY');
-    s = cheatAction(s, 'c', { type: 'call' }, T0);
+    // Only the next player (b) may call, not c.
+    expect(code(() => cheatAction(s, 'c', { type: 'call' }, T0))).toBe('NOT_YOUR_TURN');
+    s = cheatAction(s, 'b', { type: 'call' }, T0);
     expect(s.call).toMatchObject({ lied: true, taker: 'a', cards: ['2c'] });
     expect(s.hands.a).toContain('2c');
     expect(s.pile).toEqual([]);
     s = cheatTick(s, T0 + CHEAT_REVEAL_SECONDS * 1000);
     expect(s.turn).toBe('b');
     expect(s.current).toBeNull();
+  });
+
+  it('the caller may call any time in their turn, not after it', () => {
+    let s = cheatAction(table(HANDS), 'a', { type: 'play', cards: ['2c'], rank: 7 }, T0);
+    expect(cheatModule.privateView(s, 'b', T0)?.canCall).toBe(true);
+    expect(cheatModule.privateView(s, 'c', T0)?.canCall).toBe(false);
+    const late = cheatAction(s, 'b', { type: 'call' }, T0 + 25_000);
+    expect(late.call?.lied).toBe(true);
+    s = cheatAction(s, 'b', { type: 'play', cards: ['8s'], rank: 8 }, T0 + 2000);
+    // b played: a's play is closed, c may call only b's.
+    expect(s.open?.by).toBe('b');
+    s = cheatAction(s, 'c', { type: 'call' }, T0 + 3000);
+    expect(s.call?.target).toBe('b');
   });
 
   it('the truth: the caller takes the pile', () => {
@@ -95,12 +110,15 @@ describe('calls', () => {
 
   it('the last card wins only if not caught', () => {
     const hands = { a: ['7s'], b: ['8s', '6h'], c: ['Qs'] };
-    const won = cheatTick(
-      cheatAction(table(hands), 'a', { type: 'play', cards: ['7s'], rank: 5 }, T0),
-      T0 + CHEAT_CALL_SECONDS * 1000,
+    const up = cheatAction(table(hands), 'a', { type: 'play', cards: ['7s'], rank: 5 }, T0);
+    expect(cheatPublic(up, T0).lastCard).toBe('a');
+    expect(code(() => cheatAction(up, 'b', { type: 'play', cards: ['8s'], rank: 6 }, T0))).toBe(
+      'LAST_CARD',
     );
+    const won = cheatTick(up, T0 + CHEAT_CALL_SECONDS * 1000);
     expect(won.stage).toBe('over');
     expect(won.winner).toBe('a');
+    expect(cheatAction(up, 'b', { type: 'pass' }, T0).winner).toBe('a');
     const caught = cheatAction(
       cheatAction(table(hands), 'a', { type: 'play', cards: ['7s'], rank: 5 }, T0),
       'b',
@@ -122,6 +140,7 @@ describe('secrets and the loop', () => {
     for (const c of s.pile) expect(pub).not.toContain(`"${c}"`);
     for (const h of Object.values(s.hands)) for (const c of h) expect(pub).not.toContain(`"${c}"`);
     expect(cheatModule.privateView(s, by, T0)?.canCall).toBe(false);
+    expect(cheatModule.privateView(s, s.turn!, T0)?.canCall).toBe(true);
   });
 
   it('two decks for 7 players', () => {

@@ -22,7 +22,8 @@ import { cardPoints, handTotal } from '@/lib/games/blackjack/rules';
 import { triviaBot } from '@/lib/games/trivia/bot';
 import { grabReactionMs, triplesSearchMs } from '@/lib/games/speedBots';
 import { pokerBot } from '@/lib/games/poker/botBrain';
-import { captainPlans, closeness, clueBot } from '@/lib/games/clue/bot';
+import { captainPlans, closeness, clueAllowed, clueBot } from '@/lib/games/clue/bot';
+import { ASSOC_LINES } from '@/lib/games/clue/assoc';
 import {
   BOT_REACTION_FLOOR_MS,
   BOT_TRIPLES_FLOOR_MS,
@@ -271,7 +272,6 @@ describe('no peeking', () => {
       'liar',
       'yaniv',
       'cheat',
-      'queen',
       'president',
       'clue',
       'blackjack',
@@ -294,7 +294,7 @@ describe('poker: the shark beats easy', () => {
         payouts?: Record<string, number>;
         bets?: Record<string, number>;
       };
-      net += (res.payouts?.b1 ?? 0) - (res.bets?.b1 ?? 0);
+      net += (res.payouts?.bot_1 ?? 0) - (res.bets?.bot_1 ?? 0);
       hands += (r.final.game as { handNo?: number } | null)?.handNo ?? 10;
     }
     expect(net).toBeGreaterThan(0);
@@ -314,7 +314,43 @@ describe('מבצע רמז: words and links', () => {
     expect(closeness('חלל', 'אסטרונאוט')).toBeGreaterThanOrEqual(1);
     expect(closeness('פרי', 'מחשב')).toBe(0);
     // A clue a person wrote in the plural or with ה reads the same.
-    expect(closeness('הפירות', 'בננה')).toBeGreaterThanOrEqual(1);
+    expect(closeness('הפירות', 'בננה')).toBeGreaterThan(0.75);
+  });
+  it('every word has what people say for it (assoc.ts)', () => {
+    const keys = new Set(ASSOC_LINES.map((l) => l.split(':')[0]));
+    expect((WORDS as string[]).filter((w) => !keys.has(w))).toEqual([]);
+  });
+  it('reads the clues people give (stage 10)', () => {
+    expect(closeness('ערפד', 'שום')).toBeGreaterThanOrEqual(0.8);
+    expect(closeness('חורף', 'מעיל')).toBeGreaterThanOrEqual(0.8);
+    expect(closeness('כתיבה', 'עיפרון')).toBeGreaterThanOrEqual(0.8);
+    expect(closeness('ניקיון', 'ספוג')).toBeGreaterThanOrEqual(0.8);
+    // A ב/ל prefix and a dash a person typed.
+    expect(closeness('בבית-ספר', 'מורה')).toBeGreaterThanOrEqual(0.8);
+    expect(closeness('ערפד', 'מחשב')).toBe(0);
+  });
+  it('no clue that is a form of a board word', () => {
+    const pub = { words: ['מצלמה', 'כלב'], revealed: [null, null], history: [] } as never;
+    expect(clueAllowed('מצלמות', pub)).toBe(false);
+    expect(clueAllowed('כלבלב', pub)).toBe(false);
+    expect(clueAllowed('צילום', pub)).toBe(true);
+  });
+  it('with people, the commander gives strong clues for at most 2 words', () => {
+    const rng = seeded(5);
+    for (let game = 0; game < 100; game++) {
+      const words = [...(WORDS as string[])].sort(() => rng() - 0.5).slice(0, 25);
+      const key = [
+        ...Array(9).fill('red'),
+        ...Array(8).fill('blue'),
+        ...Array(7).fill('neutral'),
+        'bomb',
+      ].sort(() => rng() - 0.5);
+      const pub = { words, revealed: Array(25).fill(null), history: [] } as never;
+      const best = captainPlans(pub, key, 'red', true, 2)[0];
+      if (!best || best.score <= 0) continue;
+      expect(best.count).toBeLessThanOrEqual(2);
+      for (const i of best.targets) expect(closeness(best.word, words[i])).toBeGreaterThan(0.8);
+    }
   });
   it('the commander never points at the bomb or the other team', () => {
     const rng = seeded(8);
@@ -385,20 +421,20 @@ describe('roster and economy', () => {
   });
   it('removing a bot between games: its wallet leaves through bot_exit and the books balance', () => {
     const rng = seeded(4);
-    let s = startEvening(createEvening(), ['h1', 'b1', 'b2'], 0, rng, {
+    let s = startEvening(createEvening(), ['h1', 'bot_1', 'bot_2'], 0, rng, {
       chooser: 'host',
       rulesGate: true,
     });
-    s = removeBotFromEvening(s, 'b1', 1);
-    expect(s.playerIds).toEqual(['h1', 'b2']);
+    s = removeBotFromEvening(s, 'bot_1', 1);
+    expect(s.playerIds).toEqual(['h1', 'bot_2']);
     expect(checkBalance(s.economy).ok).toBe(true);
     expect(
       s.economy.ledger.some(
-        (e) => e.type === 'bot_exit' && e.playerId === 'b1' && e.amount === 1000,
+        (e) => e.type === 'bot_exit' && e.playerId === 'bot_1' && e.amount === 1000,
       ),
     ).toBe(true);
     s = hostPickGame(s, 'crash', 2);
     s = hostStartGame(s, 2, rng);
-    expect(() => removeBotFromEvening(s, 'b2', 3)).toThrow(EveningError);
+    expect(() => removeBotFromEvening(s, 'bot_2', 3)).toThrow(EveningError);
   });
 });

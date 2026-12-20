@@ -38,7 +38,7 @@ export function botPlayers(n: number, levels: BotLevel[] | BotLevel = 'normal', 
   const players: PublicPlayer[] = [];
   const profiles: Record<string, BotProfile> = {};
   for (let i = 0; i < n; i++) {
-    const id = `b${i + 1}`;
+    const id = `bot_${i + 1}`;
     const level = Array.isArray(levels) ? levels[i % levels.length] : levels;
     profiles[id] = makeProfile(level, rng);
     players.push({

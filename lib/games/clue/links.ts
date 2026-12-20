@@ -1,3 +1,5 @@
+import { ASSOC_LINES } from './assoc';
+
 /**
  * Stage 10: what a word on the board is connected to, for the מבצע רמז bot.
  * Each line is a theme: a clue word (and other ways a person may write it, |)
@@ -856,3 +858,87 @@ export const THEME_LIST: Theme[] = THEMES.map(([forms, members]) => {
   const all = forms.split('|').map((f) => f.replace(/-/g, ' ').trim());
   return { clue: all[0], forms: all, members: members.split(' ').map((m) => m.replace(/׳/g, "'")) };
 });
+
+// --- Stage 10: one index of links, from the themes and from what people say ----------------
+
+/** The forms of a board word, reduced the same way (׳ → '). */
+export const normWord = (w: string) => stem(w.replace(/׳/g, "'"));
+
+/** A clue key → board word → how strongly a person links them (0..1). */
+const INDEX = new Map<string, Map<string, number>>();
+/** The way to write each key as a clue (the first form seen, one word). */
+const DISPLAY = new Map<string, string>();
+/** A board word → the clue keys that reach it. */
+const BY_WORD = new Map<string, Set<string>>();
+
+function addLink(form: string, member: string, w: number) {
+  const key = stem(form.replace(/-/g, ' '));
+  if (!key) return;
+  const target = normWord(member);
+  let m = INDEX.get(key);
+  if (!m) INDEX.set(key, (m = new Map()));
+  const old = m.get(target) ?? 0;
+  // Two sources agreeing (a theme and what people say) make a link a little surer.
+  m.set(target, old ? Math.min(1.15, Math.max(old, w) + 0.1) : w);
+  // Write a key in its plainest form: "טבע", not "טבעות" (rings) that stems to it.
+  if (!/[\s-]/.test(form)) {
+    const old = DISPLAY.get(key);
+    if (!old || form.length < old.length) DISPLAY.set(key, form);
+  }
+  let s = BY_WORD.get(target);
+  if (!s) BY_WORD.set(target, (s = new Set()));
+  s.add(key);
+}
+
+// What people say for each word: the first ones are the most natural.
+for (const line of ASSOC_LINES) {
+  const [word, rest] = line.split(':');
+  rest
+    .split(' ')
+    .filter(Boolean)
+    .forEach((a, r) => addLink(a, word.trim(), r < 3 ? 1 : r < 6 ? 0.9 : 0.8));
+}
+// The themes: a wide theme is a real category; a theme of one or two words is often a
+// narrow hint only the map knows, so it counts less.
+for (const t of THEME_LIST) {
+  const w = t.members.length >= 3 ? 0.85 : 0.6;
+  t.forms.forEach((f, i) => t.members.forEach((m) => addLink(f, m, i === 0 ? w : w - 0.05)));
+}
+
+const memo = new Map<string, Map<string, number>>();
+
+/**
+ * How a clue reads: board word (normWord) → strength. Exact first; a ב/ל/מ/ש/כ prefix a
+ * person added is dropped; a key inside the clue or the clue inside a key counts a little.
+ */
+export function readClue(clue: string): Map<string, number> {
+  const c = stem(clue);
+  const hit = memo.get(c);
+  if (hit) return hit;
+  const out = new Map<string, number>();
+  const take = (m: Map<string, number> | undefined, k: number) =>
+    m?.forEach((w, word) => out.set(word, Math.max(out.get(word) ?? 0, w * k)));
+  take(INDEX.get(c), 1);
+  if (!out.size && c.length > 3 && /^[בלמשכ]/.test(c)) take(INDEX.get(stem(c.slice(1))), 0.95);
+  if (c.length >= 3)
+    INDEX.forEach((m, key) => {
+      if (key === c || key.length < 3) return;
+      if (key.includes(c) || c.includes(key)) take(m, 0.5);
+    });
+  if (memo.size > 500) memo.clear();
+  memo.set(c, out);
+  return out;
+}
+
+/** Every clue key that reaches `word`, with how to write it. */
+export function cluesFor(word: string): Array<{ key: string; display: string }> {
+  const out: Array<{ key: string; display: string }> = [];
+  BY_WORD.get(normWord(word))?.forEach((key) => {
+    const display = DISPLAY.get(key);
+    if (display) out.push({ key, display });
+  });
+  return out;
+}
+
+/** The exact strength of a clue key for a word (no fuzzy reading). */
+export const linkOf = (key: string, word: string) => INDEX.get(key)?.get(normWord(word)) ?? 0;

@@ -17,7 +17,7 @@ export const playText = (count: number, rank: number) => `${count} × ${rankName
  * Stage 8, "צ'יט" on the phone. On my turn: step 1 pick 1–4 cards from the hand
  * (grouped by rank when it gets big), step 2 a declaration panel with only the legal
  * ranks (one below and one above, or any on a fresh pile). Or draw from the stock.
- * After anyone else's play, a big red "צ'יט!" for a few seconds.
+ * Stage 10: the big red "צ'יט!" shows only on my turn, on the play right before me.
  */
 export function CheatPhone({
   meId,
@@ -37,13 +37,13 @@ export function CheatPhone({
   const myColor = byId.get(meId)?.color ?? '#22e3ff';
   const myTurn = !!me?.myTurn;
   const canCall = !!me?.canCall;
-  const now = useHostClock(view.now, myTurn || canCall, 150);
+  const now = useHostClock(view.now, myTurn, 150);
+  const lastCard = view.lastCard;
   const left =
     myTurn && view.turnEndsAt
-      ? Math.max(0, view.turnEndsAt - now) / (CHEAT_TURN_SECONDS * 1000)
-      : canCall && view.stageEndsAt
-        ? Math.max(0, view.stageEndsAt - now) / (CHEAT_CALL_SECONDS * 1000)
-        : 0;
+      ? Math.max(0, view.turnEndsAt - now) /
+        ((lastCard ? CHEAT_CALL_SECONDS : CHEAT_TURN_SECONDS) * 1000)
+      : 0;
 
   const [sel, setSel] = useState<string[]>([]);
   const [step, setStep] = useState<1 | 2>(1);
@@ -105,12 +105,14 @@ export function CheatPhone({
           : c.lied
             ? `🚨 ${name(c.target)} שיקר/ה! לוקח/ת ${c.pile} קלפים`
             : `✅ ${name(c.target)} אמר/ה אמת. ${name(c.by)} לוקח/ת את הערימה`
-        : myTurn
-          ? step === 1
-            ? 'תורך: בחר/י 1–4 קלפים להניח הפוכים'
-            : `מה את/ה מצהיר/ה על ${sel.length} הקלפים?`
-          : view.stage === 'window' && lastPlay
-            ? `${name(lastPlay.by)} הניח/ה ${playText(lastPlay.count, lastPlay.rank)}`
+        : myTurn && lastCard
+          ? `${name(lastCard)} הניח/ה את הקלף האחרון! מאמין/ה או צ׳יט?`
+          : myTurn
+            ? step === 1
+              ? canCall
+                ? 'לא מאמין/ה? צ׳יט! או בחר/י 1–4 קלפים'
+                : 'תורך: בחר/י 1–4 קלפים להניח הפוכים'
+              : `מה את/ה מצהיר/ה על ${sel.length} הקלפים?`
             : `תורו/ה של ${name(view.turn)}`;
 
   return (
@@ -126,7 +128,7 @@ export function CheatPhone({
         >
           {status}
         </p>
-        {(myTurn || canCall) && (
+        {myTurn && (
           <div className={styles.timer}>
             <i style={{ width: `${left * 100}%` }} />
           </div>
@@ -162,9 +164,8 @@ export function CheatPhone({
           cards={me.hand ?? []}
           selected={sel}
           onTap={toggle}
-          group
           color={myColor}
-          disabled={!myTurn || step !== 1}
+          disabled={!myTurn || !!lastCard || step !== 1}
         />
       </div>
 
@@ -174,7 +175,17 @@ export function CheatPhone({
             🚨 צ׳יט!
           </button>
         )}
-        {myTurn && step === 1 && (
+        {myTurn && lastCard && (
+          <button
+            type="button"
+            className={styles.btn}
+            data-c="grey"
+            onClick={() => onAction({ type: 'pass' })}
+          >
+            🏳 מאמין/ה, ניצחת
+          </button>
+        )}
+        {myTurn && !lastCard && step === 1 && (
           <>
             <button
               type="button"

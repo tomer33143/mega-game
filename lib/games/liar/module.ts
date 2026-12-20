@@ -108,27 +108,22 @@ export interface BidRules {
   totalDice: number;
 }
 
-/** Is `next` a legal bid after `current` (null: opening the round)? */
+/**
+ * Is `next` a legal bid after `current` (null: opening the round)? House rules
+ * (stage 10): every bid raises the count, or keeps the count and raises the face.
+ * Faces 2–6 only: 1 is the joker and nobody bids on it (in a blind round too).
+ * The count goes as high as there are dice on the table.
+ */
 export function isLegalBid(
   current: { count: number; face: number } | null,
   next: { count: number; face: number },
   rules: BidRules,
 ): boolean {
   const { count: c, face: f } = next;
-  if (!Number.isInteger(c) || !Number.isInteger(f) || f < 1 || f > 6) return false;
+  if (!Number.isInteger(c) || !Number.isInteger(f) || f < 2 || f > 6) return false;
   if (c < 1 || c > rules.totalDice) return false;
-  if (rules.palifico) {
-    // A blind round: no jokers and no bids on 1; a plain raise.
-    if (f === 1) return false;
-    if (!current) return true;
-    return c > current.count || (c === current.count && f > current.face);
-  }
-  if (!current) return f !== 1; // nobody opens on the jokers
-  const { count: pc, face: pf } = current;
-  if (pf !== 1 && f !== 1) return c > pc || (c === pc && f > pf);
-  if (pf !== 1 && f === 1) return c >= Math.ceil(pc / 2);
-  if (pf === 1 && f === 1) return c > pc;
-  return c >= pc * 2 + 1; // from 1s back to a normal face
+  if (!current) return true;
+  return c > current.count || (c === current.count && f > current.face);
 }
 
 /** Every legal bid, lowest first per face. The phone shows only these. */

@@ -37,8 +37,8 @@ import { GameModule, Stoppable } from '../types';
  *  - Every round starts with everyone throwing all their 3s to the middle. Round 1:
  *    whoever held 3♣ leads; later rounds: the seat after the asshole (who plays last).
  *  - The leader plays a single, a pair, a triple or a quad of one value (a joker fills
- *    in). Each next player plays as many cards of a higher value, cuts, or passes (out
- *    of the trick).
+ *    in). Each next player plays as many cards of a higher or the same value, cuts, or
+ *    passes (out of the trick). The same value (stage 10) skips the next player.
  *  - A 2 (or a joker played on its own, as a 2) cuts: the pile is cleared and the
  *    cutter leads again. When everyone else passed, the pile is cleared too and the last
  *    player leads.
@@ -92,6 +92,8 @@ export interface PresidentState extends Stoppable {
   asleepSince: number | null;
   last: PublicPresidentState['last'];
   cut: PublicPresidentState['cut'];
+  /** Stage 10: the same value was played and this player was skipped. */
+  skip?: PublicPresidentState['skip'];
   twoOutAt: PublicPresidentState['twoOutAt'];
   threes: Record<string, Card[]>;
   /** Who leads after the 3s are thrown. */
@@ -145,12 +147,15 @@ export function readPlay(
   return { power: power(real[0]), cut: false, how: 'two' };
 }
 
-/** May this group go on `top`? (A cut always may; else the same count, higher.) */
+/**
+ * May this group go on `top`? A cut always may; else the same count, of a higher or the
+ * same value (stage 10: the same value skips the next player).
+ */
 export function beats(cards: Card[], top: PresidentPlay | null): boolean {
   const g = readPlay(cards);
   if (!g) return false;
   if (!top || g.cut) return true;
-  return cards.length === top.cards.length && g.power > top.power;
+  return cards.length === top.cards.length && g.power >= top.power;
 }
 
 /** The cards that can be part of a legal play on `top`. */
@@ -160,7 +165,7 @@ export function playableCards(hand: Card[], top: PresidentPlay | null): Card[] {
   const need = top.cards.length;
   return hand.filter((c) => {
     if (isCutCard(c)) return true;
-    if (power(c) <= top.power) return false;
+    if (power(c) < top.power) return false;
     return hand.filter((x) => !isJoker(x) && rankOf(x) === rankOf(c)).length + jokers >= need;
   });
 }
@@ -223,6 +228,7 @@ export function startPresident(
     asleepSince: null,
     last: null,
     cut: null,
+    skip: null,
     twoOutAt: null,
     threes: {},
     starter: null,
@@ -338,7 +344,17 @@ function play(s: PresidentState, by: string, cards: Card[], now: number): Presid
       return endRound({ ...st, top: null, pileCount: 0, cut: { by, how: g.how, at: now } }, now);
     return clearPile(st, by, g.how, by, now);
   }
+  const same = !!s.top && !s.top.cut && g.power === s.top.power;
   st = { ...st, top: p, pileCount: st.pileCount + cards.length, lastBy: by };
+  if (same) {
+    // Stage 10: the same value skips the next player in the trick.
+    if (st.playerIds.filter((x) => active(st, x)).length <= 1) return endRound(st, now);
+    const skipped = nextSeat(st.playerIds, by, (x) => active(st, x) && !st.passes.includes(x));
+    if (skipped && skipped !== by) {
+      st = { ...st, skip: { by, skipped, at: now } };
+      return advance(st, skipped, now);
+    }
+  }
   return advance(st, by, now);
 }
 
@@ -406,6 +422,7 @@ function nextRound(s: PresidentState, now: number, rng: Rng): PresidentState {
     turn: null,
     last: null,
     cut: null,
+    skip: null,
     twoOutAt: null,
     threes: {},
     finishers: [],
@@ -705,6 +722,7 @@ export function presidentPublic(s: PresidentState, now: number): PublicPresident
     turnEndsAt: s.turnEndsAt,
     last: s.last,
     cut: s.cut,
+    skip: s.skip ?? null,
     twoOutAt: s.twoOutAt,
     threes: s.threes,
     exchange: s.swaps

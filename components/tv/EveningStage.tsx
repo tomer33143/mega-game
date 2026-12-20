@@ -649,7 +649,9 @@ export function EveningStage({
               const result = pub.result;
               const isHouse = result.mode === 'house';
               const isPrize = result.mode === 'prize';
-              const paid = !result.refunded && result.potTotal > 0;
+              // Only a real shared pot flies to the winners (a prize, or bets in one pot). Against
+              // the house or at the poker table each one wins from the others or the house, so no pile.
+              const paid = !result.refunded && result.potTotal > 0 && !isHouse && !result.pure;
               // Payees in table order: their chips leave the pile one after the other.
               const payees = result.ranking.flat().filter((id) => paid && result.payouts[id] > 0);
               const dense = result.ranking.flat().length > 6;

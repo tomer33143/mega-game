@@ -337,3 +337,24 @@ describe('a whole session', () => {
     expect(s.stage).toBe('exchange');
   });
 });
+
+describe('the same value skips (stage 10)', () => {
+  it('the same value is allowed and the next player loses the turn', () => {
+    const hands = { a: ['7s', 'Kd'], b: ['7h', 'Qd'], c: ['9s', 'Jd'], d: ['Ts', '4d'] };
+    let s = act(table(hands), 'a', { type: 'play', cards: ['7s'] });
+    expect(s.turn).toBe('b');
+    expect(presidentPrivate(s, 'b')?.playable).toContain('7h');
+    s = act(s, 'b', { type: 'play', cards: ['7h'] });
+    expect(s.skip).toMatchObject({ by: 'b', skipped: 'c' });
+    expect(s.turn).toBe('d');
+    expect(presidentPublic(s, T0).skip?.skipped).toBe('c');
+  });
+
+  it('two left: the same value comes straight back and the player leads', () => {
+    const hands = { a: ['7s', 'Kd'], b: ['7h', 'Qd'] };
+    let s = act(table(hands), 'a', { type: 'play', cards: ['7s'] });
+    s = act(s, 'b', { type: 'play', cards: ['7h'] });
+    expect(s.top).toBeNull();
+    expect(s.turn).toBe('b');
+  });
+});

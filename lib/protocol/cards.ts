@@ -129,7 +129,7 @@ export interface CheatCall {
 }
 
 export interface PublicCheatState {
-  stage: 'intro' | 'turn' | 'window' | 'reveal' | 'over';
+  stage: 'intro' | 'turn' | 'reveal' | 'over';
   stageEndsAt: number | null;
   seats: Array<{ id: string; cards: number; done: boolean }>;
   watchers: string[];
@@ -144,6 +144,8 @@ export interface PublicCheatState {
   /** Ranks the player in turn may declare. */
   allowed: number[];
   call: CheatCall | null;
+  /** Stage 10: this player laid their last card; the player in turn may only call or pass. */
+  lastCard: string | null;
   /** Someone drew from the stock (for the TV). */
   lastDraw: { by: string; at: number } | null;
   finishers: string[];
@@ -155,7 +157,7 @@ export interface PublicCheatState {
 export interface PrivateCheatState {
   hand: string[] | null;
   myTurn: boolean;
-  /** I may call "צ'יט!" now (someone else's play is open). */
+  /** I may call "צ'יט!" now: my turn, on the play right before me (stage 10). */
   canCall: boolean;
 }
 
@@ -218,6 +220,8 @@ export interface PublicPresidentState {
   last: (PresidentPlay & { kind: 'play' }) | { kind: 'pass'; by: string; at: number } | null;
   /** The pile was cut: by a 2, a joker or everyone passing. */
   cut: { by: string; how: 'two' | 'joker' | 'pass'; at: number } | null;
+  /** Stage 10: the same value was played on top: `skipped` lost their turn. */
+  skip: { by: string; skipped: string; at: number } | null;
   /** Finished with a 2 just now (the siren). */
   twoOutAt: { id: string; at: number } | null;
   /** The 3s each player threw at the start of the round. */

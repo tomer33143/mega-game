@@ -152,7 +152,6 @@ export function PresidentPhone({
               cards={me.hand}
               color={myColor}
               disabled
-              group
               tags={Object.fromEntries((swap?.received ?? []).map((c) => [c, 'קיבלת']))}
             />
           </div>
@@ -272,7 +271,6 @@ export function PresidentPhone({
               }}
               tags={got}
               fresh={swap.got[swap.got.length - 1] ?? null}
-              group
               disabled={swap.step !== 'give'}
               color={myColor}
             />
@@ -428,7 +426,7 @@ function PlayView({
           : `סיבוב ${view.round}: כולם זורקים את ה-3 למרכז`
         : me.myTurn
           ? top
-            ? `התור שלך: גבוה מ-${groupName(top.cards.length, top.power)}, או פס`
+            ? `התור שלך: ${groupName(top.cards.length, top.power)} או יותר (אותו דבר מדלג!), או פס`
             : 'התור שלך: פותח/ת סבב, שים/י מה שתרצה'
           : `התור של ${name(view.turn)}`;
 
@@ -468,7 +466,6 @@ function PlayView({
           selected={sel}
           onTap={me.myTurn ? tapCard : undefined}
           dim={dim}
-          group
           disabled={!me.myTurn}
           color={myColor}
         />

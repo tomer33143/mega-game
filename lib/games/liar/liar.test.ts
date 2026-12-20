@@ -71,31 +71,27 @@ describe('legal bids', () => {
     expect(isLegalBid(cur, { count: 3, face: 6 }, NORMAL)).toBe(false);
   });
 
-  it('to the jokers: half the count, rounded up', () => {
-    expect(isLegalBid({ count: 7, face: 4 }, { count: 4, face: 1 }, NORMAL)).toBe(true);
-    expect(isLegalBid({ count: 7, face: 4 }, { count: 3, face: 1 }, NORMAL)).toBe(false);
-    expect(isLegalBid({ count: 6, face: 4 }, { count: 3, face: 1 }, NORMAL)).toBe(true);
-    expect(isLegalBid({ count: 1, face: 6 }, { count: 1, face: 1 }, NORMAL)).toBe(true);
+  it('house rules: no bids on the jokers (1) at all', () => {
+    expect(isLegalBid({ count: 7, face: 4 }, { count: 8, face: 1 }, NORMAL)).toBe(false);
+    expect(isLegalBid({ count: 1, face: 6 }, { count: 2, face: 1 }, NORMAL)).toBe(false);
   });
 
-  it('from the jokers: double plus one', () => {
-    expect(isLegalBid({ count: 3, face: 1 }, { count: 7, face: 2 }, NORMAL)).toBe(true);
-    expect(isLegalBid({ count: 3, face: 1 }, { count: 6, face: 6 }, NORMAL)).toBe(false);
-    expect(isLegalBid({ count: 3, face: 1 }, { count: 4, face: 1 }, NORMAL)).toBe(true);
-    expect(isLegalBid({ count: 3, face: 1 }, { count: 3, face: 1 }, NORMAL)).toBe(false);
+  it('the face tops at 6, the count goes on', () => {
+    expect(isLegalBid({ count: 3, face: 6 }, { count: 4, face: 2 }, NORMAL)).toBe(true);
+    expect(isLegalBid({ count: 3, face: 6 }, { count: 9, face: 3 }, NORMAL)).toBe(true);
+    expect(isLegalBid({ count: 3, face: 6 }, { count: 3, face: 7 }, NORMAL)).toBe(false);
   });
 
   it('never more than the dice on the table', () => {
     expect(isLegalBid(null, { count: 21, face: 5 }, NORMAL)).toBe(false);
-    // After 20 sixes only jokers are left: 10–20 ones.
-    expect(getValidBids({ count: 20, face: 6 }, NORMAL).every((b) => b.face === 1)).toBe(true);
-    expect(getValidBids({ count: 20, face: 1 }, NORMAL)).toEqual([]);
-    expect(minimalBid({ count: 20, face: 1 }, NORMAL)).toBeNull();
+    // After 20 sixes nothing is left: only a call.
+    expect(getValidBids({ count: 20, face: 6 }, NORMAL)).toEqual([]);
+    expect(minimalBid({ count: 20, face: 6 }, NORMAL)).toBeNull();
   });
 
   it('every bid getValidBids returns is legal, and nothing legal is missing', () => {
     const rules = { palifico: false, totalDice: 8 };
-    for (const cur of [null, { count: 2, face: 3 }, { count: 3, face: 1 }, { count: 8, face: 6 }]) {
+    for (const cur of [null, { count: 2, face: 3 }, { count: 3, face: 5 }, { count: 8, face: 6 }]) {
       const all = getValidBids(cur, rules);
       for (let face = 1; face <= 6; face++)
         for (let count = 0; count <= 9; count++)
@@ -117,7 +113,6 @@ describe('legal bids', () => {
 
   it('the suggested raise is one more of the same face', () => {
     expect(minimalBid({ count: 3, face: 4 }, NORMAL)).toEqual({ count: 4, face: 4 });
-    expect(minimalBid({ count: 2, face: 1 }, NORMAL)).toEqual({ count: 3, face: 1 });
     expect(minimalBid({ count: 5, face: 6 }, { palifico: true, totalDice: 12 })).toEqual({
       count: 6,
       face: 6,
@@ -269,7 +264,7 @@ describe('rounds', () => {
     let s = table({ a: [2, 2], b: [3, 3] });
     s = liarTick(s, T0 + LIAR_TURN_SECONDS * 1000, seededRng(4));
     expect(s.bid).toEqual({ by: 'a', count: 1, face: 2 });
-    s = liarAction(s, 'b', { type: 'bid', count: 4, face: 1 }, T0 + 30_000);
+    s = liarAction(s, 'b', { type: 'bid', count: 4, face: 6 }, T0 + 30_000);
     s = liarTick(s, s.turnEndsAt!, seededRng(4));
     expect(s.stage).toBe('reveal');
     expect(s.reveal?.kind).toBe('dudo');
