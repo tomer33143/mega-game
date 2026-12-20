@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { agentScores, rerankByMeaning, type CaptainPlan } from './bot';
+import { agentScores, meaningRun, rerankByMeaning, type CaptainPlan } from './bot';
 import { meaning, semanticKey, setSemanticProvider, type SemanticProvider } from './semantic';
 import type { ClueCell, PublicClueState } from '@/lib/protocol/clue';
 
@@ -51,6 +51,20 @@ describe('מבצע רמז: meaning (stage 10)', () => {
       .slice(0, 4)
       .map((x) => WORDS[x.i]);
     expect(top.sort()).toEqual(['חומוס', 'סושי', 'פיצה', 'שניצל'].sort());
+  });
+  it('meaningRun: how many of ours a meaning reader finds first; the bomb right after is -1', () => {
+    setSemanticProvider(fake());
+    const sim = meaning(['מאכל', 'ים', ...WORDS]);
+    const all = WORDS.map((_, i) => i);
+    const foods = ['פיצה', 'סושי', 'חומוס', 'שניצל'];
+    const key: ClueCell[] = WORDS.map((w) =>
+      foods.includes(w) ? 'red' : w === 'תוכי' ? 'bomb' : 'neutral',
+    );
+    expect(meaningRun(sim as never, 'מאכל', pub('מאכל', 4), key, 'red', all)).toBe(4);
+    const bombNext: ClueCell[] = WORDS.map((w) =>
+      ['פיצה', 'חומוס'].includes(w) ? 'red' : w === 'סושי' ? 'bomb' : 'neutral',
+    );
+    expect(meaningRun(sim as never, 'מאכל', pub('מאכל', 2), bombNext, 'red', all)).toBe(-1);
   });
   it('while vectors are on their way the bot waits', () => {
     setSemanticProvider(fake(false));

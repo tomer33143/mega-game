@@ -1,13 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { clueBot, verifyIdea } from './bot';
-import {
-  cluesPrompt,
-  parseClues,
-  parseRank,
-  rankPrompt,
-  setThinker,
-  type ThinkRequest,
-} from './semantic';
+import { clueBot, clueCandidates, verifyIdea } from './bot';
+import { parseRank, rankPrompt, setThinker, shuffled, type ThinkRequest } from './semantic';
 import type { ClueCell, PrivateClueState, PublicClueState } from '@/lib/protocol/clue';
 import type { BotContext, BotView } from '@/lib/bots/brain';
 
@@ -97,39 +90,42 @@ describe('מבצע רמז: the thinking model (stage 10)', () => {
     });
   });
 
-  it('the commander gives the idea a guesser finds, with the count it finds', () => {
-    const asked = think((req) =>
-      req.kind === 'clues'
-        ? [
-            { clue: 'ים', targets: ['סושי', 'פיצה'] },
-            { clue: 'אוכל', targets: ['פיצה', 'סושי', 'חומוס'] },
-          ]
-        : req.clue === 'ים'
-          ? [
-              { word: 'כריש', score: 9 },
-              { word: 'סושי', score: 6 },
-            ]
-          : [
-              { word: 'פיצה', score: 9 },
-              { word: 'חומוס', score: 8 },
-              { word: 'סושי', score: 7 },
-              { word: 'שניצל', score: 6 },
-            ],
-    );
+  it('the commander checks its candidates as a guesser and gives the one that is found', () => {
     const p = pub({ stage: 'clue', clue: null } as never);
+    const cands = clueCandidates(p, KEY, 'red', 4);
+    const first = cands[0];
+    // The next different idea (not the same words, not a form of the same word).
+    const second = cands.find(
+      (c) =>
+        c.targets.join() !== first.targets.join() && c.word.slice(0, 3) !== first.word.slice(0, 3),
+    )!;
+    expect(second).toBeDefined();
+    // The model, guessing the first candidate, lands on the bomb; the second, on two of ours.
+    const asked = think((req: ThinkRequest) =>
+      req.clue === first.word
+        ? [{ word: 'כריש', score: 10 }]
+        : second.targets.map((i, k) => ({ word: WORDS[i], score: 10 - k * 1.5 })),
+    );
     const d = clueBot.decide(ctx(), view(p, { captain: true, key: KEY }), 'bot_1')!;
-    expect(d.action).toEqual({ type: 'clue', word: 'אוכל', count: 3 });
-    expect(asked.some((k) => k.startsWith('clues:'))).toBe(true);
+    expect(d.action).toEqual({
+      type: 'clue',
+      word: second.word,
+      count: Math.min(second.targets.length, 4),
+    });
+    expect(asked.filter((k) => k.startsWith('rank:')).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('the commander waits while the model checks a clue', () => {
+    think(() => 'pending');
+    const p = pub({ stage: 'clue', clue: null } as never);
+    expect(clueBot.decide(ctx(), view(p, { captain: true, key: KEY }), 'bot_1')).toBeNull();
   });
 
   it('verifyIdea: the bomb first throws the idea away; a stranger first means nothing', () => {
     const p = pub();
-    expect(
-      verifyIdea({ clue: 'ים', targets: [] }, [{ word: 'כריש', score: 8 }], p, KEY, 'red', 4),
-    ).toBeNull();
+    expect(verifyIdea([{ word: 'כריש', score: 8 }], p, KEY, 'red', 4)).toBeNull();
     expect(
       verifyIdea(
-        { clue: 'x', targets: [] },
         [
           { word: 'תוכי', score: 8 },
           { word: 'פיצה', score: 8 },
@@ -142,7 +138,6 @@ describe('מבצע רמז: the thinking model (stage 10)', () => {
     ).toBeNull();
     expect(
       verifyIdea(
-        { clue: 'x', targets: [] },
         [
           { word: 'פיצה', score: 8 },
           { word: 'מחשב', score: 7 },
@@ -156,33 +151,19 @@ describe('מבצע רמז: the thinking model (stage 10)', () => {
     ).toEqual({ count: 2, targets: [0, 5] });
   });
 
-  it('the model answers are read back safely', () => {
-    expect(
-      parseRank(
-        {
-          cards: [
-            { word: ' פיצה ', score: 12 },
-            { word: 'לא על הלוח', score: 9 },
-          ],
-        },
-        WORDS,
-      ),
-    ).toEqual([{ word: 'פיצה', score: 10 }]);
+  it('the model answers are read back safely, and the cards go to it shuffled', () => {
+    expect(parseRank({ cards: [' פיצה ', 'לא על הלוח', 'סושי'] }, WORDS)).toEqual([
+      { word: 'פיצה', score: 10 },
+      { word: 'סושי', score: 8.5 },
+    ]);
     expect(parseRank({ nope: 1 }, WORDS)).toBeNull();
-    expect(
-      parseClues(
-        {
-          clues: [
-            { clue: 'מטבח', targets: ['פיצה', 'פיצה', 'xx'] },
-            { clue: 'two words', targets: ['פיצה'] },
-          ],
-        },
-        WORDS,
-      ),
-    ).toEqual([{ clue: 'מטבח', targets: ['פיצה'] }]);
-    expect(rankPrompt('מאכל', 3, WORDS)).toContain('"מאכל"');
-    expect(
-      cluesPrompt({ ours: ['פיצה'], theirs: [], neutral: [], bomb: ['כריש'], max: 3 }),
-    ).toContain('כריש');
+    const prompt = rankPrompt('מאכל', 3, WORDS);
+    expect(prompt).toContain('"מאכל"');
+    // The table first and the clue last (Ollama reuses the table part between clues).
+    expect(prompt.indexOf('הקלפים')).toBeLessThan(prompt.indexOf('מאכל'));
+    expect(rankPrompt('ים', 2, WORDS).split('\n')[1]).toBe(prompt.split('\n')[1]);
+    expect(shuffled(WORDS, 'x')).toEqual(shuffled(WORDS, 'x'));
+    expect([...shuffled(WORDS, 'x')].sort()).toEqual([...WORDS].sort());
+    expect(shuffled(WORDS, 'x')).not.toEqual(WORDS);
   });
 });

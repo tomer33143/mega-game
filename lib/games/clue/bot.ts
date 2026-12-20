@@ -1,14 +1,13 @@
-import type { BotContext, BotModule, BotView, Scored } from '@/lib/bots/brain';
+import type { BotContext, BotDecision, BotModule, BotView, Scored } from '@/lib/bots/brain';
 import { stable } from '@/lib/bots/casino';
 import { between, pickScored, thinkDelay } from '@/lib/bots/select';
 import type { ClueCell, ClueTeam, PrivateClueState, PublicClueState } from '@/lib/protocol/clue';
 import { cluesFor, linkOf, normWord, readClue, stem, THEME_LIST, type Theme } from './links';
 import {
-  cluesByAi,
+  hasThinker,
   meaning,
   rankByAi,
   standout,
-  type ClueIdea,
   type RankedWord,
   type Similarity,
 } from './semantic';
@@ -28,10 +27,11 @@ import {
  *    and backs a person's proposal: the person may know a link the map does not.
  *
  * With a thinking model (stage 10, Ollama on the TV's computer, semantic.ts): the agent
- * gives the model the clue and the cards, the model scores the cards, and the agent
- * guesses the top ones, as many as the clue says. The commander gives the model its
- * words and the others, takes its clue ideas, and checks each one by asking the model to
- * guess it as an agent would: the clue counts only the words a guesser finds in order.
+ * gives the model the clue and the cards, the model orders the cards, and the agent
+ * guesses the top ones, as many as the clue says. The commander takes its best candidate
+ * clues from the map and checks each one by asking the model to guess it as an agent
+ * would: the clue counts only the words a guesser finds in order, and the bomb first
+ * throws it away (the model is too slow on a processor to make up clues by itself).
  *
  * Teams: bots pick last (they wait for the people), and fill the smaller team,
  * so the teams come out even; a team of bots only is fine, so bots are also
@@ -156,7 +156,8 @@ function captainMove(
   if (!me.key || !me.team) return null;
   const ai = captainByAi(ctx, pub, me.key, me.team, withPeople);
   if (ai === 'pending') return null;
-  if (ai) return ai;
+  if (ai && !('rejected' in ai)) return ai;
+  const rejected = new Set(ai ? ai.rejected : []);
   // People on the team: only clear clues, for 2 words (3 for the shark).
   const strictPlans = withPeople
     ? captainPlans(pub, me.key, me.team, true, ctx.level === 'shark' ? 3 : 2)
@@ -164,8 +165,9 @@ function captainMove(
   const plans = strictPlans.some((p) => p.score > 0)
     ? strictPlans
     : captainPlans(pub, me.key, me.team, false, withPeople ? 2 : 9);
-  const safe = plans.filter((p) => p.score > 0);
-  let top = (safe.length ? safe : plans).slice(0, 12);
+  const fresh = plans.filter((p) => !rejected.has(p.word));
+  const safe = fresh.filter((p) => p.score > 0);
+  let top = (safe.length ? safe : fresh.length ? fresh : plans).slice(0, 12);
   // Read each candidate the way a person would (the language model on the TV): a clue
   // whose meaning lands nearer the other team's words or the bomb than ours is dropped.
   if (top.length) {
@@ -215,7 +217,6 @@ function boardFor(pub: PublicClueState, key: ClueCell[], team: Team) {
  * A clue whose first guess is the bomb, or whose bomb comes right after, is thrown away.
  */
 export function verifyIdea(
-  idea: ClueIdea,
   ranked: RankedWord[],
   pub: PublicClueState,
   key: ClueCell[],
@@ -236,6 +237,50 @@ export function verifyIdea(
   return targets.length ? { count: targets.length, targets } : null;
 }
 
+/**
+ * Clue candidates for the commander to check with the model: the map's best plans, the
+ * ones that reach more of our words first (2–3 at most count; more is rarely found).
+ */
+export function clueCandidates(
+  pub: PublicClueState,
+  key: ClueCell[],
+  team: Team,
+  max: number,
+): Array<{ word: string; targets: number[]; score: number }> {
+  return captainPlans(pub, key, team, false, max)
+    .filter((p) => p.score > 0)
+    .slice(0, 12)
+    .map((p) => ({ word: p.word, targets: p.targets, score: p.score }))
+    .sort(
+      (a, b) => Math.min(b.targets.length, 3) - Math.min(a.targets.length, 3) || b.score - a.score,
+    );
+}
+
+/**
+ * How a guesser reading by meaning would go: the hidden words ordered by how much they
+ * stand out for the clue, and how many of ours come first. -1: the bomb comes first or
+ * right after them (never give that clue).
+ */
+export function meaningRun(
+  sim: Similarity,
+  clue: string,
+  pub: PublicClueState,
+  key: ClueCell[],
+  team: Team,
+  hiddenI: number[],
+): number {
+  const z = standout(
+    sim,
+    clue,
+    hiddenI.map((i) => pub.words[i]),
+  );
+  const order = hiddenI.map((i, j) => ({ i, z: z[j] })).sort((a, b) => b.z - a.z);
+  let run = 0;
+  while (run < order.length && key[order[run].i] === team) run++;
+  if (order[run] && key[order[run].i] === 'bomb') return -1;
+  return run;
+}
+
 /** The commander with the thinking model; null: no model (use the map). */
 function captainByAi(
   ctx: BotContext,
@@ -243,27 +288,59 @@ function captainByAi(
   key: ClueCell[],
   team: Team,
   withPeople: boolean,
-) {
+): BotDecision | { rejected: string[] } | 'pending' | null {
+  if (!hasThinker()) return null;
   const b = boardFor(pub, key, team);
   if (!b.ours.length) return null;
   const max = withPeople ? (ctx.level === 'shark' ? 3 : 2) : ctx.level === 'easy' ? 2 : 4;
-  const turn = `${pub.history.length}:${team}`;
-  const ideas = cluesByAi(turn, { ...b, max });
-  if (ideas === 'pending' || ideas === null) return ideas;
-  const tries = ideas
-    .filter((x) => clueAllowed(x.clue, pub))
-    .slice(0, ctx.level === 'easy' ? 1 : 3);
+  let cands = clueCandidates(pub, key, team, max);
+  // A quick first read with the small meaning model (milliseconds), so the slow checks go
+  // to the candidates a guesser is likely to read our way.
+  const sim = cands.length
+    ? meaning([...cands.map((c) => c.word), ...b.hiddenI.map((i) => pub.words[i])])
+    : null;
+  if (sim === 'pending') return 'pending';
+  if (sim) {
+    cands = cands
+      .map((c) => ({ c, run: meaningRun(sim, c.word, pub, key, team, b.hiddenI) }))
+      .filter((x) => x.run >= 0)
+      .sort(
+        (x, y) =>
+          Math.min(y.run, max) - Math.min(x.run, max) ||
+          Math.min(y.c.targets.length, 3) - Math.min(x.c.targets.length, 3) ||
+          y.c.score - x.c.score,
+      )
+      .map((x) => x.c);
+  }
+  // Three different ideas, not three forms of one (מנה, ארוחה, ארוחות): a candidate aimed
+  // at the same words as one already chosen, or sharing its first letters, is skipped.
+  // Up to 3 ideas; if the model finds none of them, 3 more (a guesser's check each).
+  const tries: typeof cands = [];
+  for (const c of cands) {
+    if (tries.length >= (ctx.level === 'easy' ? 2 : 6)) break;
+    const same = tries.some(
+      (t) =>
+        t.targets.join() === c.targets.join() ||
+        (t.word.length >= 3 && c.word.length >= 3 && t.word.slice(0, 3) === c.word.slice(0, 3)),
+    );
+    if (!same) tries.push(c);
+  }
   const hiddenWords = b.hiddenI.map((i) => pub.words[i]);
+  const turn = `${pub.history.length}:${team}`;
   let best: { word: string; count: number; targets: number[] } | null = null;
-  for (const idea of tries) {
-    const guess = rankByAi(`v:${turn}:${idea.clue}`, idea.clue, idea.targets.length, hiddenWords);
+  const rejected: string[] = [];
+  for (const [n, c] of tries.entries()) {
+    if (best && n >= (ctx.level === 'easy' ? 1 : 3)) break;
+    const guess = rankByAi(`v:${turn}:${c.word}`, c.word, c.targets.length, hiddenWords);
     if (guess === 'pending') return 'pending';
     if (guess === null) continue;
-    const v = verifyIdea(idea, guess, pub, key, team, max);
-    if (v && (!best || v.count > best.count)) best = { word: idea.clue, ...v };
-    if (best && best.count >= max) break;
+    const v = verifyIdea(guess, pub, key, team, Math.min(max, c.targets.length + 1));
+    if (v && (!best || v.count > best.count)) best = { word: c.word, ...v };
+    if (!v) rejected.push(c.word);
+    if (best && best.count >= 2) break;
   }
-  if (!best) return null;
+  // Nothing the model would read our way: the map picks, but never a clue it rejected.
+  if (!best) return { rejected };
   return {
     action: { type: 'clue', word: best.word, count: best.count },
     delayMs: thinkDelay(ctx, 1500, 0.5, 800, 4000),
@@ -437,7 +514,19 @@ export const clueBot: BotModule<PublicClueState, PrivateClueState> = {
 
     // The thinking model scores the cards for the clue (asked once per clue); without it,
     // read the clue by meaning (embeddings) and the map. While a model thinks, wait.
-    const hidden = pub.words.filter((_, i) => pub.revealed[i] === null);
+    const picks0 = pub.clue.picks.length;
+    // The count is used (and no vote to answer): done, no need to ask anyone.
+    if (hasThinker() && pub.clue.count > 0 && picks0 >= pub.clue.count && !pub.vote)
+      return {
+        action: { type: 'propose', target: 'end' },
+        delayMs: thinkDelay(ctx, 1800),
+        why: 'מספיק',
+      };
+    // The table as it was when the clue was given (the words found since stay in), so the
+    // whole clue is one question to the model, asked once.
+    const hidden = pub.words.filter(
+      (_, i) => pub.revealed[i] === null || pub.clue!.picks.includes(i),
+    );
     const ranked = rankByAi(
       `${me.team}:${pub.history.length}:${pub.clue.word}`,
       pub.clue.word,

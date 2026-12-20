@@ -88,34 +88,29 @@ export function standout(sim: Similarity, clue: string, words: string[]): number
 
 /**
  * The heavy reader: a local language model (gemma3:4b through Ollama on the TV's own
- * computer, no API, no cost; components/tv/clueAi.ts). It does what a person does:
- *  - `rank`: given a clue and the cards, score the cards it is most likely about (0–10);
- *  - `clues`: given the commander's words, the other team's, the bystanders and the bomb,
- *    think of clues that link several of ours.
+ * computer, no API, no cost; components/tv/clueAi.ts). Tested on Hebrew boards: it is good
+ * at what a guesser does (given a clue, which cards) when asked in Hebrew with the cards
+ * shuffled (it otherwise leans on the table order); a "thought" first did not help and
+ * doubled the time; making up clues or associations itself it does badly and slowly (a few
+ * tokens a second on a processor that also runs the TV). So it only guesses: the agent
+ * asks it for the clue, and the commander asks it to guess each candidate clue.
+ * The table comes first in the prompt and the clue last, so Ollama reuses the table part.
+ *
  * It answers at once: the result, 'pending' (the model is thinking; the bot waits, the
  * runner asks again every 400 ms), or null (no model on this TV, an error, or longer than
  * CLUE_LLM_WAIT_SECONDS): the bot falls back to the word map and the embeddings.
- * Results are kept per key, so each clue is thought about once.
  */
-export type ThinkRequest =
-  | { kind: 'rank'; clue: string; count: number; words: string[] }
-  | {
-      kind: 'clues';
-      ours: string[];
-      theirs: string[];
-      neutral: string[];
-      bomb: string[];
-      max: number;
-    };
+export interface ThinkRequest {
+  kind: 'rank';
+  clue: string;
+  count: number;
+  words: string[];
+  prompt: string;
+}
 
 export interface RankedWord {
   word: string;
   score: number;
-}
-
-export interface ClueIdea {
-  clue: string;
-  targets: string[];
 }
 
 export interface Thinker {
@@ -128,125 +123,65 @@ export function setThinker(t: Thinker | null): void {
   thinker = t;
 }
 
-/** The words the model ties to the clue, most likely first (score 0–10). */
+export const hasThinker = (): boolean => thinker !== null;
+
+/** A fixed shuffle (the same key, the same order), so the model does not lean on order. */
+export function shuffled<T>(xs: T[], key: string): T[] {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  const out = xs.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+    const j = h % (i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+export function rankPrompt(clue: string, count: number, words: string[]): string {
+  const n = count > 0 ? count : 3;
+  const many = count > 0 ? `ל-${count} קלפים` : 'לכמה קלפים';
+  return [
+    'משחק "שם קוד" בעברית. אתה מנחש.',
+    `הקלפים על השולחן: ${shuffled(words, words.join(',')).join(', ')}.`,
+    `הרמז: "${clue}" ${many}. חשוב על משמעויות, ידע כללי וביטויים.`,
+    `כתוב ב-cards את ${Math.min(words.length, n + 2)} הקלפים שהכי קשורים לרמז, הכי קשור ראשון, בדיוק כמו שהם כתובים.`,
+  ].join('\n');
+}
+
+/** The cards the model ties to the clue, most likely first (score 10, 8.5, 7, ...). */
 export function rankByAi(
-  key: string,
+  _who: string,
   clue: string,
   count: number,
   words: string[],
 ): RankedWord[] | 'pending' | null {
   if (!thinker) return null;
-  const r = thinker.ask(`rank:${key}`, { kind: 'rank', clue, count, words });
+  const prompt = rankPrompt(clue, count, words);
+  // Keyed by the question itself: the commander's check of a clue and the agents' reading
+  // of the same clue on the same table are one question, asked once.
+  const r = thinker.ask(`rank:${clue}|${prompt}`, { kind: 'rank', clue, count, words, prompt });
   if (r === 'pending' || r === null || r === undefined) return (r ?? null) as 'pending' | null;
   return Array.isArray(r) ? (r as RankedWord[]) : null;
 }
 
-export function cluesByAi(
-  key: string,
-  req: Omit<Extract<ThinkRequest, { kind: 'clues' }>, 'kind'>,
-): ClueIdea[] | 'pending' | null {
-  if (!thinker) return null;
-  const r = thinker.ask(`clues:${key}`, { kind: 'clues', ...req });
-  if (r === 'pending' || r === null || r === undefined) return (r ?? null) as 'pending' | null;
-  return Array.isArray(r) ? (r as ClueIdea[]) : null;
-}
-
-/** The prompts, kept here (pure) so they are tested and the TV only sends them. */
-export function rankPrompt(clue: string, count: number, words: string[]): string {
-  const n = count > 0 ? count : 3;
-  return [
-    'We are playing Codenames in Hebrew. You are a guesser.',
-    `The spymaster's clue is "${clue}" for ${count > 0 ? count : 'several'} word(s).`,
-    `Cards on the table: ${words.join(', ')}.`,
-    'Think like a clever person: meanings, general knowledge, culture, famous phrases and',
-    'names, what things do or where they are, and out-of-the-box links.',
-    `Return the ${Math.min(words.length, n + 3)} cards the spymaster most likely meant, best`,
-    'first, each with a score 0-10 of how sure you are. Use the cards exactly as written.',
-  ].join('\n');
-}
-
-export function cluesPrompt(req: Omit<Extract<ThinkRequest, { kind: 'clues' }>, 'kind'>): string {
-  return [
-    'We are playing Codenames in Hebrew. You are the spymaster.',
-    `Your team's words: ${req.ours.join(', ')}.`,
-    `The other team's words (avoid): ${req.theirs.join(', ') || '-'}.`,
-    `Bystanders (better avoid): ${req.neutral.join(', ') || '-'}.`,
-    `The bomb (must never be guessed): ${req.bomb.join(', ') || '-'}.`,
-    'Think of 5 different clues. A clue is ONE Hebrew word, not on the table and not a form',
-    `of a table word, that links 2 to ${req.max} of your words through meaning, general`,
-    'knowledge, culture or a famous phrase, so a clever Israeli would find exactly them and',
-    'not the other words, above all not the bomb. Prefer clues that link more words safely.',
-    'For each clue list the words of yours it points at, exactly as written.',
-  ].join('\n');
-}
-
-/** JSON schemas for Ollama's structured output. */
+/** JSON schema for Ollama's structured output. */
 export const RANK_SCHEMA = {
   type: 'object',
-  properties: {
-    cards: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: { word: { type: 'string' }, score: { type: 'number' } },
-        required: ['word', 'score'],
-      },
-    },
-  },
+  properties: { cards: { type: 'array', items: { type: 'string' } } },
   required: ['cards'],
 };
 
-export const CLUES_SCHEMA = {
-  type: 'object',
-  properties: {
-    clues: {
-      type: 'array',
-      items: {
-        type: 'object',
-        properties: {
-          clue: { type: 'string' },
-          targets: { type: 'array', items: { type: 'string' } },
-        },
-        required: ['clue', 'targets'],
-      },
-    },
-  },
-  required: ['clues'],
-};
-
-/** Reads the model's answer back, keeping only words that are really on the table. */
+/** Reads the model's answer back, keeping only cards that are really on the table. */
 export function parseRank(raw: unknown, words: string[]): RankedWord[] | null {
   const cards = (raw as { cards?: unknown })?.cards;
   if (!Array.isArray(cards)) return null;
   const byKey = new Map(words.map((w) => [semanticKey(w), w]));
   const out: RankedWord[] = [];
   for (const c of cards) {
-    const w = byKey.get(semanticKey(String((c as RankedWord)?.word ?? '')));
-    const score = Number((c as RankedWord)?.score);
-    if (!w || !Number.isFinite(score) || out.some((x) => x.word === w)) continue;
-    out.push({ word: w, score: Math.max(0, Math.min(10, score)) });
-  }
-  return out.length ? out : null;
-}
-
-export function parseClues(raw: unknown, ours: string[]): ClueIdea[] | null {
-  const list = (raw as { clues?: unknown })?.clues;
-  if (!Array.isArray(list)) return null;
-  const byKey = new Map(ours.map((w) => [semanticKey(w), w]));
-  const out: ClueIdea[] = [];
-  for (const c of list) {
-    const clue = String((c as ClueIdea)?.clue ?? '').trim();
-    const targets = Array.isArray((c as ClueIdea)?.targets)
-      ? [
-          ...new Set(
-            (c as ClueIdea).targets
-              .map((t) => byKey.get(semanticKey(String(t))))
-              .filter((t): t is string => !!t),
-          ),
-        ]
-      : [];
-    if (!clue || !/^[\u0590-\u05FF'"׳״-]+$/.test(clue) || !targets.length) continue;
-    out.push({ clue, targets });
+    const w = byKey.get(semanticKey(String(c ?? '')));
+    if (!w || out.some((x) => x.word === w)) continue;
+    out.push({ word: w, score: Math.max(1, 10 - out.length * 1.5) });
   }
   return out.length ? out : null;
 }

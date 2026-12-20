@@ -1,12 +1,8 @@
 'use client';
 
 import {
-  CLUES_SCHEMA,
-  cluesPrompt,
-  parseClues,
   parseRank,
   RANK_SCHEMA,
-  rankPrompt,
   setSemanticProvider,
   setThinker,
   type SemanticProvider,
@@ -88,10 +84,11 @@ export function ensureClueAi(): void {
 /**
  * Stage 10: the thinking model. A real language model (gemma3:4b) through Ollama on the
  * TV's own computer (http://127.0.0.1:11434; free, no API key, nothing leaves the
- * computer). It ranks the cards for a clue and thinks up clues (lib/games/clue/semantic.ts
- * has the prompts). One request at a time (it runs on the processor), each answer kept.
- * Ollama must allow the site: OLLAMA_ORIGINS=https://mega-game-black.vercel.app (see
- * docs/bots.md). Without Ollama or the model, the bots go on with the map and embeddings.
+ * computer). It ranks the cards for a clue (lib/games/clue/semantic.ts has the prompt),
+ * for the agents and for the commander's checks. One request at a time (it runs on the
+ * processor); each answer is kept. Ollama must allow the site:
+ * OLLAMA_ORIGINS=https://mega-game-black.vercel.app (docs/bots.md). Without Ollama or the
+ * model, the bots go on with the map and the embeddings.
  */
 export const CLUE_LLM_MODEL = 'gemma3:4b';
 const OLLAMA = 'http://127.0.0.1:11434';
@@ -123,7 +120,7 @@ function ensureThinker(): void {
         format: schema,
         stream: false,
         keep_alive: '30m',
-        options: { temperature: 0.3, num_predict: maxTokens, num_ctx: 2048 },
+        options: { temperature: 0.2, num_predict: maxTokens, num_ctx: 2048 },
       }),
     });
     if (!res.ok) throw new Error(`ollama ${res.status}`);
@@ -141,17 +138,11 @@ function ensureThinker(): void {
     const t0 = Date.now();
     try {
       const r = job.req;
-      if (r.kind === 'rank') {
-        job.result = parseRank(
-          await chat(rankPrompt(r.clue, r.count, r.words), RANK_SCHEMA, 260),
-          r.words,
-        );
-      } else {
-        job.result = parseClues(await chat(cluesPrompt(r), CLUES_SCHEMA, 420), r.ours);
-      }
+      job.result = parseRank(await chat(r.prompt, RANK_SCHEMA, 90), r.words);
       job.status = job.result ? 'done' : 'failed';
+      const secs = ((Date.now() - t0) / 1000).toFixed(1);
       debugLog(
-        `🧠 ${CLUE_LLM_MODEL} ${key} (${((Date.now() - t0) / 1000).toFixed(1)} שנ׳): ${JSON.stringify(job.result)}`,
+        `🧠 ${key.split('|')[0]} (${secs} שנ׳): ${(job.result as Array<{ word: string }> | null)?.map((x) => x.word).join(', ')}`,
       );
     } catch (e) {
       job.status = 'failed';
