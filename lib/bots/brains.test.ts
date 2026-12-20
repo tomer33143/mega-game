@@ -34,6 +34,7 @@ import { makeTraits } from './personality';
 import { addBot, removeBot } from './roster';
 import { pickScored } from './select';
 import { driveBotsOnly } from './drive';
+import { GAME_CATALOG } from '@/lib/evening/games';
 import WORDS from '@/lib/games/clue/words.he.json';
 import { THEME_LIST, stem } from '@/lib/games/clue/links';
 
@@ -373,32 +374,8 @@ describe('מבצע רמז: words and links', () => {
         }
     }
   });
-  it('bot teams: even, captains filled, a team of bots only is fine', () => {
-    for (const n of [4, 5, 7, 12]) {
-      let teams: Record<string, string> | null = null;
-      let captains: Record<string, string | null> = {};
-      const r = driveBotsOnly('clue', n, n, {
-        onStep: (st) => {
-          const g = st.game as {
-            stage?: string;
-            teams?: Record<string, string>;
-            captains?: Record<string, string | null>;
-          } | null;
-          if (!teams && g?.stage && g.stage !== 'teams') {
-            teams = { ...g.teams! };
-            captains = { ...g.captains! };
-          }
-        },
-      });
-      expect(r.stuck).toBe(false);
-      expect(r.illegal).toEqual([]);
-      const t = Object.values(teams ?? {});
-      expect(t.length).toBe(n);
-      expect(
-        Math.abs(t.filter((x) => x === 'red').length - t.filter((x) => x === 'blue').length),
-      ).toBeLessThanOrEqual(1);
-      expect(captains.red && captains.blue).toBeTruthy();
-    }
+  it('stage 10: no bots in מבצע רמז (people only)', () => {
+    expect(GAME_CATALOG.clue.noBots).toBe(true);
     void clueBot;
   });
 });

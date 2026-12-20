@@ -1,7 +1,7 @@
 .root {
   position: relative;
   width: 100%;
-  height: min(calc(100vh - 330px), 880px);
+  height: min(calc(100vh - 250px), 940px);
   border-radius: 28px;
   overflow: hidden;
   background: radial-gradient(ellipse at 50% 30%, #1a1440, #05060f 70%);
@@ -310,7 +310,7 @@
 
 .subtitle {
   position: absolute;
-  bottom: 22px;
+  bottom: 18px;
   left: 50%;
   translate: -50% 0;
   padding: 10px 26px;

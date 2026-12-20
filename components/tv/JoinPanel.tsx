@@ -6,6 +6,7 @@ import { PublicPlayer } from '@/lib/protocol';
 import { QrFrame, RoomCodeTiles } from './LobbyFx';
 import styles from './JoinPanel.module.css';
 import { QrDisplay } from './QrDisplay';
+import { RollingNumber } from './ShowFx';
 import { TvBotAdd } from './TvBotAdd';
 import type { BotLevel } from '@/lib/bots/brain';
 
@@ -13,24 +14,36 @@ import type { BotLevel } from '@/lib/bots/brain';
  * Beside the game picker (stage 9, laid out again in stage 10): the way in stays
  * on screen. From the top: the QR (still, no animation), the room code under it,
  * then a small circle for every player in the room, avatar and name, four in a
- * row (12 at most, so three rows). An asleep phone is dimmed with 📵.
+ * row (12 at most, so three rows). An asleep phone is dimmed with 📵. During the
+ * evening each circle also shows the player's chips (the leader gets a 👑), since the
+ * names bar at the bottom of the TV is gone (stage 10).
  */
 export function JoinPanel({
   code,
   joinUrl,
   players,
+  wallets,
+  streaks,
   onAddBot,
   onRemoveBot,
 }: {
   code: string;
   joinUrl: string;
   players: PublicPlayer[];
+  /** Stage 10: each player's chips under the circle (the bottom bar is gone). */
+  wallets?: Record<string, number>;
+  /** Wins in a row (🔥 from 2). */
+  streaks?: Record<string, number>;
   /** Stage 10: add a bot from the TV, between games. */
   onAddBot?: (level: BotLevel) => void;
   /** Stage 10: a bot's circle gets a small ✕ that removes it (between games). */
   onRemoveBot?: (botId: string) => void;
 }) {
   const awake = players.filter((p) => p.connected).length;
+  // The leader gets a 👑, only when there is exactly one (not at the start, all on 1,000).
+  const amounts = wallets ? players.map((p) => wallets[p.id] ?? 0) : [];
+  const best = Math.max(0, ...amounts);
+  const top = amounts.filter((a) => a === best).length === 1 ? best : -1;
   return (
     <aside className={styles.panel} data-testid="join-panel">
       <div className={styles.qr}>
@@ -72,6 +85,13 @@ export function JoinPanel({
               )}
             </span>
             <span className={styles.name}>{p.name}</span>
+            {wallets && wallets[p.id] !== undefined && (
+              <span className={styles.chips} data-top={wallets[p.id] === top ? '' : undefined}>
+                {wallets[p.id] === top ? '👑 ' : '🪙 '}
+                <RollingNumber value={wallets[p.id]} />
+                {(streaks?.[p.id] ?? 0) >= 2 ? ` 🔥${streaks![p.id]}` : ''}
+              </span>
+            )}
           </li>
         ))}
       </ul>

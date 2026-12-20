@@ -10,14 +10,19 @@ import { buildDealer } from '../poker/dealerModel';
 import { cardMaterial, cardTexture, setCardAnisotropy } from '../poker/PokerScene';
 import { onFourColorChange } from '@/components/poker/tvCard';
 import { fitFov } from '@/components/ui/fitFov';
+import { placeOutside } from '../outsideLabels';
 import { watchSize } from '@/components/ui/watchSize';
 
 /** The scene's width : height on a 1920×1080 TV, where the camera was tuned. */
 const TABLE_ASPECT = 2.4;
+/** Stage 10: wider than before (36°), so the seat labels fit outside the rail. */
+const TABLE_FOV = 44;
+/** The status line at the top of the stage stays free of seat labels. */
+const LABEL_TOP_PX = 60;
 
 /**
  * The 3D blackjack table (stage 4): a half-moon of deep blue felt with the arc
- * "BLACKJACK PAYS 3 TO 2" printed on it, the same procedural dealer as poker,
+ * "BLACKJACK" printed on it, the same procedural dealer as poker,
  * a shoe, and cards dealt one by one to every seat. The hole card turns in slow
  * motion under a close-up. Seat labels are HTML, moved every frame to their
  * projected anchors (like the poker table).
@@ -64,38 +69,26 @@ function feltTexture(): THREE.CanvasTexture {
     g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.045})`;
     g.fillRect(Math.random() * S, Math.random() * S, 2, 2);
   }
-  // Text along arcs around the straight edge's centre (canvas centre).
-  const arcText = (text: string, r: number, font: string, color: string, span: number) => {
-    g.save();
-    g.font = font;
-    g.fillStyle = color;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const chars = [...text];
-    chars.forEach((ch, i) => {
-      // From the left (θ = 90° + span/2) to the right (90° − span/2), canvas angles (y down).
-      const th = ((90 + span / 2 - (span * (i + 0.5)) / chars.length) * Math.PI) / 180;
-      g.save();
-      g.translate(S / 2 + Math.cos(th) * r, S / 2 + Math.sin(th) * r);
-      g.rotate(th - Math.PI / 2);
-      g.fillText(ch, 0, 0);
-      g.restore();
-    });
-    g.restore();
-  };
-  arcText('BLACKJACK PAYS 3 TO 2', 200, '900 54px Georgia, serif', '#f3d27a', 104);
-  arcText('DEALER STANDS ON ALL 17s', 150, '700 28px Georgia, serif', 'rgba(255,255,255,0.75)', 70);
-  arcText(
-    'INSURANCE IS FOR THE BRAVE · NOT SOLD HERE',
-    236,
-    '600 18px Georgia, serif',
-    'rgba(243,210,122,0.55)',
-    96,
-  );
-  g.strokeStyle = 'rgba(243,210,122,0.6)';
-  g.lineWidth = 3;
+  // One big straight word, as on a real table (stage 10: arched lines were hard to read
+  // from the couch). It sits between the dealer's cards and the players' spots, where no
+  // card or label lands (the canvas' lower half is the table, its bottom the players).
+  g.save();
+  g.font = '900 98px Georgia, "Times New Roman", serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = 10;
+  g.strokeStyle = 'rgba(4, 20, 44, 0.85)';
+  g.strokeText('BLACKJACK', S / 2, S / 2 + 212);
+  g.fillStyle = '#f3d27a';
+  g.fillText('BLACKJACK', S / 2, S / 2 + 212);
+  g.restore();
+  // A thin gold line under the word.
+  g.strokeStyle = 'rgba(243,210,122,0.55)';
+  g.lineWidth = 4;
   g.beginPath();
-  g.arc(S / 2, S / 2, 216, (25 * Math.PI) / 180, (155 * Math.PI) / 180);
+  g.moveTo(S / 2 - 250, S / 2 + 268);
+  g.lineTo(S / 2 + 250, S / 2 + 268);
   g.stroke();
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -335,7 +328,7 @@ export function BlackjackScene(props: BlackjackSceneProps) {
       renderer.domElement.style.height = '100%';
       camera.aspect = w / Math.max(1, h);
       // Narrow screens see the whole table too (stage 6.5).
-      camera.fov = fitFov(36, camera.aspect, TABLE_ASPECT);
+      camera.fov = fitFov(TABLE_FOV, camera.aspect, TABLE_ASPECT);
       camera.updateProjectionMatrix();
     };
     // Resize, fullscreen and pixel-ratio changes, one call per frame (stage 6.5).
@@ -580,24 +573,38 @@ export function BlackjackScene(props: BlackjackSceneProps) {
       // Layout size, not the on-screen rect: the labels live inside the TV's FitBox,
       // which would shrink an on-screen size a second time (stage 6.5).
       const rect = { width: mount.clientWidth, height: mount.clientHeight };
+      const toScreen = (v: THREE.Vector3) => {
+        tmp.copy(v).project(camera);
+        return { x: ((tmp.x + 1) / 2) * rect.width, y: ((1 - tmp.y) / 2) * rect.height };
+      };
+      // Stage 10: the seat labels sit outside the rail (never over cards, chips or each
+      // other); the dealer's total stays beside the dealer's cards.
+      const labels: { id: string; el: HTMLElement; rim: { x: number; y: number } }[] = [];
       for (const [id, el] of propsRef.current.anchors.current) {
-        let p: THREE.Vector3 | null = null;
-        if (id === '__dealer') p = DEALER_CARDS.clone().add(new THREE.Vector3(-1.25, 0, 0));
-        else {
-          const s = seatPos(id);
-          if (s)
-            p = s.spot
-              .clone()
-              .add(new THREE.Vector3(Math.sin(s.angle) * 0.55, 0, Math.cos(s.angle) * 0.55));
-        }
-        if (!p || !rect.width || !rect.height) {
+        if (!rect.width || !rect.height) {
           el.style.opacity = '0';
           continue;
         }
-        tmp.copy(p).project(camera);
+        if (id === '__dealer') {
+          const d = toScreen(DEALER_CARDS.clone().add(new THREE.Vector3(-1.25, 0, 0)));
+          el.style.opacity = '1';
+          el.style.transform = `translate(-50%, -50%) translate(${d.x}px, ${d.y}px)`;
+          continue;
+        }
+        const s = seatPos(id);
+        if (!s) {
+          el.style.opacity = '0';
+          continue;
+        }
         el.style.opacity = '1';
-        el.style.transform = `translate(-50%, -50%) translate(${((tmp.x + 1) / 2) * rect.width}px, ${((1 - tmp.y) / 2) * rect.height}px)`;
+        labels.push({ id, el, rim: toScreen(onArc(s.angle, 1.04, 0.06)) });
       }
+      if (labels.length)
+        placeOutside(labels, toScreen(new THREE.Vector3(0, 0, EDGE_Z)), rect.width, rect.height, {
+          top: LABEL_TOP_PX,
+          bottom: 6,
+          side: 6,
+        });
 
       renderer.render(scene, camera);
     };

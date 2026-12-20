@@ -337,8 +337,7 @@
 
 /* content sits above the stage lights */
 .header,
-.body,
-.footer {
+.body {
   position: relative;
   z-index: 1;
 }
@@ -415,30 +414,35 @@
   }
 }
 
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 14px;
+/* Stage 10: the bottom names bar is gone; reactions rise from the bottom edge. */
+.reactionStrip {
+  position: absolute;
+  inset-inline: 32px;
+  bottom: 0;
+  height: 0;
+  z-index: 3;
+  pointer-events: none;
 }
 
-.standings {
+.reactionAnchors {
   display: flex;
-  gap: 18px;
-  flex-wrap: wrap;
+  justify-content: space-around;
+}
+
+.reactionAnchors span {
+  width: 1px;
+  height: 1px;
+}
+
+.pending {
   color: var(--text-secondary);
-}
-
-.standing strong {
-  color: var(--text-primary);
+  font-size: 1rem;
 }
 
 .hostControls {
   display: flex;
   gap: 8px;
+  margin-inline-start: auto;
 }
 
 @keyframes pulse {

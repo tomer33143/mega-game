@@ -44,8 +44,9 @@ export interface GameDefinition {
   /** One line for the choice cards. */
   blurb: string;
   /**
-   * Stage 10: a game that needs free talk between people (Black Queen): bots sit it
-   * out and watch, and it opens only with enough people.
+   * Stage 10: a game that needs free talk between people (Black Queen) or reading
+   * people's words (מבצע רמז): bots sit it out and watch, and it opens only with enough
+   * people.
    */
   noBots?: boolean;
 }
@@ -185,6 +186,9 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 4,
     blurb: 'שתי קבוצות, מפקד/ת אחד/ת ורמז של מילה אחת',
+    // Stage 10: the bots could not give and read clues like people, even with a language
+    // model; a model in every TV's browser was not possible, so people only.
+    noBots: true,
   },
   // Stage 6: the fast board games.
   triples: {

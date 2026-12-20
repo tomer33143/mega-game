@@ -49,7 +49,7 @@ import { StageLights, FinalPodium } from './StageFx';
 import { CoinFlipStage } from './CoinFlipStage';
 import { AudienceStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
-import { ReactionLayer, RollingNumber, TvFilm, useFlip, WalletRace, WinBanner } from './ShowFx';
+import { ReactionLayer, TvFilm, WalletRace, WinBanner } from './ShowFx';
 import type { TvReaction } from './useEveningHost';
 import styles from './EveningStage.module.css';
 import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
@@ -62,7 +62,6 @@ interface EveningStageProps {
   onCancelGame: () => void;
   /** Stage 4.5: "exit the game" (now between rounds, or at the end of this round). */
   onExitGame?: () => void;
-  onEndEvening: () => void;
   /** Close the vote / leave the results without waiting for everyone. */
   onAdvance?: () => void;
   /** Stage 4: the host picks the next game. */
@@ -158,7 +157,6 @@ export function EveningStage({
   players,
   onCancelGame,
   onExitGame,
-  onEndEvening,
   onAdvance,
   onPickGame,
   onHostGameAction,
@@ -191,7 +189,6 @@ export function EveningStage({
   }
   const standings = [...evening.playerIds].sort((a, b) => pub.wallets[b] - pub.wallets[a]);
   const footerRef = useRef<HTMLDivElement | null>(null);
-  useFlip(footerRef, standings.join(','));
   const canCancel = ['betting', 'buyin', 'reveal', 'playing'].includes(pub.phase);
   const [confirmExit, setConfirmExit] = useState(false);
   const exit = onExitGame ?? onCancelGame;
@@ -351,6 +348,31 @@ export function EveningStage({
             </span>
           )}
         </div>
+        {pub.pendingIds.length > 0 && (
+          <span className={styles.pending}>
+            ⏳ נכנסים במשחק הבא:{' '}
+            {joinNodes(
+              pub.pendingIds.map((id) => <PlayerTag key={id} player={byId.get(id)} />),
+              ', ',
+            )}
+          </span>
+        )}
+        <div className={styles.hostControls}>
+          {canCancel && onPause && !paused && (
+            <Button variant="ghost" size="sm" onClick={onPause}>
+              ⏸ עצור
+            </Button>
+          )}
+          {canCancel && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => (pub.exitPending ? exit() : setConfirmExit(true))}
+            >
+              {pub.exitPending ? '↩ להישאר במשחק' : '🚪 יציאה מהמשחק'}
+            </Button>
+          )}
+        </div>
         {secondsLeft !== null && (
           <div className={styles.timer} data-urgent={secondsLeft <= 5 ? '' : undefined}>
             <svg viewBox="0 0 36 36" className={styles.timerRing}>
@@ -390,6 +412,8 @@ export function EveningStage({
                       code={roomCode}
                       joinUrl={joinUrl}
                       players={players}
+                      wallets={pub.wallets}
+                      streaks={streaks}
                       onAddBot={onAddBot}
                       onRemoveBot={onRemoveBot}
                     />
@@ -844,59 +868,17 @@ export function EveningStage({
         </section>
       </FitBox>
 
-      <footer className={styles.footer}>
+      {/* Stage 10: no names bar at the bottom (the wallets are beside the game picker), so
+          the game gets the room. Reactions still rise from the bottom edge, one point per
+          player (invisible anchors). */}
+      <div className={styles.reactionStrip}>
         <ReactionLayer reactions={reactions} anchor={footerRef} players={byId} />
-        <div className={styles.standings} ref={footerRef}>
-          {standings.map((id, i) => (
-            <span key={id} className={styles.standing} data-pid={id}>
-              {i + 1}. <PlayerTag player={byId.get(id)} />
-              {(streaks[id] ?? 0) >= 2 ? ` 🔥×${streaks[id]}` : ''}{' '}
-              <strong>
-                <RollingNumber value={pub.wallets[id]} />
-              </strong>
-            </span>
+        <div className={styles.reactionAnchors} ref={footerRef}>
+          {standings.map((id) => (
+            <span key={id} data-pid={id} />
           ))}
-          {pub.pendingIds.length > 0 && (
-            <span className={styles.standing}>
-              ⏳ נכנסים במשחק הבא:{' '}
-              {joinNodes(
-                pub.pendingIds.map((id) => <PlayerTag key={id} player={byId.get(id)} />),
-                ', ',
-              )}
-            </span>
-          )}
         </div>
-        <div className={styles.hostControls}>
-          {canCancel && onPause && !paused && (
-            <Button variant="ghost" size="sm" onClick={onPause}>
-              ⏸ עצור
-            </Button>
-          )}
-          {canCancel && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => (pub.exitPending ? exit() : setConfirmExit(true))}
-            >
-              {pub.exitPending ? '↩ להישאר במשחק' : '🚪 יציאה מהמשחק'}
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              if (
-                pub.phase === 'finished' ||
-                window.confirm('לסיים את הערב? משחק שרץ מתבטל וההימורים חוזרים, ואז הפודיום')
-              ) {
-                onEndEvening();
-              }
-            }}
-          >
-            {pub.phase === 'finished' ? 'ערב חדש' : 'סיום ערב'}
-          </Button>
-        </div>
-      </footer>
+      </div>
     </Card>
   );
 }

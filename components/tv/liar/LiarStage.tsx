@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { bidText, DieFace } from '@/components/liar/dice';
 import { cupLiftAt, liftOrder, verdictAt } from '@/components/liar/timeline';
@@ -8,6 +8,7 @@ import { useHostClock } from '@/components/ui/useHostClock';
 import { PublicLiarState, PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
+import { placeOutside } from '../outsideLabels';
 import { LiarScene } from './LiarScene';
 import styles from './LiarStage.module.css';
 
@@ -23,6 +24,29 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
   const color = (id: string | null | undefined) => (id ? (byId.get(id)?.color ?? '#ccc') : '#ccc');
   const hostNow = useHostClock(view.now, view.stage === 'bidding', 200);
   const [points, setPoints] = useState<Record<string, { x: number; y: number }>>({});
+  // Stage 10: the seat labels go outside the table (measured after every render, since a
+  // label grows when its dice are shown).
+  const tableRef = useRef<HTMLDivElement | null>(null);
+  const seatEls = useRef(new Map<string, HTMLElement>());
+  useLayoutEffect(() => {
+    const box = tableRef.current;
+    const c = points.__center;
+    if (!box || !c) return;
+    const w = box.clientWidth;
+    const h = box.clientHeight;
+    const labels = [...seatEls.current]
+      .filter(([id]) => points[id])
+      .map(([id, el]) => ({
+        id,
+        el,
+        rim: { x: (points[id].x / 100) * w, y: (points[id].y / 100) * h },
+      }));
+    placeOutside(labels, { x: (c.x / 100) * w, y: (c.y / 100) * h }, w, h, {
+      side: 6,
+      top: 4,
+      bottom: 4,
+    });
+  });
 
   useEffect(() => {
     tableMusic.setFlavor('tavern');
@@ -160,7 +184,7 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
         </div>
       )}
 
-      <div className={styles.table}>
+      <div className={styles.table} ref={tableRef}>
         <div className={styles.cssTable} />
         <LiarScene
           seats={view.seats.map((s) => ({ ...s, color: color(s.id) }))}
@@ -230,7 +254,11 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
             <div
               key={s.id}
               className={styles.seat}
-              style={{ left: `${pt.x}%`, top: `${pt.y}%`, ['--c' as string]: p?.color ?? '#888' }}
+              ref={(el) => {
+                if (el) seatEls.current.set(s.id, el);
+                else seatEls.current.delete(s.id);
+              }}
+              style={{ ['--c' as string]: p?.color ?? '#888' }}
               data-turn={isTurn ? '' : undefined}
               data-out={s.out ? '' : undefined}
               data-off={p?.connected === false ? '' : undefined}

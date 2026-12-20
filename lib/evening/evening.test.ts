@@ -155,7 +155,7 @@ describe('evening start and game vote', () => {
     expect(s.choice?.disabled.clue).toBeUndefined();
     const sleepy = { rng, isConnected: (id: string) => id !== 'd' };
     s = tick(s, T0 + 100, sleepy);
-    expect(s.choice?.disabled.clue).toBe('צריך לפחות 4 שחקנים');
+    expect(s.choice?.disabled.clue).toBe('בלי בוטים: צריך לפחות 4 אנשים');
     expect(() => hostPickGame(s, 'clue', T0 + 200)).toThrow('GAME_DISABLED');
     s = tick(s, T0 + 300, ctx(rng));
     expect(s.choice?.disabled.clue).toBeUndefined();

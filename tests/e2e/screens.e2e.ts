@@ -14,6 +14,7 @@
  * Stage 6.5: every screen also fails on a page error or a console error (a crash
  * that blanks the TV), and on a game screen with nothing drawn in it.
  * E2E_SIZES=all checks more kinds of TV (720p, 4K, 4:3, ultrawide, a tall screen);
+ * E2E_SIZES=hd only 1920×1080 (quick shots).
  * E2E_ONLY=roulette,grab restricts to the screens whose name contains one of them.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -42,7 +43,12 @@ const MORE_SIZES: ReadonlyArray<readonly [number, number]> = [
   [1600, 900],
   [1080, 1920],
 ];
-const SIZES = process.env.E2E_SIZES === 'all' ? [...BASE_SIZES, ...MORE_SIZES] : BASE_SIZES;
+const SIZES =
+  process.env.E2E_SIZES === 'all'
+    ? [...BASE_SIZES, ...MORE_SIZES]
+    : process.env.E2E_SIZES === 'hd'
+      ? BASE_SIZES.slice(0, 1)
+      : BASE_SIZES;
 const ONLY = (process.env.E2E_ONLY ?? '').split(',').filter(Boolean);
 
 const NAMES = [
@@ -352,8 +358,8 @@ async function measure() {
       inner.style.transform = prevT;
       cut = Math.max(0, h * scale - outer.clientHeight);
     }
-    // The fixed frame: its footer (the scores and host buttons) must stay on screen.
-    const footer = main?.querySelector('footer');
+    // The fixed frame: its header (the host buttons; stage 10: no footer) must stay on screen.
+    const footer = main?.querySelector('footer') ?? main?.querySelector('header');
     if (main && footer)
       cut = Math.max(
         cut,

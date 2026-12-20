@@ -5,13 +5,23 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { PublicPokerState } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
-import { drawTvCard, onFourColorChange, TV_CARD_H, TV_CARD_W } from '@/components/poker/tvCard';
+import { cardDataUrl } from '@/components/poker/cardSvg';
+import { placeOutside } from '../outsideLabels';
+import {
+  drawTvCard,
+  fourColorDeck,
+  onFourColorChange,
+  TV_CARD_H,
+  TV_CARD_W,
+} from '@/components/poker/tvCard';
 import { buildDealer } from './dealerModel';
 import { fitFov } from '@/components/ui/fitFov';
 import { watchSize } from '@/components/ui/watchSize';
 
 /** The scene's width : height on a 1920×1080 TV, where the camera was tuned. */
 const TABLE_ASPECT = 2.4;
+/** Stage 10: a little wider than before (36°), so the seat labels fit outside the rail. */
+const TABLE_FOV = 42;
 
 /**
  * The 3D poker table (stage 3, M5): an oval of dark green felt with a neon rim
@@ -57,6 +67,9 @@ export function seatAngles(n: number): number[] {
   return Array.from({ length: n }, (_, i) => -span / 2 + (span * i) / (n - 1));
 }
 
+const TABLE_CENTER = new THREE.Vector3(0, 0.15, 0);
+/** The HUD line at the top of the poker stage stays free of seat labels. */
+const LABEL_TOP_PX = 58;
 const onOval = (angle: number, scale: number, y = 0) =>
   new THREE.Vector3(Math.sin(angle) * RX * scale, y, Math.cos(angle) * RZ * scale);
 
@@ -69,26 +82,40 @@ export function setCardAnisotropy(n: number) {
 }
 
 /**
- * A card texture for the 3D tables: a 512×716 canvas drawn by `drawTvCard`
- * (big indexes, strong colors), with mipmaps and max anisotropy.
- * `userData.redraw()` repaints it (four-color deck on or off).
+ * A card texture for the 3D tables: a 512×716 canvas with the same card faces as the card
+ * games and the phone (`cardSvg`: pips in the classic layout, drawn court cards, an index in
+ * both corners; stage 10, after "the poker cards don't look good"). `drawTvCard` paints
+ * first (and the back), and the SVG face is drawn over it once it loads. With mipmaps and
+ * max anisotropy. `userData.redraw()` repaints it (four-color deck on or off).
  */
 export function cardTexture(card: string | null): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = TV_CARD_W;
   c.height = TV_CARD_H;
   const g = c.getContext('2d')!;
-  drawTvCard(g, card);
   const tex = new THREE.CanvasTexture(c);
+  let gen = 0;
+  const paint = () => {
+    drawTvCard(g, card);
+    tex.needsUpdate = true;
+    if (!card || typeof Image === 'undefined') return;
+    const mine = ++gen;
+    const img = new Image();
+    img.onload = () => {
+      if (mine !== gen) return;
+      g.clearRect(0, 0, TV_CARD_W, TV_CARD_H);
+      g.drawImage(img, 0, 0, TV_CARD_W, TV_CARD_H);
+      tex.needsUpdate = true;
+    };
+    img.src = cardDataUrl(card, false, fourColorDeck());
+  };
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = cardAnisotropy;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.userData.redraw = () => {
-    drawTvCard(g, card);
-    tex.needsUpdate = true;
-  };
+  tex.userData.redraw = paint;
+  paint();
   return tex;
 }
 
@@ -480,7 +507,7 @@ export function PokerScene(props: PokerSceneProps) {
           cards,
           stack,
           bet,
-          anchor: onOval(angle, 1.2, 0.2),
+          anchor: onOval(angle, 1.1, 0.15),
           cardHome: homes,
           betHome,
         };
@@ -692,7 +719,7 @@ export function PokerScene(props: PokerSceneProps) {
       renderer.domElement.style.height = '100%';
       camera.aspect = w / h;
       // Narrow screens see the whole table too (stage 6.5).
-      camera.fov = fitFov(36, camera.aspect, TABLE_ASPECT);
+      camera.fov = fitFov(TABLE_FOV, camera.aspect, TABLE_ASPECT);
       camera.updateProjectionMatrix();
     };
     // Resize, fullscreen and pixel-ratio changes, one call per frame (stage 6.5).
@@ -845,12 +872,22 @@ export function PokerScene(props: PokerSceneProps) {
       // Move the HTML seat labels.
       const w = mount.clientWidth;
       const h = mount.clientHeight;
+      // Stage 10: outside the rail, never over the cards, chips or each other.
+      const toScreen = (v: THREE.Vector3) => {
+        tmp.copy(v).project(camera);
+        return { x: ((tmp.x + 1) / 2) * w, y: ((1 - tmp.y) / 2) * h };
+      };
+      const labels: { id: string; el: HTMLElement; rim: { x: number; y: number } }[] = [];
       for (const s of seats) {
         const el = p.anchors.current.get(s.id);
-        if (!el) continue;
-        tmp.copy(s.anchor).project(camera);
-        el.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px) translate(-50%, -50%)`;
+        if (el) labels.push({ id: s.id, el, rim: toScreen(s.anchor) });
       }
+      if (labels.length && w && h)
+        placeOutside(labels, toScreen(TABLE_CENTER), w, h, {
+          top: LABEL_TOP_PX,
+          bottom: 8,
+          side: 8,
+        });
       const potEl = p.anchors.current.get('__pot');
       if (potEl) {
         tmp

@@ -1,0 +1,50 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.won,
+.lost,
+.even {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.won {
+  font-size: 2.8rem;
+  color: var(--neon-lime);
+  text-shadow: var(--glow-lime);
+  animation: pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.lost {
+  font-size: 2.2rem;
+  color: var(--neon-red);
+}
+.even {
+  font-size: 2rem;
+  color: var(--text-muted, #c9d1e6);
+}
+.tag {
+  font-size: 0.42em;
+  font-weight: 700;
+  opacity: 0.85;
+}
+.detail {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-muted, #c9d1e6);
+}
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

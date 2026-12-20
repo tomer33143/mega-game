@@ -2,7 +2,7 @@
 .stage {
   position: relative;
   width: 100%;
-  height: calc(min(74vh, 880px) - var(--tv-safe-y, 0vh));
+  height: calc(min(100vh - 250px, 940px) - var(--tv-safe-y, 0vh));
   display: flex;
   flex-direction: column;
   gap: 0.6vh;
@@ -36,7 +36,8 @@
 .felt {
   --felt: #17603f;
   position: absolute;
-  inset: 9% 9%;
+  /* Stage 10: smaller, so the seat labels fit outside it (FELT_RX / FELT_RY in CardTable). */
+  inset: 20% 16%;
   border-radius: 50%;
   background: radial-gradient(
     ellipse at 50% 40%,
@@ -73,7 +74,7 @@
 
 .middle {
   position: absolute;
-  inset: 22% 24%;
+  inset: 28% 26%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -85,24 +86,25 @@
 
 .seat {
   position: absolute;
+  top: 0;
+  left: 0;
   z-index: 5;
-  transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.25vw;
-  width: 11vw;
+  width: 9.5vw;
   padding: 0.5vw 0.4vw;
   border-radius: 1vw;
   background: rgba(6, 8, 20, 0.72);
   border: 0.18vw solid color-mix(in srgb, var(--c) 55%, transparent);
   transition:
-    transform 0.3s,
+    scale 0.3s,
     box-shadow 0.3s,
     opacity 0.3s;
 }
 .seat[data-mark='turn'] {
-  transform: translate(-50%, -50%) scale(1.1);
+  scale: 1.1;
   border-color: var(--c);
   box-shadow: 0 0 1.6vw var(--c);
 }

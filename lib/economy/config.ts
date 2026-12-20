@@ -182,16 +182,6 @@ export const CLUE_BOARD_TURN_SECONDS = 2.5;
 export const CLUE_RECENT_WORDS = 200;
 /** Stage 6.5: a commander whose phone sleeps this long hands the role to an awake agent. */
 export const CLUE_CAPTAIN_SWAP_SECONDS = 20;
-/**
- * Stage 10: how long a מבצע רמז bot waits for the language model (on the TV) to read a
- * clue before it falls back to the word map alone (a slow first download, no network).
- */
-export const CLUE_AI_WAIT_SECONDS = 12;
-/**
- * Stage 10: how long a מבצע רמז bot waits for the local language model (Ollama, on the
- * processor) to rank the cards or think of a clue, before it falls back to the map.
- */
-export const CLUE_LLM_WAIT_SECONDS = 75;
 
 // --- Stage 6: the fast board games --------------------------------------------------
 /** "שלישייה" (triples of cards): prize per player in the game, split by sets taken. */

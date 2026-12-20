@@ -1,5 +1,6 @@
 'use client';
 
+import { RoundNet } from './RoundNet';
 import { ltr, multText } from '@/lib/ltr';
 import React, { useEffect, useRef, useState } from 'react';
 import { PrivateCrashState, PublicCrashState } from '@/lib/protocol';
@@ -208,7 +209,7 @@ export function CrashPhone({
         <div className={styles.root}>
           {head}
           <div className={styles.center}>
-            <p className={styles.won}>{ltr(`+${fmt(cashed.payout)}`)} 🪙</p>
+            <RoundNet staked={myBet ?? 0} returned={cashed.payout} />
             <p className={styles.sub}>
               לקחת ב-{multText(cashed.mult)} · הרקטה עוד באוויר ({multText(live)})
             </p>
@@ -251,10 +252,8 @@ export function CrashPhone({
         <p className={styles.boom} dir="ltr">
           💥 {view.crashedAt?.toFixed(2)}×
         </p>
-        {cashed ? (
-          <p className={styles.won}>{ltr(`+${fmt(cashed.payout)}`)} 🪙</p>
-        ) : myBet ? (
-          <p className={styles.lost}>הפסדת {fmt(myBet)} 🪙</p>
+        {cashed || myBet ? (
+          <RoundNet staked={myBet ?? 0} returned={cashed?.payout ?? 0} />
         ) : (
           <p className={styles.sub}>לא הימרת בסיבוב הזה</p>
         )}

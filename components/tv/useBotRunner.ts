@@ -8,7 +8,6 @@ import { cryptoRandom } from '@/lib/random';
 import { applyBotMessage } from '@/lib/bots/apply';
 import { botKey, botView, planBot, type BotMessage } from '@/lib/bots/runner';
 import { debugEnabled, debugLog } from '@/lib/debug/log';
-import { ensureClueAi } from './clueAi';
 
 /** How often the runner looks again even when nothing changed (speed games, timers). */
 const BOT_SCAN_MS = 400;
@@ -100,9 +99,6 @@ export function useBotRunner(
         pending.current.delete(id);
       }
     if (!r || !bots.length || s.phase === 'lobby') return;
-    // מבצע רמז with bots: start the language model (it loads during the rules screen).
-    if (s.choice?.picked === 'clue' || (s.game as { kind?: string } | null)?.kind === 'clue')
-      ensureClueAi();
     const players = toPublicRoomState(r).players;
     const now = Date.now();
     for (const bot of bots) {

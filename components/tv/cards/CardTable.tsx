@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { PublicPlayer } from '@/lib/protocol';
+import { placeOutside } from '../outsideLabels';
 import styles from './CardTable.module.css';
 
 /**
@@ -21,10 +22,18 @@ export interface TableSeat {
   dim?: boolean;
 }
 
-/** Where seat i of n sits, in % of the table box (the first seat at the bottom middle). */
+/** The felt's half-width and half-height, in % of the table box (matches `.felt`'s inset). */
+const FELT_RX = 34;
+const FELT_RY = 30;
+
+/**
+ * Where seat i of n meets the felt's edge, in % of the table box (the first seat at the
+ * bottom middle). Cards fly to and from here; the seat's label sits just outside it
+ * (stage 10, `placeOutside`), so it never covers the cards on the felt.
+ */
 export function seatPos(i: number, n: number): { x: number; y: number } {
   const a = Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2;
-  return { x: 50 + 43 * Math.cos(a), y: 52 + 35 * Math.sin(a) };
+  return { x: 50 + FELT_RX * Math.cos(a), y: 50 + FELT_RY * Math.sin(a) };
 }
 
 export interface Flight {
@@ -59,27 +68,52 @@ export function CardTable({
   overlay?: React.ReactNode;
 }) {
   const byId = new Map(players.map((p) => [p.id, p]));
+  const tableRef = useRef<HTMLDivElement | null>(null);
+  const seatEls = useRef(new Map<string, HTMLElement>());
+  const [, setSize] = useState('');
+  // Stage 10: every seat label goes outside the felt (measured after each render: a
+  // label grows with its extras), and again when the table box changes size.
+  useLayoutEffect(() => {
+    const box = tableRef.current;
+    if (!box) return;
+    const w = box.clientWidth;
+    const h = box.clientHeight;
+    const labels = seats
+      .map((s, i) => {
+        const el = seatEls.current.get(s.id);
+        const pos = seatPos(i, seats.length);
+        return el ? { id: s.id, el, rim: { x: (pos.x / 100) * w, y: (pos.y / 100) * h } } : null;
+      })
+      .filter((l): l is NonNullable<typeof l> => !!l);
+    placeOutside(labels, { x: w / 2, y: h / 2 }, w, h, { gap: 16, side: 4, top: 2, bottom: 2 });
+  });
+  useEffect(() => {
+    const box = tableRef.current;
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setSize(`${box.clientWidth}x${box.clientHeight}`));
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
   return (
     <div className={styles.stage}>
       <div className={styles.banner}>{banner}</div>
-      <div className={styles.table} data-spot={spot ? '' : undefined}>
+      <div className={styles.table} ref={tableRef} data-spot={spot ? '' : undefined}>
         <div className={styles.felt} style={tint ? { ['--felt' as string]: tint } : undefined} />
         {overlay}
         <div className={styles.middle}>{children}</div>
-        {seats.map((s, i) => {
+        {seats.map((s) => {
           const p = byId.get(s.id);
-          const pos = seatPos(i, seats.length);
           return (
             <div
               key={s.id}
               className={styles.seat}
+              ref={(el) => {
+                if (el) seatEls.current.set(s.id, el);
+                else seatEls.current.delete(s.id);
+              }}
               data-mark={s.mark ?? undefined}
               data-dim={s.dim ? '' : undefined}
-              style={{
-                left: `${pos.x}%`,
-                top: `${pos.y}%`,
-                ['--c' as string]: p?.color ?? '#ccc',
-              }}
+              style={{ ['--c' as string]: p?.color ?? '#ccc' }}
             >
               <span className={styles.avatar}>
                 <Avatar value={p?.avatar ?? '🙂'} color={p?.color ?? '#ccc'} />

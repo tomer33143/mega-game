@@ -20,7 +20,7 @@ import { watchSize } from '@/components/ui/watchSize';
  * right "בול!"). Cups shake when a round is rolled. Seats that are out lie on their
  * side, grey.
  *
- * `onLayout` gets every seat's label point (in % of the box), projected from the
+ * `onLayout` gets every seat's rim point and `__center` (in % of the box), projected from the
  * scene, so the HTML labels sit on the cups on any screen.
  */
 
@@ -54,8 +54,12 @@ interface Props {
   onLayout?: (points: Record<string, { x: number; y: number }>) => void;
 }
 
+/** Stage 10: wider than before (38°), so the seat labels fit around the table. */
+const TABLE_FOV = 56;
 const TABLE_R = 3.4;
 const CUP_R = 2.45;
+/** Where a seat's label meets the table edge (just past the rail). */
+const RIM_R = TABLE_R + 0.12;
 const DIE = 0.27;
 /** Dice under a cup: [across, inward] from its centre (two rows, up to 6). */
 const CLUSTER: Array<[number, number]> = [
@@ -423,11 +427,17 @@ export function LiarScene({ seats, turn, bid, jokers, reveal, rollKey, onLayout 
       const out: Record<string, { x: number; y: number }> = {};
       const v = new THREE.Vector3();
       for (const [id, c] of cups) {
-        // The label point: just in front of the cup (toward the camera), so the label
-        // hangs below it on screen and never covers a cup or its dice.
-        v.set(CUP_R * Math.sin(c.angle), 0, CUP_R * Math.cos(c.angle) + 0.62).project(camera);
+        // Stage 10: the rim point behind the seat's cup; the stage puts the label outside
+        // the table from there (`placeOutside`), never over a cup, the dice or a label.
+        // Far seats: up at the top of the cup (it stands above the rim on screen); near
+        // seats: down at the table's lower edge.
+        const cz = Math.cos(c.angle);
+        const y = 0.2 + Math.max(0, -cz) * 1.9 - Math.max(0, cz) * 0.5;
+        v.set(RIM_R * Math.sin(c.angle), y, RIM_R * cz).project(camera);
         out[id] = { x: ((v.x + 1) / 2) * 100, y: ((1 - v.y) / 2) * 100 };
       }
+      v.set(0, 0.2, 0).project(camera);
+      out.__center = { x: ((v.x + 1) / 2) * 100, y: ((1 - v.y) / 2) * 100 };
       const k = Object.entries(out)
         .map(([id, p]) => `${id}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
         .join('|');
@@ -447,7 +457,7 @@ export function LiarScene({ seats, turn, bid, jokers, reveal, rollKey, onLayout 
       renderer.domElement.style.height = '100%';
       aspect = w / h;
       camera.aspect = aspect;
-      camera.fov = fitFov(38, aspect, 1.55);
+      camera.fov = fitFov(TABLE_FOV, aspect, 1.55);
       camera.updateProjectionMatrix();
     };
     const unwatch = watchSize(el, resize);

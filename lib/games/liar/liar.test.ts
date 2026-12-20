@@ -61,11 +61,12 @@ describe('legal bids', () => {
     expect(isLegalBid(null, { count: 1, face: 2 }, NORMAL)).toBe(true);
   });
 
-  it('raise: more of the same, same count higher face, or more of any face', () => {
+  it('raise: more of the same, same count higher face, or more of a higher face; never a lower face', () => {
     const cur = { count: 4, face: 3 };
     expect(isLegalBid(cur, { count: 5, face: 3 }, NORMAL)).toBe(true);
     expect(isLegalBid(cur, { count: 4, face: 5 }, NORMAL)).toBe(true);
-    expect(isLegalBid(cur, { count: 5, face: 2 }, NORMAL)).toBe(true);
+    expect(isLegalBid(cur, { count: 5, face: 2 }, NORMAL)).toBe(false);
+    expect(isLegalBid(cur, { count: 6, face: 6 }, NORMAL)).toBe(true);
     expect(isLegalBid(cur, { count: 4, face: 2 }, NORMAL)).toBe(false);
     expect(isLegalBid(cur, { count: 4, face: 3 }, NORMAL)).toBe(false);
     expect(isLegalBid(cur, { count: 3, face: 6 }, NORMAL)).toBe(false);
@@ -76,9 +77,10 @@ describe('legal bids', () => {
     expect(isLegalBid({ count: 1, face: 6 }, { count: 2, face: 1 }, NORMAL)).toBe(false);
   });
 
-  it('the face tops at 6, the count goes on', () => {
-    expect(isLegalBid({ count: 3, face: 6 }, { count: 4, face: 2 }, NORMAL)).toBe(true);
-    expect(isLegalBid({ count: 3, face: 6 }, { count: 9, face: 3 }, NORMAL)).toBe(true);
+  it('the face tops at 6, then only the count goes on', () => {
+    expect(isLegalBid({ count: 3, face: 6 }, { count: 4, face: 2 }, NORMAL)).toBe(false);
+    expect(isLegalBid({ count: 3, face: 6 }, { count: 9, face: 3 }, NORMAL)).toBe(false);
+    expect(isLegalBid({ count: 3, face: 6 }, { count: 4, face: 6 }, NORMAL)).toBe(true);
     expect(isLegalBid({ count: 3, face: 6 }, { count: 3, face: 7 }, NORMAL)).toBe(false);
   });
 

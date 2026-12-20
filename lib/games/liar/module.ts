@@ -110,7 +110,9 @@ export interface BidRules {
 
 /**
  * Is `next` a legal bid after `current` (null: opening the round)? House rules
- * (stage 10): every bid raises the count, or keeps the count and raises the face.
+ * (stage 10): every bid raises the count, or keeps the count and raises the face, and
+ * the face never goes down (so rounds do not drag on: once the face is 6, only the
+ * count goes up).
  * Faces 2–6 only: 1 is the joker and nobody bids on it (in a blind round too).
  * The count goes as high as there are dice on the table.
  */
@@ -123,6 +125,7 @@ export function isLegalBid(
   if (!Number.isInteger(c) || !Number.isInteger(f) || f < 2 || f > 6) return false;
   if (c < 1 || c > rules.totalDice) return false;
   if (!current) return true;
+  if (f < current.face) return false;
   return c > current.count || (c === current.count && f > current.face);
 }
 

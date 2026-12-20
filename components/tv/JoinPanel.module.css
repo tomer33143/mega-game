@@ -101,6 +101,22 @@
   font-size: 0.78em;
   color: var(--c);
 }
+.chips {
+  font-size: 0.74em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  padding: 0.1em 0.55em;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  color: #ffe08a;
+  white-space: nowrap;
+}
+.chips[data-top] {
+  background: linear-gradient(135deg, rgba(255, 196, 0, 0.35), rgba(120, 70, 0, 0.5));
+  border-color: #ffc83d;
+  box-shadow: 0 0 10px rgba(255, 200, 60, 0.55);
+}
 .off {
   position: absolute;
   bottom: -0.3em;

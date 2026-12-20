@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { GrabCardBack, GrabCardFace, grabMatchLabel } from '@/components/grab/GrabCard';
 import { useHostClock } from '@/components/ui/useHostClock';
@@ -8,6 +8,7 @@ import { grabCard } from '@/lib/games/grab/module';
 import { PublicGrabState, PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
+import { layoutOutside } from '../outsideLabels';
 import styles from './GrabStage.module.css';
 import { TotemScene } from './TotemScene';
 
@@ -56,6 +57,26 @@ function seatPositions(n: number): Array<{ x: number; y: number }> {
   return out;
 }
 
+/**
+ * Stage 10: the felt's half-width and half-height (in % of the table) for each card size
+ * (matches `.felt` in the CSS). Bigger stations (fewer players) get a smaller felt, so
+ * every station fits outside it and never covers the stick.
+ */
+const FELT: Record<string, { rx: number; ry: number }> = {
+  big: { rx: 24, ry: 15 },
+  mid: { rx: 25, ry: 17 },
+  small: { rx: 26, ry: 18 },
+  tiny: { rx: 27, ry: 19 },
+};
+
+/** Where the line from the centre through a seat crosses the felt's edge (in %). */
+function rimPoint(p: { x: number; y: number }, felt: { rx: number; ry: number }) {
+  const dx = p.x - 50;
+  const dy = p.y - 50;
+  const t = 1 / Math.max(1e-6, Math.hypot(dx / felt.rx, dy / felt.ry));
+  return { x: 50 + dx * t, y: 50 + dy * t };
+}
+
 export function GrabStage({ view, players }: { view: PublicGrabState; players: PublicPlayer[] }) {
   const byId = new Map(players.map((p) => [p.id, p]));
   const hostNow = useHostClock(view.now, view.stage === 'play', 100);
@@ -68,7 +89,63 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
 
   // Seats around an ellipse, the first at the bottom.
   const n = view.seats.length;
-  const pos = (i: number) => seatPositions(n)[i] ?? { x: 50, y: 50 };
+  // Stage 10: every station outside the felt (measured after each render); `placed` keeps
+  // where each one ended up (in %), for the neon lines and the grabbing hand.
+  const tableRef = useRef<HTMLDivElement | null>(null);
+  const seatEls = useRef(new Map<string, HTMLElement>());
+  const [placed, setPlaced] = useState<Record<string, { x: number; y: number }>>({});
+  const placedKey = useRef('');
+  const [, setBoxSize] = useState('');
+  const sizeKey = n <= 5 ? 'big' : n <= 7 ? 'mid' : n <= 9 ? 'small' : 'tiny';
+  // Runs after every render on purpose (a station grows with its counters); `setPlaced`
+  // only fires when a position really moved, so it settles.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const box = tableRef.current;
+    if (!box) return;
+    const w = box.clientWidth;
+    const h = box.clientHeight;
+    if (!w || !h) return;
+    const felt = FELT[sizeKey];
+    const items = view.seats
+      .map((s, i) => {
+        const el = seatEls.current.get(s.id);
+        const rim = rimPoint(seatPositions(n)[i] ?? { x: 50, y: 50 }, felt);
+        return el
+          ? {
+              id: s.id,
+              el,
+              rim: { x: (rim.x / 100) * w, y: (rim.y / 100) * h },
+              w: el.offsetWidth,
+              h: el.offsetHeight,
+            }
+          : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => !!x);
+    const at = layoutOutside(items, { x: w / 2, y: h / 2 }, w, h, { gap: 10, side: 4 });
+    const pct: Record<string, { x: number; y: number }> = {};
+    for (const it of items) {
+      const q = at[it.id];
+      it.el.style.transform = `translate(${q.x}px, ${q.y}px) translate(-50%, -50%)`;
+      pct[it.id] = { x: (q.x / w) * 100, y: (q.y / h) * 100 };
+    }
+    const key = Object.entries(pct)
+      .map(([id, q]) => `${id}${q.x.toFixed(1)},${q.y.toFixed(1)}`)
+      .join('|');
+    if (key !== placedKey.current) {
+      placedKey.current = key;
+      setPlaced(pct);
+    }
+  });
+  useEffect(() => {
+    const box = tableRef.current;
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setBoxSize(`${box.clientWidth}x${box.clientHeight}`));
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+  const pos = (i: number) =>
+    placed[view.seats[i]?.id ?? ''] ?? seatPositions(n)[i] ?? { x: 50, y: 50 };
   const seatIndex = new Map(view.seats.map((s, i) => [s.id, i]));
 
   // A flip: the slash sound.
@@ -106,7 +183,7 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
   const grabber = g ? byId.get(g.by) : null;
   const gColor = grabber?.color ?? '#7dff9a';
   const live = moment && g;
-  const cardSize = n <= 5 ? 'big' : n <= 7 ? 'mid' : n <= 9 ? 'small' : 'tiny';
+  const cardSize = sizeKey;
   const turnLeft = view.turnEndsAt ? Math.max(0, view.turnEndsAt - hostNow) : 0;
   const asleep = new Set(view.asleep ?? []);
   const name = (id: string | null | undefined) => (id ? (byId.get(id)?.name ?? '?') : '?');
@@ -154,7 +231,7 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
         ) : null}
       </div>
 
-      <div className={styles.table} data-size={cardSize}>
+      <div className={styles.table} data-size={cardSize} ref={tableRef}>
         <div className={styles.felt} />
         {/* Coloured arrows face up: a ring round the table for as long as they are. */}
         <div className={styles.colorRing} data-on={colorMode ? '' : undefined} />
@@ -209,7 +286,6 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
 
         {view.seats.map((s, i) => {
           const p = byId.get(s.id);
-          const { x, y } = pos(i);
           const isTurn = view.turn === s.id && view.stage === 'play';
           const got = live ? (g.collected[s.id] ?? 0) : 0;
           const hot = live && (g.by === s.id || g.matched.includes(s.id));
@@ -223,9 +299,11 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
             <div
               key={s.id}
               className={styles.seat}
-              style={
-                { left: `${x}%`, top: `${y}%`, '--c': p?.color ?? '#888' } as React.CSSProperties
-              }
+              ref={(el) => {
+                if (el) seatEls.current.set(s.id, el);
+                else seatEls.current.delete(s.id);
+              }}
+              style={{ '--c': p?.color ?? '#888' } as React.CSSProperties}
               data-turn={isTurn ? '' : undefined}
               data-hot={hot ? '' : undefined}
               data-off={sleeping ? '' : undefined}

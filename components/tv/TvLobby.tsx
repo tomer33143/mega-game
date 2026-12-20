@@ -887,9 +887,23 @@ export function TvLobby() {
             <Button variant="ghost" size="sm" onClick={toggleFullscreen}>
               {isFullscreen ? 'יציאה ממסך מלא' : '⛶ מסך מלא'}
             </Button>
-            <Button variant="ghost" size="sm" onClick={handleStartFresh}>
-              חדר חדש
-            </Button>
+            {/* Stage 10: "חדר חדש" is gone (it was never used); the end of the evening
+                sits in its place, in red. */}
+            {eveningActive && (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => {
+                  if (
+                    evening.phase === 'finished' ||
+                    window.confirm('לסיים את הערב? משחק שרץ מתבטל וההימורים חוזרים, ואז הפודיום')
+                  )
+                    handleEndEvening();
+                }}
+              >
+                {evening.phase === 'finished' ? 'ערב חדש' : '🏁 סיום ערב'}
+              </Button>
+            )}
           </div>
         </header>
 
@@ -1033,7 +1047,6 @@ export function TvLobby() {
                       : undefined
                   }
                   reactions={eveningHost.reactions}
-                  onEndEvening={handleEndEvening}
                 />
               )}
             </div>

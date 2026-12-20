@@ -1,5 +1,6 @@
 'use client';
 
+import { RoundNet } from './RoundNet';
 import { ltr } from '@/lib/ltr';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -161,11 +162,7 @@ export function RoulettePhone({
                 {view.result}
               </p>
               {pay ? (
-                pay.returned > 0 ? (
-                  <p className={styles.won}>{ltr(`+${fmt(pay.returned)}`)} 🪙</p>
-                ) : (
-                  <p className={styles.lost}>הפסדת {fmt(pay.staked)} 🪙</p>
-                )
+                <RoundNet staked={pay.staked} returned={pay.returned} />
               ) : (
                 <p className={styles.sub}>לא הימרת בסיבוב הזה</p>
               )}

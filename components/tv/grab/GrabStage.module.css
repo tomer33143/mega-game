@@ -2,7 +2,7 @@
 .stage {
   position: relative;
   width: 100%;
-  height: calc(min(70vh, 840px) - var(--tv-safe-y, 0vh));
+  height: calc(min(100vh - 250px, 940px) - var(--tv-safe-y, 0vh));
   display: flex;
   flex-direction: column;
   gap: 1vh;
@@ -13,25 +13,34 @@
 }
 
 .table {
-  --card: 15vh;
+  --card: 13vh;
+  --felt-x: 26%;
+  --felt-y: 35%;
   position: relative;
   flex: 1;
   min-height: 0;
 }
 
 .table[data-size='mid'] {
-  --card: 12.5vh;
+  --card: 11.5vh;
+  --felt-x: 25%;
+  --felt-y: 33%;
 }
 .table[data-size='small'] {
-  --card: 10.5vh;
+  --card: 9.5vh;
+  --felt-x: 24%;
+  --felt-y: 32%;
 }
 .table[data-size='tiny'] {
-  --card: 9vh;
+  --card: 8.5vh;
+  --felt-x: 23%;
+  --felt-y: 31%;
 }
 
 .felt {
   position: absolute;
-  inset: 9% 13%;
+  /* Stage 10: smaller, the stations sit outside it (FELT in GrabStage). */
+  inset: var(--felt-y) var(--felt-x);
   border-radius: 50%;
   background:
     radial-gradient(ellipse at 50% 45%, rgba(60, 160, 80, 0.35), transparent 65%),
@@ -49,8 +58,8 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 34%;
-  height: 46%;
+  width: 30%;
+  height: 36%;
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
@@ -137,7 +146,8 @@
 .seat {
   --c: #888;
   position: absolute;
-  transform: translate(-50%, -50%);
+  top: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -213,7 +223,7 @@
 /* Coloured arrows: a ring round the table while they are face up. */
 .colorRing {
   position: absolute;
-  inset: calc(9% - 14px) calc(13% - 14px);
+  inset: calc(var(--felt-y) - 14px) calc(var(--felt-x) - 14px);
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
