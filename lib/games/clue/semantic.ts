@@ -7,6 +7,12 @@ import { CLUE_AI_WAIT_SECONDS } from '@/lib/economy/config';
  * near פיצה, סושי and חומוס, far from תוכי). No API and no cost: the model runs in the TV's
  * browser.
  *
+ * Tested on real Hebrew clues (stage 10): the model knows the strongest link well
+ * (חורף → מעיל, זמן → שעון, תחבורה → רכבת) and little after it, and some words are
+ * "hubs" that sit near everything (מחשב, ספר, שמש). So: each board word's closeness to
+ * an everyday vocabulary (REF_WORDS) is taken off its score, and the bot leans on the
+ * model only for strong standouts the word map does not know.
+ *
  * The bot asks synchronously and never blocks: `meaning(texts)` answers
  *  - a similarity function once every text has a vector,
  *  - 'pending' while vectors are on their way (the bot waits a beat, the runner asks
@@ -33,23 +39,36 @@ export const semanticKey = (t: string) => t.trim().replace(/׳/g, "'").replace(/
 
 export type Similarity = (a: string, b: string) => number;
 
+/** An everyday vocabulary for the hub correction (asked for with every board). */
+export const REF_WORDS =
+  'תפוח בננה לימון אבטיח ענב גזר בצל לחם גבינה חלב קפה עוגה גלידה סלט מרק סוס פרה אריה דוב קוף נחש דג נשר דבורה עכביש ירח כוכב חלל גשם שלג הר מדבר יער חוף עץ אבן זהב בית ארמון מגדל רחוב דלת חלון מטבח שולחן כיסא מיטה מנורה מקרר כוס סכין בקבוק קופסה חולצה נעל כובע טבעת תיק מכונית אוטובוס אופניים ספינה טלפון טלוויזיה מצלמה עט מכתב מפה מדליה שחמט פסנתר תוף שיר סרט ליצן מורה שוטר טבח זמר דרקון מלאך לב עין יד אהבה חלום פחד מלחמה בנק חנות כלא חרב פצצה פירמידה מתנה חנוכה צרפת יפן ירושלים חשמל מים נייר פטיש סבון'.split(
+    ' ',
+  );
+
 export function meaning(texts: string[]): Similarity | 'pending' | null {
   const p = provider;
   if (!p || p.state() === 'off') return null;
-  const keys = [...new Set(texts.map(semanticKey))];
+  const keys = [...new Set([...texts, ...REF_WORDS].map(semanticKey))];
   const missing = keys.filter((k) => !p.vector(k));
   if (missing.length) {
     p.want(missing);
     const waited = Math.max(...missing.map((k) => p.waited(k)));
     return waited > CLUE_AI_WAIT_SECONDS * 1000 ? null : 'pending';
   }
+  const dot = (x: ArrayLike<number>, y: ArrayLike<number>) => {
+    let d = 0;
+    for (let i = 0; i < x.length; i++) d += x[i] * y[i];
+    return d;
+  };
+  const ref = REF_WORDS.map((w) => p.vector(semanticKey(w))!);
+  const mean = new Float32Array(ref[0].length);
+  for (const v of ref) for (let i = 0; i < mean.length; i++) mean[i] += v[i] / ref.length;
+  // sim(clue, word): closeness, minus how close `word` is to everything (a hub).
   return (a, b) => {
     const x = p.vector(semanticKey(a));
     const y = p.vector(semanticKey(b));
     if (!x || !y) return 0;
-    let dot = 0;
-    for (let i = 0; i < x.length; i++) dot += x[i] * y[i];
-    return dot;
+    return dot(x, y) - dot(y, mean);
   };
 }
 

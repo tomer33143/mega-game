@@ -1,5 +1,7 @@
 // Stage 10: language understanding for the מבצע רמז bots, on the TV itself.
-// A small multilingual embedding model (multilingual-e5-small, about 120 MB, free, MIT)
+// A small multilingual embedding model (paraphrase-multilingual-MiniLM-L12-v2, about
+// 120 MB, free, Apache-2.0; tested against multilingual-e5-small and -base on Hebrew
+// clues: the best of the three, and the fastest)
 // runs here in the browser through transformers.js: no API, no key, no cost. The first
 // load downloads it from the Hugging Face CDN; after that the browser cache keeps it.
 // The worker keeps the game smooth: the model never runs on the page's thread.
@@ -8,7 +10,7 @@
 // Out: {type:'ready'} | {type:'failed', error} | {type:'vectors', id, texts, vectors: number[][]}
 
 const LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
-const MODEL = 'Xenova/multilingual-e5-small';
+const MODEL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
 
 let extractorPromise = null;
 
@@ -32,11 +34,7 @@ self.onmessage = async (e) => {
     }
     if (msg.type === 'embed') {
       const texts = msg.texts || [];
-      // e5 reads short symmetric texts best with the "query: " prefix.
-      const out = await extractor(
-        texts.map((t) => 'query: ' + t),
-        { pooling: 'mean', normalize: true },
-      );
+      const out = await extractor(texts, { pooling: 'mean', normalize: true });
       self.postMessage({ type: 'vectors', id: msg.id, texts, vectors: out.tolist() });
     }
   } catch (err) {

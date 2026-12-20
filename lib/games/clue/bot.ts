@@ -199,7 +199,8 @@ export function rerankByMeaning(
       const minT = Math.min(...p.targets.map(zOf));
       let score = p.score;
       hiddenI.forEach((i, j) => {
-        if (key[i] === team || z[j] < minT - 0.15) return;
+        // Only a clear standout is a risk (the model is noisy below that).
+        if (key[i] === team || z[j] < Math.max(2, minT - 0.15)) return;
         score -= key[i] === 'bomb' ? 50 : key[i] === 'neutral' ? 0.7 : 2.5;
       });
       // Targets the model does not link either: a person may not see them.
@@ -212,13 +213,18 @@ export function rerankByMeaning(
 }
 
 /**
- * How the agent sees each hidden word now. Two readings, the stronger counts:
+ * How the agent sees each hidden word now. Two readings:
  *  - the word map (links.ts): the current clue, and older clues of ours not yet used up;
  *  - meaning (the language model, when the TV has it): how much the word stands out for
- *    the clue among the words left. And the number counts: the clue said N, so the N
- *    words that stand out most (clearly above the rest) are worth trying, even if the map
- *    knows none of them ("מאכל 4" → the four foods, not a parrot).
+ *    the clue among the words left (z). Tested on Hebrew, the model is sure of the
+ *    strongest link and noisy after it, so it counts only for clear standouts, and when
+ *    the map already reads the clue the model only breaks ties.
  */
+export function semanticScore(z: number): number {
+  if (z >= 2.2) return Math.min(1, 0.55 + (z - 2.2) * 0.35);
+  return z >= 1.6 ? 0.3 : 0;
+}
+
 export function agentScores(
   pub: PublicClueState,
   team: Team,
@@ -234,25 +240,15 @@ export function agentScores(
         hiddenI.map((i) => pub.words[i]),
       )
     : null;
-  const remaining = Math.max(1, (clue.count > 0 ? clue.count : 9) - clue.picks.length);
-  const reach = new Set(
-    z
-      ? hiddenI
-          .map((i, j) => ({ i, z: z[j] }))
-          .sort((a, b) => b.z - a.z)
-          .slice(0, remaining)
-          .filter((x) => x.z >= 0.9)
-          .map((x) => x.i)
-      : [],
-  );
+  const idx = hiddenI.map((i) => closeness(clue.word, pub.words[i]));
+  const mapKnows = Math.max(0, ...idx) >= 0.55;
   const out: Array<{ i: number; s: number }> = [];
   hiddenI.forEach((i, j) => {
     const w = pub.words[i];
-    let s = closeness(clue.word, w);
+    let s = idx[j];
     if (z) {
-      const sem = Math.min(1.05, Math.max(0, (z[j] - 0.6) / 1.5));
-      s = Math.max(s, sem) + (s > 0.3 && sem > 0.3 ? 0.1 : 0);
-      if (reach.has(i)) s = Math.max(s, 0.55 + Math.min(0.3, (z[j] - 0.9) * 0.2));
+      const sem = semanticScore(z[j]);
+      s = mapKnows ? s + sem * 0.15 : Math.max(s, sem);
     }
     // A word an old clue of ours pointed at and nobody found yet: a smaller bonus.
     for (const h of older) {
