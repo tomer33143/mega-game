@@ -3,6 +3,7 @@ import { stable } from '@/lib/bots/casino';
 import { between, pickScored, thinkDelay } from '@/lib/bots/select';
 import type { ClueCell, ClueTeam, PrivateClueState, PublicClueState } from '@/lib/protocol/clue';
 import { cluesFor, linkOf, normWord, readClue, stem, THEME_LIST, type Theme } from './links';
+import { meaning, standout, type Similarity } from './semantic';
 
 /**
  * Stage 10, מבצע רמז. The hardest bot: it has to understand words, and people's
@@ -147,11 +148,16 @@ function captainMove(
     ? strictPlans
     : captainPlans(pub, me.key, me.team, false, withPeople ? 2 : 9);
   const safe = plans.filter((p) => p.score > 0);
-  // The shark only gives clean clues; easy/normal sometimes stretch for more.
-  const cands: Scored<CaptainPlan>[] = (safe.length ? safe : plans).slice(0, 12).map((p) => ({
-    move: p,
-    score: p.score,
-  }));
+  let top = (safe.length ? safe : plans).slice(0, 12);
+  // Read each candidate the way a person would (the language model on the TV): a clue
+  // whose meaning lands nearer the other team's words or the bomb than ours is dropped.
+  if (top.length) {
+    const hiddenI = pub.words.map((_, i) => i).filter((i) => pub.revealed[i] === null);
+    const sim = meaning([...top.map((p) => p.word), ...hiddenI.map((i) => pub.words[i])]);
+    if (sim === 'pending') return null;
+    if (sim) top = rerankByMeaning(top, sim, pub, me.key, me.team, hiddenI);
+  }
+  const cands: Scored<CaptainPlan>[] = top.map((p) => ({ move: p, score: p.score }));
   if (!cands.length) {
     // Nothing on the map reaches our words (never happens with the bank): a lone word.
     const i = pub.words.findIndex((_, j) => pub.revealed[j] === null && me.key![j] === me.team);
@@ -172,18 +178,86 @@ function captainMove(
   };
 }
 
-/** How the agent sees each hidden word now: the current clue first, older ones of ours after. */
-function agentScores(pub: PublicClueState, team: Team): Array<{ i: number; s: number }> {
+/**
+ * The commander, with meaning: for each plan, how much each hidden word stands out for
+ * the clue (z-score). A word of theirs (or the bomb) that stands out about as much as our
+ * weakest target is a real risk; our targets standing out clearly is a bonus.
+ */
+export function rerankByMeaning(
+  plans: CaptainPlan[],
+  sim: Similarity,
+  pub: PublicClueState,
+  key: ClueCell[],
+  team: Team,
+  hiddenI: number[],
+): CaptainPlan[] {
+  const words = hiddenI.map((i) => pub.words[i]);
+  return plans
+    .map((p) => {
+      const z = standout(sim, p.word, words);
+      const zOf = (i: number) => z[hiddenI.indexOf(i)] ?? 0;
+      const minT = Math.min(...p.targets.map(zOf));
+      let score = p.score;
+      hiddenI.forEach((i, j) => {
+        if (key[i] === team || z[j] < minT - 0.15) return;
+        score -= key[i] === 'bomb' ? 50 : key[i] === 'neutral' ? 0.7 : 2.5;
+      });
+      // Targets the model does not link either: a person may not see them.
+      for (const i of p.targets) if (zOf(i) < 0.3) score -= 0.3;
+      const meanT = p.targets.reduce((a, i) => a + zOf(i), 0) / p.targets.length;
+      score += Math.min(0.6, Math.max(0, meanT) * 0.2);
+      return { ...p, score };
+    })
+    .sort((a, b) => b.score - a.score || a.word.localeCompare(b.word));
+}
+
+/**
+ * How the agent sees each hidden word now. Two readings, the stronger counts:
+ *  - the word map (links.ts): the current clue, and older clues of ours not yet used up;
+ *  - meaning (the language model, when the TV has it): how much the word stands out for
+ *    the clue among the words left. And the number counts: the clue said N, so the N
+ *    words that stand out most (clearly above the rest) are worth trying, even if the map
+ *    knows none of them ("מאכל 4" → the four foods, not a parrot).
+ */
+export function agentScores(
+  pub: PublicClueState,
+  team: Team,
+  sim: Similarity | null = null,
+): Array<{ i: number; s: number }> {
   const clue = pub.clue!;
   const older = pub.history.filter((h) => h.team === team && h !== clue && h.word !== clue.word);
+  const hiddenI = pub.words.map((_, i) => i).filter((i) => pub.revealed[i] === null);
+  const z = sim
+    ? standout(
+        sim,
+        clue.word,
+        hiddenI.map((i) => pub.words[i]),
+      )
+    : null;
+  const remaining = Math.max(1, (clue.count > 0 ? clue.count : 9) - clue.picks.length);
+  const reach = new Set(
+    z
+      ? hiddenI
+          .map((i, j) => ({ i, z: z[j] }))
+          .sort((a, b) => b.z - a.z)
+          .slice(0, remaining)
+          .filter((x) => x.z >= 0.9)
+          .map((x) => x.i)
+      : [],
+  );
   const out: Array<{ i: number; s: number }> = [];
-  pub.words.forEach((w, i) => {
-    if (pub.revealed[i] !== null) return;
+  hiddenI.forEach((i, j) => {
+    const w = pub.words[i];
     let s = closeness(clue.word, w);
+    if (z) {
+      const sem = Math.min(1.05, Math.max(0, (z[j] - 0.6) / 1.5));
+      s = Math.max(s, sem) + (s > 0.3 && sem > 0.3 ? 0.1 : 0);
+      if (reach.has(i)) s = Math.max(s, 0.55 + Math.min(0.3, (z[j] - 0.9) * 0.2));
+    }
     // A word an old clue of ours pointed at and nobody found yet: a smaller bonus.
     for (const h of older) {
       const found = pub.words.filter(
-        (x, j) => pub.revealed[j] === team && closeness(h.word, x) >= 0.55,
+        (x, k) => pub.revealed[k] === team && closeness(h.word, x) >= 0.55,
       ).length;
       const max = h.count > 0 ? h.count : 9;
       if (found < max) s = Math.max(s, closeness(h.word, w) * 0.45);
@@ -256,7 +330,11 @@ export const clueBot: BotModule<PublicClueState, PrivateClueState> = {
     if (pub.stage === 'clue') return me.captain ? captainMove(ctx, pub, me, peopleOnTeam) : null;
     if (pub.stage !== 'guess' || me.captain || !pub.clue) return null;
 
-    const scores = agentScores(pub, me.team);
+    // Read the clue by meaning too; while the model is still thinking, wait a beat.
+    const hidden = pub.words.filter((_, i) => pub.revealed[i] === null);
+    const sim = meaning([pub.clue.word, ...hidden]);
+    if (sim === 'pending') return null;
+    const scores = agentScores(pub, me.team, sim);
     const best = scores[0];
     const picks = pub.clue.picks.length;
     const count = pub.clue.count > 0 ? pub.clue.count : 9;
