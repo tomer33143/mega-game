@@ -636,6 +636,9 @@ export function stepSoccer(
     ball.vx = (ball.vx / sp) * ns;
     ball.vy = (ball.vy / sp) * ns;
   }
+  // Where the ball was before this step: it may only go behind a goal line through the mouth.
+  const x0 = ball.x;
+  const y0 = ball.y;
   ball.x += ball.vx * STEP_S;
   ball.y += ball.vy * STEP_S;
   ball.roll += Math.hypot(ball.vx, ball.vy) * STEP_S;
@@ -658,7 +661,7 @@ export function stepSoccer(
     if (at >= f.dizzyUntil) touch(ball, f.id, at);
   }
 
-  bounceBall(world);
+  bounceBall(world, x0, y0);
 
   // --- a goal ---------------------------------------------------------------------------
   if (world.moment === 'play') {
@@ -692,13 +695,22 @@ export function stepSoccer(
 }
 
 /** The ball off the touchlines, the goal lines (outside the mouth), the posts and the nets. */
-function bounceBall(world: SoccerWorld) {
+function bounceBall(world: SoccerWorld, x0: number, y0: number) {
   const P = world.pitch;
   const b = world.ball;
   const top = goalTop(P);
   const bottom = goalBottom(P);
-  const inNetLeft = b.x < 0;
-  const inNetRight = b.x > P.w;
+  // Behind a goal line counts as "in the net" only if the ball was already in it, or its
+  // path this step crossed the line between the posts. Anything else (a player dribbling
+  // along the end line pushes it past the line beside the goal, a fast ball cutting the
+  // corner) is outside the goal: it comes back onto the pitch, and it is never a goal.
+  const throughMouth = (line: number) => {
+    if (x0 === b.x) return false;
+    const y = y0 + ((b.y - y0) * (line - x0)) / (b.x - x0);
+    return y > top && y < bottom;
+  };
+  const inNetLeft = b.x < 0 && (x0 < 0 || throughMouth(0));
+  const inNetRight = b.x > P.w && (x0 > P.w || throughMouth(P.w));
   if (inNetLeft || inNetRight) {
     // Inside a goal: the net's sides and back hold it, and it dies quickly.
     const back = inNetLeft ? -GOAL_DEPTH + BALL_R : P.w + GOAL_DEPTH - BALL_R;
@@ -725,7 +737,11 @@ function bounceBall(world: SoccerWorld) {
       b.vy = -Math.abs(b.vy) * WALL_BOUNCE;
     }
     const mouth = b.y > top && b.y < bottom;
-    if (!mouth) {
+    if (b.x < 0 || b.x > P.w) {
+      // Past the line beside the goal (see above): back onto the pitch.
+      b.x = b.x < 0 ? BALL_R : P.w - BALL_R;
+      b.vx = (b.x < P.w / 2 ? 1 : -1) * Math.abs(b.vx) * WALL_BOUNCE;
+    } else if (!mouth) {
       if (b.x < BALL_R) {
         b.x = BALL_R;
         b.vx = Math.abs(b.vx) * WALL_BOUNCE;

@@ -310,6 +310,46 @@ describe('soccer goals', () => {
     expect(r.w.events[0].own).toBe(true);
   });
 
+  it('only a ball that really goes in between the posts is a goal', () => {
+    const w = playWorld(4);
+    const P = w.pitch;
+    const top = goalTop(P);
+    const bottom = goalBottom(P);
+    const red = teamOf(w, 'red')[0];
+    // A fast ball cutting the corner: over the line beside the post, heading for the mouth.
+    let r = run(
+      {
+        ...w,
+        ball: { ...w.ball, x: P.w - 20, y: top - 40, vx: 900, vy: 900, last: red, lastAt: T },
+      },
+      30,
+      () => ({}),
+    );
+    expect(r.w.score.red + r.w.score.blue).toBe(0);
+    expect(r.w.ball.x).toBeLessThanOrEqual(P.w);
+    // A player running along the end line beside the goal, pushing the ball into the line,
+    // then down toward the mouth: the ball stays on the pitch, never a goal.
+    for (const [x, y, dir] of [
+      [P.w - 30, top - 90, 1],
+      [30, bottom + 90, -1],
+      [P.w - 30, bottom + 90, 1],
+      [30, top - 90, -1],
+    ] as const) {
+      const players = { ...w.players };
+      for (const id of Object.keys(players)) players[id] = { ...players[id], x: P.w / 2, y: 40 };
+      players[red] = { ...players[red], x: x - dir * 30, y };
+      r = run({ ...w, players, ball: { ...w.ball, x, y, vx: 0, vy: 0 } }, 150, (_at, cur) => {
+        const b = cur.ball;
+        // Push into the end line and slide toward the middle of the goal.
+        return {
+          [red]: { seq: 1, x: dir, y: b.y < P.h / 2 ? 0.8 : -0.8, b: 0, f: 0, u: 0 },
+        };
+      });
+      expect(r.w.score.red + r.w.score.blue).toBe(0);
+      expect(r.w.log ?? []).toHaveLength(0);
+    }
+  });
+
   it('kick-off: frozen, opponents in their own half', () => {
     const w = placeForKickoff(newSoccerWorld(ids(10), T, 2), 'blue');
     for (const f of Object.values(w.players)) {
