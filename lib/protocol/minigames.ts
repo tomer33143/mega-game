@@ -168,15 +168,25 @@ export interface PublicFootballer {
   vx: number;
   vy: number;
   dir: number;
+  /** Robbed a moment ago (staggers). */
   dizzyUntil: number;
-  shoveUntil: number;
+  dashUntil: number;
   asleep: boolean;
 }
 
 export interface PublicSoccerWorld {
   pitch: { w: number; h: number; goal: number };
   players: PublicFootballer[];
-  ball: { x: number; y: number; vx: number; vy: number; roll: number; last: string | null };
+  ball: {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    roll: number;
+    last: string | null;
+    /** Who has it at their feet (null: loose). */
+    holder: string | null;
+  };
   score: Record<SoccerSide, number>;
   moment: 'kickoff' | 'play' | 'goal';
   momentUntil: number;
@@ -211,11 +221,13 @@ export interface PrivateSoccerState {
   team: SoccerSide;
   goals: number;
   assists: number;
-  /** Kicks and passes the host has handled (the phone's counters start here). */
+  /** Presses of A (kick / steal) and B (dash) the host has handled (the phone's counters start here). */
   shots: number;
   uses: number;
+  /** The ball is at my feet: button A kicks (else it steals). */
+  hasBall: boolean;
   dizzyUntil: number;
-  shoveReadyAt: number;
+  dashReadyAt: number;
   rank: number;
   now?: number;
 }

@@ -8,7 +8,8 @@ import type { DrawCtx } from './MiniStage';
  * the nets with posts in the colour of the team that defends them) is drawn once into
  * an offscreen canvas. Each frame: players top-down in the team's shirt with hair in
  * their own colour and the name under them, the ball rolling (its patches turn with
- * the distance), shoves, dizzy stars.
+ * the distance), a ring and an aim mark for whoever has the ball, dash streaks, a
+ * puff and a foot for a steal, and stars for the one who was robbed.
  */
 
 export const TEAM_COLOR: Record<SoccerSide, string> = { red: '#e8323f', blue: '#2f6bff' };
@@ -198,16 +199,19 @@ function drawPlayer(
   g.beginPath();
   g.ellipse(4, 6, R * 1.05, R * 0.8, 0, 0, Math.PI * 2);
   g.fill();
-  // The one who just touched the ball: a soft ring.
+  // The one with the ball: a bright ring in the team's colour.
   if (hasBall) {
-    g.strokeStyle = 'rgba(255,255,255,0.55)';
-    g.lineWidth = 3;
+    g.strokeStyle = '#fff';
+    g.lineWidth = 5;
     g.beginPath();
-    g.arc(0, 0, R + 7, 0, Math.PI * 2);
+    g.arc(0, 0, R + 8, 0, Math.PI * 2);
+    g.stroke();
+    g.strokeStyle = TEAM_COLOR[p.team];
+    g.lineWidth = 3;
     g.stroke();
   }
-  // Shove streak.
-  if (now < p.shoveUntil) {
+  // Dash streak.
+  if (now < p.dashUntil) {
     g.strokeStyle = 'rgba(255,255,255,0.6)';
     g.lineWidth = 4;
     for (const off of [-0.5, 0, 0.5]) {
@@ -388,7 +392,7 @@ export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
   g.translate(fit.ox, fit.oy);
   g.scale(fit.s, fit.s);
 
-  // Shove puffs.
+  // Steals: a puff and a foot that rises.
   for (const b of cur.bumps) {
     const k = Math.min(1, (now - b.at) / 600);
     g.strokeStyle = `rgba(255,255,255,${0.7 * (1 - k)})`;
@@ -396,6 +400,12 @@ export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
     g.beginPath();
     g.arc(b.x, b.y, 14 + k * 40, 0, Math.PI * 2);
     g.stroke();
+    g.globalAlpha = 1 - k;
+    g.font = '30px sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('🦶', b.x, b.y - 30 - k * 30);
+    g.globalAlpha = 1;
   }
 
   const before = new Map((prev?.players ?? []).map((p) => [p.id, p]));
@@ -422,7 +432,7 @@ export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
       colorOf(q.p.id),
       nameOf(q.p.id),
       fit.s,
-      cur.ball.last === q.p.id,
+      cur.ball.holder === q.p.id,
     );
 
   const pb = prev?.ball;
@@ -430,6 +440,32 @@ export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
   const bx = pb && !bj ? lerp(pb.x, cur.ball.x, t) : cur.ball.x;
   const by = pb && !bj ? lerp(pb.y, cur.ball.y, t) : cur.ball.y;
   const roll = pb && !bj ? lerp(pb.roll, cur.ball.roll, t) : cur.ball.roll;
+  // Whoever has the ball: a faint mark of where a kick goes (exactly where he faces).
+  const holder = placed.find((q) => q.p.id === cur.ball.holder);
+  if (holder) {
+    const c = Math.cos(holder.dir);
+    const sn = Math.sin(holder.dir);
+    g.save();
+    g.strokeStyle = 'rgba(255,255,255,0.5)';
+    g.lineWidth = 4;
+    g.lineCap = 'round';
+    g.setLineDash([2, 12]);
+    g.beginPath();
+    g.moveTo(bx + c * (BALL_R + 10), by + sn * (BALL_R + 10));
+    g.lineTo(bx + c * (BALL_R + 110), by + sn * (BALL_R + 110));
+    g.stroke();
+    g.setLineDash([]);
+    const tx = bx + c * (BALL_R + 122);
+    const ty = by + sn * (BALL_R + 122);
+    g.fillStyle = 'rgba(255,255,255,0.6)';
+    g.beginPath();
+    g.moveTo(tx + c * 12, ty + sn * 12);
+    g.lineTo(tx - c * 4 - sn * 9, ty - sn * 4 + c * 9);
+    g.lineTo(tx - c * 4 + sn * 9, ty - sn * 4 - c * 9);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
   drawBall(g, bx, by, roll, cur.ball.vx, cur.ball.vy);
   g.restore();
 }

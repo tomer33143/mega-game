@@ -82,6 +82,8 @@ export interface PhoneLink {
 export async function openPhoneLink(opts: {
   sendOffer: (linkId: string, sdp: string) => void;
   onStatus: (s: LinkStatus) => void;
+  /** A hint from the TV on the link (soccer: `['b', 1]`, the ball is mine). */
+  onHint?: (m: unknown[]) => void;
 }): Promise<PhoneLink | null> {
   if (!rtcSupported()) {
     opts.onStatus('failed');
@@ -112,6 +114,7 @@ export async function openPhoneLink(opts: {
       const m = JSON.parse(String(e.data));
       if (Array.isArray(m) && m[0] === 'p' && dc.readyState === 'open')
         dc.send(JSON.stringify(['q', m[1]]));
+      else if (Array.isArray(m) && m[0] === 'b') opts.onHint?.(m);
     } catch {
       // Not ours.
     }
@@ -212,6 +215,18 @@ export class HostLinks {
 
   isOpen(playerId: string): boolean {
     return this.links.get(playerId)?.dc?.readyState === 'open';
+  }
+
+  /** A small hint to one phone on its link (lost when the link is down: never vital). */
+  sendTo(playerId: string, data: unknown[]): boolean {
+    const dc = this.links.get(playerId)?.dc;
+    if (!dc || dc.readyState !== 'open') return false;
+    try {
+      dc.send(JSON.stringify(data));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** A phone's offer: answer it (the caller sends the answer on the private channel). */

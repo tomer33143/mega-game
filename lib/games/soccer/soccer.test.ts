@@ -1,25 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SOCCER_DIZZY_MS,
+  SOCCER_DASH_COOLDOWN_MS,
+  SOCCER_DASH_SPEED,
   SOCCER_KICK_SPEED,
   SOCCER_READY_SECONDS,
-  SOCCER_SPEED,
+  SOCCER_STEAL_COOLDOWN_MS,
+  SOCCER_STEAL_SAFE_MS,
 } from '@/lib/economy/config';
-import { RtInput, STEP_MS } from '@/lib/minigames/core';
+import { RtInput, STEP_MS, wrapAngle } from '@/lib/minigames/core';
 import { HOST_ID } from '@/lib/games/clue/module';
 import {
+  Ball,
   BALL_R,
   evenTeams,
+  Footballer,
   goalBottom,
   goalTop,
+  HOLD_D,
   newSoccerWorld,
-  passTarget,
   PLAYER_R,
   placeForKickoff,
   setTeam,
   SoccerWorld,
   soccerPitch,
   soccerTeamsProblem,
+  startSoccerWorld,
+  STEAL_D,
   stepSoccer,
   teamOf,
 } from './engine';
@@ -47,7 +53,13 @@ function playWorld(n = 4): SoccerWorld {
       { ...f, x: 100 + i * 60, y: 60, vx: 0, vy: 0 },
     ]),
   );
-  return { ...w, players, moment: 'play', momentUntil: 0 };
+  return {
+    ...w,
+    players,
+    ball: { ...w.ball, holder: null, last: null, prev: null },
+    moment: 'play',
+    momentUntil: 0,
+  };
 }
 
 /** Runs `steps` fixed steps; `inp(at)` gives the inputs of each step (kept live). */
@@ -153,92 +165,216 @@ describe('soccer teams', () => {
   });
 });
 
+const put = (w: SoccerWorld, id: string, f: Partial<Footballer>): SoccerWorld => ({
+  ...w,
+  players: { ...w.players, [id]: { ...w.players[id], ...f } },
+});
+const loose = (w: SoccerWorld, b: Partial<Ball>): SoccerWorld => ({
+  ...w,
+  ball: { ...w.ball, holder: null, net: false, kickBy: null, vx: 0, vy: 0, ...b },
+});
+const held = (w: SoccerWorld, id: string, extra: Partial<Ball> = {}): SoccerWorld => {
+  const f = w.players[id];
+  return {
+    ...w,
+    ball: {
+      ...w.ball,
+      holder: id,
+      holdDir: f.dir,
+      safeUntil: 0,
+      net: false,
+      x: f.x + Math.cos(f.dir) * HOLD_D,
+      y: f.y + Math.sin(f.dir) * HOLD_D,
+      vx: 0,
+      vy: 0,
+      ...extra,
+    },
+  };
+};
+const mateOf = (w: SoccerWorld, id: string) =>
+  Object.values(w.players).find((f) => f.id !== id && f.team === w.players[id].team)!;
+const foesOf = (w: SoccerWorld, id: string) =>
+  Object.values(w.players).filter((f) => f.team !== w.players[id].team);
+
 describe('soccer ball', () => {
-  it('dribble: running into the ball pushes it a little ahead, never glued, never far', () => {
-    let w = playWorld();
-    w = {
-      ...w,
-      players: { ...w.players, p0: { ...w.players.p0, x: 300, y: 400, dir: 0 } },
-      ball: { ...w.ball, x: 360, y: 400, vx: 0, vy: 0 },
-    };
-    let maxGap = 0;
-    let minGap = Infinity;
-    let at = T;
-    for (let i = 0; i < 90; i++) {
-      const r = run(w, 1, () => ({ p0: input(1, 0) }), at);
+  it('sticks: touching a loose ball takes it, and it stays in front while running and turning', () => {
+    let w = put(loose(playWorld(), { x: 400, y: 400 }), 'p0', { x: 300, y: 400, dir: 0 });
+    let r = run(w, 20, () => ({ p0: input(1, 0) }));
+    expect(r.w.ball.holder).toBe('p0');
+    w = r.w;
+    let at = r.at;
+    for (const [x, y] of [
+      [1, 0],
+      [0, 1],
+      [-0.7, -0.7],
+    ]) {
+      r = run(w, 30, () => ({ p0: input(x, y) }), at);
       w = r.w;
       at = r.at;
-      if (i > 20) {
-        const gap = Math.hypot(w.ball.x - w.players.p0.x, w.ball.y - w.players.p0.y);
-        maxGap = Math.max(maxGap, gap);
-        minGap = Math.min(minGap, gap);
-      }
+      const f = w.players.p0;
+      expect(w.ball.holder).toBe('p0');
+      expect(Math.hypot(w.ball.x - f.x, w.ball.y - f.y)).toBeCloseTo(HOLD_D, 0);
+      const a = Math.atan2(w.ball.y - f.y, w.ball.x - f.x);
+      expect(Math.abs(wrapAngle(a - Math.atan2(y, x)))).toBeLessThan(0.05);
     }
-    // It went with the player (3 s of running) and stayed close.
-    expect(w.ball.x).toBeGreaterThan(800);
-    expect(maxGap).toBeLessThan(PLAYER_R + BALL_R + 90);
-    expect(minGap).toBeGreaterThanOrEqual(PLAYER_R + BALL_R - 0.5);
-    expect(Math.hypot(w.ball.vx, w.ball.vy)).toBeLessThan(SOCCER_SPEED * 1.7);
   });
 
-  it('a kick goes hard where the player faces; a press just before the ball still kicks', () => {
-    let w = playWorld();
-    w = {
-      ...w,
-      players: { ...w.players, p0: { ...w.players.p0, x: 300, y: 400, dir: 0, vx: SOCCER_SPEED } },
-      ball: { ...w.ball, x: 400, y: 400, vx: 0, vy: 0 },
-    };
-    // Press while still 50 past reach, running at it: it kicks on arrival.
-    const r = run(w, 8, () => ({ p0: input(1, 0, { f: 1 }) }));
-    const sp = Math.hypot(r.w.ball.vx, r.w.ball.vy);
-    expect(r.w.players.p0.kicks).toBe(1);
-    expect(sp).toBeGreaterThan(SOCCER_KICK_SPEED * 0.8);
-    expect(Math.abs(Math.atan2(r.w.ball.vy, r.w.ball.vx))).toBeLessThan(0.15);
+  it('a kick goes hard, exactly where the player faces', () => {
+    for (const dir of [0, 0.7, 2.5, -1.9]) {
+      const w = held(put(playWorld(), 'p0', { x: 800, y: 400, dir }), 'p0');
+      const r = run(w, 1, () => ({ p0: input(Math.cos(dir), Math.sin(dir), { f: 1 }) }));
+      expect(r.w.ball.holder).toBeNull();
+      expect(r.w.players.p0.kicks).toBe(1);
+      expect(Math.abs(wrapAngle(Math.atan2(r.w.ball.vy, r.w.ball.vx) - dir))).toBeLessThan(1e-9);
+      expect(Math.hypot(r.w.ball.vx, r.w.ball.vy)).toBeGreaterThan(SOCCER_KICK_SPEED * 0.9);
+      // The kicker does not take it straight back.
+      const r2 = run(r.w, 3, () => ({ p0: input(Math.cos(dir), Math.sin(dir)) }), r.at);
+      expect(r2.w.ball.holder).toBeNull();
+    }
   });
 
-  it('a pass finds the teammate aimed at roughly, not one aimed away from', () => {
+  it('A without the ball steals from an opponent in reach, not right after he got it', () => {
     let w = playWorld(4);
-    const p0 = w.players.p0;
-    const mate = Object.values(w.players).find((f) => f.id !== 'p0' && f.team === p0.team)!;
-    const foes = Object.values(w.players).filter((f) => f.team !== p0.team);
-    const players = {
-      ...w.players,
-      p0: { ...p0, x: 300, y: 400, dir: 0.3 },
-      [mate.id]: { ...mate, x: 700, y: 520, vx: 0, vy: 0 },
-      [foes[0].id]: { ...foes[0], x: 1000, y: 100 },
-      [foes[1].id]: { ...foes[1], x: 1000, y: 700 },
-    };
-    w = { ...w, players, ball: { ...w.ball, x: 300 + PLAYER_R + BALL_R + 2, y: 400 } };
-    expect(passTarget(w, w.players.p0)?.id).toBe(mate.id);
-    const away = { ...w.players.p0, dir: -Math.PI / 2 };
-    expect(passTarget(w, away)).toBeNull();
-    // The pass itself rolls to the mate.
-    const r = run(w, 1, () => ({ p0: input(0, 0, { u: 1 }) }));
-    const a = Math.atan2(r.w.ball.vy, r.w.ball.vx);
-    expect(Math.abs(a - Math.atan2(520 - 400, 700 - 300))).toBeLessThan(0.08);
+    const [foe, foe2] = foesOf(w, 'p0');
+    w = put(w, foe.id, { x: 800, y: 400, dir: 0 });
+    w = put(w, 'p0', { x: 905, y: 400, dir: Math.PI });
+    w = put(w, foe2.id, { x: 1300, y: 700 });
+    w = held(w, foe.id);
+    // Too far (just out of reach): nothing, and a miss cools down.
+    let r = run(put(w, 'p0', { x: 800 + HOLD_D + STEAL_D + 10 }), 12, () => ({
+      p0: input(0, 0, { f: 1 }),
+    }));
+    expect(r.w.ball.holder).toBe(foe.id);
+    expect(r.w.players.p0.stealReadyAt).toBeGreaterThan(r.at);
+    // In reach: the ball is mine, he staggers, a puff on the TV.
+    r = run(w, 1, () => ({ p0: input(0, 0, { f: 1 }) }));
+    expect(r.w.ball.holder).toBe('p0');
+    expect(r.w.players[foe.id].dizzyUntil).toBeGreaterThan(r.at);
+    expect(r.w.bumps).toHaveLength(1);
+    // His teammate right there cannot take it back at once...
+    let w2 = put(r.w, foe2.id, { x: r.w.ball.x - 50, y: r.w.ball.y + 20 });
+    const t0 = r.at;
+    r = run(w2, 3, () => ({ [foe2.id]: input(0, 0, { f: 1 }) }), t0);
+    expect(r.w.ball.holder).toBe('p0');
+    // ...but a little later he can.
+    w2 = put(r.w, foe2.id, { x: r.w.ball.x - 50, y: r.w.ball.y + 20 });
+    const later = t0 + SOCCER_STEAL_SAFE_MS + SOCCER_STEAL_COOLDOWN_MS + 100;
+    r = run(w2, 2, () => ({ [foe2.id]: input(0, 0, { f: 2 }) }), later);
+    expect(r.w.ball.holder).toBe(foe2.id);
   });
 
-  it('a shove knocks an opponent back and leaves him dizzy (he loses the ball)', () => {
+  it('a press just as the ball arrives takes it, it does not kick it off the wrong way', () => {
+    // Facing away from where the ball comes from, pressing A while it rolls in.
+    const w = put(loose(playWorld(), { x: 520, y: 400, vx: -400 }), 'p0', {
+      x: 400,
+      y: 400,
+      dir: Math.PI,
+    });
+    let presses = 0;
+    const r = run(w, 25, () => ({ p0: input(0, 0, { f: Math.min(8, ++presses) }) }));
+    expect(r.w.ball.holder).toBe('p0');
+    expect(r.w.players.p0.kicks).toBe(0);
+  });
+
+  it('A next to a teammate with the ball does nothing', () => {
     let w = playWorld(4);
-    const p0 = w.players.p0;
-    const foe = Object.values(w.players).find((f) => f.team !== p0.team)!;
-    w = {
-      ...w,
-      players: {
-        ...w.players,
-        p0: { ...p0, x: 300, y: 400, dir: 0 },
-        [foe.id]: { ...foe, x: 360, y: 400 },
-      },
-      ball: { ...w.ball, x: 900, y: 600 },
+    const mate = mateOf(w, 'p0');
+    w = held(put(put(w, mate.id, { x: 800, y: 400, dir: 0 }), 'p0', { x: 900, y: 400 }), mate.id);
+    const r = run(w, 3, () => ({ p0: input(0, 0, { f: 1 }) }));
+    expect(r.w.ball.holder).toBe(mate.id);
+  });
+
+  it('dash: a burst forward, a short cool down, also with the ball', () => {
+    let w = put(playWorld(), 'p0', { x: 400, y: 400, dir: 0 });
+    let r = run(w, 1, () => ({ p0: input(1, 0, { u: 1 }) }));
+    expect(r.w.players.p0.vx).toBeCloseTo(SOCCER_DASH_SPEED, 5);
+    const dashed = run(w, 9, () => ({ p0: input(1, 0, { u: 1 }) })).w.players.p0.x - 400;
+    const ran = run(w, 9, () => ({ p0: input(1, 0) })).w.players.p0.x - 400;
+    expect(dashed).toBeGreaterThan(ran * 1.5);
+    // Again at once: nothing (cool down); after it: a dash.
+    const again = run(r.w, 1, () => ({ p0: input(1, 0, { u: 2 }) }), r.at + 400);
+    expect(again.w.players.p0.dashUntil).toBe(r.w.players.p0.dashUntil);
+    const later = run(
+      r.w,
+      1,
+      () => ({ p0: input(1, 0, { u: 3 }) }),
+      r.at + SOCCER_DASH_COOLDOWN_MS,
+    );
+    expect(later.w.players.p0.dashUntil).toBeGreaterThan(r.w.players.p0.dashUntil);
+    // With the ball: it stays at the feet.
+    w = held(w, 'p0');
+    r = run(w, 6, () => ({ p0: input(1, 0, { u: 1 }) }));
+    expect(r.w.ball.holder).toBe('p0');
+    expect(r.w.players.p0.x - 400).toBeGreaterThan(ran * 0.6 * 1.5);
+  });
+
+  it('a teammate stops a hard kick; an opponent blocks a hard one and stops a slow one', () => {
+    const base = playWorld(4);
+    const mate = mateOf(base, 'p0');
+    const [foe] = foesOf(base, 'p0');
+    const park = (w: SoccerWorld) => {
+      const players = { ...w.players };
+      for (const id of Object.keys(players))
+        if (id !== 'p0') players[id] = { ...players[id], x: 1500, y: 60 + players[id].seat * 70 };
+      return { ...w, players };
     };
-    const r = run(w, 6, () => ({ p0: input(1, 0, { f: 1 }), [foe.id]: input(-1, 0) }));
-    const hit = r.w.players[foe.id];
-    expect(hit.dizzyUntil).toBeGreaterThan(r.at);
-    expect(hit.dizzyUntil - r.at).toBeLessThanOrEqual(SOCCER_DIZZY_MS);
-    expect(hit.x).toBeGreaterThan(360);
-    expect(r.w.bumps.length).toBe(1);
+    // To a teammate: he stops it (a pass), and it counts as a pass for an assist.
+    let w = held(
+      put(put(park(base), 'p0', { x: 400, y: 400, dir: 0 }), mate.id, { x: 700, y: 400 }),
+      'p0',
+    );
+    let r = run(w, 30, (at) => ({ p0: input(at === T + STEP_MS ? 1 : 0, 0, { f: 1 }) }));
+    expect(r.w.ball.holder).toBe(mate.id);
+    expect(r.w.ball.prev).toBe('p0');
+    // At an opponent close by, hard: it bounces off him.
+    w = held(
+      put(put(park(base), 'p0', { x: 400, y: 400, dir: 0 }), foe.id, { x: 600, y: 400 }),
+      'p0',
+    );
+    r = run(w, 12, () => ({ p0: input(0, 0, { f: 1 }) }));
+    expect(r.w.ball.holder).toBeNull();
+    expect(r.w.ball.vx).toBeLessThan(0);
+    // A slow ball at him: he stops it.
+    w = loose(put(park(base), foe.id, { x: 600, y: 400 }), {
+      x: 450,
+      y: 400,
+      vx: 300,
+      kickBy: 'p0',
+      kickedAt: T,
+    });
+    r = run(w, 30, () => ({}));
+    expect(r.w.ball.holder).toBe(foe.id);
   });
 });
+
+/** Ball invariants of every step: a held ball on the pitch; behind a line only in a net. */
+function checkBall(w: SoccerWorld) {
+  const P = w.pitch;
+  const b = w.ball;
+  if (b.holder) {
+    expect(b.x).toBeGreaterThanOrEqual(BALL_R - 1e-6);
+    expect(b.x).toBeLessThanOrEqual(P.w - BALL_R + 1e-6);
+  }
+  if (b.x < 0 || b.x > P.w) {
+    expect(b.y).toBeGreaterThan(goalTop(P));
+    expect(b.y).toBeLessThan(goalBottom(P));
+  }
+}
+
+/** A goal in `next` must come from a loose ball right in front of the mouth in `prev`. */
+function checkGoal(prev: SoccerWorld, next: SoccerWorld) {
+  const goals = (w: SoccerWorld) => w.score.red + w.score.blue;
+  if (goals(next) === goals(prev)) return false;
+  const P = prev.pitch;
+  // A kick this step leaves from in front of the kicker: measure from him then.
+  const h = prev.ball.holder ? prev.players[prev.ball.holder] : null;
+  const b = h ?? prev.ball;
+  const pad = SOCCER_KICK_SPEED / 30 + 2 + (h ? HOLD_D : 0);
+  expect(Math.min(Math.abs(b.x), Math.abs(P.w - b.x))).toBeLessThan(pad);
+  expect(b.y).toBeGreaterThan(goalTop(P) - pad);
+  expect(b.y).toBeLessThan(goalBottom(P) + pad);
+  return true;
+}
 
 describe('soccer goals', () => {
   it('a ball over the right goal line between the posts is red’s, with the assist, then a kick-off', () => {
@@ -327,27 +463,118 @@ describe('soccer goals', () => {
     );
     expect(r.w.score.red + r.w.score.blue).toBe(0);
     expect(r.w.ball.x).toBeLessThanOrEqual(P.w);
-    // A player running along the end line beside the goal, pushing the ball into the line,
-    // then down toward the mouth: the ball stays on the pitch, never a goal.
+    // A player with the ball runs along the end line beside the goal, into the line, then
+    // toward the middle of the goal: the ball stays on the pitch, never a goal.
     for (const [x, y, dir] of [
-      [P.w - 30, top - 90, 1],
-      [30, bottom + 90, -1],
-      [P.w - 30, bottom + 90, 1],
-      [30, top - 90, -1],
+      [P.w - 60, top - 120, 1],
+      [60, bottom + 120, -1],
+      [P.w - 60, bottom + 120, 1],
+      [60, top - 120, -1],
     ] as const) {
       const players = { ...w.players };
       for (const id of Object.keys(players)) players[id] = { ...players[id], x: P.w / 2, y: 40 };
-      players[red] = { ...players[red], x: x - dir * 30, y };
-      r = run({ ...w, players, ball: { ...w.ball, x, y, vx: 0, vy: 0 } }, 150, (_at, cur) => {
-        const b = cur.ball;
-        // Push into the end line and slide toward the middle of the goal.
+      players[red] = { ...players[red], x, y, dir: dir > 0 ? 0 : Math.PI };
+      const start = held({ ...w, players }, red);
+      let prev = start;
+      r = run(start, 150, (_at, cur) => {
+        checkBall(cur);
+        expect(checkGoal(prev, cur)).toBe(false);
+        prev = cur;
         return {
-          [red]: { seq: 1, x: dir, y: b.y < P.h / 2 ? 0.8 : -0.8, b: 0, f: 0, u: 0 },
+          [red]: { seq: 1, x: dir, y: cur.ball.y < P.h / 2 ? 0.8 : -0.8, b: 0, f: 0, u: 0 },
         };
       });
+      expect(r.w.ball.holder).toBe(red);
       expect(r.w.score.red + r.w.score.blue).toBe(0);
-      expect(r.w.log ?? []).toHaveLength(0);
     }
+  });
+
+  it('a kick from any edge or corner, facing anywhere, is a goal only if it really flies in', () => {
+    const base = playWorld(4);
+    const P = base.pitch;
+    const kicker = 'p0';
+    const spots: Array<[number, number]> = [];
+    for (const x of [PLAYER_R, 70, 140, P.w / 2, P.w - 140, P.w - 70, P.w - PLAYER_R])
+      for (const y of [
+        PLAYER_R,
+        70,
+        goalTop(P) - 40,
+        P.h / 2,
+        goalBottom(P) + 40,
+        P.h - 70,
+        P.h - PLAYER_R,
+      ])
+        spots.push([x, y]);
+    let goals = 0;
+    for (const [x, y] of spots)
+      for (let k = 0; k < 16; k++) {
+        const dir = (k / 16) * Math.PI * 2 - Math.PI;
+        const players = { ...base.players };
+        for (const id of Object.keys(players))
+          if (id !== kicker)
+            players[id] = { ...players[id], x: P.w / 2 + players[id].seat * 60, y: P.h - 30 };
+        players[kicker] = { ...players[kicker], x, y, dir };
+        let w = held({ ...base, players }, kicker);
+        // A few steps to settle (the player steps back off a line), then a kick and a dash.
+        w = run(w, 3, () => ({ [kicker]: input(Math.cos(dir), Math.sin(dir)) })).w;
+        let prev = w;
+        const r = run(
+          w,
+          50,
+          (at, cur) => {
+            checkBall(cur);
+            if (checkGoal(prev, cur)) goals += 1;
+            prev = cur;
+            return { [kicker]: input(Math.cos(dir) * 0.3, Math.sin(dir) * 0.3, { f: 1, u: 1 }) };
+          },
+          T + 3 * STEP_MS,
+        );
+        checkBall(r.w);
+        checkGoal(prev, r.w);
+      }
+    // Some of them were real shots at the goal (from in front of it).
+    expect(goals).toBeGreaterThan(0);
+  });
+
+  it('chaos: button-mashing players all over the pitch, a goal only ever from right in front', () => {
+    let goals = 0;
+    for (let seed = 1; seed <= 6; seed++) {
+      const rng = seededRng(seed);
+      const n = 4 + (seed % 4) * 2;
+      let w = startSoccerWorld(newSoccerWorld(ids(n), T, seed), T);
+      const P = w.pitch;
+      const aim: Record<string, { x: number; y: number }> = {};
+      const presses: Record<string, { f: number; u: number }> = {};
+      let at = T;
+      for (let i = 0; i < 30 * 50; i++) {
+        at += STEP_MS;
+        const live: Record<string, RtInput> = {};
+        for (const id of Object.keys(w.players)) {
+          const f = w.players[id];
+          presses[id] ??= { f: 0, u: 0 };
+          if (!aim[id] || rng() < 0.03) {
+            const r = rng();
+            // Mostly the ball; often a corner or an edge; sometimes anywhere.
+            aim[id] =
+              r < 0.5
+                ? { x: -1, y: -1 }
+                : r < 0.8
+                  ? { x: rng() < 0.5 ? 0 : P.w, y: rng() < 0.5 ? 0 : P.h }
+                  : { x: rng() * P.w, y: rng() < 0.5 ? 0 : P.h };
+          }
+          const t = aim[id].x < 0 ? w.ball : aim[id];
+          const a = Math.atan2(t.y - f.y, t.x - f.x) + (rng() - 0.5) * 1.2;
+          if (rng() < 0.06) presses[id].f += 1;
+          if (rng() < 0.03) presses[id].u += 1;
+          live[id] = { seq: i + 1, x: Math.cos(a), y: Math.sin(a), b: 0, at, ...presses[id] };
+        }
+        const next = stepSoccer(w, live, at, T);
+        checkBall(next);
+        if (checkGoal(w, next)) goals += 1;
+        w = next;
+      }
+    }
+    expect(goals).toBeGreaterThan(0);
   });
 
   it('kick-off: frozen, opponents in their own half', () => {

@@ -259,6 +259,10 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     if (!realtimeOn) return;
     resetFeed();
     let lastFlush = 0;
+    // Soccer: who has the ball goes to the phones at once on the link (their big button
+    // turns from "steal" into "kick"); everyone again once a second, in case one was lost.
+    let holder: string | null = null;
+    let hintAll = 0;
     const connectedOrGrace = (playerId: string) =>
       Date.now() - hostStartedAt.current < HOST_START_GRACE_MS || isConnected(playerId);
     const timer = setInterval(() => {
@@ -277,6 +281,20 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       if (live) {
         const mod = getGameModule(game.kind!);
         if (mod) pushFrame(game, mod.publicView(game, now), game.lastStepAt ?? now);
+        const links = linksRef.current;
+        if (game.kind === 'soccer' && links) {
+          const g = game as { world?: { ball?: { holder?: string | null } }; playerIds?: string[] };
+          const h = g.world?.ball?.holder ?? null;
+          if (h !== holder) {
+            if (holder) links.sendTo(holder, ['b', 0]);
+            if (h) links.sendTo(h, ['b', 1]);
+            holder = h;
+          }
+          if (now - hintAll > 1000) {
+            hintAll = now;
+            for (const id of g.playerIds ?? []) links.sendTo(id, ['b', id === h ? 1 : 0]);
+          }
+        }
       }
       if (!live || now - lastFlush >= TICK_MS) {
         lastFlush = now;

@@ -26,6 +26,7 @@ import {
   SHOOTER_HP,
   SHOOTER_MAGAZINE,
   SHOOTER_RELOAD_MS,
+  SOCCER_DASH_COOLDOWN_MS,
 } from '@/lib/economy/config';
 import { TEAM_COLOR } from '@/components/tv/minigames/drawSoccer';
 import { useHostClock } from '@/components/ui/useHostClock';
@@ -53,11 +54,20 @@ const ABILITY_NAME: Record<ShooterAbility, string> = {
   heal: 'ריפוי',
 };
 
-const buzz = () => {
+const buzz = (ms: number | number[] = 10) => {
   try {
-    navigator.vibrate?.(10);
+    navigator.vibrate?.(ms);
   } catch {
     // No vibration.
+  }
+};
+
+/** Keep the finger's events on the button (never fails a press if the browser refuses). */
+const capture = (e: React.PointerEvent) => {
+  try {
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+  } catch {
+    // No active pointer (a synthetic event): fine.
   }
 };
 
@@ -165,6 +175,25 @@ function Controller({
     [],
   );
 
+  // --- soccer: is the ball at my feet? -------------------------------------------------
+  // The TV says so on the link the moment it changes; the private view (slower) is the
+  // fallback, and is not trusted for a moment after the link said otherwise.
+  const [hasBall, setHasBall] = useState(false);
+  const hintAtRef = useRef(0);
+  const hintRef = useRef((m: unknown[]) => {
+    hintAtRef.current = Date.now();
+    setHasBall(m[1] === 1);
+  });
+  const privBall = soccerMe?.hasBall ?? false;
+  useEffect(() => {
+    if (Date.now() - hintAtRef.current > 1500) setHasBall(privBall);
+  }, [privBall, soccerMe]);
+  const hadBall = useRef(false);
+  useEffect(() => {
+    if (hasBall && !hadBall.current) buzz([18, 30, 18]);
+    hadBall.current = hasBall;
+  }, [hasBall]);
+
   // --- the link ----------------------------------------------------------------------
   const linkRef = useRef<PhoneLink | null>(null);
   const [link, setLink] = useState<LinkStatus>('connecting');
@@ -179,6 +208,7 @@ function Controller({
       setLink('connecting');
       const l = await openPhoneLink({
         sendOffer: (id, sdp) => offerRef.current(id, sdp),
+        onHint: (m) => hintRef.current(m),
         onStatus: (s) => {
           if (!alive) return;
           setLink(s);
@@ -321,16 +351,33 @@ function Controller({
     inp.current.u += 1;
   };
 
-  // Soccer: a kick (a shove when the ball is far) and a pass, both taps.
-  const [pressed, setPressed] = useState<'kick' | 'pass' | null>(null);
-  const tap = (which: 'kick' | 'pass') => (e: React.PointerEvent) => {
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    buzz();
-    if (which === 'kick') inp.current.f += 1;
-    else inp.current.u += 1;
-    setPressed(which);
+  // Soccer: A kicks with the ball and steals without it; B dashes (with a cool down,
+  // shown on the button; a tap while it cools does nothing).
+  const [pressed, setPressed] = useState<'a' | 'dash' | null>(null);
+  const [dashAt, setDashAt] = useState(0);
+  const dashCooling = soccer && Date.now() - dashAt < SOCCER_DASH_COOLDOWN_MS;
+  const tapA = (e: React.PointerEvent) => {
+    capture(e);
+    buzz(hasBall ? 22 : 10);
+    inp.current.f += 1;
+    setPressed('a');
+  };
+  const tapDash = (e: React.PointerEvent) => {
+    capture(e);
+    if (Date.now() - dashAt < SOCCER_DASH_COOLDOWN_MS) return;
+    buzz(14);
+    inp.current.u += 1;
+    setDashAt(Date.now());
+    setPressed('dash');
   };
   const untap = () => setPressed(null);
+  // Redraw when the cool down ends.
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (!dashAt) return;
+    const t = setTimeout(() => redraw((n) => n + 1), SOCCER_DASH_COOLDOWN_MS + 20);
+    return () => clearTimeout(t);
+  }, [dashAt]);
   const teamPick = soccer && view.phase === 'ready' && (
     <TeamPick
       view={view}
@@ -413,6 +460,7 @@ function Controller({
             <span>⚽ {soccerMe.goals}</span>
             <span>🅰️ {soccerMe.assists}</span>
             {hostNow < soccerMe.dizzyUntil && <span>💫</span>}
+            {hasBall && <span className={styles.ballTag}>⚽ אצלך</span>}
           </span>
         )}
         <span className={styles.net} data-slow={open ? undefined : ''}>
@@ -464,26 +512,35 @@ function Controller({
           <>
             <button
               type="button"
-              className={styles.pass}
-              data-on={pressed === 'pass' ? '' : undefined}
-              onPointerDown={tap('pass')}
+              className={styles.dash}
+              data-on={pressed === 'dash' ? '' : undefined}
+              data-cool={dashCooling ? '' : undefined}
+              onPointerDown={tapDash}
               onPointerUp={untap}
               onPointerCancel={untap}
             >
-              <span>➡️</span>
-              <small>מסירה</small>
+              {dashCooling && (
+                <i
+                  key={dashAt}
+                  className={styles.cool}
+                  style={{ animationDuration: `${SOCCER_DASH_COOLDOWN_MS}ms` }}
+                />
+              )}
+              <span>💨</span>
+              <small>דאש</small>
             </button>
             <button
               type="button"
               className={styles.kick}
-              data-on={pressed === 'kick' ? '' : undefined}
-              onPointerDown={tap('kick')}
+              data-ball={hasBall ? '' : undefined}
+              data-on={pressed === 'a' ? '' : undefined}
+              onPointerDown={tapA}
               onPointerUp={untap}
               onPointerCancel={untap}
             >
-              <span>⚽</span>
-              <small>בעיטה</small>
-              <em>רחוק מהכדור: דחיפה</em>
+              <span>{hasBall ? '⚽' : '🦶'}</span>
+              <small>{hasBall ? 'בעיטה' : 'חטיפה'}</small>
+              <em>{hasBall ? 'הכדור אצלך!' : 'קרוב ליריב/ה עם הכדור'}</em>
             </button>
           </>
         )}

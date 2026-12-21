@@ -387,9 +387,9 @@
   }
 }
 
-/* Stage 12: soccer, a kick and a pass; picking a team while getting ready. */
+/* Stage 12: soccer, A (kick with the ball, steal without) and a dash; picking a team. */
 .kick,
-.pass {
+.dash {
   position: relative;
   font: inherit;
   color: #fff;
@@ -401,15 +401,19 @@
   justify-content: center;
   touch-action: none;
   direction: rtl;
+  transition:
+    background 0.12s,
+    box-shadow 0.12s,
+    scale 0.08s;
 }
 .kick span,
-.pass span {
+.dash span {
   font-size: 2.4rem;
   line-height: 1;
 }
 .kick small,
-.pass small {
-  font-size: 0.8rem;
+.dash small {
+  font-size: 0.85rem;
   font-weight: 800;
   margin-top: 0.15rem;
 }
@@ -418,26 +422,73 @@
   top: -1.3rem;
   white-space: nowrap;
   font-style: normal;
-  font-size: 0.62rem;
-  opacity: 0.65;
+  font-size: 0.66rem;
+  opacity: 0.7;
 }
+/* Without the ball: steal, a calm grey-orange. */
 .kick {
   width: 7.8rem;
   height: 7.8rem;
-  background: radial-gradient(circle at 35% 30%, #fff6, transparent 55%), var(--me);
-  box-shadow: 0 0.4rem 1.4rem color-mix(in srgb, var(--me) 55%, transparent);
+  background: radial-gradient(circle at 35% 30%, #fff4, transparent 55%), #b8642a;
+  box-shadow:
+    0 0.4rem 1.2rem rgba(184, 100, 42, 0.4),
+    inset 0 0 0 0.25rem color-mix(in srgb, var(--me) 70%, transparent);
 }
-.pass {
+/* With the ball: kick, the team's colour, glowing. */
+.kick[data-ball] {
+  background: radial-gradient(circle at 35% 30%, #fff6, transparent 50%), var(--me);
+  box-shadow:
+    0 0 0 0.3rem #fff,
+    0 0 1.8rem 0.4rem color-mix(in srgb, var(--me) 75%, transparent);
+  animation: ballPulse 0.9s ease-in-out infinite;
+}
+.kick[data-ball] em {
+  opacity: 1;
+  font-weight: 800;
+}
+@keyframes ballPulse {
+  50% {
+    box-shadow:
+      0 0 0 0.3rem #fff,
+      0 0 2.6rem 0.8rem color-mix(in srgb, var(--me) 85%, transparent);
+  }
+}
+.dash {
   width: 5.6rem;
   height: 5.6rem;
   align-self: flex-start;
-  background: radial-gradient(circle at 35% 30%, #fff5, transparent 55%), #2bbf6a;
-  box-shadow: 0 0.4rem 1.2rem rgba(43, 191, 106, 0.4);
+  overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, #fff5, transparent 55%), #2bb3d9;
+  box-shadow: 0 0.4rem 1.2rem rgba(43, 179, 217, 0.4);
+}
+.dash[data-cool] {
+  filter: saturate(0.4) brightness(0.8);
+}
+/* The cool down: a dark fill draining away. */
+.cool {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  transform-origin: bottom;
+  animation: coolDown linear forwards;
+  pointer-events: none;
+}
+@keyframes coolDown {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0);
+  }
 }
 .kick[data-on],
-.pass[data-on] {
+.dash[data-on] {
   scale: 0.9;
   filter: brightness(1.25);
+}
+.ballTag {
+  font-weight: 900;
+  color: #fff;
 }
 .soccerScore i {
   font-style: normal;

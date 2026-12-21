@@ -490,20 +490,36 @@ export const SOCCER_SPEED = 230;
 export const SOCCER_ACCEL = 1400;
 /** The smaller team (one player short) runs this much faster. */
 export const SOCCER_SHORT_TEAM_BONUS = 0.06;
-/** Ball: friction per second (speed × this each second), a hard kick and a pass. */
+/**
+ * Ball: friction per second (speed × this each second). The ball sticks to whoever
+ * touches it, in front of them; a kick sends it exactly where they face.
+ */
 export const SOCCER_BALL_FRICTION = 0.45;
-export const SOCCER_KICK_SPEED = 880;
-export const SOCCER_PASS_SPEED = { min: 430, max: 760 } as const;
-/** A pass looks for a teammate this far either side of where the player faces, degrees. */
-export const SOCCER_PASS_CONE_DEG = 40;
-/** Reach of a kick or pass past touching the ball, and a press held this long counts. */
-export const SOCCER_REACH = 18;
+export const SOCCER_KICK_SPEED = 900;
+/** An opponent stops a ball slower than this; a faster one bounces off him (a block). */
+export const SOCCER_TRAP_SPEED = 560;
+/** Running with the ball: this share of the full speed (so a defender can catch up). */
+export const SOCCER_CARRY_SPEED = 0.86;
+/** How fast the ball swings round the player when he turns, radians per second. */
+export const SOCCER_HOLD_TURN = 14;
+/**
+ * A press of A this soon after getting the ball does not kick (it was meant to steal or
+ * take it, and the button has only just turned into "kick").
+ */
+export const SOCCER_KICK_SETTLE_MS = 200;
+/** The kicker cannot take the ball back this long after a kick (ms). */
+export const SOCCER_KICK_REGRAB_MS = 300;
+/** Steal: reach past touching the ball, a press counts this long, a miss cools down. */
+export const SOCCER_REACH = 30;
 export const SOCCER_PRESS_MS = 280;
-/** A shove (kick with no ball near): lunge, knock back, dizzy time, cool down. */
-export const SOCCER_SHOVE_SPEED = 520;
-export const SOCCER_SHOVE_KNOCK = 430;
-export const SOCCER_DIZZY_MS = 900;
-export const SOCCER_SHOVE_COOLDOWN_MS = 1500;
+export const SOCCER_STEAL_COOLDOWN_MS = 450;
+/** Whoever just got the ball keeps it at least this long; the robbed staggers this long. */
+export const SOCCER_STEAL_SAFE_MS = 700;
+export const SOCCER_ROBBED_MS = 450;
+/** Dash: a burst forward (speed, how long), then a short cool down. */
+export const SOCCER_DASH_SPEED = 600;
+export const SOCCER_DASH_MS = 180;
+export const SOCCER_DASH_COOLDOWN_MS = 1200;
 /** After a goal: the celebration, then everyone back for the kick-off (seconds). */
 export const SOCCER_GOAL_PAUSE_SECONDS = 3;
 export const SOCCER_KICKOFF_SECONDS = 1.2;

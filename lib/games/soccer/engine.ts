@@ -1,22 +1,27 @@
 import {
   SOCCER_ACCEL,
   SOCCER_BALL_FRICTION,
-  SOCCER_DIZZY_MS,
+  SOCCER_CARRY_SPEED,
+  SOCCER_DASH_COOLDOWN_MS,
+  SOCCER_DASH_MS,
+  SOCCER_DASH_SPEED,
   SOCCER_GOAL_PAUSE_SECONDS,
   SOCCER_GOAL_SHARE,
+  SOCCER_HOLD_TURN,
+  SOCCER_KICK_REGRAB_MS,
+  SOCCER_KICK_SETTLE_MS,
   SOCCER_KICK_SPEED,
   SOCCER_KICKOFF_SECONDS,
-  SOCCER_PASS_CONE_DEG,
-  SOCCER_PASS_SPEED,
   SOCCER_PITCH,
   SOCCER_PITCH_GROWTH,
   SOCCER_PRESS_MS,
   SOCCER_REACH,
+  SOCCER_ROBBED_MS,
   SOCCER_SHORT_TEAM_BONUS,
-  SOCCER_SHOVE_COOLDOWN_MS,
-  SOCCER_SHOVE_KNOCK,
-  SOCCER_SHOVE_SPEED,
   SOCCER_SPEED,
+  SOCCER_STEAL_COOLDOWN_MS,
+  SOCCER_STEAL_SAFE_MS,
+  SOCCER_TRAP_SPEED,
 } from '@/lib/economy/config';
 import { isBotId } from '@/lib/evening/games';
 import {
@@ -32,13 +37,17 @@ import type { SoccerSide } from '@/lib/protocol/minigames';
 /**
  * Stage 12: soccer, top-down, two teams on one pitch that fits the screen.
  *
- * Nobody has to learn it: the joystick runs, one button kicks hard (or shoves when the
- * ball is far), one button passes. The ball is a body of its own: running into it
- * pushes it a little ahead (a dribble that neither sticks to the foot nor runs off),
- * a kick goes where the player faces, and a pass looks for a teammate within ±40° of
- * that and leads them. A press counts for a moment, so pressing just before reaching
- * the ball still kicks. A shove lunges; an opponent it hits is knocked back and dizzy
- * for a moment (he loses the ball). Red defends the left goal, blue the right.
+ * Nobody has to learn it: the joystick runs, and two buttons do the rest. The ball
+ * sticks to whoever touches it and always sits in front of them (it swings round when
+ * they turn). With the ball, button A kicks it exactly where the player faces (a pass
+ * is a kick toward a teammate); without it, A steals the ball from an opponent close
+ * by, or takes a loose one in reach. Button B dashes forward, with a short cool down.
+ * A teammate stops any kick; an opponent stops a slow one, a fast one bounces off him.
+ * Red defends the left goal, blue the right.
+ *
+ * A goal is only a free ball whose path crosses the goal line between the posts: a
+ * ball held by a player never leaves the pitch, and a ball that goes over the line
+ * anywhere else comes back onto the pitch.
  *
  * Every number lives in `lib/economy/config.ts` (`SOCCER_*`). Deterministic: the world
  * carries its random state (`rs`), used only to split the teams.
@@ -54,8 +63,8 @@ const STEP_S = STEP_MS / 1000;
 const WALL_BOUNCE = 0.7;
 const PLAYER_BOUNCE = 0.35;
 const ROLL_STOP = 24;
-/** A press for a kick waits for the ball when the ball is this close (else it shoves). */
-const KICK_WAIT_PAD = 70;
+/** A held ball sits this far from the player's centre, just touching. */
+export const HOLD_D = PLAYER_R + BALL_R + 2;
 /** A goal's assist: the teammate who touched it before the scorer, this recently. */
 const ASSIST_MS = 8000;
 
@@ -76,14 +85,15 @@ export interface Footballer {
   vy: number;
   /** Facing, radians (follows the joystick, stays when it is let go). */
   dir: number;
-  /** Kicks / passes asked for that were handled (the input's counters are compared). */
+  /** Presses of A (kick / steal) and B (dash) handled (the input's counters are compared). */
   fDone: number;
   uDone: number;
-  /** A press waiting for the ball (host time it was pressed), 0 = none. */
-  kickAt: number;
-  passAt: number;
-  shoveUntil: number;
-  shoveReadyAt: number;
+  /** A steal press still looking for the ball (host time it was pressed), 0 = none. */
+  stealAt: number;
+  stealReadyAt: number;
+  dashUntil: number;
+  dashReadyAt: number;
+  /** Robbed a moment ago: staggers and cannot take the ball. */
   dizzyUntil: number;
   goals: number;
   assists: number;
@@ -101,6 +111,19 @@ export interface Ball {
   vy: number;
   /** Distance rolled (the TV turns the pattern with it). */
   roll: number;
+  /** Who has it at their feet (null: it rolls free). */
+  holder: string | null;
+  /** Where round the holder it sits (radians; follows his facing, a little behind). */
+  holdDir: number;
+  /** When the holder got it (a press of A right after does not kick). */
+  gotAt: number;
+  /** The holder keeps it until then (just got it). */
+  safeUntil: number;
+  /** Behind a goal line inside a net (it went in between the posts). */
+  net: boolean;
+  /** The last kick: who and when (the kicker cannot take it back at once). */
+  kickBy: string | null;
+  kickedAt: number;
   /** The last two players to touch it (assists, own goals). */
   last: string | null;
   lastAt: number;
@@ -202,10 +225,11 @@ function formation(n: number): Array<[number, number]> {
   return Array.from({ length: n }, (_, i) => [0.12 + (0.3 * (i % 3)) / 2, (i + 1) / (n + 1)]);
 }
 
-/** Everyone back to their spots; the ball in the centre; `team` kicks off. */
+/** Everyone back to their spots; the ball in the centre at the feet of `team`'s forward. */
 export function placeForKickoff(world: SoccerWorld, team: SoccerSide): SoccerWorld {
   const p = world.pitch;
   const players = { ...world.players };
+  let taker: string | null = null;
   for (const side of ['red', 'blue'] as const) {
     const mine = Object.values(players)
       .filter((f) => f.team === side)
@@ -213,10 +237,11 @@ export function placeForKickoff(world: SoccerWorld, team: SoccerSide): SoccerWor
     const spots = formation(mine.length);
     mine.forEach((f, i) => {
       let [fx, fy] = spots[i] ?? [0.3, 0.5];
-      // The kick-off team's most forward player stands at the ball.
+      // The kick-off team's most forward player stands at the ball, which is his.
       if (side === team && i === mine.length - 1) {
-        fx = 0.5 - (PLAYER_R + BALL_R + 6) / p.w;
+        fx = 0.5 - HOLD_D / p.w;
         fy = 0.5;
+        taker = f.id;
       }
       const x = side === 'red' ? fx * p.w : p.w - fx * p.w;
       players[f.id] = {
@@ -226,9 +251,8 @@ export function placeForKickoff(world: SoccerWorld, team: SoccerSide): SoccerWor
         vx: 0,
         vy: 0,
         dir: side === 'red' ? 0 : Math.PI,
-        kickAt: 0,
-        passAt: 0,
-        shoveUntil: 0,
+        stealAt: 0,
+        dashUntil: 0,
         dizzyUntil: 0,
       };
     });
@@ -242,7 +266,14 @@ export function placeForKickoff(world: SoccerWorld, team: SoccerSide): SoccerWor
       y: p.h / 2,
       vx: 0,
       vy: 0,
-      last: null,
+      holder: taker,
+      holdDir: team === 'red' ? 0 : Math.PI,
+      gotAt: 0,
+      safeUntil: 0,
+      net: false,
+      kickBy: null,
+      kickedAt: 0,
+      last: taker,
       lastAt: 0,
       prev: null,
       prevAt: 0,
@@ -340,10 +371,10 @@ export function newSoccerWorld(ids: string[], at: number, seed: number): SoccerW
       dir: 0,
       fDone: 0,
       uDone: 0,
-      kickAt: 0,
-      passAt: 0,
-      shoveUntil: 0,
-      shoveReadyAt: 0,
+      stealAt: 0,
+      stealReadyAt: 0,
+      dashUntil: 0,
+      dashReadyAt: 0,
       dizzyUntil: 0,
       goals: 0,
       assists: 0,
@@ -363,6 +394,13 @@ export function newSoccerWorld(ids: string[], at: number, seed: number): SoccerW
       vx: 0,
       vy: 0,
       roll: 0,
+      holder: null,
+      holdDir: 0,
+      gotAt: 0,
+      safeUntil: 0,
+      net: false,
+      kickBy: null,
+      kickedAt: 0,
       last: null,
       lastAt: 0,
       prev: null,
@@ -400,63 +438,68 @@ function touch(ball: Ball, id: string, at: number) {
   ball.lastAt = at;
 }
 
-const reachOf = () => PLAYER_R + BALL_R + SOCCER_REACH;
+/** A free ball this close to a player's centre touches him. */
+const TOUCH_D = PLAYER_R + BALL_R + 2;
+/** A steal reaches the ball this far from the player's centre. */
+export const STEAL_D = PLAYER_R + BALL_R + SOCCER_REACH;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** The teammate a pass from `f` (facing `f.dir`) goes to, or null. */
-export function passTarget(world: SoccerWorld, f: Footballer): Footballer | null {
-  const cone = (SOCCER_PASS_CONE_DEG * Math.PI) / 180;
-  let best: Footballer | null = null;
-  let bestScore = Infinity;
-  for (const m of Object.values(world.players)) {
-    if (m.id === f.id || m.team !== f.team) continue;
-    const dx = m.x - world.ball.x;
-    const dy = m.y - world.ball.y;
-    const d = Math.hypot(dx, dy);
-    if (d < 40) continue;
-    const off = Math.abs(wrapAngle(Math.atan2(dy, dx) - f.dir));
-    if (off > cone) continue;
-    const score = off * 3 + d / 400;
-    if (score < bestScore) {
-      bestScore = score;
-      best = m;
-    }
+/**
+ * The held ball to its place in front of `f`, kept on the pitch: when the spot is over a
+ * line (a player facing the end line or a touchline) he is held back instead, so a held
+ * ball never leaves the pitch and never goes into a goal.
+ */
+function placeHeld(world: SoccerWorld, f: Footballer) {
+  const P = world.pitch;
+  const ball = world.ball;
+  const cx = Math.cos(ball.holdDir) * HOLD_D;
+  const cy = Math.sin(ball.holdDir) * HOLD_D;
+  const over = (v: number, lo: number, hi: number) => (v < lo ? lo - v : v > hi ? hi - v : 0);
+  const sx = over(f.x + cx, BALL_R, P.w - BALL_R);
+  const sy = over(f.y + cy, BALL_R, P.h - BALL_R);
+  if (sx || sy) {
+    f.x = clamp(f.x + sx, PLAYER_R, P.w - PLAYER_R);
+    f.y = clamp(f.y + sy, PLAYER_R, P.h - PLAYER_R);
   }
-  return best;
+  const bx = clamp(f.x + cx, BALL_R, P.w - BALL_R);
+  const by = clamp(f.y + cy, BALL_R, P.h - BALL_R);
+  ball.roll += Math.hypot(bx - ball.x, by - ball.y);
+  ball.x = bx;
+  ball.y = by;
+  ball.vx = f.vx;
+  ball.vy = f.vy;
+  ball.net = false;
 }
 
-function kickBall(world: SoccerWorld, f: Footballer, at: number) {
+function grab(world: SoccerWorld, f: Footballer, at: number) {
   const ball = world.ball;
-  ball.vx = Math.cos(f.dir) * SOCCER_KICK_SPEED + f.vx * 0.25;
-  ball.vy = Math.sin(f.dir) * SOCCER_KICK_SPEED + f.vy * 0.25;
+  ball.holder = f.id;
+  ball.holdDir = Math.atan2(ball.y - f.y, ball.x - f.x);
+  ball.gotAt = at;
+  ball.safeUntil = at + SOCCER_STEAL_SAFE_MS;
+  touch(ball, f.id, at);
+  placeHeld(world, f);
+}
+
+/** May `f` take the loose ball now? */
+function canTake(world: SoccerWorld, f: Footballer, at: number): boolean {
+  const ball = world.ball;
+  if (ball.net || world.moment !== 'play' || at < f.dizzyUntil) return false;
+  return !(ball.kickBy === f.id && at - ball.kickedAt < SOCCER_KICK_REGRAB_MS);
+}
+
+/** A kick: exactly where the player faces. */
+function kick(world: SoccerWorld, f: Footballer, at: number) {
+  const ball = world.ball;
+  ball.holdDir = f.dir;
+  placeHeld(world, f);
+  ball.vx = Math.cos(f.dir) * SOCCER_KICK_SPEED;
+  ball.vy = Math.sin(f.dir) * SOCCER_KICK_SPEED;
+  ball.holder = null;
+  ball.kickBy = f.id;
+  ball.kickedAt = at;
   touch(ball, f.id, at);
   f.kicks += 1;
-  world.kickAt = at;
-}
-
-function passBall(world: SoccerWorld, f: Footballer, at: number) {
-  const ball = world.ball;
-  const mate = passTarget(world, f);
-  if (mate) {
-    let tx = mate.x;
-    let ty = mate.y;
-    const d0 = Math.hypot(tx - ball.x, ty - ball.y);
-    const speed = Math.max(SOCCER_PASS_SPEED.min, Math.min(SOCCER_PASS_SPEED.max, d0 * 1.15 + 200));
-    // Lead the run: where the mate will be when the ball gets there (roughly).
-    const t = Math.min(1.2, d0 / speed);
-    tx += mate.vx * t;
-    ty += mate.vy * t;
-    const a = Math.atan2(ty - ball.y, tx - ball.x);
-    const d = Math.hypot(tx - ball.x, ty - ball.y);
-    // The ball slows on the way: a bit more for longer passes.
-    const v = Math.max(SOCCER_PASS_SPEED.min, Math.min(SOCCER_PASS_SPEED.max, d * 1.15 + 200));
-    ball.vx = Math.cos(a) * v;
-    ball.vy = Math.sin(a) * v;
-  } else {
-    const v = (SOCCER_PASS_SPEED.min + SOCCER_PASS_SPEED.max) / 2;
-    ball.vx = Math.cos(f.dir) * v;
-    ball.vy = Math.sin(f.dir) * v;
-  }
-  touch(ball, f.id, at);
   world.kickAt = at;
 }
 
@@ -496,12 +539,15 @@ export function stepSoccer(
   }
   const frozen = world.moment === 'kickoff' && at < world.momentUntil;
   if (world.moment === 'kickoff' && !frozen) world.moment = 'play';
+  const live = world.moment === 'play';
 
   const all = Object.values(world.players);
+  const bySeat = all.slice().sort((a, b) => a.seat - b.seat);
   const size = { red: 0, blue: 0 };
   for (const f of all) size[f.team] += 1;
+  const kicks: Footballer[] = [];
 
-  // --- players: input, running, presses -----------------------------------------------
+  // --- players: input, presses, running -----------------------------------------------
   for (const f of all) {
     const raw = inputs[f.id];
     const inp = isBotId(f.id) ? (raw ?? null) : liveInput(raw, at);
@@ -516,41 +562,45 @@ export function stepSoccer(
     }
     if (mag > 0.2 && !dizzy) f.dir = Math.atan2(jy, jx);
 
-    // Presses: counters that only grow.
+    // Presses: counters that only grow. A: kick with the ball, steal without. B: dash.
     if (inp) {
       const fc = inp.f ?? f.fDone;
       if (fc > f.fDone) {
         f.fDone = fc;
-        if (!dizzy) {
-          const d = Math.hypot(ball.x - f.x, ball.y - f.y);
-          if (d <= reachOf() + KICK_WAIT_PAD || frozen) f.kickAt = at;
-          else if (at >= f.shoveReadyAt) {
-            f.shoveUntil = at + 220;
-            f.shoveReadyAt = at + SOCCER_SHOVE_COOLDOWN_MS;
-          }
+        if (live && !dizzy) {
+          if (ball.holder === f.id) {
+            if (at - (ball.gotAt ?? 0) >= SOCCER_KICK_SETTLE_MS) kicks.push(f);
+          } else if (at >= f.stealReadyAt) f.stealAt = at;
         }
       }
       const uc = inp.u ?? f.uDone;
       if (uc > f.uDone) {
         f.uDone = uc;
-        if (!dizzy) f.passAt = at;
+        if (!frozen && !dizzy && at >= f.dashReadyAt) {
+          f.dashUntil = at + SOCCER_DASH_MS;
+          f.dashReadyAt = at + SOCCER_DASH_COOLDOWN_MS;
+        }
       }
     }
-    if (f.kickAt && at - f.kickAt > SOCCER_PRESS_MS && !frozen) f.kickAt = 0;
-    if (f.passAt && at - f.passAt > SOCCER_PRESS_MS && !frozen) f.passAt = 0;
+    // A steal that found nothing in time: a short cool down (no button mashing).
+    if (f.stealAt && at - f.stealAt > SOCCER_PRESS_MS) {
+      f.stealAt = 0;
+      f.stealReadyAt = at + SOCCER_STEAL_COOLDOWN_MS;
+    }
 
     if (frozen) {
       f.vx = 0;
       f.vy = 0;
       continue;
     }
-    if (at < f.shoveUntil) {
-      f.vx = Math.cos(f.dir) * SOCCER_SHOVE_SPEED;
-      f.vy = Math.sin(f.dir) * SOCCER_SHOVE_SPEED;
+    const carry = ball.holder === f.id ? SOCCER_CARRY_SPEED : 1;
+    if (at < f.dashUntil) {
+      f.vx = Math.cos(f.dir) * SOCCER_DASH_SPEED * carry;
+      f.vy = Math.sin(f.dir) * SOCCER_DASH_SPEED * carry;
     } else {
       const short = size[f.team] < size[other(f.team)] ? 1 + SOCCER_SHORT_TEAM_BONUS : 1;
-      const tx = jx * SOCCER_SPEED * short;
-      const ty = jy * SOCCER_SPEED * short;
+      const tx = jx * SOCCER_SPEED * short * carry;
+      const ty = jy * SOCCER_SPEED * short * carry;
       const dx = tx - f.vx;
       const dy = ty - f.vy;
       const dl = Math.hypot(dx, dy);
@@ -563,13 +613,11 @@ export function stepSoccer(
         f.vy += (dy / dl) * maxDv;
       }
     }
-    f.x += f.vx * STEP_S;
-    f.y += f.vy * STEP_S;
-    f.x = Math.max(PLAYER_R, Math.min(P.w - PLAYER_R, f.x));
-    f.y = Math.max(PLAYER_R, Math.min(P.h - PLAYER_R, f.y));
+    f.x = clamp(f.x + f.vx * STEP_S, PLAYER_R, P.w - PLAYER_R);
+    f.y = clamp(f.y + f.vy * STEP_S, PLAYER_R, P.h - PLAYER_R);
   }
 
-  // --- players bump each other; a shove knocks an opponent back ----------------------------
+  // --- players bump each other ------------------------------------------------------------
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) {
       const a = all[i];
@@ -579,55 +627,80 @@ export function stepSoccer(
       const d = Math.hypot(dx, dy);
       const min = PLAYER_R * 2;
       if (d >= min || d === 0) continue;
-      const nx = dx / d;
-      const ny = dy / d;
       const push = (min - d) / 2;
-      a.x -= nx * push;
-      a.y -= ny * push;
-      b.x += nx * push;
-      b.y += ny * push;
-      for (const [s, t, sign] of [
-        [a, b, 1],
-        [b, a, -1],
-      ] as const) {
-        if (at < s.shoveUntil && s.team !== t.team && at >= t.dizzyUntil) {
-          t.vx = nx * sign * SOCCER_SHOVE_KNOCK;
-          t.vy = ny * sign * SOCCER_SHOVE_KNOCK;
-          t.dizzyUntil = at + SOCCER_DIZZY_MS;
-          t.kickAt = 0;
-          t.passAt = 0;
-          s.shoveUntil = 0;
-          s.vx *= 0.3;
-          s.vy *= 0.3;
-          world.bumps.push({ at, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-        }
-      }
+      a.x -= (dx / d) * push;
+      a.y -= (dy / d) * push;
+      b.x += (dx / d) * push;
+      b.y += (dy / d) * push;
     }
   for (const f of all) {
-    f.x = Math.max(PLAYER_R, Math.min(P.w - PLAYER_R, f.x));
-    f.y = Math.max(PLAYER_R, Math.min(P.h - PLAYER_R, f.y));
+    f.x = clamp(f.x, PLAYER_R, P.w - PLAYER_R);
+    f.y = clamp(f.y, PLAYER_R, P.h - PLAYER_R);
   }
 
+  // --- the ball at someone's feet ------------------------------------------------------------
+  if (ball.holder && !world.players[ball.holder]) ball.holder = null;
+  const holder = ball.holder ? world.players[ball.holder] : null;
+  if (holder) {
+    if (frozen) ball.holdDir = holder.dir;
+    else {
+      const turn = SOCCER_HOLD_TURN * STEP_S;
+      ball.holdDir = wrapAngle(
+        ball.holdDir + clamp(wrapAngle(holder.dir - ball.holdDir), -turn, turn),
+      );
+    }
+    placeHeld(world, holder);
+    // The ball is part of the holder: everyone else steps off it.
+    for (const o of all) {
+      if (o === holder) continue;
+      const dx = o.x - ball.x;
+      const dy = o.y - ball.y;
+      const d = Math.hypot(dx, dy);
+      const min = PLAYER_R + BALL_R;
+      if (d >= min || d === 0) continue;
+      o.x = clamp(ball.x + (dx / d) * min, PLAYER_R, P.w - PLAYER_R);
+      o.y = clamp(ball.y + (dy / d) * min, PLAYER_R, P.h - PLAYER_R);
+    }
+  }
   if (frozen) return world;
 
-  // --- the ball -------------------------------------------------------------------------
-  // Kicks and passes first (seat order, so the same inputs give the same world).
-  for (const f of all.slice().sort((a, b) => a.seat - b.seat)) {
-    if (!f.kickAt && !f.passAt) continue;
-    const d = Math.hypot(ball.x - f.x, ball.y - f.y);
-    if (d > reachOf()) continue;
-    if (f.kickAt) kickBall(world, f, at);
-    else passBall(world, f, at);
-    f.kickAt = 0;
-    f.passAt = 0;
-    // Out of the foot, so the kicker does not touch it again right away.
-    const a = Math.atan2(ball.vy, ball.vx);
-    ball.x = f.x + Math.cos(a) * (PLAYER_R + BALL_R + 1);
-    ball.y = f.y + Math.sin(a) * (PLAYER_R + BALL_R + 1);
-    break;
-  }
+  // A kick (only the holder can, and only one).
+  for (const f of kicks)
+    if (ball.holder === f.id) {
+      kick(world, f, at);
+      break;
+    }
 
-  // Roll, with friction, against players, posts and walls.
+  // Steals, in seat order (the same inputs give the same world).
+  for (const f of bySeat) {
+    if (!f.stealAt || at < f.dizzyUntil) continue;
+    if (Math.hypot(ball.x - f.x, ball.y - f.y) > STEAL_D) continue;
+    const h = ball.holder ? world.players[ball.holder] : null;
+    if (h) {
+      if (h.team === f.team) {
+        f.stealAt = 0;
+        continue;
+      }
+      // Just got it: the press keeps trying for its moment.
+      if (at < ball.safeUntil) continue;
+      h.dizzyUntil = at + SOCCER_ROBBED_MS;
+      h.vx *= 0.3;
+      h.vy *= 0.3;
+      h.dashUntil = 0;
+      world.bumps.push({ at, x: ball.x, y: ball.y });
+      f.stealAt = 0;
+      grab(world, f, at);
+      break;
+    }
+    if (canTake(world, f, at)) {
+      f.stealAt = 0;
+      grab(world, f, at);
+      break;
+    }
+  }
+  if (ball.holder) return world;
+
+  // --- the free ball ----------------------------------------------------------------------
   const sp = Math.hypot(ball.vx, ball.vy);
   if (sp > 0) {
     const k = Math.pow(SOCCER_BALL_FRICTION, STEP_S);
@@ -636,81 +709,102 @@ export function stepSoccer(
     ball.vx = (ball.vx / sp) * ns;
     ball.vy = (ball.vy / sp) * ns;
   }
-  // Where the ball was before this step: it may only go behind a goal line through the mouth.
+  // Where the ball was before this step: it only goes behind a goal line through the mouth.
+  const wasNet = ball.net;
   const x0 = ball.x;
   const y0 = ball.y;
   ball.x += ball.vx * STEP_S;
   ball.y += ball.vy * STEP_S;
   ball.roll += Math.hypot(ball.vx, ball.vy) * STEP_S;
+  bounceBall(world, x0, y0, wasNet);
 
-  for (const f of all) {
-    const dx = ball.x - f.x;
-    const dy = ball.y - f.y;
-    const d = Math.hypot(dx, dy);
-    const min = PLAYER_R + BALL_R;
-    if (d >= min) continue;
-    const nx = d > 0 ? dx / d : Math.cos(f.dir);
-    const ny = d > 0 ? dy / d : Math.sin(f.dir);
-    ball.x = f.x + nx * min;
-    ball.y = f.y + ny * min;
-    const rvn = (ball.vx - f.vx) * nx + (ball.vy - f.vy) * ny;
-    if (rvn < 0) {
-      ball.vx -= (1 + PLAYER_BOUNCE) * rvn * nx;
-      ball.vy -= (1 + PLAYER_BOUNCE) * rvn * ny;
+  // Players: the nearest who may takes it; anyone else it hits, it bounces off.
+  if (!ball.net) {
+    const speed = Math.hypot(ball.vx, ball.vy);
+    const kicker = ball.kickBy ? world.players[ball.kickBy] : null;
+    let taker: Footballer | null = null;
+    let takerD = Infinity;
+    for (const f of bySeat) {
+      const d = Math.hypot(ball.x - f.x, ball.y - f.y);
+      if (d >= TOUCH_D || !canTake(world, f, at)) continue;
+      // A teammate stops any kick; an opponent only a slow one (a hard shot is blocked).
+      const blocked = !!kicker && kicker.team !== f.team && speed > SOCCER_TRAP_SPEED;
+      if (!blocked && d < takerD) {
+        taker = f;
+        takerD = d;
+      }
     }
-    if (at >= f.dizzyUntil) touch(ball, f.id, at);
+    if (taker) grab(world, taker, at);
+    else {
+      const x1 = ball.x;
+      const y1 = ball.y;
+      let hit = false;
+      for (const f of all) {
+        const dx = ball.x - f.x;
+        const dy = ball.y - f.y;
+        const d = Math.hypot(dx, dy);
+        const min = PLAYER_R + BALL_R;
+        if (d >= min) continue;
+        const nx = d > 0 ? dx / d : Math.cos(f.dir);
+        const ny = d > 0 ? dy / d : Math.sin(f.dir);
+        ball.x = f.x + nx * min;
+        ball.y = f.y + ny * min;
+        const rvn = (ball.vx - f.vx) * nx + (ball.vy - f.vy) * ny;
+        if (rvn < 0) {
+          ball.vx -= (1 + PLAYER_BOUNCE) * rvn * nx;
+          ball.vy -= (1 + PLAYER_BOUNCE) * rvn * ny;
+        }
+        hit = true;
+      }
+      // Pushed by a player: the same rule again (behind a line only through the mouth).
+      if (hit) bounceBall(world, x1, y1, false);
+    }
   }
 
-  bounceBall(world, x0, y0);
-
-  // --- a goal ---------------------------------------------------------------------------
-  if (world.moment === 'play') {
-    const inMouth = ball.y > goalTop(P) && ball.y < goalBottom(P);
-    const side: SoccerSide | null =
-      inMouth && ball.x < -BALL_R ? 'blue' : inMouth && ball.x > P.w + BALL_R ? 'red' : null;
-    if (side) {
-      world.score[side] += 1;
-      const by = ball.last ? world.players[ball.last] : null;
-      const own = !!by && by.team !== side;
-      let assist: string | null = null;
-      if (by && !own) {
-        by.goals += 1;
-        const prev = ball.prev ? world.players[ball.prev] : null;
-        if (prev && prev.team === side && prev.id !== by.id && at - ball.prevAt < ASSIST_MS) {
-          prev.assists += 1;
-          assist = prev.id;
-        }
-      } else if (by) by.ownGoals += 1;
-      world.events = [...world.events, { at, team: side, scorer: by?.id ?? null, assist, own }];
-      world.log = [
-        ...(world.log ?? []),
-        { t: Math.max(0, at - startedAt), team: side, scorer: by?.id ?? null, assist, own },
-      ];
-      world.moment = 'goal';
-      world.momentUntil = at + SOCCER_GOAL_PAUSE_SECONDS * 1000;
-      world.kickoff = other(side);
-    }
+  // --- a goal: the ball has just gone into a net ------------------------------------------
+  if (live && ball.net && !wasNet) {
+    const side: SoccerSide = ball.x < 0 ? 'blue' : 'red';
+    world.score[side] += 1;
+    const by = ball.last ? world.players[ball.last] : null;
+    const own = !!by && by.team !== side;
+    let assist: string | null = null;
+    if (by && !own) {
+      by.goals += 1;
+      const prev = ball.prev ? world.players[ball.prev] : null;
+      if (prev && prev.team === side && prev.id !== by.id && at - ball.prevAt < ASSIST_MS) {
+        prev.assists += 1;
+        assist = prev.id;
+      }
+    } else if (by) by.ownGoals += 1;
+    world.events = [...world.events, { at, team: side, scorer: by?.id ?? null, assist, own }];
+    world.log = [
+      ...(world.log ?? []),
+      { t: Math.max(0, at - startedAt), team: side, scorer: by?.id ?? null, assist, own },
+    ];
+    world.moment = 'goal';
+    world.momentUntil = at + SOCCER_GOAL_PAUSE_SECONDS * 1000;
+    world.kickoff = other(side);
   }
   return world;
 }
 
 /** The ball off the touchlines, the goal lines (outside the mouth), the posts and the nets. */
-function bounceBall(world: SoccerWorld, x0: number, y0: number) {
+function bounceBall(world: SoccerWorld, x0: number, y0: number, wasNet: boolean) {
   const P = world.pitch;
   const b = world.ball;
   const top = goalTop(P);
   const bottom = goalBottom(P);
-  // Behind a goal line counts as "in the net" only if the ball was already in it, or its
-  // path this step crossed the line between the posts. Anything else (a player dribbling
-  // along the end line pushes it past the line beside the goal, a fast ball cutting the
-  // corner) is outside the goal: it comes back onto the pitch, and it is never a goal.
+  // Behind a goal line counts as "in the net" only if the ball was in that net at the end
+  // of the last step, or its path this step crossed the line between the posts. Anything
+  // else (a fast ball cutting the corner, a ball pushed over the line beside the goal) is
+  // outside the goal: it comes back onto the pitch, and it is never a goal.
   const throughMouth = (line: number) => {
-    if (x0 === b.x) return false;
+    if ((line === 0 ? x0 < 0 : x0 > line) || x0 === b.x) return false;
     const y = y0 + ((b.y - y0) * (line - x0)) / (b.x - x0);
     return y > top && y < bottom;
   };
-  const inNetLeft = b.x < 0 && (x0 < 0 || throughMouth(0));
-  const inNetRight = b.x > P.w && (x0 > P.w || throughMouth(P.w));
+  const inNetLeft = b.x < 0 && ((wasNet && x0 < 0) || throughMouth(0));
+  const inNetRight = b.x > P.w && ((wasNet && x0 > P.w) || throughMouth(P.w));
   if (inNetLeft || inNetRight) {
     // Inside a goal: the net's sides and back hold it, and it dies quickly.
     const back = inNetLeft ? -GOAL_DEPTH + BALL_R : P.w + GOAL_DEPTH - BALL_R;
@@ -769,6 +863,7 @@ function bounceBall(world: SoccerWorld, x0: number, y0: number) {
         b.vy -= (1 + WALL_BOUNCE) * vn * ny;
       }
     }
+  b.net = (inNetLeft && b.x < 0) || (inNetRight && b.x > P.w);
 }
 
 /** The team that won (null: a draw). */

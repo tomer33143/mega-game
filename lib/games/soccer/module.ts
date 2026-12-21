@@ -114,7 +114,7 @@ export const soccerModule = makeRealtimeModule<SoccerWorld, PublicSoccerWorld, P
       vy: r1(f.vy),
       dir: Math.round(f.dir * 1000) / 1000,
       dizzyUntil: f.dizzyUntil,
-      shoveUntil: f.shoveUntil,
+      dashUntil: f.dashUntil,
       asleep: f.asleep,
     })),
     ball: {
@@ -124,6 +124,7 @@ export const soccerModule = makeRealtimeModule<SoccerWorld, PublicSoccerWorld, P
       vy: r1(world.ball.vy),
       roll: r1(world.ball.roll),
       last: world.ball.last,
+      holder: world.ball.holder ?? null,
     },
     score: world.score,
     moment: world.moment,
@@ -149,8 +150,9 @@ export const soccerModule = makeRealtimeModule<SoccerWorld, PublicSoccerWorld, P
       assists: f?.assists ?? 0,
       shots: f?.fDone ?? 0,
       uses: f?.uDone ?? 0,
+      hasBall: !!f && state.world.ball.holder === f.id,
       dizzyUntil: f?.dizzyUntil ?? 0,
-      shoveReadyAt: f?.shoveReadyAt ?? 0,
+      dashReadyAt: f?.dashReadyAt ?? 0,
       rank: rows.findIndex((r) => r.id === playerId) + 1,
     };
   },

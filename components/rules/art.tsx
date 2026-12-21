@@ -420,21 +420,23 @@ export const Art = {
           <circle cx="22" cy="28.5" r="2.6" fill="#ffd23f" />
           <circle className={styles.bullet} cx="34" cy="30" r="4" fill="#fff" stroke="#222" />
         </svg>
-        <span className={styles.caption}>⚽ בעיטה · ➡️ מסירה</span>
+        <span className={styles.caption}>⚽ בעיטה, בדיוק לאן שמסתכלים</span>
       </div>
     );
   },
-  soccerShove() {
+  soccerSteal() {
     return (
       <div className={styles.artCenter}>
         <svg viewBox="0 0 120 60" className={styles.miniSvg}>
           <rect x="4" y="6" width="112" height="48" rx="6" fill="#1f8f3e" />
-          <circle className={styles.bullet} cx="30" cy="30" r="7" fill="#ff3b4e" stroke="#fff" />
-          <circle cx="80" cy="30" r="7" fill="#2f7bff" stroke="#fff" />
-          <text x="80" y="18" textAnchor="middle" fontSize="12" className={styles.boom}>
-            💫
+          <circle cx="78" cy="30" r="7" fill="#2f7bff" stroke="#fff" />
+          <circle cx="68" cy="30" r="3.5" fill="#fff" stroke="#222" />
+          <circle className={styles.bullet} cx="34" cy="30" r="7" fill="#ff3b4e" stroke="#fff" />
+          <text x="54" y="18" textAnchor="middle" fontSize="11" className={styles.boom}>
+            🦶
           </text>
         </svg>
+        <span className={styles.caption}>🦶 חטיפה · 💨 דאש</span>
       </div>
     );
   },
