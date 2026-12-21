@@ -38,7 +38,13 @@ import {
   toWalletState,
   allowReaction,
   isReactionEmoji,
+  isRealtimeGame,
 } from '@/lib/evening';
+import { isInputAction, STEP_MS, type InputAction } from '@/lib/minigames/core';
+import { HostLinks } from '@/lib/minigames/net/rtc';
+import { getGameModule } from '@/lib/games/registry';
+import { liteMiniView } from '@/lib/protocol/minigames';
+import { pushFrame, resetFeed, setLinkInfo } from '@/components/minigames/feed';
 import { REACTION_SHOW_MS } from '@/lib/economy/config';
 import { HostRoomState } from '@/lib/host';
 import {
@@ -48,6 +54,8 @@ import {
   GamePrivateMessage,
   getPlayerPrivateChannel,
   PROTOCOL_VERSION,
+  PublicEveningState,
+  RtcAnswerMessage,
   WalletStateMessage,
 } from '@/lib/protocol';
 import { cryptoRandom } from '@/lib/random';
@@ -184,7 +192,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     async (
       playerId: string,
       event: string,
-      payload: WalletStateMessage | BetAckMessage | GamePrivateMessage,
+      payload: WalletStateMessage | BetAckMessage | GamePrivateMessage | RtcAnswerMessage,
     ) => {
       const room = roomRef.current;
       const player = room?.players.find((p) => p.id === playerId);
@@ -216,6 +224,67 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     }, TICK_MS);
     return () => clearInterval(timer);
   }, [commit, isConnected]);
+
+  // --- Stage 11: realtime mini games -------------------------------------------
+  // The world advances 30 times a second here, on its own timer, straight into the
+  // ref (no React render, broadcast or backup per tick). The arena's canvas reads
+  // each new world from the feed; React gets the state 4 times a second (scores,
+  // the clock), and the broadcast to the phones never carries the world.
+  const applyInput = useCallback(
+    (playerId: string, action: InputAction) => {
+      const s = eveningRef.current;
+      if (s.phase !== 'playing' || s.paused || !isRealtimeGame(s.currentGame)) return;
+      try {
+        eveningRef.current = gameAction(s, playerId, action, Date.now(), cryptoRandom, isConnected);
+      } catch {
+        // Not in this game (a spectator's joystick): ignored.
+      }
+    },
+    [isConnected],
+  );
+  const linksRef = useRef<HostLinks | null>(null);
+  if (!linksRef.current && typeof window !== 'undefined')
+    linksRef.current = new HostLinks((id, a) => applyInputRef.current(id, a));
+  const applyInputRef = useRef(applyInput);
+  applyInputRef.current = applyInput;
+  useEffect(() => {
+    const links = linksRef.current;
+    if (links) setLinkInfo(links.info);
+    return () => links?.closeAll();
+  }, []);
+
+  const realtimeOn =
+    evening.phase === 'playing' && !evening.paused && isRealtimeGame(evening.currentGame);
+  useEffect(() => {
+    if (!realtimeOn) return;
+    resetFeed();
+    let lastFlush = 0;
+    const connectedOrGrace = (playerId: string) =>
+      Date.now() - hostStartedAt.current < HOST_START_GRACE_MS || isConnected(playerId);
+    const timer = setInterval(() => {
+      const now = Date.now();
+      const s = eveningRef.current;
+      if (s.paused) return;
+      let next = s;
+      try {
+        next = tick(s, now, { rng: cryptoRandom, isConnected: connectedOrGrace });
+      } catch {
+        return;
+      }
+      eveningRef.current = next;
+      const game = next.game as { kind?: string; lastStepAt?: number } | null;
+      const live = next.phase === 'playing' && game && isRealtimeGame(game.kind);
+      if (live) {
+        const mod = getGameModule(game.kind!);
+        if (mod) pushFrame(game, mod.publicView(game, now), game.lastStepAt ?? now);
+      }
+      if (!live || now - lastFlush >= TICK_MS) {
+        lastFlush = now;
+        setEvening(next);
+      }
+    }, STEP_MS);
+    return () => clearInterval(timer);
+  }, [realtimeOn, isConnected]);
 
   // --- Dummy game: random ranking after a short "play" -----------------------
   const playingKey =
@@ -266,7 +335,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       const msg: EveningStateMessage = {
         v: PROTOCOL_VERSION,
         type: 'EVENING_STATE',
-        state: toPublicEvening(eveningRef.current, Date.now()),
+        state: lite(toPublicEvening(eveningRef.current, Date.now())),
       };
       await send(ch, 'EVENING_STATE', msg);
     },
@@ -320,9 +389,27 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   const pushWalletsRef = useRef(pushWallets);
   pushWalletsRef.current = pushWallets;
 
+  // Stage 11: during a mini game the private views (length, ammo...) change all the
+  // time: at most twice a second per phone, over the room channel's budget.
+  const lastPushRef = useRef(0);
+  const pushLaterRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (channelReady) pushWallets();
-  }, [evening, channelReady, pushWallets]);
+    if (!channelReady) return;
+    if (!realtimeOn) {
+      pushWallets();
+      return;
+    }
+    const wait = 500 - (Date.now() - lastPushRef.current);
+    if (wait <= 0) {
+      lastPushRef.current = Date.now();
+      pushWallets();
+    } else if (!pushLaterRef.current)
+      pushLaterRef.current = setTimeout(() => {
+        pushLaterRef.current = null;
+        lastPushRef.current = Date.now();
+        pushWalletsRef.current();
+      }, wait);
+  }, [evening, channelReady, pushWallets, realtimeOn]);
 
   /** A phone (re)joined: send it everything again. */
   const resyncPlayer = useCallback(
@@ -387,9 +474,30 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           ),
         );
         if (msg.confirm && !err) soundManager.play('click');
+      } else if (msg.type === 'RTC_OFFER') {
+        // Stage 11: a phone opens its joystick link; the answer goes back privately.
+        if (!authorized(msg.playerId, msg.token)) return;
+        const links = linksRef.current;
+        if (!links || typeof msg.sdp !== 'string' || msg.sdp.length > 20000) return;
+        void links.accept(msg.playerId, String(msg.linkId), msg.sdp).then((sdp) => {
+          if (!sdp) return;
+          void sendPrivate(msg.playerId, 'RTC_ANSWER', {
+            v: PROTOCOL_VERSION,
+            type: 'RTC_ANSWER',
+            linkId: String(msg.linkId),
+            sdp,
+          });
+        });
       } else if (msg.type === 'GAME_ACTION') {
         if (!authorized(msg.playerId, msg.token)) return;
         if (eveningRef.current.gameNumber !== msg.gameNumber) return;
+        // Stage 11: a joystick over the room channel (no link): straight into the world,
+        // no commit, no broadcast. The TV marks the phone "slow connection".
+        if (isInputAction(msg.action) && isRealtimeGame(eveningRef.current.currentGame)) {
+          if (!msg.playerId.startsWith('bot_')) linksRef.current?.noteRoomInput(msg.playerId);
+          applyInput(msg.playerId, msg.action);
+          return;
+        }
         // Stage 5.5: a player's rating of a trivia question is a note for the bank, not a move.
         if (saveTriviaFeedback(eveningRef.current.game, msg.playerId, msg.action, now)) return;
         const err = commit((s) =>
@@ -434,7 +542,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         commit((s) => spinWheel(s, msg.playerId, now, cryptoRandom, Number(msg.power ?? 0.5)));
       }
     },
-    [authorized, broadcastEvening, commit, isConnected, sendPrivate],
+    [applyInput, authorized, broadcastEvening, commit, isConnected, sendPrivate],
   );
 
   // --- Host controls -----------------------------------------------------------
@@ -509,6 +617,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
 
   return {
     evening,
+    /** The live state (a mini game's world runs ahead of `evening` between renders). */
+    eveningRef,
     reactions,
     handleAction,
     resyncPlayer,
@@ -585,7 +695,14 @@ function saveTriviaFeedback(
   return true;
 }
 
+/** Stage 11: the public evening without a mini game's world (the phones never draw it). */
+function lite(pub: PublicEveningState): PublicEveningState {
+  if (!pub.game) return pub;
+  const view = liteMiniView(pub.game.view);
+  return view === pub.game.view ? pub : { ...pub, game: { ...pub.game, view } };
+}
+
 /** The public view without times, to tell a real change from the clock moving. */
 function digestOf(state: EveningState): string {
-  return JSON.stringify({ ...toPublicEvening(state, 0), remainingMs: null });
+  return JSON.stringify({ ...lite(toPublicEvening(state, 0)), remainingMs: null });
 }

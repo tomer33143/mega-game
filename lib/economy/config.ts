@@ -393,3 +393,80 @@ export const BOT_REACTION_FLOOR_MS = 250;
 export const BOT_GRAB_MISTAKE = { easy: 0.12, normal: 0.06, shark: 0.02 } as const;
 /** Bots answer "continue" between games after 2.5–5 seconds. */
 export const BOT_READY_MS = [2500, 5000] as const;
+
+// --- Stage 11: mini games (realtime, joystick on the phone, arena on the TV) ----------
+/** Simulation ticks per second on the TV (a timer, not requestAnimationFrame). */
+export const MINI_TICK_HZ = 30;
+/** A phone sends its joystick this often (WebRTC data channel). */
+export const MINI_INPUT_HZ = 20;
+/** Without a data channel the phone falls back to the room channel, this often. */
+export const MINI_INPUT_FALLBACK_HZ = 8;
+/** An input older than this counts as "let go" (the joystick back in the middle). */
+export const MINI_INPUT_STALE_MS = 200;
+/** No input at all for this long: the player is marked asleep (snake goes straight). */
+export const MINI_ASLEEP_MS = 5000;
+/** Round length, seconds. */
+export const MINI_ROUND_SECONDS = 180;
+/** Waiting for everyone to turn the phone (landscape) before the round, at most. */
+export const MINI_READY_SECONDS = 20;
+/** Countdown before the round starts, seconds. */
+export const MINI_COUNTDOWN_SECONDS = 3;
+/** The final scoreboard on the TV before the results, seconds. */
+export const MINI_OVER_SECONDS = 4;
+/** Back in the game after dying, seconds. */
+export const MINI_RESPAWN_SECONDS = 3;
+/** Prize per participant (like trivia). */
+export const MINI_PRIZE_PER_PLAYER = 200;
+/** This share of the prize is split equally among everyone; the rest by score. */
+export const MINI_PRIZE_FLOOR = 0.3;
+/** Most players in an arena (the rest watch). */
+export const MINI_MAX_PLAYERS = 8;
+
+/**
+ * Snake: arena size in world units (16:9). Small enough that a snake reads from the
+ * sofa when the whole arena is on screen (about 0.75 of a unit per pixel on a TV).
+ */
+export const SNAKE_ARENA = { w: 1920, h: 1080 } as const;
+/** Snake speed, units per second, and the boost multiplier. */
+export const SNAKE_SPEED = 130;
+export const SNAKE_BOOST = 1.8;
+/** Most a snake turns in one tick, degrees. */
+export const SNAKE_TURN_DEG = 4;
+/** Length at birth and the shortest length that may still boost, world units. */
+export const SNAKE_START_LEN = 140;
+export const SNAKE_MIN_BOOST_LEN = 80;
+/** Length lost per second while boosting (dropped behind as food). */
+export const SNAKE_BOOST_COST = 30;
+/** Length one food unit adds. */
+export const SNAKE_FOOD_LEN = 8;
+/** Food pellets kept on the arena (constant density). */
+export const SNAKE_FOOD_COUNT = 120;
+/** Food is worth this much more in the last seconds of the round. */
+export const SNAKE_FINAL_SECONDS = 30;
+export const SNAKE_FINAL_FOOD_MULT = 2;
+
+/** Shooter: arena (a Tel Aviv rooftop), world units. */
+export const SHOOTER_ARENA = { w: 1600, h: 900 } as const;
+/** Walking speed at a full joystick, units per second. */
+export const SHOOTER_SPEED = 230;
+/** Bullets: speed, magazine, time between shots, reload. */
+export const SHOOTER_BULLET_SPEED = 950;
+export const SHOOTER_MAGAZINE = 6;
+export const SHOOTER_FIRE_GAP_MS = 180;
+export const SHOOTER_RELOAD_MS = 2000;
+/** Life points and the blinking immunity after coming back. */
+export const SHOOTER_HP = 3;
+export const SHOOTER_IMMUNE_MS = 1500;
+/** A new ability appears in the centre this often (when the centre is empty). */
+export const SHOOTER_ABILITY_EVERY_S = 12;
+/** Bomb fuse and the ricochet's length, seconds. */
+export const SHOOTER_BOMB_SECONDS = 8;
+export const SHOOTER_RICOCHET_SECONDS = 8;
+
+/** Mini-game bots: a decision this often (staggered between bots), and how late they see. */
+export const BOT_MINI_DECIDE_MS = 600;
+export const BOT_MINI_LAG_MS = 250;
+/** Snake bots look this many body lengths (segments) ahead, per level. */
+export const BOT_SNAKE_LOOKAHEAD = { easy: 8, normal: 15, shark: 15 } as const;
+/** Shooter bots: aim noise in degrees, per level. */
+export const BOT_SHOOTER_AIM_NOISE = { easy: 16, normal: 9, shark: 4.5 } as const;

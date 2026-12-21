@@ -27,6 +27,10 @@ import { liarBot } from './liar/bot';
 import { cheatBot, presidentBot, queenBot, yanivBot } from './cards/bots';
 import { pokerBot } from './poker/botBrain';
 import { triviaBot } from './trivia/bot';
+import { snakeModule } from './snake/module';
+import { snakeBot } from './snake/bot';
+import { shooterModule } from './shooter/module';
+import { shooterBot } from './shooter/bot';
 
 /**
  * Stage 10: a game and its bot are registered together, and the record is keyed
@@ -83,6 +87,8 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   queen: registerGame({ game: queenModule, bot: queenBot }),
   cheat: registerGame({ game: cheatModule, bot: cheatBot }),
   president: registerGame({ game: presidentModule, bot: presidentBot }),
+  snake: registerGame({ game: snakeModule, bot: snakeBot }),
+  shooter: registerGame({ game: shooterModule, bot: shooterBot }),
 };
 
 export function getGameEntry(id: string): GameEntry | null {

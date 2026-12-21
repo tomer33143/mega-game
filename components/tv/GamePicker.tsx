@@ -85,8 +85,16 @@ export function GamePicker({
         // Stage 10: the categories sit in a 2×2 grid (RTL: left = next).
         if (e.key === 'ArrowLeft') to = Math.min(cats.length - 1, i + 1);
         else if (e.key === 'ArrowRight') to = Math.max(0, i - 1);
-        else if (e.key === 'ArrowDown') to = Math.min(cats.length - 1, i + 2);
-        else if (e.key === 'ArrowUp') to = i >= 2 ? i - 2 : i;
+        // Rows of 2 (stage 10), or 3 over 2 when there are five (stage 11).
+        else if (e.key === 'ArrowDown')
+          to =
+            cats.length === 5
+              ? i < 3
+                ? Math.min(4, 3 + Math.floor(i / 2))
+                : i
+              : Math.min(cats.length - 1, i + 2);
+        else if (e.key === 'ArrowUp')
+          to = cats.length === 5 ? (i >= 3 ? (i === 3 ? 0 : 2) : i) : i >= 2 ? i - 2 : i;
         else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           if (cats[i]) enter(cats[i].cat.id);

@@ -11,6 +11,7 @@ import {
   PrivateBlackjackState,
   PrivateCrashState,
   PublicBlackjackState,
+  PublicMiniState,
   PrivateRouletteState,
   PublicRouletteState,
   PublicCrashState,
@@ -500,6 +501,17 @@ function PureGamePanel({
   players: PublicPlayer[];
   onAction: (action: unknown) => void;
 }) {
+  if (evening.game && (evening.game.kind === 'snake' || evening.game.kind === 'shooter')) {
+    // Stage 11: the gamepad is a full-screen layer of its own (MiniController); past
+    // 8 players the rest watch the arena on the TV.
+    const seated = (evening.game.view as PublicMiniState).playerIds.includes(meId);
+    return (
+      <div className={styles.miniNote} data-mini="">
+        <span>{seated ? '🕹️' : '👀'}</span>
+        <b>{seated ? 'המשחק בטלפון, במסך מלא' : 'הזירה מלאה (8). צופים בטלוויזיה'}</b>
+      </div>
+    );
+  }
   if (evening.game?.kind === 'blackjack') {
     return (
       <BlackjackPhone

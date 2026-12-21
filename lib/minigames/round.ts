@@ -1,0 +1,225 @@
+import {
+  MINI_COUNTDOWN_SECONDS,
+  MINI_MAX_PLAYERS,
+  MINI_OVER_SECONDS,
+  MINI_PRIZE_FLOOR,
+  MINI_PRIZE_PER_PLAYER,
+  MINI_READY_SECONDS,
+  MINI_ROUND_SECONDS,
+} from '@/lib/economy/config';
+import type { Rng } from '@/lib/random';
+import type { GameModule, GameOutcome, Stoppable } from '@/lib/games/types';
+import { acceptInput, advanceFixed, isInputAction, RtInput, STEP_MS } from './core';
+import { isBotId } from '@/lib/evening/games';
+import type { MiniPhase, PublicMiniState, MiniScoreRow } from '@/lib/protocol/minigames';
+
+/**
+ * Stage 11: the round every realtime mini game shares, around its own world.
+ *
+ *   ready (phones turn to landscape; everyone ready or 20 s)
+ *   → countdown (3 s) → play (3 min of fixed ticks) → over (the final board, 4 s) → done
+ *
+ * A game only brings its world: how it starts, one fixed step, its scores and views
+ * (`RealtimeSpec`). `makeRealtimeModule` turns that into a regular `GameModule`, so
+ * the evening, the registry, the bots, "exit the game" and "end now" work as for any
+ * other game. The prize: like trivia, 200 × players, 30% of it equally and the rest
+ * by score.
+ */
+
+export interface RoundState<W> extends Stoppable {
+  kind: string;
+  playerIds: string[];
+  phase: MiniPhase;
+  ready: string[];
+  readyUntil: number;
+  countdownEnds: number;
+  startedAt: number;
+  endsAt: number;
+  overUntil: number;
+  /** Host time of the last fixed step. */
+  lastStepAt: number;
+  /** Play time when the round ended early (exit / end now). */
+  playedMs?: number;
+  done?: boolean;
+  inputs: Record<string, RtInput>;
+  world: W;
+}
+
+export interface RealtimeSpec<W, WPub, Priv> {
+  id: string;
+  newWorld(playerIds: string[], now: number, seed: number): W;
+  /** The round starts: `endsAt` is when it ends (host time). */
+  onPlay(world: W, at: number, endsAt: number): W;
+  step(world: W, inputs: Readonly<Record<string, RtInput>>, at: number, startedAt: number): W;
+  /** Points for the prize (never negative). */
+  prizeScores(world: W, playerIds: string[]): Record<string, number>;
+  /** The board on the TV and the phones, best first. */
+  board(world: W, playerIds: string[]): MiniScoreRow[];
+  stats?(world: W): Record<string, Record<string, number>>;
+  /** What the TV draws (left out of the broadcast to the phones). */
+  publicWorld(world: W, now: number, state: RoundState<W>): WPub;
+  privateView(state: RoundState<W>, playerId: string, now: number): Priv;
+}
+
+export function makeRealtimeModule<W, WPub, Priv>(
+  spec: RealtimeSpec<W, WPub, Priv>,
+): GameModule<RoundState<W>, PublicMiniState<WPub>, Priv> {
+  return {
+    id: spec.id,
+    kind: 'prize',
+    minPlayers: 2,
+    maxPlayers: MINI_MAX_PLAYERS,
+    start(ctx) {
+      const seed = Math.floor(ctx.rng() * 2 ** 31);
+      // At most 8 in the arena: people first, then bots; the rest watch the TV.
+      const people = ctx.playerIds.filter((id) => !isBotId(id));
+      const chosen = new Set(
+        [...people, ...ctx.playerIds.filter(isBotId)].slice(0, MINI_MAX_PLAYERS),
+      );
+      const playerIds = ctx.playerIds.filter((id) => chosen.has(id));
+      return {
+        kind: spec.id,
+        playerIds,
+        phase: 'ready',
+        ready: [],
+        readyUntil: ctx.now + MINI_READY_SECONDS * 1000,
+        countdownEnds: 0,
+        startedAt: 0,
+        endsAt: 0,
+        overUntil: 0,
+        lastStepAt: ctx.now,
+        inputs: {},
+        world: spec.newWorld(playerIds, ctx.now, seed),
+      };
+    },
+    onAction(state, playerId, action, ctx) {
+      if (!state.playerIds.includes(playerId)) throw err('NOT_IN_GAME');
+      if (isInputAction(action)) {
+        const inputs = acceptInput(state.inputs, playerId, action, ctx.now);
+        return inputs === state.inputs
+          ? state
+          : { ...state, inputs: inputs as Record<string, RtInput> };
+      }
+      const a = action as { type?: string };
+      if (a?.type === 'ready') {
+        if (state.phase !== 'ready' || state.ready.includes(playerId)) return state;
+        return { ...state, ready: [...state.ready, playerId] };
+      }
+      throw err('BAD_ACTION');
+    },
+    onTick(state, ctx) {
+      return tickRound(spec, state, ctx.now, ctx.isConnected);
+    },
+    isDone: (state) => !!state.done,
+    outcome(state): GameOutcome {
+      const played =
+        state.playedMs ?? (state.phase === 'over' || state.done ? MINI_ROUND_SECONDS * 1000 : 0);
+      const share = Math.min(1, played / (MINI_ROUND_SECONDS * 1000));
+      return {
+        kind: 'prize',
+        scores: spec.prizeScores(state.world, state.playerIds),
+        prizePerPlayer: MINI_PRIZE_PER_PLAYER,
+        floorShare: MINI_PRIZE_FLOOR,
+        share,
+        stats: spec.stats?.(state.world),
+      };
+    },
+    nextDeadline(state) {
+      if (state.done) return null;
+      switch (state.phase) {
+        case 'ready':
+          return state.readyUntil;
+        case 'countdown':
+          return state.countdownEnds;
+        case 'play':
+          return Math.min(state.endsAt, state.lastStepAt + STEP_MS);
+        case 'over':
+          return state.overUntil;
+      }
+    },
+    publicView(state, now): PublicMiniState<WPub> {
+      return {
+        kind: spec.id,
+        phase: state.phase,
+        playerIds: state.playerIds,
+        ready: state.ready,
+        readyUntil: state.readyUntil,
+        countdownEnds: state.countdownEnds,
+        startedAt: state.startedAt,
+        endsAt: state.endsAt,
+        board: spec.board(state.world, state.playerIds),
+        stopAfterRound: !!state.stopAfterRound,
+        now,
+        world: spec.publicWorld(state.world, now, state),
+      };
+    },
+    privateView(state, playerId, now) {
+      if (!state.playerIds.includes(playerId)) return null;
+      return { ...spec.privateView(state, playerId, now), now };
+    },
+    requestStop(state, now) {
+      if (state.done || state.phase === 'over') return { ...state, stopAfterRound: true };
+      if (state.phase !== 'play')
+        return { ...state, stopAfterRound: true, phase: 'over', playedMs: 0, done: true };
+      return {
+        ...state,
+        stopAfterRound: true,
+        phase: 'over',
+        playedMs: Math.max(0, now - state.startedAt),
+        overUntil: now + MINI_OVER_SECONDS * 1000,
+      };
+    },
+  };
+}
+
+export function tickRound<W, WPub, Priv>(
+  spec: RealtimeSpec<W, WPub, Priv>,
+  state: RoundState<W>,
+  now: number,
+  isConnected: (id: string) => boolean,
+): RoundState<W> {
+  if (state.done) return state;
+  let s = state;
+  if (s.phase === 'ready') {
+    const waiting = s.playerIds.filter((id) => isConnected(id) && !s.ready.includes(id));
+    if (now < s.readyUntil && waiting.length) return s;
+    s = { ...s, phase: 'countdown', countdownEnds: now + MINI_COUNTDOWN_SECONDS * 1000 };
+  }
+  if (s.phase === 'countdown') {
+    if (now < s.countdownEnds) return s;
+    const startedAt = s.countdownEnds;
+    const endsAt = startedAt + MINI_ROUND_SECONDS * 1000;
+    s = {
+      ...s,
+      phase: 'play',
+      startedAt,
+      endsAt,
+      lastStepAt: startedAt,
+      world: spec.onPlay(s.world, startedAt, endsAt),
+    };
+  }
+  if (s.phase === 'play') {
+    const startedAt = s.startedAt;
+    const inputs = s.inputs;
+    const r = advanceFixed(
+      s.world,
+      s.lastStepAt,
+      now,
+      (w, at) => spec.step(w, inputs, at, startedAt),
+      s.endsAt,
+    );
+    if (r.world !== s.world || r.lastStepAt !== s.lastStepAt)
+      s = { ...s, world: r.world, lastStepAt: r.lastStepAt };
+    if (now >= s.endsAt) s = { ...s, phase: 'over', overUntil: now + MINI_OVER_SECONDS * 1000 };
+    else return s;
+  }
+  if (s.phase === 'over' && now >= s.overUntil) s = { ...s, done: true };
+  return s;
+}
+
+function err(code: string): Error {
+  return Object.assign(new Error(code), { code });
+}
+
+/** A deterministic seed source for tests. */
+export const seedFrom = (rng: Rng) => Math.floor(rng() * 2 ** 31);

@@ -536,6 +536,59 @@ function Cheat() {
   );
 }
 
+/** Stage 11, נחשים: a neon snake curling toward a pellet. */
+function Snake() {
+  return (
+    <>
+      <path
+        d="M10 50 C 10 30, 30 30, 30 42 S 52 56, 52 34 S 40 14, 30 18"
+        fill="none"
+        stroke="#0a3a1c"
+        strokeWidth="11"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 50 C 10 30, 30 30, 30 42 S 52 56, 52 34 S 40 14, 30 18"
+        fill="none"
+        stroke="#39ff88"
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M10 50 C 10 30, 30 30, 30 42 S 52 56, 52 34 S 40 14, 30 18"
+        fill="none"
+        stroke="#b6ffd2"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeDasharray="2 6"
+      />
+      <circle cx="29" cy="18" r="6.5" fill="#39ff88" />
+      <circle cx="27" cy="16" r="1.8" fill="#fff" />
+      <circle cx="27.4" cy="16.2" r="0.9" fill="#111" />
+      <circle cx="13" cy="14" r="3.4" fill="#ffcc33" />
+      <circle cx="13" cy="14" r="5.5" fill="none" stroke="#ffcc33" strokeOpacity="0.4" />
+    </>
+  );
+}
+
+/** Stage 11, קרב על הגג: a top-down fighter firing across a rooftop, a water heater behind. */
+function Shooter() {
+  return (
+    <>
+      <rect x="4" y="40" width="20" height="14" rx="3" fill="#cfd6e4" stroke="#7a8499" />
+      <circle cx="9" cy="47" r="2" fill="#7a8499" />
+      <circle cx="19" cy="47" r="2" fill="#7a8499" />
+      <circle cx="22" cy="22" r="10" fill="#ff8a1f" stroke="#6b2d00" strokeWidth="1.5" />
+      <rect x="28" y="19" width="14" height="6" rx="2" fill="#2b2f3a" />
+      <circle cx="19" cy="20" r="2" fill="#fff" />
+      <path d="M46 22 h14" stroke="#ffe066" strokeWidth="3" strokeLinecap="round" />
+      <path d="M50 16 l6 -4 M50 28 l6 4" stroke="#ffe066" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="52" cy="46" r="4" fill="#ff3b5c" />
+      <path d="M52 39 v-3 M52 56 v-3 M45 46 h-3 M62 46 h-3" stroke="#ff3b5c" strokeWidth="1.6" />
+    </>
+  );
+}
+
 type Icon = { svg: () => React.ReactElement } | { emoji: string };
 
 export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
@@ -565,6 +618,8 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   queen: { svg: BlackQueen },
   cheat: { svg: Cheat },
   president: { svg: President },
+  snake: { svg: Snake },
+  shooter: { svg: Shooter },
 };
 
 /**

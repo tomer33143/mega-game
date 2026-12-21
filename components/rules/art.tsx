@@ -315,6 +315,91 @@ export const Art = {
       </div>
     );
   },
+  // --- mini games (stage 11) -------------------------------------------------------
+  miniPad() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.miniPhone}>
+          <span className={styles.miniStick}>
+            <i />
+          </span>
+          <span className={styles.miniBtn}>⚡</span>
+        </div>
+        <span className={styles.caption}>📱 לרוחב</span>
+      </div>
+    );
+  },
+  snakeEat() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <path
+            className={styles.snakeBody}
+            d="M10 40 Q 30 10 50 30 T 90 30"
+            fill="none"
+            stroke="#39ff88"
+            strokeWidth="9"
+            strokeLinecap="round"
+          />
+          {[98, 106, 114].map((x, i) => (
+            <circle
+              key={x}
+              className={styles.food}
+              cx={x}
+              cy="30"
+              r="3.5"
+              fill="#ffcc33"
+              style={{ animationDelay: `${i * 0.35}s` }}
+            />
+          ))}
+        </svg>
+      </div>
+    );
+  },
+  snakeCut() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <path d="M60 4 V56" stroke="#4da3ff" strokeWidth="9" strokeLinecap="round" />
+          <path
+            className={styles.snakeDash}
+            d="M6 30 H54"
+            stroke="#ff5fa2"
+            strokeWidth="9"
+            strokeLinecap="round"
+          />
+          <text x="60" y="36" textAnchor="middle" fontSize="20" className={styles.boom}>
+            💥
+          </text>
+        </svg>
+      </div>
+    );
+  },
+  shooterFight() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <rect x="52" y="8" width="14" height="22" rx="2" fill="#cfd6e4" />
+          <circle cx="16" cy="40" r="8" fill="#ff8a1f" />
+          <circle cx="104" cy="40" r="8" fill="#4da3ff" />
+          <circle className={styles.bullet} cx="26" cy="40" r="2.5" fill="#ffe066" />
+          {[0, 1, 2].map((i) => (
+            <circle key={i} cx={98 + i * 6} cy="26" r="2" fill={i < 2 ? '#ff3b5c' : '#444'} />
+          ))}
+        </svg>
+      </div>
+    );
+  },
+  shooterAbility() {
+    return (
+      <div className={styles.artCenter}>
+        <span className={styles.bob}>
+          <span className={styles.abilityRow}>🚀 💣 🪃 ❤️</span>
+        </span>
+        <span className={styles.caption}>באמצע הגג, כל 12 שניות</span>
+      </div>
+    );
+  },
   diceCup() {
     return (
       <div className={styles.artCenter}>

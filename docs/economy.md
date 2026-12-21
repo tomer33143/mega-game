@@ -26,6 +26,8 @@ interface EconomyState {
 
 **`bot_exit` (שלב 10):** בוט שיוצא מהערב (בלובי או בין משחקים) לוקח איתו את כל הארנק, והצ'יפים יוצאים מהמחזור (`exitPlayer`). פירוט ב-[`docs/bots.md`](bots.md).
 
+**פרס עם רצפה (שלב 11):** משחק פרס יכול להחזיר `floorShare` בתוצאה. אז `splitPrizeWithFloor` מחלק קודם את החלק הזה שווה בשווה בין כל המשתתפים (עיגול למטה), והשאר לפי הנקודות ב-`splitPrize` הרגיל. המיני גיימס משתמשים ב-30% (`MINI_PRIZE_FLOOR`), כך שגם מי שלא צבר נקודות מקבל משהו. הפרס נרשם כ-`trivia_prize` כמו כל פרס.
+
 **סוגי רשומות ביומן משלב 4:** `house_bet` (הימור נגד הבית עבר לאסקרו), `house_take` (הבית לקח את ההימור), `house_payout` (הבית שילם: ההימור והזכייה), `trivia_prize` (פרס טריוויה חדש). כל פעולה שמזיזה צ'יפים מסתיימת ב-`assertBalanced`, שזורק `EconomyError('UNBALANCED')` אם נוצר או נעלם צ'יפ.
 
 ## ארנק ותקרות
@@ -369,6 +371,18 @@ npm test
 | `BOT_GRAB_REACTION_MS` / `BOT_REACTION_FLOOR_MS`                        | שם                                      | 850–1250 / 700–1050 / 560–850, לפחות 250                        | זמן תגובה ב-חטוף!                                                 |
 | `BOT_GRAB_MISTAKE`                                                      | שם                                      | 0.12 / 0.06 / 0.02                                              | חטיפה שגויה                                                       |
 | `BOT_READY_MS`                                                          | שם                                      | 2500–5000                                                       | מתי בוט לוחץ "המשך למשחק הבא"                                     |
+| `MINI_TICK_HZ` / `MINI_INPUT_HZ` / `MINI_INPUT_FALLBACK_HZ`             | `lib/economy/config.ts`                 | 30 / 20 / 8                                                     | צעדי העולם בשנייה, קלט מהטלפון בקישור ובלעדיו (שלב 11)            |
+| `MINI_INPUT_STALE_MS` / `MINI_ASLEEP_MS`                                | שם                                      | 200 / 5000                                                      | קלט שהתיישן נהיה ניטרלי; בלי קלט = ישן/ה                          |
+| `MINI_ROUND_SECONDS` / `READY` / `COUNTDOWN` / `OVER` / `RESPAWN`       | שם                                      | 180 / 20 / 3 / 4 / 3                                            | אורך סיבוב, המתנה לטלפונים, ספירה, סוף, חזרה                      |
+| `MINI_PRIZE_PER_PLAYER` / `MINI_PRIZE_FLOOR` / `MINI_MAX_PLAYERS`       | שם                                      | 200 / 0.3 / 8                                                   | פרס למשתתף, חלק שווה לכולם, מקסימום בזירה                         |
+| `SNAKE_ARENA` / `SPEED` / `BOOST` / `TURN_DEG`                          | שם                                      | 1920×1080 / 130 / 1.8 / 4°                                      | זירה, מהירות, האצה, פנייה לצעד                                    |
+| `SNAKE_START_LEN` / `MIN_BOOST_LEN` / `BOOST_COST` / `FOOD_LEN`         | שם                                      | 140 / 80 / 30 לשנייה / 8                                        | אורך התחלה, מינימום להאצה, מחיר האצה, אורך לאוכל                  |
+| `SNAKE_FOOD_COUNT` / `FINAL_SECONDS` / `FINAL_FOOD_MULT`                | שם                                      | 120 / 30 / 2                                                    | אוכל בזירה, אוכל כפול בסוף                                        |
+| `SHOOTER_ARENA` / `SPEED` / `BULLET_SPEED`                              | שם                                      | 1600×900 / 230 / 950                                            | גג, הליכה, כדור                                                   |
+| `SHOOTER_MAGAZINE` / `FIRE_GAP_MS` / `RELOAD_MS` / `HP` / `IMMUNE_MS`   | שם                                      | 6 / 180 / 2000 / 3 / 1500                                       | מחסנית, בין יריות, טעינה, חיים, הגנה אחרי לידה                    |
+| `SHOOTER_ABILITY_EVERY_S` / `BOMB_SECONDS` / `RICOCHET_SECONDS`         | שם                                      | 12 / 8 / 8                                                      | יכולת באמצע, פתיל פצצה, קפיצות                                    |
+| `BOT_MINI_DECIDE_MS` / `BOT_MINI_LAG_MS`                                | שם                                      | 600 / 250                                                       | פעימת החלטה והשהיית תפיסה של בוט במיני גיימס                      |
+| `BOT_SNAKE_LOOKAHEAD` / `BOT_SHOOTER_AIM_NOISE`                         | שם                                      | 8 / 15 / 15 מקטעים, 16 / 9 / 4.5°                               | כמה רחוק הנחש מסתכל, רעש כיוון של היורה                           |
 | `STREAK_ON_FIRE`                                                        | `lib/evening/extras.ts`                 | 2                                                               | מאיזה רצף ניצחונות האווטאר בוער                                   |
 | גודל טקסט בטלוויזיה                                                     | `styles/globals.css` (`html.tv-screen`) | `clamp(16px, 1.25vw, 30px)`                                     | קריאות מרחוק                                                      |
 | `TV_MIN_SCALE`                                                          | `lib/economy/config.ts`                 | 0.35                                                            | הכי קטן ש-FitBox מקטין את הטלוויזיה (מתחת לזה נרשם ב-`?debug=1`)  |

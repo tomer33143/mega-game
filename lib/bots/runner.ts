@@ -84,6 +84,8 @@ const PUB_KEYS = [
   'current',
   'palifico',
   'dealer',
+  // Stage 11: mini games (`phase`, and `world.beat`, below).
+  'phase',
 ] as const;
 
 const TIMER = /remainingMs$|RemainingMs$|^now$|Ms$/;
@@ -107,6 +109,10 @@ export function botKey(view: BotView, botId: string): string {
   const pub = (view.pub ?? {}) as Record<string, unknown>;
   const sig: Record<string, unknown> = {};
   for (const k of PUB_KEYS) if (k in pub) sig[k] = pub[k];
+  // Stage 11: a realtime arena changes every tick; a bot decides once per `beat`.
+  const world = pub.world as { beat?: unknown } | undefined;
+  const beat = !!world && typeof world === 'object' && 'beat' in world;
+  if (beat) sig.beat = world!.beat;
   return JSON.stringify({
     p: e.phase,
     g: e.gameNumber,
@@ -122,7 +128,9 @@ export function botKey(view: BotView, botId: string): string {
       ? [e.coinFlip.flip, e.coinFlip.stage, e.coinFlip.guessed.includes(botId)]
       : null,
     sig: strip(sig),
-    me: strip(view.me),
+    // In an arena the private view (length, ammo, the clock) changes all the time: the
+    // beat is the bot's moment there.
+    me: beat ? null : strip(view.me),
   });
 }
 

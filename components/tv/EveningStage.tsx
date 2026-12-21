@@ -25,12 +25,14 @@ import { TriviaStage } from './trivia/TriviaStage';
 import { ClueStage } from './clue/ClueStage';
 import { TriplesStage } from './triples/TriplesStage';
 import { GrabStage } from './grab/GrabStage';
+import { MiniStage } from './minigames/MiniStage';
 import { LiarStage } from './liar/LiarStage';
 import { CheatStage } from './cards/CheatStage';
 import { PresidentStage } from './cards/PresidentStage';
 import { QueenStage } from './cards/QueenStage';
 import { YanivStage } from './cards/YanivStage';
 import type {
+  PublicMiniState,
   PublicClueState,
   PublicGrabState,
   PublicLiarState,
@@ -592,6 +594,15 @@ export function EveningStage({
                 players={players}
               />
             )}
+
+            {pub.phase === 'playing' &&
+              (pub.game?.kind === 'snake' || pub.game?.kind === 'shooter') && (
+                <MiniStage
+                  key={pub.gameNumber}
+                  view={pub.game.view as PublicMiniState}
+                  players={players}
+                />
+              )}
 
             {pub.phase === 'playing' && pub.game?.kind === 'grab' && (
               <GrabStage

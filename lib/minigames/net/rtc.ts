@@ -1,0 +1,293 @@
+import type { InputAction } from '../core';
+
+/**
+ * Stage 11: the mini games' input link. The free Supabase plan carries about 100
+ * messages a second for the whole room, and 8 phones × 20 joystick messages a second
+ * is more than that, so the joystick goes over a WebRTC data channel straight to the
+ * TV: unordered and without retransmits (a lost joystick message is replaced 50 ms
+ * later anyway). The room channel carries only the handshake (one offer, one answer:
+ * ICE gathering is awaited, no trickle), with public STUN and no TURN. A phone that
+ * cannot open the link (strict NAT, an old browser) falls back to the room channel
+ * at 8 Hz, and the TV marks it "slow connection".
+ *
+ * Messages on the link are short JSON arrays:
+ *   phone → TV  [seq, x, y, b, ax, ay, f, u]   the joystick (x, y, ax, ay ×100)
+ *   TV → phone  ["p", t]                          ping (TV clock)
+ *   phone → TV  ["q", t]                          pong
+ */
+
+export const RTC_CONFIG: RTCConfiguration = {
+  iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }],
+};
+
+/** Waiting for ICE candidates before sending the description, at most. */
+const GATHER_MS = 2500;
+/** A link that is not open by then is given up (the room channel takes over). */
+export const LINK_OPEN_TIMEOUT_MS = 9000;
+
+export const rtcSupported = (): boolean =>
+  typeof window !== 'undefined' && typeof window.RTCPeerConnection === 'function';
+
+function gathered(pc: RTCPeerConnection): Promise<void> {
+  if (pc.iceGatheringState === 'complete') return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      pc.removeEventListener('icegatheringstatechange', check);
+      clearTimeout(t);
+      resolve();
+    };
+    const check = () => {
+      if (pc.iceGatheringState === 'complete') done();
+    };
+    const t = setTimeout(done, GATHER_MS);
+    pc.addEventListener('icegatheringstatechange', check);
+  });
+}
+
+/** The joystick as the short array sent on the link. */
+export function packInput(a: Omit<InputAction, 'type'>): string {
+  const q = (v: number | undefined) => Math.round((v ?? 0) * 100);
+  return JSON.stringify([a.seq, q(a.x), q(a.y), a.b ?? 0, q(a.ax), q(a.ay), a.f ?? 0, a.u ?? 0]);
+}
+
+export function unpackInput(raw: unknown): InputAction | null {
+  if (!Array.isArray(raw) || raw.length < 4 || typeof raw[0] !== 'number') return null;
+  const n = (i: number) => (typeof raw[i] === 'number' ? (raw[i] as number) : 0);
+  return {
+    type: 'input',
+    seq: n(0),
+    x: n(1) / 100,
+    y: n(2) / 100,
+    b: n(3),
+    ax: n(4) / 100,
+    ay: n(5) / 100,
+    f: n(6),
+    u: n(7),
+  };
+}
+
+// --- Phone side ---------------------------------------------------------------------------
+
+export type LinkStatus = 'connecting' | 'open' | 'failed' | 'closed';
+
+export interface PhoneLink {
+  linkId: string;
+  send(data: string): boolean;
+  isOpen(): boolean;
+  /** The TV's answer arrived. */
+  accept(sdp: string): Promise<void>;
+  close(): void;
+}
+
+export async function openPhoneLink(opts: {
+  sendOffer: (linkId: string, sdp: string) => void;
+  onStatus: (s: LinkStatus) => void;
+}): Promise<PhoneLink | null> {
+  if (!rtcSupported()) {
+    opts.onStatus('failed');
+    return null;
+  }
+  const linkId = Math.random().toString(36).slice(2, 10);
+  const pc = new RTCPeerConnection(RTC_CONFIG);
+  const dc = pc.createDataChannel('input', { ordered: false, maxRetransmits: 0 });
+  let status: LinkStatus = 'connecting';
+  const set = (s: LinkStatus) => {
+    if (status === s || status === 'closed') return;
+    status = s;
+    opts.onStatus(s);
+  };
+  const giveUp = setTimeout(() => {
+    if (status === 'connecting') {
+      set('failed');
+      pc.close();
+    }
+  }, LINK_OPEN_TIMEOUT_MS);
+  dc.onopen = () => {
+    clearTimeout(giveUp);
+    set('open');
+  };
+  dc.onclose = () => set('failed');
+  dc.onmessage = (e) => {
+    try {
+      const m = JSON.parse(String(e.data));
+      if (Array.isArray(m) && m[0] === 'p' && dc.readyState === 'open')
+        dc.send(JSON.stringify(['q', m[1]]));
+    } catch {
+      // Not ours.
+    }
+  };
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') set('failed');
+  };
+  try {
+    await pc.setLocalDescription(await pc.createOffer());
+    await gathered(pc);
+    opts.sendOffer(linkId, pc.localDescription?.sdp ?? '');
+  } catch {
+    clearTimeout(giveUp);
+    set('failed');
+    pc.close();
+    return null;
+  }
+  return {
+    linkId,
+    send(data) {
+      if (dc.readyState !== 'open') return false;
+      try {
+        dc.send(data);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    isOpen: () => dc.readyState === 'open',
+    async accept(sdp) {
+      try {
+        await pc.setRemoteDescription({ type: 'answer', sdp });
+      } catch {
+        set('failed');
+      }
+    },
+    close() {
+      clearTimeout(giveUp);
+      status = 'closed';
+      try {
+        dc.close();
+        pc.close();
+      } catch {
+        // Already closed.
+      }
+    },
+  };
+}
+
+// --- TV side -------------------------------------------------------------------------------
+
+export interface HostLinkInfo {
+  mode: 'rtc' | 'room';
+  /** Round trip on the link, ms (null until measured). */
+  rttMs: number | null;
+  /** Host time of the last input from this phone. */
+  lastInputAt: number;
+  /** Inputs in the last second. */
+  rate: number;
+}
+
+interface HostLink {
+  linkId: string;
+  pc: RTCPeerConnection;
+  dc: RTCDataChannel | null;
+}
+
+/**
+ * The TV's links, one per player. Inputs from a link go to `onInput`; the room
+ * channel's inputs are counted here too (`noteRoomInput`), so the TV knows who is
+ * on the slow path.
+ */
+export class HostLinks {
+  private links = new Map<string, HostLink>();
+  readonly info = new Map<string, HostLinkInfo>();
+  private counts = new Map<string, number[]>();
+  private pinger: ReturnType<typeof setInterval> | null = null;
+
+  constructor(private onInput: (playerId: string, a: InputAction) => void) {}
+
+  private note(playerId: string, mode: 'rtc' | 'room') {
+    const now = Date.now();
+    const times = (this.counts.get(playerId) ?? []).filter((t) => now - t < 1000);
+    times.push(now);
+    this.counts.set(playerId, times);
+    const prev = this.info.get(playerId);
+    this.info.set(playerId, {
+      mode: mode === 'room' && prev?.mode === 'rtc' && this.isOpen(playerId) ? 'rtc' : mode,
+      rttMs: prev?.rttMs ?? null,
+      lastInputAt: now,
+      rate: times.length,
+    });
+  }
+
+  noteRoomInput(playerId: string) {
+    this.note(playerId, 'room');
+  }
+
+  isOpen(playerId: string): boolean {
+    return this.links.get(playerId)?.dc?.readyState === 'open';
+  }
+
+  /** A phone's offer: answer it (the caller sends the answer on the private channel). */
+  async accept(playerId: string, linkId: string, sdp: string): Promise<string | null> {
+    if (typeof RTCPeerConnection !== 'function') return null;
+    this.drop(playerId);
+    const pc = new RTCPeerConnection(RTC_CONFIG);
+    const link: HostLink = { linkId, pc, dc: null };
+    this.links.set(playerId, link);
+    pc.ondatachannel = (e) => {
+      const dc = e.channel;
+      link.dc = dc;
+      dc.onmessage = (m) => {
+        let raw: unknown;
+        try {
+          raw = JSON.parse(String(m.data));
+        } catch {
+          return;
+        }
+        if (Array.isArray(raw) && raw[0] === 'q') {
+          const rtt = Date.now() - Number(raw[1]);
+          const prev = this.info.get(playerId);
+          if (prev && rtt >= 0 && rtt < 5000)
+            this.info.set(playerId, {
+              ...prev,
+              rttMs: prev.rttMs === null ? rtt : Math.round(prev.rttMs * 0.7 + rtt * 0.3),
+            });
+          return;
+        }
+        const a = unpackInput(raw);
+        if (!a) return;
+        this.note(playerId, 'rtc');
+        this.onInput(playerId, a);
+      };
+    };
+    try {
+      await pc.setRemoteDescription({ type: 'offer', sdp });
+      await pc.setLocalDescription(await pc.createAnswer());
+      await gathered(pc);
+      this.ensurePinger();
+      return pc.localDescription?.sdp ?? null;
+    } catch {
+      this.drop(playerId);
+      return null;
+    }
+  }
+
+  private ensurePinger() {
+    if (this.pinger) return;
+    this.pinger = setInterval(() => {
+      for (const l of this.links.values())
+        if (l.dc?.readyState === 'open') {
+          try {
+            l.dc.send(JSON.stringify(['p', Date.now()]));
+          } catch {
+            // Closing.
+          }
+        }
+    }, 1000);
+  }
+
+  drop(playerId: string) {
+    const l = this.links.get(playerId);
+    if (!l) return;
+    this.links.delete(playerId);
+    try {
+      l.dc?.close();
+      l.pc.close();
+    } catch {
+      // Already closed.
+    }
+  }
+
+  closeAll() {
+    for (const id of [...this.links.keys()]) this.drop(id);
+    if (this.pinger) clearInterval(this.pinger);
+    this.pinger = null;
+  }
+}

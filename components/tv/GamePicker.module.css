@@ -337,6 +337,16 @@
 .catGrid[data-count='3'] > :first-child {
   grid-column: span 2;
 }
+/* Stage 11: five categories, three on top and two wider ones under them. */
+.catGrid[data-count='5'] {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.catGrid[data-count='5'] > * {
+  grid-column: span 2;
+}
+.catGrid[data-count='5'] > :nth-child(n + 4) {
+  grid-column: span 3;
+}
 
 .catBtn {
   position: relative;
@@ -535,4 +545,21 @@
 .catGrid[data-count='3'] > :first-child {
   grid-template-columns: auto auto;
   justify-content: center;
+}
+
+/* Stage 11: with five categories the three on top are narrow: the emoji goes above
+   the name and the tagline is dropped (the two wide ones below keep the row). */
+.catGrid[data-count='5'] > :nth-child(-n + 3) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+}
+.catGrid[data-count='5'] > :nth-child(-n + 3) .catEmoji {
+  grid-row: auto;
+  font-size: clamp(2rem, min(6.5vh, 3.6vw), 6rem);
+}
+.catGrid[data-count='5'] > :nth-child(-n + 3) .catTag {
+  display: none;
+}
+.catGrid[data-count='5'] .catName {
+  font-size: clamp(1.2rem, min(3.4vh, 2vw), 3rem);
 }

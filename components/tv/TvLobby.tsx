@@ -51,7 +51,7 @@ import {
 } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
 import { SLEEP_AWAY_SECONDS, SLEEP_SILENT_SECONDS, TV_MIN_SCALE } from '@/lib/economy/config';
-import { EveningState } from '@/lib/evening';
+import { EveningState, isRealtimeGame } from '@/lib/evening';
 import { clearHostRoomBackup, loadHostRoomBackup, saveHostRoomBackup } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
 import { preloadTriviaMedia } from '@/components/trivia/mediaData';
@@ -120,7 +120,13 @@ export function TvLobby() {
   });
   const { evening } = eveningHost;
   // Stage 10: the bots play from here (the TV), through the same door as phones.
-  const botWhys = useBotRunner(evening, roomRef, room, eveningHost.handleAction);
+  const botWhys = useBotRunner(
+    evening,
+    roomRef,
+    room,
+    eveningHost.handleAction,
+    eveningHost.eveningRef,
+  );
   /** Stage 10: someone could not join a full room while bots sit in it. */
   const [fullNotice, setFullNotice] = useState<{ name: string; at: number } | null>(null);
   useEffect(() => {
@@ -248,9 +254,33 @@ export function TvLobby() {
 
   // M2.4 + stage 2: save room and evening economy right after every change, so a
   // TV refresh never loses a locked bet, a pot or the ledger.
+  // Stage 11: during a mini game the state changes 4 times a second; once a second is
+  // plenty there (a refresh comes back to a world at most a second old).
+  const lastSaveRef = useRef(0);
+  const saveLaterRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!room || backupPrompt) return;
-    saveHostRoomBackup(room, Date.now(), undefined, evening);
+    const save = () => {
+      lastSaveRef.current = Date.now();
+      saveHostRoomBackup(
+        roomRef.current ?? room,
+        Date.now(),
+        undefined,
+        eveningHostRef.current.eveningRef.current,
+      );
+    };
+    const realtime = evening.phase === 'playing' && isRealtimeGame(evening.currentGame);
+    if (!realtime) {
+      saveHostRoomBackup(room, Date.now(), undefined, evening);
+      lastSaveRef.current = Date.now();
+      return;
+    }
+    if (Date.now() - lastSaveRef.current >= 1000) save();
+    else if (!saveLaterRef.current)
+      saveLaterRef.current = setTimeout(() => {
+        saveLaterRef.current = null;
+        save();
+      }, 1000);
   }, [room, evening, backupPrompt]);
 
   const broadcastPublicState = useCallback(async (targetRoom: HostRoomState) => {
@@ -370,7 +400,12 @@ export function TvLobby() {
         // later (a stale leave of an old connection often lands after the new one
         // is already in) and nothing else (a PING, a rejoin) was heard meanwhile.
         const missing = (roomRef.current?.players ?? []).filter(
-          (p) => !presentPlayerIds.has(p.id) && seenPlayersOnceRef.current.has(p.id) && p.connected,
+          // A bot has no phone and never shows up in Presence (it stays connected).
+          (p) =>
+            !p.isBot &&
+            !presentPlayerIds.has(p.id) &&
+            seenPlayersOnceRef.current.has(p.id) &&
+            p.connected,
         );
         if (missing.length) {
           const checkAt = Date.now();
@@ -519,6 +554,8 @@ export function TvLobby() {
       'GAME_ACTION',
       'READY_NEXT',
       'REACTION',
+      // Stage 11: a phone's WebRTC offer for the mini games' joystick link.
+      'RTC_OFFER',
     ] as const) {
       onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
         if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;
@@ -831,7 +868,10 @@ export function TvLobby() {
           )}
         </div>
       )}
-      <PixiBackdrop lowQuality={lowQuality} onQualityDrop={() => setLowQuality(true)} />
+      {/* Stage 11: a mini game needs the whole GPU: the backdrop is destroyed (not hidden). */}
+      {!(evening.phase === 'playing' && isRealtimeGame(evening.currentGame)) && (
+        <PixiBackdrop lowQuality={lowQuality} onQualityDrop={() => setLowQuality(true)} />
+      )}
 
       {showSplash && (
         <div

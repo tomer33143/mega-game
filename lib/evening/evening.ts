@@ -816,6 +816,23 @@ export function splitPrize(
   return shares;
 }
 
+/**
+ * Stage 11: `floorShare` of the prize is split equally among everyone first (rounded
+ * down), and the rest by score (`splitPrize`).
+ */
+export function splitPrizeWithFloor(
+  scores: Readonly<Record<string, number>>,
+  total: number,
+  floorShare: number,
+): Record<string, number> {
+  const ids = Object.keys(scores);
+  const share = Math.min(1, Math.max(0, floorShare));
+  if (!ids.length || share <= 0) return splitPrize(scores, total);
+  const each = Math.floor((total * share) / ids.length);
+  const byScore = splitPrize(scores, total - each * ids.length);
+  return Object.fromEntries(ids.map((id) => [id, each + byScore[id]]));
+}
+
 /** Trivia prize for this evening's game: per player × everyone who took part. */
 export function triviaPrizeTotal(participants: number): number {
   return TRIVIA_PRIZE_PER_PLAYER * participants;
@@ -847,7 +864,7 @@ function finishDirectGame(
       outcome.prizePerPlayer !== undefined
         ? outcome.prizePerPlayer * participants.length
         : triviaPrizeTotal(participants.length);
-    payouts = splitPrize(scores, Math.floor(total * share));
+    payouts = splitPrizeWithFloor(scores, Math.floor(total * share), outcome.floorShare ?? 0);
     economy = awardTriviaPrize(economy, payouts, now, {
       gameId: state.currentGame,
       gameNumber: state.gameNumber,

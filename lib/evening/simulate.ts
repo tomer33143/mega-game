@@ -5,6 +5,7 @@
  * Not imported by the app.
  */
 import { DummyHouseState } from '@/lib/games/dummyHouse';
+import type { RoundState } from '@/lib/minigames/round';
 import { pokerBotMove } from '@/lib/games/poker/bot';
 import type { TriviaState } from '@/lib/games/trivia/module';
 import type { CrashState } from '@/lib/games/crash/module';
@@ -219,6 +220,38 @@ registerBot('grab', (game, rng, isConnected) => {
     return [{ playerId: g.turn, action: { type: 'draw' } }];
   return [];
 });
+
+// Stage 11: the mini games. Everyone says ready; in the arena now and then a player
+// turns the stick somewhere (and the shooter fires). Their real bots (lib/bots) see
+// only views; this one is for the old evening tests and the screen shots.
+const miniSimBot: GameBot = (game, rng, isConnected) => {
+  const g = game as RoundState<{ players?: Record<string, { fDone: number }> }>;
+  if (g.phase === 'ready')
+    return g.playerIds
+      .filter((id) => isConnected(id) && !g.ready.includes(id))
+      .map((playerId) => ({ playerId, action: { type: 'ready' } }));
+  if (g.phase !== 'play' || rng() > 0.2) return [];
+  const on = g.playerIds.filter(isConnected);
+  if (!on.length) return [];
+  const playerId = on[Math.floor(rng() * on.length)];
+  const a = rng() * Math.PI * 2;
+  const fired = g.world.players?.[playerId]?.fDone;
+  return [
+    {
+      playerId,
+      action: {
+        type: 'input',
+        seq: Math.floor(g.lastStepAt / 10),
+        x: Math.cos(a),
+        y: Math.sin(a),
+        b: rng() < 0.2 ? 1 : 0,
+        ...(fired !== undefined ? { f: fired + 1 } : {}),
+      },
+    },
+  ];
+};
+registerBot('snake', miniSimBot);
+registerBot('shooter', miniSimBot);
 
 // The player in turn raises on what looks likely (own dice + a share of the rest),
 // or calls "צ'יט!", and now and then "בול!". Sometimes nobody acts.

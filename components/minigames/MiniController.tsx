@@ -1,0 +1,555 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import type {
+  PrivateMiniState,
+  PrivateShooterState,
+  PrivateSnakeState,
+  PublicMiniState,
+  RtcAnswerMessage,
+  ShooterAbility,
+} from '@/lib/protocol';
+import { BTN_A } from '@/lib/minigames/core';
+import {
+  aimOf,
+  knobOffset,
+  stickMove,
+  stickStart,
+  type Stick,
+} from '@/lib/minigames/controls/joystick';
+import { openPhoneLink, packInput, type LinkStatus, type PhoneLink } from '@/lib/minigames/net/rtc';
+import {
+  MINI_INPUT_FALLBACK_HZ,
+  MINI_INPUT_HZ,
+  SHOOTER_MAGAZINE,
+  SHOOTER_RELOAD_MS,
+} from '@/lib/economy/config';
+import { useHostClock } from '@/components/ui/useHostClock';
+import { useWakeLock } from '@/lib/wakeLock';
+import styles from './MiniController.module.css';
+
+/**
+ * Stage 11: the phone as a gamepad for the mini games. A full-screen layer of its own
+ * (outside the page's FitBox): first full screen, then "turn sideways", then a
+ * floating joystick on the left and buttons on the right. The joystick goes 20 times
+ * a second over a WebRTC data channel straight to the TV; without one it goes over
+ * the room channel at 8 Hz (the TV shows "slow connection").
+ */
+
+const ABILITY_ICON: Record<ShooterAbility, string> = {
+  missile: '🚀',
+  bomb: '💣',
+  ricochet: '🪃',
+  heal: '❤️',
+};
+const ABILITY_NAME: Record<ShooterAbility, string> = {
+  missile: 'טיל',
+  bomb: 'פצצה',
+  ricochet: 'קפיצות',
+  heal: 'ריפוי',
+};
+
+const buzz = () => {
+  try {
+    navigator.vibrate?.(10);
+  } catch {
+    // No vibration.
+  }
+};
+
+const fsSupported = () =>
+  typeof document !== 'undefined' &&
+  typeof document.documentElement.requestFullscreen === 'function';
+
+async function goFullscreen() {
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  } catch {
+    // Refused (iPhone Safari has no full screen for pages): the CSS layer still fills.
+  }
+  try {
+    const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+    await o.lock?.('landscape');
+  } catch {
+    // Most browsers only lock in full screen, some never: the rotate sign covers it.
+  }
+}
+
+function useLandscape(): boolean {
+  const [land, setLand] = useState(true);
+  useEffect(() => {
+    const mq = window.matchMedia('(orientation: landscape)');
+    const on = () => setLand(mq.matches);
+    on();
+    mq.addEventListener?.('change', on);
+    window.addEventListener('resize', on);
+    return () => {
+      mq.removeEventListener?.('change', on);
+      window.removeEventListener('resize', on);
+    };
+  }, []);
+  return land;
+}
+
+function useFullscreen(): boolean {
+  const [fs, setFs] = useState(false);
+  useEffect(() => {
+    const on = () => setFs(!!document.fullscreenElement);
+    on();
+    document.addEventListener('fullscreenchange', on);
+    return () => document.removeEventListener('fullscreenchange', on);
+  }, []);
+  return fs;
+}
+
+const clock = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+export interface MiniControllerProps {
+  view: PublicMiniState;
+  me: PrivateMiniState | null;
+  meId: string;
+  color: string;
+  title: string;
+  onAction: (action: unknown) => void;
+  onRtcOffer: (linkId: string, sdp: string) => void;
+  rtcAnswer: RtcAnswerMessage | null;
+}
+
+export function MiniController(props: MiniControllerProps) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useWakeLock(true);
+  if (!mounted) return null;
+  return createPortal(<Controller {...props} />, document.body);
+}
+
+function Controller({
+  view,
+  me,
+  meId,
+  color,
+  title,
+  onAction,
+  onRtcOffer,
+  rtcAnswer,
+}: MiniControllerProps) {
+  const landscape = useLandscape();
+  const fullscreen = useFullscreen();
+  const [skipFs, setSkipFs] = useState(() => !fsSupported());
+  const hostNow = useHostClock(view.now, true, 200);
+  const shooter = view.kind === 'shooter';
+  const snakeMe = me && me.game === 'snake' ? (me as PrivateSnakeState) : null;
+  const shootMe = me && me.game === 'shooter' ? (me as PrivateShooterState) : null;
+
+  // While this layer is up the page under it never scrolls or bounces.
+  useEffect(() => {
+    document.documentElement.classList.add(styles.lockedRoot);
+    return () => document.documentElement.classList.remove(styles.lockedRoot);
+  }, []);
+
+  // Back out of full screen when the game ends (the next screens are normal pages).
+  useEffect(
+    () => () => {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    },
+    [],
+  );
+
+  // --- the link ----------------------------------------------------------------------
+  const linkRef = useRef<PhoneLink | null>(null);
+  const [link, setLink] = useState<LinkStatus>('connecting');
+  const offerRef = useRef(onRtcOffer);
+  offerRef.current = onRtcOffer;
+  useEffect(() => {
+    let alive = true;
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    let tries = 0;
+    const open = async () => {
+      tries += 1;
+      setLink('connecting');
+      const l = await openPhoneLink({
+        sendOffer: (id, sdp) => offerRef.current(id, sdp),
+        onStatus: (s) => {
+          if (!alive) return;
+          setLink(s);
+          if (s === 'failed' && tries < 3) retry = setTimeout(() => void open(), 8000);
+        },
+      });
+      if (!alive) l?.close();
+      else linkRef.current = l;
+    };
+    void open();
+    return () => {
+      alive = false;
+      if (retry) clearTimeout(retry);
+      linkRef.current?.close();
+      linkRef.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    const l = linkRef.current;
+    if (rtcAnswer && l && rtcAnswer.linkId === l.linkId) void l.accept(rtcAnswer.sdp);
+  }, [rtcAnswer]);
+
+  // --- input state, sent on a fixed beat -----------------------------------------------
+  const inp = useRef({ x: 0, y: 0, b: 0, ax: 0, ay: 0, f: 0, u: 0, seq: 0 });
+  const aimHold = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The host's counters are the floor: a reloaded phone carries on from them.
+  useEffect(() => {
+    if (!shootMe) return;
+    inp.current.f = Math.max(inp.current.f, shootMe.shots);
+    inp.current.u = Math.max(inp.current.u, shootMe.uses);
+  }, [shootMe]);
+
+  const actRef = useRef(onAction);
+  actRef.current = onAction;
+  const sending = view.phase === 'countdown' || view.phase === 'play';
+  const open = link === 'open';
+  useEffect(() => {
+    if (!sending) return;
+    const every = 1000 / (open ? MINI_INPUT_HZ : MINI_INPUT_FALLBACK_HZ);
+    const t = setInterval(() => {
+      const i = inp.current;
+      i.seq += 1;
+      const msg = { seq: i.seq, x: i.x, y: i.y, b: i.b, ax: i.ax, ay: i.ay, f: i.f, u: i.u };
+      if (!linkRef.current?.send(packInput(msg))) actRef.current({ type: 'input', ...msg });
+    }, every);
+    return () => clearInterval(t);
+  }, [sending, open]);
+
+  // --- ready: sent once the phone is sideways (and in full screen, or skipped) ----------
+  const placed = landscape && (fullscreen || skipFs);
+  const amReady = view.ready.includes(meId);
+  useEffect(() => {
+    if (view.phase !== 'ready' || !placed || amReady) return;
+    actRef.current({ type: 'ready' });
+    const t = setInterval(() => actRef.current({ type: 'ready' }), 2500);
+    return () => clearInterval(t);
+  }, [view.phase, placed, amReady]);
+
+  // --- joystick ----------------------------------------------------------------------------
+  const [stick, setStick] = useState<Stick | null>(null);
+  const stickId = useRef<number | null>(null);
+  const zoneRef = useRef<HTMLDivElement>(null);
+  const local = (e: React.PointerEvent) => {
+    const r = zoneRef.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const stickDown = (e: React.PointerEvent) => {
+    if (stickId.current !== null) return;
+    stickId.current = e.pointerId;
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    const p = local(e);
+    setStick(stickStart(p.x, p.y));
+  };
+  const stickMoveH = (e: React.PointerEvent) => {
+    if (e.pointerId !== stickId.current) return;
+    const p = local(e);
+    setStick((s) => {
+      if (!s) return s;
+      const n = stickMove(s, p.x, p.y);
+      inp.current.x = n.x;
+      inp.current.y = n.y;
+      return n;
+    });
+  };
+  const stickUp = (e: React.PointerEvent) => {
+    if (e.pointerId !== stickId.current) return;
+    stickId.current = null;
+    inp.current.x = 0;
+    inp.current.y = 0;
+    setStick(null);
+  };
+
+  // --- buttons -------------------------------------------------------------------------------
+  const canBoost = snakeMe?.canBoost ?? true;
+  const [boosting, setBoosting] = useState(false);
+  const boostDown = (e: React.PointerEvent) => {
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    buzz();
+    inp.current.b |= BTN_A;
+    setBoosting(true);
+  };
+  const boostUp = () => {
+    inp.current.b &= ~BTN_A;
+    setBoosting(false);
+  };
+
+  const fireStart = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [aim, setAim] = useState<{ ax: number; ay: number } | null>(null);
+  const fireDown = (e: React.PointerEvent) => {
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    fireStart.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    buzz();
+  };
+  const fireMove = (e: React.PointerEvent) => {
+    const s = fireStart.current;
+    if (!s || s.id !== e.pointerId) return;
+    const a = aimOf(s.x, s.y, e.clientX, e.clientY);
+    inp.current.ax = a.ax;
+    inp.current.ay = a.ay;
+    setAim(a.aiming ? a : null);
+  };
+  const fireUp = (e: React.PointerEvent) => {
+    const s = fireStart.current;
+    if (!s || s.id !== e.pointerId) return;
+    fireStart.current = null;
+    inp.current.f += 1;
+    setAim(null);
+    // Keep the aim a moment, so the shot goes where it was dragged.
+    if (aimHold.current) clearTimeout(aimHold.current);
+    aimHold.current = setTimeout(() => {
+      inp.current.ax = 0;
+      inp.current.ay = 0;
+    }, 300);
+  };
+  const ability = shootMe?.ability ?? null;
+  const useAbility = () => {
+    if (!ability) return;
+    buzz();
+    inp.current.u += 1;
+  };
+
+  // --- what to show --------------------------------------------------------------------------
+  const style = { ['--me' as string]: color } as React.CSSProperties;
+  if (!fullscreen && !skipFs && view.phase !== 'over') {
+    return (
+      <div className={styles.layer} style={style}>
+        <div className={styles.gate}>
+          <b className={styles.gateTitle}>{title}</b>
+          <button
+            type="button"
+            className={styles.fsButton}
+            onClick={() => {
+              buzz();
+              void goFullscreen();
+            }}
+          >
+            ⛶ מסך מלא ומתחילים
+          </button>
+          <span className={styles.gateHint}>ג׳ויסטיק משמאל, כפתורים מימין. הטלפון לרוחב.</span>
+          <button type="button" className={styles.skip} onClick={() => setSkipFs(true)}>
+            להמשיך בלי מסך מלא
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (!landscape) return <RotateSign style={style} />;
+
+  const left = view.phase === 'play' ? view.endsAt - hostNow : null;
+  const dead = me && !me.alive && view.phase === 'play';
+  const respawnIn = me?.respawnAt ? me.respawnAt - hostNow : 0;
+  const readyCount = view.ready.length;
+
+  return (
+    <div className={styles.layer} style={style} data-kind={view.kind}>
+      <div className={styles.hud}>
+        <span className={styles.timer}>{left !== null ? `⏱ ${clock(left)}` : title}</span>
+        {snakeMe && (
+          <span className={styles.stats}>
+            <b>📏 {snakeMe.len}</b>
+            <span>🏆 {snakeMe.best}</span>
+            <span>⚔️ {snakeMe.kills}</span>
+          </span>
+        )}
+        {shootMe && (
+          <span className={styles.stats}>
+            <span className={styles.hearts}>
+              {[0, 1, 2].map((i) => (
+                <i key={i} data-on={i < shootMe.hp ? '' : undefined} />
+              ))}
+            </span>
+            <span>🎯 {shootMe.kills}</span>
+            <span>💀 {shootMe.deaths}</span>
+          </span>
+        )}
+        <span className={styles.net} data-slow={open ? undefined : ''}>
+          {open ? '⚡' : link === 'connecting' ? '…' : '🐢 איטי'}
+        </span>
+      </div>
+
+      <div
+        ref={zoneRef}
+        className={styles.stickZone}
+        onPointerDown={stickDown}
+        onPointerMove={stickMoveH}
+        onPointerUp={stickUp}
+        onPointerCancel={stickUp}
+      >
+        {stick ? (
+          <div className={styles.stickBase} style={{ left: stick.bx, top: stick.by }}>
+            <div
+              className={styles.knob}
+              style={{
+                transform: `translate(${knobOffset(stick).x}px, ${knobOffset(stick).y}px)`,
+              }}
+            />
+          </div>
+        ) : (
+          <div className={styles.stickHint}>
+            <span />
+            אגודל כאן
+          </div>
+        )}
+      </div>
+
+      <div className={styles.buttons}>
+        {view.kind === 'snake' && (
+          <button
+            type="button"
+            className={styles.boost}
+            data-off={canBoost ? undefined : ''}
+            data-on={boosting && canBoost ? '' : undefined}
+            onPointerDown={boostDown}
+            onPointerUp={boostUp}
+            onPointerCancel={boostUp}
+          >
+            <span>⚡</span>
+            <small>{canBoost ? 'האצה' : 'קצר מדי'}</small>
+          </button>
+        )}
+        {shooter && shootMe && (
+          <>
+            <button
+              type="button"
+              className={styles.ability}
+              data-full={ability ? '' : undefined}
+              onPointerDown={useAbility}
+            >
+              <span>{ability ? ABILITY_ICON[ability] : '✦'}</span>
+              <small>{ability ? ABILITY_NAME[ability] : 'יכולת'}</small>
+            </button>
+            <FireButton
+              me={shootMe}
+              hostNow={hostNow}
+              aim={aim}
+              onDown={fireDown}
+              onMove={fireMove}
+              onUp={fireUp}
+            />
+          </>
+        )}
+      </div>
+
+      {view.phase === 'ready' && (
+        <div className={styles.cover}>
+          <b>{amReady ? 'מוכנים! ✅' : 'מתכוננים...'}</b>
+          <span>
+            מחכים לכולם ({readyCount}/{view.playerIds.length}) · מתחילים לבד בעוד{' '}
+            {Math.max(0, Math.ceil((view.readyUntil - hostNow) / 1000))}
+          </span>
+          <small>אפשר כבר לנסות את הג׳ויסטיק</small>
+        </div>
+      )}
+      {view.phase === 'countdown' && (
+        <div className={styles.countdown} key={Math.ceil((view.countdownEnds - hostNow) / 1000)}>
+          {Math.max(1, Math.ceil((view.countdownEnds - hostNow) / 1000))}
+        </div>
+      )}
+      {dead && (
+        <div className={styles.deadCover}>
+          <b>💥 נפסלת!</b>
+          <span>חוזר/ת בעוד {Math.max(0, Math.ceil(respawnIn / 1000))}</span>
+        </div>
+      )}
+      {view.phase === 'over' && (
+        <div className={styles.cover}>
+          <b>🏁 הסיבוב נגמר!</b>
+          <span>התוצאות על המסך הגדול</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function FireButton({
+  me,
+  hostNow,
+  aim,
+  onDown,
+  onMove,
+  onUp,
+}: {
+  me: PrivateShooterState;
+  hostNow: number;
+  aim: { ax: number; ay: number } | null;
+  onDown: (e: React.PointerEvent) => void;
+  onMove: (e: React.PointerEvent) => void;
+  onUp: (e: React.PointerEvent) => void;
+}) {
+  const reloading = me.reloadUntil !== null;
+  const progress = reloading
+    ? 1 - Math.max(0, Math.min(1, (me.reloadUntil! - hostNow) / SHOOTER_RELOAD_MS))
+    : 1;
+  const C = 2 * Math.PI * 46;
+  return (
+    <button
+      type="button"
+      className={styles.fire}
+      data-reload={reloading ? '' : undefined}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+    >
+      <svg viewBox="0 0 100 100" className={styles.ring} aria-hidden>
+        {reloading ? (
+          <circle
+            cx="50"
+            cy="50"
+            r="46"
+            className={styles.reloadArc}
+            strokeDasharray={`${C * progress} ${C}`}
+          />
+        ) : (
+          Array.from({ length: SHOOTER_MAGAZINE }, (_, i) => {
+            const a = -Math.PI / 2 + (i / SHOOTER_MAGAZINE) * Math.PI * 2;
+            return (
+              <circle
+                key={i}
+                cx={50 + Math.cos(a) * 46}
+                cy={50 + Math.sin(a) * 46}
+                r="5"
+                className={styles.pip}
+                data-on={i < me.ammo ? '' : undefined}
+              />
+            );
+          })
+        )}
+      </svg>
+      <span>{reloading ? '⟳' : '🔥'}</span>
+      <small>{reloading ? 'טוען...' : `${me.ammo} / ${SHOOTER_MAGAZINE}`}</small>
+      {aim && (
+        <i
+          className={styles.aim}
+          style={{ transform: `rotate(${Math.atan2(aim.ay, aim.ax)}rad)` }}
+          aria-hidden
+        />
+      )}
+    </button>
+  );
+}
+
+function RotateSign({ style }: { style: React.CSSProperties }) {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLate(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className={styles.layer} style={style}>
+      <div className={styles.rotate}>
+        <div className={styles.rotPhone} aria-hidden />
+        <b>מסובבים את הטלפון לרוחב</b>
+        {late && (
+          <small>המסך לא מסתובב? כבו את נעילת הסיבוב (🔒) במרכז הבקרה או בהגדרות המהירות.</small>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -39,9 +39,14 @@ import {
   PublicChannelMessage,
   PublicEveningState,
   PublicPlayer,
+  PrivateMiniState,
+  PublicMiniState,
   RoomPhase,
+  RtcAnswerMessage,
   WalletStateMessage,
 } from '@/lib/protocol';
+import { GAME_CATALOG, isRealtimeGame } from '@/lib/evening/games';
+import { MiniController } from '@/components/minigames/MiniController';
 import {
   getPresenceEntries,
   isSupabaseConfigured,
@@ -121,6 +126,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   const [wallet, setWallet] = useState<WalletStateMessage | null>(null);
   const [lastAck, setLastAck] = useState<BetAckMessage | null>(null);
   const [gamePrivate, setGamePrivate] = useState<GamePrivateMessage | null>(null);
+  /** Stage 11: the TV's answer to this phone's joystick link. */
+  const [rtcAnswer, setRtcAnswer] = useState<RtcAnswerMessage | null>(null);
   const [editingLook, setEditingLook] = useState(false);
   /** Set when joining from the name screen: the look editor opens once we are in. */
   const openLookOnJoinRef = useRef(false);
@@ -279,6 +286,11 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         onMessage<PrivateChannelMessage>(privCh, 'GAME_PRIVATE', (msg) => {
           if (!isValidProtocolMessage(msg) || msg.type !== 'GAME_PRIVATE') return;
           if (msg.playerId === playerId) setGamePrivate(msg);
+        });
+
+        onMessage<PrivateChannelMessage>(privCh, 'RTC_ANSWER', (msg) => {
+          if (!isValidProtocolMessage(msg) || msg.type !== 'RTC_ANSWER') return;
+          setRtcAnswer(msg);
         });
 
         onMessage<PrivateChannelMessage>(privCh, 'BET_ACK', (msg) => {
@@ -642,6 +654,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       gameNumber: evening?.state.gameNumber ?? 0,
       action,
     }));
+  const handleRtcOffer = (linkId: string, sdp: string) =>
+    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'RTC_OFFER', ...c, linkId, sdp }));
   const handleGuess = (flip: number, side: 'heads' | 'tails') =>
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'COIN_GUESS', ...c, flip, side }));
   const handleReady = () => {
@@ -723,6 +737,11 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     step === 'joined' && me && evening && evening.state.phase !== 'lobby' && phase === 'playing',
   );
   const others = roster.filter((p) => p.id !== me?.id);
+  // Stage 11: a mini game I am in takes the whole phone (a gamepad layer).
+  const liveGame = evening?.state.phase === 'playing' ? evening.state.game : null;
+  const liveMini =
+    liveGame && isRealtimeGame(liveGame.kind) ? (liveGame.view as PublicMiniState) : null;
+  const miniView = liveMini && me && liveMini.playerIds.includes(me.id) ? liveMini : null;
   const lookColor = me?.color ?? selectedColor;
 
   return (
@@ -990,6 +1009,24 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
       {!inEvening && (
         <footer className={styles.footerNote}>השאירו את הדף פתוח, המסך יישאר ער</footer>
+      )}
+
+      {me && miniView && (
+        <MiniController
+          view={miniView}
+          me={
+            gamePrivate?.gameNumber === evening?.state.gameNumber &&
+            gamePrivate?.kind === miniView.kind
+              ? (gamePrivate.view as PrivateMiniState)
+              : null
+          }
+          meId={me.id}
+          color={me.color}
+          title={GAME_CATALOG[miniView.kind as keyof typeof GAME_CATALOG]?.name ?? ''}
+          onAction={handleGameAction}
+          onRtcOffer={handleRtcOffer}
+          rtcAnswer={rtcAnswer}
+        />
       )}
 
       <DebugLog who="phone" />

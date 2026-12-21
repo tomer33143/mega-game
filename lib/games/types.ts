@@ -71,6 +71,11 @@ export type GameOutcome =
       share?: number;
       /** Prize per participant (default: the trivia prize). Stage 5 team games pay less. */
       prizePerPlayer?: number;
+      /**
+       * Stage 11 (mini games): this share of the prize (0..1) is split equally among all
+       * participants first; the rest goes by score. Default 0.
+       */
+      floorShare?: number;
       stats?: Record<string, Record<string, number>>;
     };
 

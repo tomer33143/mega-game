@@ -141,6 +141,8 @@ function snapshots(): Shot[] {
     'queen',
     'cheat',
     'president',
+    'snake',
+    'shooter',
   ];
   games.forEach((game, gi) => {
     const { history } = playEvening(ids, 1, 101 + gi, {

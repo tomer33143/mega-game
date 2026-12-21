@@ -26,6 +26,8 @@ export type GameId =
   | 'queen'
   | 'cheat'
   | 'president'
+  | 'snake'
+  | 'shooter'
   | 'impostor'
   | 'poker'
   | 'mafia';
@@ -49,7 +51,16 @@ export interface GameDefinition {
    * people.
    */
   noBots?: boolean;
+  /**
+   * Stage 11: a realtime mini game (snake, shooter): the TV advances it 30 times a
+   * second and the phones send a joystick (`lib/minigames/`).
+   */
+  realtime?: boolean;
 }
+
+/** Stage 11: is this game a realtime mini game? */
+export const isRealtimeGame = (id: string | null | undefined): boolean =>
+  !!id && !!(GAME_CATALOG as Record<string, GameDefinition>)[id]?.realtime;
 
 /** Stage 10: bots get ids `bot_…` (`lib/bots/roster.ts`); people's ids have no `_`. */
 export const isBotId = (id: string): boolean => id.startsWith('bot_');
@@ -200,6 +211,29 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 2,
     blurb: 'כולם מחפשים שלישיות על אותו שולחן, הכי מהיר לוקח',
+  },
+  // Stage 11: realtime mini games, a joystick on the phone and the arena on the TV.
+  snake: {
+    id: 'snake',
+    name: 'נחשים',
+    emoji: '🐍',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    realtime: true,
+    minPlayers: 2,
+    blurb: 'אוכלים, גדלים וחותכים את כולם. ג׳ויסטיק בטלפון',
+  },
+  shooter: {
+    id: 'shooter',
+    name: 'קרב על הגג',
+    emoji: '🔫',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    realtime: true,
+    minPlayers: 2,
+    blurb: 'יורים, מתחבאים ותופסים יכולות על גג בתל אביב',
   },
   grab: {
     id: 'grab',

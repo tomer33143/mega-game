@@ -422,6 +422,29 @@ export interface GameActionMessage {
   action: unknown;
 }
 
+/**
+ * Stage 11, player → host: a WebRTC offer for the mini games' input link (a data
+ * channel straight to the TV, unordered and without retransmits). The room channel
+ * only carries this handshake; the joystick then goes over the link.
+ */
+export interface RtcOfferMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'RTC_OFFER';
+  playerId: string;
+  token: string;
+  /** A new id per attempt, so an old answer never meets a new connection. */
+  linkId: string;
+  sdp: string;
+}
+
+/** Stage 11, host → one player (private channel): the answer to `RTC_OFFER`. */
+export interface RtcAnswerMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'RTC_ANSWER';
+  linkId: string;
+  sdp: string;
+}
+
 /** Host → one player (private channel): that player's secret view of the game (poker cards). */
 export interface GamePrivateMessage {
   v: typeof PROTOCOL_VERSION;
@@ -541,7 +564,9 @@ export type ProtocolMessage =
   | ProfileUpdateMessage
   | ReadyNextMessage
   | ReactionMessage
-  | GamePrivateMessage;
+  | GamePrivateMessage
+  | RtcOfferMessage
+  | RtcAnswerMessage;
 
 export type PublicChannelMessage =
   PlayerListMessage | HostStateMessage | EveningStateMessage | PingMessage | PongMessage;
@@ -561,6 +586,7 @@ export type ActionChannelMessage =
   | ProfileUpdateMessage
   | ReadyNextMessage
   | ReactionMessage
+  | RtcOfferMessage
   | PingMessage
   | PongMessage;
 
@@ -574,6 +600,7 @@ export type PrivateChannelMessage =
   | WalletStateMessage
   | BetAckMessage
   | GamePrivateMessage
+  | RtcAnswerMessage
   | PingMessage
   | PongMessage;
 
@@ -616,3 +643,4 @@ export * from './triples';
 export * from './grab';
 export * from './liar';
 export * from './cards';
+export * from './minigames';

@@ -341,3 +341,16 @@
     transform: scale(0.92);
   }
 }
+
+/* Stage 11: under the mini games' gamepad layer. */
+.miniNote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 1.5rem 0;
+  font-size: 1.1rem;
+}
+.miniNote span {
+  font-size: 2.6rem;
+}

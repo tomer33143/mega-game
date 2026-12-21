@@ -1,7 +1,7 @@
 'use client';
 
 import { MutableRefObject, useCallback, useEffect, useRef, useState } from 'react';
-import type { EveningState } from '@/lib/evening';
+import { isRealtimeGame, type EveningState } from '@/lib/evening';
 import { HostRoomState, toPublicRoomState } from '@/lib/host';
 import { ActionChannelMessage, PROTOCOL_VERSION } from '@/lib/protocol';
 import { cryptoRandom } from '@/lib/random';
@@ -36,10 +36,14 @@ export function useBotRunner(
   roomRef: MutableRefObject<HostRoomState | null>,
   room: HostRoomState | null,
   handleAction: (msg: ActionChannelMessage) => void,
+  /** Stage 11: the host's live state (a mini game's world runs ahead of `evening`). */
+  liveRef?: MutableRefObject<EveningState>,
 ): Record<string, string> {
   const pending = useRef(new Map<string, Pending>());
-  const eveningRef = useRef(evening);
-  eveningRef.current = evening;
+  const propRef = useRef(evening);
+  propRef.current = evening;
+  // A ref object that never changes for the hook's life (the live one, or our own).
+  const eveningRef = useRef(liveRef ?? propRef).current;
   const handleRef = useRef(handleAction);
   handleRef.current = handleAction;
   const [whys, setWhys] = useState<Record<string, string>>({});
@@ -85,7 +89,7 @@ export function useBotRunner(
         token: bot.secret,
       } as ActionChannelMessage);
     },
-    [isConnected, roomRef],
+    [eveningRef, isConnected, roomRef],
   );
 
   const evaluate = useCallback(() => {
@@ -119,12 +123,20 @@ export function useBotRunner(
       const timer = setTimeout(() => fire(bot.id), plan.delayMs);
       pending.current.set(bot.id, { key, msg: plan.msg, why: plan.why, timer });
     }
-  }, [fire, roomRef]);
+  }, [eveningRef, fire, roomRef]);
   evaluateRef.current = evaluate;
 
   useEffect(() => {
     evaluate();
   }, [evening, room, evaluate]);
+
+  // Stage 11: in a mini game a bot looks again every 100 ms (it decides once per beat).
+  const realtime = evening.phase === 'playing' && isRealtimeGame(evening.currentGame);
+  useEffect(() => {
+    if (!realtime) return;
+    const t = setInterval(() => evaluateRef.current(), 100);
+    return () => clearInterval(t);
+  }, [realtime]);
 
   useEffect(() => {
     const t = setInterval(() => evaluateRef.current(), BOT_SCAN_MS);

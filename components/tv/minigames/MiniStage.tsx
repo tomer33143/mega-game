@@ -1,0 +1,272 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type {
+  PublicMiniState,
+  PublicPlayer,
+  PublicShooterWorld,
+  PublicSnakeWorld,
+} from '@/lib/protocol';
+import { STEP_MS } from '@/lib/minigames/core';
+import { SNAKE_FINAL_SECONDS } from '@/lib/economy/config';
+import { frames, linkInfo } from '@/components/minigames/feed';
+import { Avatar } from '@/components/avatar';
+import { GameIcon } from '@/components/games/GameIcon';
+import { debugEnabled } from '@/lib/debug/log';
+import { drawSnake, resetSnakeCamera } from './drawSnake';
+import { drawShooter } from './drawShooter';
+import styles from './MiniStage.module.css';
+
+/**
+ * Stage 11: the TV's arena for the realtime mini games. A 2D canvas (the plan offered
+ * PixiJS; one canvas with a pre-drawn background keeps 60 fps with 8 players and adds
+ * no library) redrawn every animation frame from the host's live feed: the world is
+ * 30 steps a second, and the frame is drawn one step behind, between the last two
+ * steps, so movement is smooth at 60 fps. Around it, plain React: the clock, the
+ * scoreboard, the kill feed and the ready / countdown / over covers.
+ */
+
+export interface DrawCtx<W> {
+  g: CanvasRenderingContext2D;
+  w: number;
+  h: number;
+  cur: W;
+  prev: W | null;
+  /** 0..1 between `prev` and `cur`. */
+  t: number;
+  /** Host time of `cur`, and the time being drawn. */
+  curAt: number;
+  renderAt: number;
+  /** Host time now (for timers and blinking). */
+  now: number;
+  colorOf: (id: string) => string;
+  nameOf: (id: string) => string;
+}
+
+const fmt = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+};
+
+export function MiniStage({ view, players }: { view: PublicMiniState; players: PublicPlayer[] }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const [fps, setFps] = useState(0);
+  const debug = useMemo(() => debugEnabled(), []);
+
+  const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
+  const lookRef = useRef(byId);
+  lookRef.current = byId;
+
+  // --- the draw loop ------------------------------------------------------------------------
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const box = boxRef.current!;
+    const g = canvas.getContext('2d', { alpha: false })!;
+    let raf = 0;
+    let w = 0;
+    let h = 0;
+    const size = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = box.clientWidth;
+      h = box.clientHeight;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    size();
+    const ro = new ResizeObserver(size);
+    ro.observe(box);
+    resetSnakeCamera();
+    let frameCount = 0;
+    let fpsAt = performance.now();
+    const colorOf = (id: string) => lookRef.current.get(id)?.color ?? '#999';
+    const nameOf = (id: string) => lookRef.current.get(id)?.name ?? '';
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      const now = Date.now();
+      const { prev, cur } = frames<PublicMiniState>();
+      const v = viewRef.current;
+      const curView = cur?.view ?? v;
+      const world = curView.world;
+      if (!world) return;
+      const renderAt = now - STEP_MS;
+      let t = 1;
+      if (prev && cur && cur.at > prev.at)
+        t = Math.max(0, Math.min(1, (renderAt - prev.at) / (cur.at - prev.at)));
+      const base = {
+        g,
+        w,
+        h,
+        prev: (prev?.view.world ?? null) as never,
+        t,
+        curAt: cur?.at ?? now,
+        renderAt,
+        now,
+        colorOf,
+        nameOf,
+      };
+      if (curView.kind === 'snake') drawSnake({ ...base, cur: world as PublicSnakeWorld });
+      else drawShooter({ ...base, cur: world as PublicShooterWorld });
+      frameCount += 1;
+      const pn = performance.now();
+      if (pn - fpsAt >= 1000) {
+        setFps(Math.round((frameCount * 1000) / (pn - fpsAt)));
+        frameCount = 0;
+        fpsAt = pn;
+      }
+    };
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, []);
+
+  // --- around the arena --------------------------------------------------------------------------
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setTick((x) => x + 1), 500);
+    return () => clearInterval(t);
+  }, []);
+  const now = Date.now();
+  const left = view.phase === 'play' ? view.endsAt - now : null;
+  const final = view.kind === 'snake' && left !== null && left <= SNAKE_FINAL_SECONDS * 1000;
+  const board = view.board;
+  const events = (
+    (view.world as { events?: Array<{ at: number; killer: string | null; victim: string }> })
+      ?.events ?? []
+  )
+    .filter((e) => now - e.at < 6000)
+    .slice(-5);
+  const links = linkInfo();
+  const slow = view.playerIds.filter((id) => {
+    const l = links.get(id);
+    return l && l.mode === 'room' && now - l.lastInputAt < 3000;
+  });
+  const shooter = view.kind === 'shooter';
+
+  return (
+    <div className={styles.stage} data-kind={view.kind}>
+      <div className={styles.top}>
+        <span className={styles.title}>
+          <GameIcon id={view.kind as 'snake'} size="1.6em" />
+          {shooter ? 'קרב על הגג' : 'נחשים'}
+        </span>
+        <span className={styles.clock} data-final={final ? '' : undefined}>
+          {left !== null ? `⏱ ${fmt(left)}` : ''}
+          {final && <b className={styles.finalTag}>🔥 אוכל כפול!</b>}
+        </span>
+        <span className={styles.hint}>
+          {shooter ? 'פגיעות פחות פסילות · יכולת באמצע כל 12 שניות' : 'הנקודות: האורך הכי גדול'}
+        </span>
+      </div>
+
+      <div className={styles.main}>
+        <div ref={boxRef} className={styles.arena}>
+          <canvas ref={canvasRef} className={styles.canvas} />
+          {events.length > 0 && (
+            <ul className={styles.feed}>
+              {events.map((e) => (
+                <li key={`${e.at}-${e.victim}`}>
+                  {e.killer ? (
+                    <>
+                      <b style={{ color: byId.get(e.killer)?.color }}>{byId.get(e.killer)?.name}</b>
+                      {shooter ? ' 🔫 ' : ' ✂️ '}
+                      <b style={{ color: byId.get(e.victim)?.color }}>{byId.get(e.victim)?.name}</b>
+                    </>
+                  ) : (
+                    <>
+                      <b style={{ color: byId.get(e.victim)?.color }}>{byId.get(e.victim)?.name}</b>{' '}
+                      💥
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {slow.length > 0 && (
+            <div className={styles.slow}>
+              🐢 חיבור איטי: {slow.map((id) => byId.get(id)?.name).join(', ')}
+            </div>
+          )}
+          {view.phase === 'ready' && (
+            <div className={styles.cover}>
+              <b>📱 מסך מלא ומסובבים את הטלפון לרוחב</b>
+              <div className={styles.readyRow}>
+                {view.playerIds.map((id) => {
+                  const p = byId.get(id);
+                  const ok = view.ready.includes(id);
+                  return (
+                    <span key={id} className={styles.readyChip} data-ok={ok ? '' : undefined}>
+                      {p && (
+                        <span className={styles.av44}>
+                          <Avatar value={p.avatar} color={p.color} />
+                        </span>
+                      )}
+                      <small>{p?.name}</small>
+                      <i>{ok ? '✅' : '⏳'}</i>
+                    </span>
+                  );
+                })}
+              </div>
+              <small>
+                מתחילים כשכולם מוכנים, או בעוד{' '}
+                {Math.max(0, Math.ceil((view.readyUntil - now) / 1000))} שניות
+              </small>
+            </div>
+          )}
+          {view.phase === 'countdown' && (
+            <div className={styles.countdown} key={Math.ceil((view.countdownEnds - now) / 1000)}>
+              {Math.max(1, Math.ceil((view.countdownEnds - now) / 1000))}
+            </div>
+          )}
+          {view.phase === 'over' && (
+            <div className={styles.cover}>
+              <b>🏁 הסיבוב נגמר!</b>
+            </div>
+          )}
+          {debug && (
+            <div className={styles.debug}>
+              {fps} fps ·{' '}
+              {view.playerIds
+                .map((id) => {
+                  const l = links.get(id);
+                  if (!l) return null;
+                  return `${byId.get(id)?.name}: ${l.mode}${l.rttMs !== null ? ` ${l.rttMs}ms` : ''} ${l.rate}/s`;
+                })
+                .filter(Boolean)
+                .join(' · ')}
+            </div>
+          )}
+        </div>
+
+        <ol className={styles.board}>
+          {board.map((r, i) => {
+            const p = byId.get(r.id);
+            return (
+              <li key={r.id} data-dead={r.alive ? undefined : ''}>
+                <span className={styles.place}>{i + 1}</span>
+                <span className={styles.av34}>
+                  {p && <Avatar value={p.avatar} color={p.color} />}
+                </span>
+                <span className={styles.name} style={{ color: p?.color }}>
+                  {p?.name}
+                </span>
+                <b className={styles.score} dir="ltr">
+                  {r.score < 0 ? `−${-r.score}` : r.score}
+                </b>
+                <small className={styles.sub}>
+                  {shooter ? `${r.kills}/${r.deaths}` : `⚔️${r.kills}`}
+                  {!r.alive && ' 💀'}
+                </small>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
+}
