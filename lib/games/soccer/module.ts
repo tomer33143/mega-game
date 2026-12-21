@@ -2,6 +2,7 @@ import {
   BOT_SOCCER_DECIDE_MS,
   SOCCER_MAX_PLAYERS,
   SOCCER_MIN_PLAYERS,
+  SOCCER_OVER_SECONDS,
   SOCCER_POINTS,
   SOCCER_READY_SECONDS,
 } from '@/lib/economy/config';
@@ -71,6 +72,7 @@ export const soccerModule = makeRealtimeModule<SoccerWorld, PublicSoccerWorld, P
   minPlayers: SOCCER_MIN_PLAYERS,
   maxPlayers: SOCCER_MAX_PLAYERS,
   readySeconds: SOCCER_READY_SECONDS,
+  overSeconds: SOCCER_OVER_SECONDS,
   newWorld: (ids, now, seed) => newSoccerWorld(ids, now, seed),
   action(world, playerId, action) {
     const a = action as { type?: string; team?: unknown };
@@ -128,6 +130,7 @@ export const soccerModule = makeRealtimeModule<SoccerWorld, PublicSoccerWorld, P
     momentUntil: world.momentUntil,
     kickoff: world.kickoff,
     events: world.events,
+    log: world.log ?? [],
     kickAt: world.kickAt,
     bumps: world.bumps,
     beat: Math.floor((state.phase === 'play' ? now - state.startedAt : 0) / BOT_SOCCER_DECIDE_MS),

@@ -70,15 +70,15 @@ function run(
 }
 
 describe('soccer pitch', () => {
-  it('grows with the players, not linearly, keeps 7:4 and widens the goal', () => {
+  it('grows with the players, not linearly, keeps 2:1 and widens the goal', () => {
     const p4 = soccerPitch(4);
     const p6 = soccerPitch(6);
     const p8 = soccerPitch(8);
     const p10 = soccerPitch(10);
-    expect(p4.w).toBe(1400);
+    expect(p4.w).toBe(1600);
     expect(p6.w).toBeGreaterThan(p4.w);
     expect(p10.w).toBeGreaterThan(p8.w);
-    for (const p of [p4, p6, p8, p10]) expect(p.w / p.h).toBeCloseTo(1.75, 1);
+    for (const p of [p4, p6, p8, p10]) expect(p.w / p.h).toBeCloseTo(2, 1);
     // Area per player goes down as it fills.
     const per = (p: { w: number; h: number }, n: number) => (p.w * p.h) / n;
     expect(per(p10, 10)).toBeLessThan(per(p4, 4));
@@ -266,11 +266,16 @@ describe('soccer goals', () => {
     expect(r.w.players[helper].assists).toBe(1);
     expect(r.w.moment).toBe('goal');
     expect(r.w.kickoff).toBe('blue');
+    // The end summary keeps it, with the time since the round started.
+    expect(r.w.log).toHaveLength(1);
+    expect(r.w.log![0]).toMatchObject({ team: 'red', scorer, assist: helper, own: false });
+    expect(r.w.log![0].t).toBeGreaterThanOrEqual(0);
     // After the celebration everyone is back and the ball is in the middle.
     r = run(r.w, 100, () => ({}), r.at);
     expect(r.w.moment).not.toBe('goal');
     expect(r.w.score.red).toBe(1);
     expect(Math.abs(r.w.ball.x - P.w / 2)).toBeLessThan(1);
+    expect(r.w.log).toHaveLength(1);
   });
 
   it('off the post or wide is no goal; an own goal counts for the other team', () => {

@@ -472,13 +472,13 @@ export const SHOOTER_RICOCHET_SECONDS = 8;
 
 /**
  * Soccer (stage 12): two teams, 4–10 players, the whole pitch on screen. The pitch for
- * 4 players (7:4, wider than the planned 3:2: with the nets beside it this fills the TV's arena, about 1.9:1; world
+ * 4 players (2:1, wider than the planned 3:2: with the nets beside it this fills the whole TV stage, which has no scoreboard beside it; world
  * units) grows by (players/4)^`SOCCER_PITCH_GROWTH` (not linear: it gets more crowded
  * with more players, so the players stay big enough to read from the sofa); the goal
  * mouth is a share of the pitch height, 18% for 4 up to 24% for 10. Both are fixed
  * when the round starts.
  */
-export const SOCCER_PITCH = { w: 1400, h: 800 } as const;
+export const SOCCER_PITCH = { w: 1600, h: 800 } as const;
 export const SOCCER_PITCH_GROWTH = 0.28;
 export const SOCCER_GOAL_SHARE = { min: 0.18, perPlayer: 0.01, max: 0.24 } as const;
 export const SOCCER_MIN_PLAYERS = 4;
@@ -508,7 +508,9 @@ export const SOCCER_SHOVE_COOLDOWN_MS = 1500;
 export const SOCCER_GOAL_PAUSE_SECONDS = 3;
 export const SOCCER_KICKOFF_SECONDS = 1.2;
 /** Prize points: a win, a draw, each goal and each assist (own goals give nothing). */
-export const SOCCER_POINTS = { win: 10, draw: 5, goal: 3, assist: 2 } as const;
+export const SOCCER_POINTS = { win: 12, draw: 6, goal: 4, assist: 2 } as const;
+/** How long the end screen with the goal summary stays (other mini games: 4). */
+export const SOCCER_OVER_SECONDS = 12;
 /** Soccer bots decide more often than the other mini games (the ball is quick). */
 export const BOT_SOCCER_DECIDE_MS = 250;
 

@@ -188,6 +188,14 @@ export interface PublicSoccerWorld {
     assist: string | null;
     own: boolean;
   }>;
+  /** Every goal of the match, `t` in ms since the round started (the end summary). */
+  log: Array<{
+    t: number;
+    team: SoccerSide;
+    scorer: string | null;
+    assist: string | null;
+    own: boolean;
+  }>;
   kickAt: number;
   bumps: Array<{ at: number; x: number; y: number }>;
   beat: number;

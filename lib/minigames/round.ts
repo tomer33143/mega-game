@@ -53,6 +53,8 @@ export interface RealtimeSpec<W, WPub, Priv> {
   maxPlayers?: number;
   /** Longest wait for phones before the countdown (default `MINI_READY_SECONDS`). */
   readySeconds?: number;
+  /** How long the end screen stays (default `MINI_OVER_SECONDS`). */
+  overSeconds?: number;
   /**
    * Other actions while waiting (soccer: pick a side, "split us"). `playerId` may be
    * the TV (`HOST_ID`). Returns the new world, or throws with a `code`.
@@ -194,7 +196,7 @@ export function makeRealtimeModule<W, WPub, Priv>(
         stopAfterRound: true,
         phase: 'over',
         playedMs: Math.max(0, now - state.startedAt),
-        overUntil: now + MINI_OVER_SECONDS * 1000,
+        overUntil: now + (spec.overSeconds ?? MINI_OVER_SECONDS) * 1000,
       };
     },
   };
@@ -244,7 +246,8 @@ export function tickRound<W, WPub, Priv>(
     );
     if (r.world !== s.world || r.lastStepAt !== s.lastStepAt)
       s = { ...s, world: r.world, lastStepAt: r.lastStepAt };
-    if (now >= s.endsAt) s = { ...s, phase: 'over', overUntil: now + MINI_OVER_SECONDS * 1000 };
+    if (now >= s.endsAt)
+      s = { ...s, phase: 'over', overUntil: now + (spec.overSeconds ?? MINI_OVER_SECONDS) * 1000 };
     else return s;
   }
   if (s.phase === 'over' && now >= s.overUntil) s = { ...s, done: true };

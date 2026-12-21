@@ -14,8 +14,8 @@ import type { DrawCtx } from './MiniStage';
 export const TEAM_COLOR: Record<SoccerSide, string> = { red: '#e8323f', blue: '#2f6bff' };
 const TEAM_DARK: Record<SoccerSide, string> = { red: '#8e1420', blue: '#17389a' };
 const SKIN = '#f1c597';
-const MARGIN_X = GOAL_DEPTH + 14;
-const MARGIN_Y = 14;
+const MARGIN_X = GOAL_DEPTH + 8;
+const MARGIN_Y = 10;
 
 let bg: { key: string; canvas: HTMLCanvasElement } | null = null;
 

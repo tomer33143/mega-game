@@ -119,6 +119,15 @@ export interface GoalEvent {
   own: boolean;
 }
 
+/** One goal for the summary at the end: `t` is ms since the kick-off of the round. */
+export interface GoalLog {
+  t: number;
+  team: SoccerSide;
+  scorer: string | null;
+  assist: string | null;
+  own: boolean;
+}
+
 export interface SoccerWorld {
   rs: number;
   pitch: Pitch;
@@ -131,6 +140,8 @@ export interface SoccerWorld {
   /** The team kicking off next. */
   kickoff: SoccerSide;
   events: GoalEvent[];
+  /** Every goal of the match (optional: older backups). */
+  log?: GoalLog[];
   /** Host time of the last kick (the TV plays a thump). */
   kickAt: number;
   /** Shoves that hit (a puff on the TV). */
@@ -362,6 +373,7 @@ export function newSoccerWorld(ids: string[], at: number, seed: number): SoccerW
     momentUntil: 0,
     kickoff: 'red',
     events: [],
+    log: [],
     kickAt: 0,
     bumps: [],
   };
@@ -667,6 +679,10 @@ export function stepSoccer(
         }
       } else if (by) by.ownGoals += 1;
       world.events = [...world.events, { at, team: side, scorer: by?.id ?? null, assist, own }];
+      world.log = [
+        ...(world.log ?? []),
+        { t: Math.max(0, at - startedAt), team: side, scorer: by?.id ?? null, assist, own },
+      ];
       world.moment = 'goal';
       world.momentUntil = at + SOCCER_GOAL_PAUSE_SECONDS * 1000;
       world.kickoff = other(side);

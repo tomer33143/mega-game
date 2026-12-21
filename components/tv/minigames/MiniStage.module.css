@@ -391,3 +391,91 @@
     opacity: 1;
   }
 }
+
+/* --- soccer: the pitch takes the whole stage (no scoreboard), and an end summary --- */
+.stage[data-kind='soccer'] {
+  height: calc(min(100vh - 200px, 1000px) - var(--tv-safe-y, 0vh));
+}
+.stage[data-kind='soccer'] .main {
+  grid-template-columns: minmax(0, 1fr);
+}
+.summary {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  padding: 1.5rem 3rem;
+  background: rgba(3, 8, 6, 0.8);
+  animation: goalPop 0.5s ease-out;
+}
+.sumHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.sumTitle {
+  font-size: 2.6rem;
+  font-weight: 900;
+}
+.sumHead .scoreBox {
+  font-size: 1.6rem;
+}
+.sumCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  width: min(100%, 68rem);
+  min-height: 0;
+}
+.sumCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--team) 18%, rgba(0, 0, 0, 0.5));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--team) 60%, transparent);
+  min-height: 0;
+}
+.sumCol[data-win] {
+  box-shadow:
+    inset 0 0 0 3px var(--team),
+    0 0 2rem color-mix(in srgb, var(--team) 55%, transparent);
+}
+.sumCol h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.35rem;
+  color: color-mix(in srgb, var(--team) 55%, white);
+}
+.sumCol small {
+  opacity: 0.7;
+  font-size: 1.1rem;
+}
+.sumGoal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 1.15rem;
+}
+.sumGoal time {
+  min-width: 3.2rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.4rem;
+  background: rgba(255, 255, 255, 0.1);
+  font-weight: 700;
+  text-align: center;
+}
+.sumWho {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.sumAssist {
+  opacity: 0.8;
+  font-size: 1rem;
+}

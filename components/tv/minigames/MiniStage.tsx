@@ -325,7 +325,10 @@ export function MiniStage({
               {Math.max(1, Math.ceil((view.countdownEnds - now) / 1000))}
             </div>
           )}
-          {view.phase === 'over' && (
+          {soccer && view.phase === 'over' && (
+            <SoccerSummary log={sw?.log ?? []} score={score} byId={byId} />
+          )}
+          {!soccer && view.phase === 'over' && (
             <div className={styles.cover}>
               <b>🏁 הסיבוב נגמר!</b>
             </div>
@@ -345,35 +348,118 @@ export function MiniStage({
           )}
         </div>
 
-        <ol className={styles.board}>
-          {board.map((r, i) => {
-            const p = byId.get(r.id);
-            return (
-              <li key={r.id} data-dead={r.alive ? undefined : ''}>
-                <span className={styles.place}>{i + 1}</span>
-                <span className={styles.av34}>
-                  {p && <Avatar value={p.avatar} color={p.color} />}
-                </span>
-                <span className={styles.name} style={{ color: p?.color }}>
-                  {soccer && (
-                    <i
-                      className={styles.teamDot}
-                      style={{ background: TEAM_COLOR[teams[r.id] ?? 'red'] }}
-                    />
+        {!soccer && (
+          <ol className={styles.board}>
+            {board.map((r, i) => {
+              const p = byId.get(r.id);
+              return (
+                <li key={r.id} data-dead={r.alive ? undefined : ''}>
+                  <span className={styles.place}>{i + 1}</span>
+                  <span className={styles.av34}>
+                    {p && <Avatar value={p.avatar} color={p.color} />}
+                  </span>
+                  <span className={styles.name} style={{ color: p?.color }}>
+                    {soccer && (
+                      <i
+                        className={styles.teamDot}
+                        style={{ background: TEAM_COLOR[teams[r.id] ?? 'red'] }}
+                      />
+                    )}
+                    {p?.name}
+                  </span>
+                  <b className={styles.score} dir="ltr">
+                    {r.score < 0 ? `−${-r.score}` : r.score}
+                  </b>
+                  <small className={styles.sub}>
+                    {soccer ? `🅰️${r.deaths}` : shooter ? `${r.kills}/${r.deaths}` : `⚔️${r.kills}`}
+                    {!r.alive && ' 💀'}
+                  </small>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Soccer's end screen: the final score, who won, and every goal by team, with its time. */
+function SoccerSummary({
+  log,
+  score,
+  byId,
+}: {
+  log: PublicSoccerWorld['log'];
+  score: Record<SoccerSide, number>;
+  byId: Map<string, PublicPlayer>;
+}) {
+  const winner = score.red > score.blue ? 'red' : score.blue > score.red ? 'blue' : null;
+  const tag = (id: string | null) => {
+    const p = id ? byId.get(id) : undefined;
+    if (!p) return <span>?</span>;
+    return (
+      <span className={styles.sumWho}>
+        <span className={styles.av34}>
+          <Avatar value={p.avatar} color={p.color} />
+        </span>
+        <b style={{ color: p.color }}>{p.name}</b>
+      </span>
+    );
+  };
+  return (
+    <div className={styles.summary}>
+      <div className={styles.sumHead}>
+        <span className={styles.sumTitle}>
+          {winner ? `🏆 ${TEAM_NAME[winner]} ניצחו!` : '🤝 תיקו!'}
+        </span>
+        <span className={styles.scoreBox} dir="ltr">
+          <i style={{ background: TEAM_COLOR.red }}>{TEAM_NAME.red}</i>
+          <b>{score.red}</b>
+          <span>:</span>
+          <b>{score.blue}</b>
+          <i style={{ background: TEAM_COLOR.blue }}>{TEAM_NAME.blue}</i>
+        </span>
+      </div>
+      <div className={styles.sumCols}>
+        {(['red', 'blue'] as const).map((side) => {
+          const goals = log.filter((g) => g.team === side);
+          return (
+            <div
+              key={side}
+              className={styles.sumCol}
+              data-win={winner === side ? '' : undefined}
+              style={{ ['--team' as string]: TEAM_COLOR[side] }}
+            >
+              <h3>
+                {side === 'red' ? 'הקבוצה האדומה' : 'הקבוצה הכחולה'} · {goals.length} ⚽
+              </h3>
+              {goals.length === 0 && <small>בלי גולים הפעם</small>}
+              {goals.map((g, i) => (
+                <div key={`${g.t}-${i}`} className={styles.sumGoal}>
+                  <time dir="ltr">{fmt(g.t)}</time>
+                  {g.own ? (
+                    <>
+                      <span>🙈 גול עצמי של</span>
+                      {tag(g.scorer)}
+                    </>
+                  ) : (
+                    <>
+                      <span>⚽</span>
+                      {tag(g.scorer)}
+                      {g.assist && (
+                        <>
+                          <span className={styles.sumAssist}>🅰️ בישול:</span>
+                          {tag(g.assist)}
+                        </>
+                      )}
+                    </>
                   )}
-                  {p?.name}
-                </span>
-                <b className={styles.score} dir="ltr">
-                  {r.score < 0 ? `−${-r.score}` : r.score}
-                </b>
-                <small className={styles.sub}>
-                  {soccer ? `🅰️${r.deaths}` : shooter ? `${r.kills}/${r.deaths}` : `⚔️${r.kills}`}
-                  {!r.alive && ' 💀'}
-                </small>
-              </li>
-            );
-          })}
-        </ol>
+                </div>
+              ))}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
