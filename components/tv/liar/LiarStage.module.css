@@ -223,14 +223,14 @@
 
 .ring {
   position: absolute;
-  top: -0.9em;
-  right: -0.9em;
-  width: 2.2em;
-  height: 2.2em;
+  inset: -0.28em;
+  width: calc(100% + 0.56em);
+  height: calc(100% + 0.56em);
   transform: rotate(-90deg);
+  pointer-events: none;
 }
 .ring circle {
-  fill: rgba(0, 0, 0, 0.7);
+  fill: none;
   stroke: rgba(255, 255, 255, 0.15);
   stroke-width: 4;
 }
@@ -403,4 +403,90 @@
   .stage * {
     animation: none !important;
   }
+}
+
+/* Stage 11: the avatar sits on top of its cup, the name is written on the cup. */
+.cupAv {
+  position: absolute;
+  z-index: 4;
+  font-size: clamp(2rem, 4.8vh, 3.4rem);
+  line-height: 1;
+  transform: translate(-50%, -92%);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+  transition: scale 0.25s;
+  pointer-events: none;
+}
+.cupAv[data-turn] {
+  scale: 1.25;
+  filter: drop-shadow(0 0 14px var(--c));
+}
+.cupAv[data-out] {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.cupAv[data-off] {
+  opacity: 0.55;
+}
+.cupAv[data-loser] {
+  animation: shakeX 0.5s;
+}
+.cupAv[data-winner] {
+  scale: 1.4;
+  filter: drop-shadow(0 0 18px #ffd23f);
+}
+
+.cupName {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  container-type: inline-size;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.cupName span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 100%;
+  text-align: center;
+  font-weight: 900;
+  font-size: clamp(9px, 19cqi, 24px);
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  color: #fff;
+  -webkit-text-stroke: 0.14em rgba(0, 0, 0, 0.55);
+  paint-order: stroke fill;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+/* A lifted cup fades so the dice show: its name fades with it. */
+.cupName[data-lifted] {
+  opacity: 0.25;
+}
+
+.cupDice {
+  position: absolute;
+  inset-inline-end: -0.32em;
+  bottom: -0.12em;
+  display: grid;
+  place-items: center;
+  width: 0.62em;
+  height: 0.62em;
+  border-radius: 0.14em;
+  background: #fffdf6;
+  color: #1a1208;
+  border: 0.05em solid var(--c);
+  box-shadow: 0 0.06em 0.12em rgba(0, 0, 0, 0.6);
+  font-size: 0.62em;
+  font-weight: 900;
+  line-height: 1;
+}
+.cupDice {
+  font-size: 0.5em;
+  width: 1.25em;
+  height: 1.25em;
+  border-radius: 0.28em;
+  border-width: 0.12em;
 }

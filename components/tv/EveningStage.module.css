@@ -1,6 +1,9 @@
 .stage {
   position: relative;
+  /* clip, not hidden: a hidden box can still be scrolled (focus, an animation's overflow)
+     and then the stage's top slid out of view (stage 11, the grab arm). */
   overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   flex: 1;
   display: flex;

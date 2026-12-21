@@ -29,6 +29,11 @@ export interface OutsideBounds {
   bottom?: number;
   side?: number;
   gap?: number;
+  /**
+   * Stage 11: room for a label that grows (a seat in turn is scaled up to ~1.1): each label
+   * is laid out this much bigger than measured, so a grown one is never cut at the edge.
+   */
+  grow?: number;
 }
 
 /** Centre point of each label (stage pixels). */
@@ -106,7 +111,7 @@ export function layoutOutside(
   return Object.fromEntries(boxes.map((b) => [b.id, { x: b.x, y: b.y }]));
 }
 
-/** Measure the labels, lay them out and move them (`transform`, top-left at 0,0). */
+/** Measure the labels, lay them out and move them (`translate`, top-left at 0,0). */
 export function placeOutside(
   labels: { id: string; el: HTMLElement; rim: Pt }[],
   center: Pt,
@@ -114,16 +119,22 @@ export function placeOutside(
   height: number,
   bounds?: OutsideBounds,
 ): void {
+  const grow = bounds?.grow ?? 1;
   const items = labels.map((l) => ({
     id: l.id,
     rim: l.rim,
-    w: l.el.offsetWidth,
-    h: l.el.offsetHeight,
+    w: l.el.offsetWidth * grow,
+    h: l.el.offsetHeight * grow,
   }));
   const at = layoutOutside(items, center, width, height, bounds);
   for (const l of labels) {
     const p = at[l.id];
     if (!p) continue;
-    l.el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%)`;
+    // The `translate` property, not `transform`: a label in turn grows with `scale`, and
+    // the browser applies `scale` around the box's own centre only when the placement is
+    // a `translate` (with `transform` the scale also stretched the move: a seat on the
+    // right edge jumped ~8% further out and was cut).
+    l.el.style.transform = '';
+    l.el.style.translate = `calc(${p.x}px - 50%) calc(${p.y}px - 50%)`;
   }
 }

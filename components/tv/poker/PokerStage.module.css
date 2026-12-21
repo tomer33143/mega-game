@@ -543,3 +543,131 @@
     opacity: 1;
   }
 }
+
+/* Many players all-in (stage 11): tiles that shrink with the count, never cut. */
+.cardsBar[data-layout] {
+  display: grid;
+  grid-template-columns: auto repeat(var(--cols), minmax(0, 1fr));
+  gap: 10px;
+  padding: 8px 12px;
+}
+
+.cardsBar[data-layout] .cardsBarTitle {
+  grid-row: 1 / span 2;
+}
+
+.cardsBar[data-layout] .barHand {
+  min-width: 0;
+  gap: 8px;
+  padding: 6px 10px;
+}
+
+.cardsBar[data-layout] .barInfo {
+  min-width: 0;
+  gap: 4px;
+}
+
+.cardsBar[data-layout] .barHandName {
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardsBar[data-layout] .barOdds {
+  font-size: 0.8rem;
+  padding: 2px 8px;
+}
+
+.cardsBar[data-layout] .barOdds b {
+  font-size: 1rem;
+}
+
+.cardsBar[data-layout] .barWon,
+.cardsBar[data-layout] .barLead {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.cardsBar[data-layout='tiles'] .barHand {
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+}
+
+.cardsBar[data-layout='tiles'] .barWho {
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+  font-size: 1.5rem;
+}
+
+.cardsBar[data-layout='tiles'] .barCards {
+  justify-content: center;
+}
+
+.cardsBar[data-layout='tiles'] .barCards > * {
+  --w: 58px;
+}
+
+.cardsBar[data-layout='grid'] .barWho {
+  font-size: 1.3rem;
+}
+
+.cardsBar[data-layout='grid'] .barName {
+  font-size: 0.85rem;
+  max-width: 5.5em;
+}
+
+.cardsBar[data-layout='grid'] .barCards > * {
+  --w: 46px;
+}
+
+.cardsBar[data-layout] .barHand[data-win] {
+  transform: translateY(-3px) scale(1.02);
+}
+
+.cardsBar[data-layout] .barOdds {
+  white-space: nowrap;
+}
+
+/* 7–10 hands: cards on one side, name, hand and odds stacked beside them. */
+.cardsBar[data-layout='grid'] .barHand {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'cards who'
+    'cards info';
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+
+.cardsBar[data-layout='grid'] .barWho {
+  grid-area: who;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cardsBar[data-layout='grid'] .barCards {
+  grid-area: cards;
+}
+
+.cardsBar[data-layout='grid'] .barInfo {
+  grid-area: info;
+}
+
+.cardsBar[data-layout='grid'] .barName {
+  max-width: none;
+  min-width: 0;
+}
+
+.cardsBar[data-layout] {
+  background: linear-gradient(180deg, rgba(10, 8, 28, 0.97), rgba(3, 3, 10, 0.99));
+}
+
+.cardsBar[data-layout] .barHand {
+  background: rgba(255, 255, 255, 0.05);
+}

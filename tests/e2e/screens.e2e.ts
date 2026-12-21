@@ -23,7 +23,9 @@ import { PLAYER_PALETTE } from '@/lib/avatar';
 import type { EveningState } from '@/lib/evening';
 import { getPlayableGames, type GameId } from '@/lib/evening/games';
 import { hostPause, hostPickGame } from '@/lib/evening/evening';
-import { playEvening } from '@/lib/evening/simulate';
+import { playEvening, registerBot } from '@/lib/evening/simulate';
+import { legalActions, type PokerState } from '@/lib/games/poker/engine';
+import { pokerBotMove } from '@/lib/games/poker/bot';
 import type { HostPlayer, HostRoomState } from '@/lib/host';
 import { HOST_BACKUP_KEY } from '@/lib/storage';
 
@@ -182,6 +184,33 @@ function snapshots(): Shot[] {
       },
     );
   }
+  // Stage 11: everyone goes all-in pre-flop, so the all-in bar shows 4, 7 and 10 hands.
+  registerBot('poker', (game) => {
+    const g = game as PokerState;
+    if (g.step !== 'betting' || g.toAct === null) return [];
+    const seat = g.seats[g.toAct];
+    const legal = legalActions(g, g.toAct);
+    return [
+      {
+        playerId: seat.id,
+        action: legal.canRaise || !legal.canCheck ? { type: 'allin' } : { type: 'check' },
+      },
+    ];
+  });
+  for (const count of [4, 7, 10]) {
+    const few = ids.slice(0, count);
+    const playing = playEvening(few, 1, 909 + count, {
+      config: { chooser: 'host', gamePool: ['poker', 'coin_flip', 'crash'] },
+      vote: () => 'poker',
+      buyIn: () => 200,
+    }).history.filter((s) => s.phase === 'playing');
+    const at = playing.find((s) => (s.game as PokerState | undefined)?.step === 'runout');
+    if (at) shots.push({ name: `poker:allin${count}`, evening: at, ids: few });
+  }
+  registerBot('poker', (game, rng) => {
+    const move = pokerBotMove(game as PokerState, rng);
+    return move ? [move] : [];
+  });
   // Stage 7, "שקרן!": the cups open (a reveal) and a last-die round, with 6 players.
   const liar = playEvening(ids.slice(0, 6), 1, 707, {
     config: { chooser: 'host', gamePool: ['liar', 'coin_flip', 'crash'] },

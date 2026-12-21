@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { bidText, DieFace } from '@/components/liar/dice';
 import { cupLiftAt, liftOrder, verdictAt } from '@/components/liar/timeline';
@@ -9,7 +9,7 @@ import { PublicLiarState, PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
 import { placeOutside } from '../outsideLabels';
-import { LiarScene } from './LiarScene';
+import { LiarScene, type ScenePoint } from './LiarScene';
 import styles from './LiarStage.module.css';
 
 /**
@@ -23,7 +23,7 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
   const name = (id: string | null | undefined) => (id ? (byId.get(id)?.name ?? '?') : '?');
   const color = (id: string | null | undefined) => (id ? (byId.get(id)?.color ?? '#ccc') : '#ccc');
   const hostNow = useHostClock(view.now, view.stage === 'bidding', 200);
-  const [points, setPoints] = useState<Record<string, { x: number; y: number }>>({});
+  const [points, setPoints] = useState<Record<string, ScenePoint>>({});
   // Stage 10: the seat labels go outside the table (measured after every render, since a
   // label grows when its dice are shown).
   const tableRef = useRef<HTMLDivElement | null>(null);
@@ -250,68 +250,119 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
           const isTurn = view.stage === 'bidding' && view.turn === s.id;
           const dice = r?.dice[s.id];
           const showDice = !!dice && lifted(s.id);
+          // Once its cup lifts (the reveal) the owner moves to the chip with the dice; a cup the
+          // reveal zoom pushed off the top shows nothing on it either. A far cup near the top
+          // keeps its avatar inside the box (`top` at least 7%, the avatar's height).
+          const onCup =
+            pt.tx !== undefined &&
+            pt.bx !== undefined &&
+            pt.w !== undefined &&
+            !showDice &&
+            (pt.ty ?? 0) > 1;
+          const flags = {
+            'data-turn': isTurn ? '' : undefined,
+            'data-out': s.out ? '' : undefined,
+            'data-off': p?.connected === false ? '' : undefined,
+            'data-loser': verdict && r?.loser === s.id ? '' : undefined,
+            'data-winner': view.winner === s.id ? '' : undefined,
+          };
           return (
-            <div
-              key={s.id}
-              className={styles.seat}
-              ref={(el) => {
-                if (el) seatEls.current.set(s.id, el);
-                else seatEls.current.delete(s.id);
-              }}
-              style={{ ['--c' as string]: p?.color ?? '#888' }}
-              data-turn={isTurn ? '' : undefined}
-              data-out={s.out ? '' : undefined}
-              data-off={p?.connected === false ? '' : undefined}
-              data-loser={verdict && r?.loser === s.id ? '' : undefined}
-              data-winner={view.winner === s.id ? '' : undefined}
-            >
-              {isTurn && (
-                <svg className={styles.ring} viewBox="0 0 40 40" aria-hidden>
-                  <circle cx="20" cy="20" r="17" />
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r="17"
-                    className={styles.ringLeft}
-                    style={{ strokeDashoffset: `${(1 - turnLeft / turnTotal) * 106.8}` }}
-                  />
-                </svg>
+            <Fragment key={s.id}>
+              {/* Stage 11: who owns each cup, on the cup itself: the avatar on its top, the
+                  name on its side (up to two lines), so no label hides a cup. */}
+              {onCup && (
+                <>
+                  <span
+                    className={styles.cupAv}
+                    style={{
+                      left: `${pt.tx}%`,
+                      top: `${Math.max(pt.ty ?? 0, 7)}%`,
+                      ['--c' as string]: p?.color ?? '#888',
+                    }}
+                    {...flags}
+                  >
+                    {isTurn && (
+                      <svg className={styles.ring} viewBox="0 0 40 40" aria-hidden>
+                        <circle cx="20" cy="20" r="17" />
+                        <circle
+                          cx="20"
+                          cy="20"
+                          r="17"
+                          className={styles.ringLeft}
+                          style={{ strokeDashoffset: `${(1 - turnLeft / turnTotal) * 106.8}` }}
+                        />
+                      </svg>
+                    )}
+                    <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
+                    {/* Dice left, as a die with the number, on the avatar. */}
+                    {!s.out && !showDice && (
+                      <b className={styles.cupDice} aria-label={`${s.dice} קוביות`}>
+                        {s.dice}
+                      </b>
+                    )}
+                  </span>
+                  {!s.out && (
+                    <span
+                      className={styles.cupName}
+                      style={{ left: `${pt.bx}%`, top: `${pt.by}%`, width: `${pt.w}%` }}
+                      data-lifted={showDice ? '' : undefined}
+                    >
+                      <span>
+                        {p?.name ?? '?'}
+                        {p?.connected === false && ' 📵'}
+                      </span>
+                    </span>
+                  )}
+                </>
               )}
-              <span className={styles.av}>
-                <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
-              </span>
-              <span className={styles.name}>
-                {p?.name ?? '?'}
-                {p?.connected === false && ' 📵'}
-              </span>
-              {showDice ? (
-                <span className={styles.diceRow}>
-                  {dice!.map((v, i) => (
-                    <DieFace
-                      key={i}
-                      face={v}
-                      color={p?.color}
-                      joker={r!.jokers}
-                      glow={counts(v)}
-                      className={counts(v) ? styles.hit : styles.miss}
-                    />
-                  ))}
-                </span>
-              ) : (
-                <span className={styles.diceLeft}>
-                  {s.out ? (
-                    <small>בחוץ</small>
-                  ) : (
+              {(!onCup || showDice) && (
+                <div
+                  className={styles.seat}
+                  ref={(el) => {
+                    if (el) seatEls.current.set(s.id, el);
+                    else seatEls.current.delete(s.id);
+                  }}
+                  style={{ ['--c' as string]: p?.color ?? '#888' }}
+                  {...flags}
+                >
+                  {!onCup && (
                     <>
-                      {Array.from({ length: s.dice }, (_, i) => (
-                        <i key={i} />
-                      ))}
-                      <b>{s.dice}</b>
+                      <span className={styles.av}>
+                        <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
+                      </span>
+                      <span className={styles.name}>{p?.name ?? '?'}</span>
                     </>
                   )}
-                </span>
+                  {showDice ? (
+                    <span className={styles.diceRow}>
+                      {dice!.map((v, i) => (
+                        <DieFace
+                          key={i}
+                          face={v}
+                          color={p?.color}
+                          joker={r!.jokers}
+                          glow={counts(v)}
+                          className={counts(v) ? styles.hit : styles.miss}
+                        />
+                      ))}
+                    </span>
+                  ) : (
+                    <span className={styles.diceLeft}>
+                      {s.out ? (
+                        <small>בחוץ</small>
+                      ) : (
+                        <>
+                          {Array.from({ length: s.dice }, (_, i) => (
+                            <i key={i} />
+                          ))}
+                          <b>{s.dice}</b>
+                        </>
+                      )}
+                    </span>
+                  )}
+                </div>
               )}
-            </div>
+            </Fragment>
           );
         })}
 

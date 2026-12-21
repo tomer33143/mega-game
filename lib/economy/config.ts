@@ -378,11 +378,14 @@ export const BOT_TRIPLES_FLOOR_MS = 2500;
 /** Chance per board to miss the sets altogether / to claim a wrong one. */
 export const BOT_TRIPLES_MISS = { easy: 0.3, normal: 0.12, shark: 0.04 } as const;
 export const BOT_TRIPLES_WRONG = { easy: 0.12, normal: 0.05, shark: 0.02 } as const;
-/** חטוף!: reaction range from the moment a card is visible, ms, per level. */
+/**
+ * חטוף!: reaction range from the moment a card is visible, ms, per level. Stage 11:
+ * slower (they took the totem within a fraction of a second, before anyone saw the match).
+ */
 export const BOT_GRAB_REACTION_MS = {
-  easy: [420, 600],
-  normal: [330, 520],
-  shark: [260, 420],
+  easy: [850, 1250],
+  normal: [700, 1050],
+  shark: [560, 850],
 } as const;
 /** The floor no bot reaction ever goes under (above the fastest people). */
 export const BOT_REACTION_FLOOR_MS = 250;

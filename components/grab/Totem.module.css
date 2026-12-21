@@ -1,0 +1,140 @@
+/* Stage 11, "חטוף!": the 2.5D totem and the cards under it. */
+.wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.totem {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  aspect-ratio: 200 / 330;
+  animation: bob 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 45%, transparent));
+}
+
+.totem[data-hit] {
+  animation:
+    jump 0.7s cubic-bezier(0.2, 1.4, 0.4, 1),
+    bob 2.8s ease-in-out 0.7s infinite;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.eye {
+  animation: blink 2.4s ease-in-out infinite;
+}
+
+.band {
+  filter: drop-shadow(0 0 4px var(--glow));
+}
+
+.baseRing {
+  filter: drop-shadow(0 0 6px var(--glow));
+}
+
+/* The stack under the stick: behind the base, peeking out on both sides. */
+.under {
+  position: absolute;
+  z-index: 1;
+  bottom: 4%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.stack {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+
+.stackCard {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 4.6vh;
+  height: 4.6vh;
+  transform: translate(-50%, 0) translateX(calc(var(--i) * 2.6vh - 2.5vh))
+    rotate(calc(var(--i) * 16deg)) translateY(calc(var(--k) * -0.25vh));
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+  animation: slideIn 0.4s ease-out backwards;
+}
+
+.count {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: -0.5vh;
+  translate: 2.2vh 0;
+  padding: 0.25vh 1.1vh;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  border: 2px solid var(--glow);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--glow) 60%, transparent);
+  font-size: clamp(0.8rem, 1.7vh, 1.3rem);
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.count b {
+  font-size: 1.35em;
+  color: #ffd23f;
+}
+
+.count[data-empty] {
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.55);
+  font-weight: 700;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5%);
+  }
+}
+
+@keyframes jump {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-14%) scale(1.1) rotate(-4deg);
+    filter: drop-shadow(0 0 40px var(--glow)) brightness(1.5);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    opacity: 1;
+  }
+  95% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(1.4);
+  }
+}

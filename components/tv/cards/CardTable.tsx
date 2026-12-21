@@ -85,7 +85,13 @@ export function CardTable({
         return el ? { id: s.id, el, rim: { x: (pos.x / 100) * w, y: (pos.y / 100) * h } } : null;
       })
       .filter((l): l is NonNullable<typeof l> => !!l);
-    placeOutside(labels, { x: w / 2, y: h / 2 }, w, h, { gap: 16, side: 4, top: 2, bottom: 2 });
+    placeOutside(labels, { x: w / 2, y: h / 2 }, w, h, {
+      gap: 16,
+      side: 10,
+      top: 2,
+      bottom: 2,
+      grow: 1.14,
+    });
   });
   useEffect(() => {
     const box = tableRef.current;

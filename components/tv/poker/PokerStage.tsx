@@ -341,7 +341,15 @@ function CardsBar({
       ? leaders
       : [];
   return (
-    <div className={styles.cardsBar} data-finished={finished ? '' : undefined}>
+    <div
+      className={styles.cardsBar}
+      data-finished={finished ? '' : undefined}
+      // Many all-ins: each hand gets a smaller tile so everyone always fits (stage 11).
+      data-layout={seats.length <= 3 ? undefined : seats.length <= 6 ? 'tiles' : 'grid'}
+      style={{
+        ['--cols' as string]: seats.length <= 6 ? seats.length : Math.ceil(seats.length / 2),
+      }}
+    >
       <span className={styles.cardsBarTitle}>
         {finished ? '🃏 הקלפים של כולם' : board.length >= 5 ? '🏁 הריבר!' : '🔥 אול-אין: מי ינצח?'}
       </span>

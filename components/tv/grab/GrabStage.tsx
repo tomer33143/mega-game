@@ -3,6 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { GrabCardBack, GrabCardFace, grabMatchLabel } from '@/components/grab/GrabCard';
+import { Totem } from '@/components/grab/Totem';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { grabCard } from '@/lib/games/grab/module';
 import { PublicGrabState, PublicPlayer } from '@/lib/protocol';
@@ -10,14 +11,17 @@ import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
 import { layoutOutside } from '../outsideLabels';
 import styles from './GrabStage.module.css';
-import { TotemScene } from './TotemScene';
 
 /**
  * Stage 6, "חטוף!" on the TV: an oval jungle table, the 3D stick in the middle,
  * and a station for every player around it: avatar, cards in hand, and the
  * face-up top card, big and sharp for the couch. A grab sends an energy hand in the
- * grabber's colour to the stick with a shock wave and a shake, draws a neon line
- * between the matching cards (or a giant red X), and flies the collected cards.
+ * grabber's colour to the stick with a shock wave and a shake (a giant red X when nothing
+ * matched), and flies the collected cards.
+ *
+ * Stage 11: an arm shoots out of the grabber's station and closes on the stick; the cards
+ * fly, face down, to whoever collects them (or under the stick on arrows-in); the stick is
+ * a 2.5D carved totem with the cards under it always shown and counted (`Totem`).
  *
  * Stage 6.5, clarity: a status line on top ("X's turn to flip", "now by colour!",
  * "everyone flips!"), a line after every grab that says why ("X was first on the
@@ -76,6 +80,17 @@ function rimPoint(p: { x: number; y: number }, felt: { rx: number; ry: number })
   const t = 1 / Math.max(1e-6, Math.hypot(dx / felt.rx, dy / felt.ry));
   return { x: 50 + dx * t, y: 50 + dy * t };
 }
+
+type Pt = { x: number; y: number };
+interface Flight {
+  id: string;
+  from: Pt;
+  to: Pt;
+  delay: number;
+}
+/** Where the arm closes on the stick, and where the cards under it lie (in % of the table). */
+const STICK: Pt = { x: 50, y: 44 };
+const UNDER_STICK: Pt = { x: 50, y: 58 };
 
 export function GrabStage({ view, players }: { view: PublicGrabState; players: PublicPlayer[] }) {
   const byId = new Map(players.map((p) => [p.id, p]));
@@ -144,9 +159,6 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
     ro.observe(box);
     return () => ro.disconnect();
   }, []);
-  const pos = (i: number) =>
-    placed[view.seats[i]?.id ?? ''] ?? seatPositions(n)[i] ?? { x: 50, y: 50 };
-  const seatIndex = new Map(view.seats.map((s, i) => [s.id, i]));
 
   // A flip: the slash sound.
   const drawKey = view.lastDraw ? `${view.lastDraw.by}:${view.lastDraw.at}` : '';
@@ -159,16 +171,61 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
   const gKey = g ? `${g.by}:${g.at}` : '';
   const seen = useRef(gKey);
   const [moment, setMoment] = useState<string | null>(null);
+  // The table as it was just before the grab (whose face-up cards were where).
+  const before = useRef(view);
+  const [flights, setFlights] = useState<Flight[]>([]);
+  const [arm, setArm] = useState<{ x: number; y: number; len: number; angle: number } | null>(null);
   useEffect(() => {
     if (!gKey || gKey === seen.current) return;
     seen.current = gKey;
     soundManager.effect(g?.kind === 'wrong' ? 'buzz' : 'grab');
     setMoment(gKey);
+    if (g) {
+      const at = (id: string) => placed[id] ?? { x: 50, y: 50 };
+      const prev = before.current;
+      const pileOf = (id: string) => prev.seats.find((x) => x.id === id)?.pile ?? 0;
+      const out: Flight[] = [];
+      const add = (from: Pt, to: Pt, n: number) => {
+        for (let k = 0; k < n; k++)
+          out.push({ id: `${gKey}:${out.length}`, from, to, delay: 0.5 + out.length * 0.07 });
+      };
+      if (g.kind === 'free') add(at(g.by), UNDER_STICK, Math.min(6, g.toMiddle));
+      else if (g.kind === 'duel') {
+        for (const m of g.matched) {
+          const n = Math.min(6, g.collected[m] ?? 0);
+          const fromMine = Math.min(n, pileOf(g.by) > 0 ? Math.ceil(n / 2) : 0);
+          add(at(g.by), at(m), prev.middle > 0 ? fromMine : n);
+          if (prev.middle > 0) add(UNDER_STICK, at(m), n - fromMine);
+        }
+      } else {
+        for (const p of prev.seats)
+          if (p.pile > 0) add(at(p.id), at(g.by), Math.min(p.id === g.by ? 2 : 3, p.pile));
+      }
+      setFlights(out);
+      const box = tableRef.current;
+      if (box) {
+        const w = box.clientWidth;
+        const h = box.clientHeight;
+        const from = at(g.by);
+        const x = (from.x / 100) * w;
+        const y = (from.y / 100) * h;
+        const tx = (STICK.x / 100) * w;
+        const ty = (STICK.y / 100) * h;
+        setArm({ x, y, len: Math.hypot(tx - x, ty - y), angle: Math.atan2(ty - y, tx - x) });
+      }
+    }
     // The line and the explanation stay up for the whole pause (at least 2 seconds).
-    const t = setTimeout(() => setMoment(null), 2700);
+    const t = setTimeout(() => {
+      setMoment(null);
+      setFlights([]);
+      setArm(null);
+    }, 2700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gKey]);
+  useEffect(() => {
+    before.current = view;
+  });
 
   // Special cards.
   const specialKey = view.lastDraw ? grabCard(view.lastDraw.card).type : 'symbol';
@@ -237,51 +294,54 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
         <div className={styles.colorRing} data-on={colorMode ? '' : undefined} />
 
         <div className={styles.center}>
-          <div className={styles.cssStick} />
-          <TotemScene hit={gKey} hitColor={gColor} />
+          <Totem hit={gKey} color={live ? gColor : '#7dff9a'} under={view.middle} />
           {live && (
             <span key={gKey} className={styles.shock} style={{ ['--c' as string]: gColor }} />
           )}
-          {live && g.kind !== 'wrong' && (
-            <span
-              key={`h${gKey}`}
-              className={styles.hand}
-              style={
-                {
-                  '--c': gColor,
-                  '--fx': `${pos(seatIndex.get(g.by) ?? 0).x - 50}%`,
-                  '--fy': `${pos(seatIndex.get(g.by) ?? 0).y - 50}%`,
-                } as React.CSSProperties
-              }
-            >
-              ✋
-            </span>
-          )}
-          {view.middle > 0 && <span className={styles.middle}>🂠 {view.middle}</span>}
         </div>
 
-        {/* Neon line between the matching cards. */}
-        {live && g.kind === 'duel' && (
-          <svg className={styles.lines} viewBox="0 0 100 100" preserveAspectRatio="none">
-            {g.matched.map((m) => {
-              const a = pos(seatIndex.get(g.by) ?? 0);
-              const b = pos(seatIndex.get(m) ?? 0);
-              return (
-                <line
-                  key={m}
-                  x1={a.x}
-                  y1={a.y}
-                  x2={b.x}
-                  y2={b.y}
-                  stroke="#ff2d55"
-                  strokeWidth={0.8}
-                  vectorEffect="non-scaling-stroke"
-                  className={styles.line}
-                />
-              );
-            })}
-          </svg>
+        {/* The grabber's arm shoots out of the station and closes on the stick. */}
+        {live && arm && (
+          <div
+            key={`a${gKey}`}
+            className={styles.arm}
+            style={
+              {
+                left: arm.x,
+                top: arm.y,
+                width: arm.len,
+                transform: `rotate(${arm.angle}rad)`,
+                '--c': gColor,
+                '--a': `${-arm.angle}rad`,
+              } as React.CSSProperties
+            }
+          >
+            <span className={styles.armBeam} />
+            <span className={styles.armHand}>
+              <span className={styles.open}>✋</span>
+              <span className={styles.fist}>✊</span>
+            </span>
+          </div>
         )}
+
+        {/* The collected cards fly, face down, to whoever takes them. */}
+        {flights.map((f) => (
+          <span
+            key={f.id}
+            className={styles.flyCard}
+            style={
+              {
+                '--x1': `${f.from.x}%`,
+                '--y1': `${f.from.y}%`,
+                '--x2': `${f.to.x}%`,
+                '--y2': `${f.to.y}%`,
+                animationDelay: `${f.delay}s`,
+              } as React.CSSProperties
+            }
+          >
+            <GrabCardBack />
+          </span>
+        ))}
         {live && g.kind === 'wrong' && <div className={styles.bigX}>✖</div>}
 
         {view.seats.map((s, i) => {

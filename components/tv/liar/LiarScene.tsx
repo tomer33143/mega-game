@@ -51,11 +51,26 @@ interface Props {
   reveal: SceneReveal | null;
   /** Changes when a new round is rolled: the cups shake. */
   rollKey: string;
-  onLayout?: (points: Record<string, { x: number; y: number }>) => void;
+  onLayout?: (points: Record<string, ScenePoint>) => void;
 }
 
-/** Stage 10: wider than before (38°), so the seat labels fit around the table. */
-const TABLE_FOV = 56;
+/**
+ * A seat on screen, in % of the box: `x`/`y` the rim point behind its cup (for the info
+ * chip outside the table), and (stage 11) the cup itself: `tx`/`ty` its top, `bx`/`by` the
+ * middle of its body, `w` its width (% of the box width). They follow the cup as it lifts.
+ */
+export interface ScenePoint {
+  x: number;
+  y: number;
+  tx?: number;
+  ty?: number;
+  bx?: number;
+  by?: number;
+  w?: number;
+}
+
+/** Stage 11: the labels are on the cups now, so the table can be big again. */
+const TABLE_FOV = 43;
 const TABLE_R = 3.4;
 const CUP_R = 2.45;
 /** Where a seat's label meets the table edge (just past the rail). */
@@ -424,8 +439,13 @@ export function LiarScene({ seats, turn, bid, jokers, reveal, rollKey, onLayout 
     const layout = () => {
       const cb = props.current.onLayout;
       if (!cb) return;
-      const out: Record<string, { x: number; y: number }> = {};
+      const out: Record<string, ScenePoint> = {};
       const v = new THREE.Vector3();
+      const pct = (w: THREE.Vector3) => {
+        v.copy(w).project(camera);
+        return { x: ((v.x + 1) / 2) * 100, y: ((1 - v.y) / 2) * 100 };
+      };
+      const wv = new THREE.Vector3();
       for (const [id, c] of cups) {
         // Stage 10: the rim point behind the seat's cup; the stage puts the label outside
         // the table from there (`placeOutside`), never over a cup, the dice or a label.
@@ -434,12 +454,26 @@ export function LiarScene({ seats, turn, bid, jokers, reveal, rollKey, onLayout 
         const cz = Math.cos(c.angle);
         const y = 0.2 + Math.max(0, -cz) * 1.9 - Math.max(0, cz) * 0.5;
         v.set(RIM_R * Math.sin(c.angle), y, RIM_R * cz).project(camera);
-        out[id] = { x: ((v.x + 1) / 2) * 100, y: ((1 - v.y) / 2) * 100 };
+        const rim = { x: ((v.x + 1) / 2) * 100, y: ((1 - v.y) / 2) * 100 };
+        // Stage 11: the cup's top, body and width, from where it really is (it lifts).
+        c.cup.updateWorldMatrix(true, false);
+        const top = pct(c.cup.localToWorld(wv.set(0, 1.02, 0)));
+        const body = pct(c.cup.localToWorld(wv.set(0, 0.4, 0)));
+        const left = pct(c.cup.localToWorld(wv.set(-0.46, 0.4, 0)));
+        const right = pct(c.cup.localToWorld(wv.set(0.46, 0.4, 0)));
+        out[id] = {
+          ...rim,
+          tx: top.x,
+          ty: top.y,
+          bx: body.x,
+          by: body.y,
+          w: Math.hypot(right.x - left.x, right.y - left.y),
+        };
       }
       v.set(0, 0.2, 0).project(camera);
       out.__center = { x: ((v.x + 1) / 2) * 100, y: ((1 - v.y) / 2) * 100 };
       const k = Object.entries(out)
-        .map(([id, p]) => `${id}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
+        .map(([id, p]) => `${id}${p.x.toFixed(1)},${p.y.toFixed(1)},${p.ty?.toFixed(1)}`)
         .join('|');
       if (k !== lastLayout) {
         lastLayout = k;
