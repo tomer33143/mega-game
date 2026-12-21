@@ -61,7 +61,7 @@ export const snakeModule = makeRealtimeModule<SnakeWorld, PublicSnakeWorld, Priv
     const food: number[] = [];
     for (const f of world.food) food.push(f.x, f.y, f.v);
     return {
-      arena: SNAKE_ARENA,
+      arena: world.arena ?? SNAKE_ARENA,
       snakes: Object.values(world.snakes).map((s) => ({
         id: s.id,
         alive: s.alive,

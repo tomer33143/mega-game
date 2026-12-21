@@ -3,6 +3,7 @@ import {
   acceptInput,
   advanceFixed,
   BTN_A,
+  circleRect,
   liveInput,
   segSegDist2,
   STEP_MS,
@@ -13,6 +14,7 @@ import {
   bodyLength,
   newWorld,
   radiusOf,
+  snakeArena,
   SnakeWorld,
   SPACING,
   stepSnake,
@@ -22,11 +24,14 @@ import {
   MINI_PRIZE_PER_PLAYER,
   MINI_RESPAWN_SECONDS,
   MINI_ROUND_SECONDS,
+  SHOOTER_ARENA,
   SHOOTER_FIRE_GAP_MS,
+  SHOOTER_HP,
   SHOOTER_IMMUNE_MS,
   SHOOTER_MAGAZINE,
   SHOOTER_RELOAD_MS,
   SNAKE_BOOST,
+  SNAKE_FOOD_COUNT,
   SNAKE_MIN_BOOST_LEN,
   SNAKE_SPEED,
   SNAKE_START_LEN,
@@ -35,6 +40,7 @@ import {
 import { newShooterWorld, PLAYER_R, ShooterWorld, stepShooter } from '@/lib/games/shooter/engine';
 import { snakeModule } from '@/lib/games/snake/module';
 import { shooterModule } from '@/lib/games/shooter/module';
+import { shooterArena, shooterMap } from '@/lib/games/shooter/map';
 import { splitPrizeWithFloor } from '@/lib/evening/evening';
 import { seededRng } from '@/lib/random';
 
@@ -222,7 +228,7 @@ function arena(defs: Array<{ id: string; x: number; y: number; dir?: number }>):
 }
 
 describe('shooter', () => {
-  it('six in the magazine, a gap between shots, then a 2 s reload', () => {
+  it('a full magazine, a gap between shots, then a reload', () => {
     let w = arena([{ id: 'a', x: 800, y: 300 }]);
     let at = T;
     let f = 0;
@@ -245,13 +251,13 @@ describe('shooter', () => {
     expect(back).toBeGreaterThan(empty);
     expect((back - empty) * STEP_MS).toBeGreaterThanOrEqual(SHOOTER_RELOAD_MS - STEP_MS * 2);
   });
-  it('a bullet hits, three hits kill, the killer scores, back at the farthest spawn', () => {
+  it('a bullet hits, every life point lost kills, the killer scores, back at the farthest spawn', () => {
     let w = arena([
       { id: 'a', x: 300, y: 500 },
       { id: 'b', x: 450, y: 500 },
     ]);
     let at = T;
-    for (let i = 0; i < 120 && w.players.b.alive; i++) {
+    for (let i = 0; i < 240 && w.players.b.alive; i++) {
       at += STEP_MS;
       w = stepShooter(w, live({ a: { seq: i, x: 0, y: 0, b: 0, f: i, ax: 1, ay: 0 } }, at), at, T);
     }
@@ -262,7 +268,7 @@ describe('shooter', () => {
       at += STEP_MS;
       w = stepShooter(w, {}, at, T);
     }
-    expect(w.players.b.hp).toBe(3);
+    expect(w.players.b.hp).toBe(SHOOTER_HP);
     expect(w.players.b.immuneUntil).toBe(at + SHOOTER_IMMUNE_MS);
     expect(Math.hypot(w.players.b.x - 300, w.players.b.y - 500)).toBeGreaterThan(600);
   });
@@ -277,7 +283,7 @@ describe('shooter', () => {
       at += STEP_MS;
       w = stepShooter(w, live({ a: { seq: i, x: 0, y: 0, b: 0, f: i, ax: 1, ay: 0 } }, at), at, T);
     }
-    expect(w.players.b.hp).toBe(3);
+    expect(w.players.b.hp).toBe(SHOOTER_HP);
   });
   it('a thin wall stops a fast bullet; ricochet bounces it', () => {
     // The low wall at x 560..590, y 470..610 (map.ts). Shoot at it from the left.
@@ -295,10 +301,10 @@ describe('shooter', () => {
         T,
       );
     }
-    expect(w.players.b.hp).toBe(3);
+    expect(w.players.b.hp).toBe(SHOOTER_HP);
     w.players.a.ricochetUntil = at + 8000;
     w.players.a.lastShot = 0;
-    w.players.a.ammo = 6;
+    w.players.a.ammo = SHOOTER_MAGAZINE;
     w.players.a.reloadUntil = null;
     const fired = w.players.a.fDone;
     at += STEP_MS;
@@ -331,7 +337,7 @@ describe('shooter', () => {
       T + STEP_MS,
       T,
     );
-    expect(w.players.a.hp).toBe(3);
+    expect(w.players.a.hp).toBe(SHOOTER_HP);
     expect(w.players.a.ability).toBeNull();
   });
   it('walls stop players', () => {
@@ -342,6 +348,30 @@ describe('shooter', () => {
       w = stepShooter(w, live({ a: { seq: i, x: 1, y: 0, b: 0 } }, at), at, T);
     }
     expect(w.players.a.x).toBeLessThanOrEqual(560 - PLAYER_R + 0.5);
+  });
+});
+
+describe('arena by players', () => {
+  it('grows with more players, the map scales with it, spawns stay free', () => {
+    expect(snakeArena(2).w).toBeLessThan(snakeArena(4).w);
+    expect(snakeArena(8).w).toBeGreaterThan(snakeArena(4).w);
+    expect(shooterArena(4)).toEqual(SHOOTER_ARENA);
+    const big = shooterArena(8);
+    expect(big.w).toBeGreaterThan(SHOOTER_ARENA.w);
+    const m = shooterMap(big);
+    for (const sp of m.spawns) {
+      expect(sp.x).toBeGreaterThan(PLAYER_R);
+      expect(sp.x).toBeLessThan(big.w - PLAYER_R);
+      expect(m.cover.some((c) => circleRect(sp.x, sp.y, PLAYER_R, c))).toBe(false);
+    }
+    const w = snakeModule.start({
+      playerIds: Array.from({ length: 8 }, (_, i) => `p${i}`),
+      now: T,
+      rng: seededRng(1),
+      finalGame: false,
+    });
+    expect(w.world.arena).toEqual(snakeArena(8));
+    expect(w.world.food.length).toBeGreaterThan(SNAKE_FOOD_COUNT);
   });
 });
 

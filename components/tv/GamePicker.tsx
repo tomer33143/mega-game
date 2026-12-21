@@ -10,6 +10,51 @@ import { GameIcon } from '@/components/games/GameIcon';
 
 type Choice = NonNullable<PublicEveningState['choice']>;
 
+/**
+ * The icons of a category's games under its name. When they do not all fit, they
+ * scroll in a loop to the right (out on the right, back in on the left), so every
+ * game is seen; when they fit they stand still.
+ */
+function IconStrip({ games }: { games: PublicGameOption[] }) {
+  const boxRef = useRef<HTMLSpanElement>(null);
+  const rowRef = useRef<HTMLSpanElement>(null);
+  const [scroll, setScroll] = useState(false);
+  useEffect(() => {
+    const box = boxRef.current;
+    const row = rowRef.current;
+    if (!box || !row) return;
+    const check = () => setScroll(row.scrollWidth > box.clientWidth + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [games.length]);
+  const icons = (copy: number) =>
+    games.map((g) => (
+      <span key={`${copy}-${g.id}`} data-off={g.disabled ? '' : undefined}>
+        <GameIcon id={g.id} />
+      </span>
+    ));
+  return (
+    <span
+      ref={boxRef}
+      className={styles.catIcons}
+      data-scroll={scroll ? '' : undefined}
+      aria-hidden
+    >
+      <span
+        className={styles.iconTrack}
+        style={{ ['--strip-s' as string]: `${Math.max(6, games.length * 1.6)}s` }}
+      >
+        <span ref={rowRef} className={styles.iconRow}>
+          {icons(0)}
+        </span>
+        {scroll && <span className={styles.iconRow}>{icons(1)}</span>}
+      </span>
+    </span>
+  );
+}
+
 const KIND_LABEL: Record<PublicGameOption['kind'], string> = {
   ranked: '🎯 הימור על דירוג',
   pure: '💰 קונים צ׳יפים לשולחן',
@@ -200,13 +245,7 @@ export function GamePicker({
                     ? `${games.length} משחקים`
                     : `${open} מתוך ${games.length} משחקים פתוחים`}
                 </span>
-                <span className={styles.catIcons} aria-hidden>
-                  {games.slice(0, 8).map((g) => (
-                    <span key={g.id} data-off={g.disabled ? '' : undefined}>
-                      <GameIcon id={g.id} />
-                    </span>
-                  ))}
-                </span>
+                <IconStrip games={games} />
               </button>
             );
           })}

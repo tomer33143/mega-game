@@ -26,7 +26,7 @@ import {
   sweepRect,
 } from '@/lib/minigames/core';
 import type { ShooterAbility } from '@/lib/protocol/minigames';
-import { CENTER, COVER, SPAWNS } from './map';
+import { shooterArena, shooterMap, ShooterMap } from './map';
 
 /**
  * Stage 11: the shooter's world, one fixed tick at a time (`stepShooter`).
@@ -43,10 +43,9 @@ import { CENTER, COVER, SPAWNS } from './map';
 export const PLAYER_R = 18;
 const BULLET_R = 4;
 const STEP_S = STEP_MS / 1000;
-const MISSILE_SPEED = 620;
-const MISSILE_RANGE = 820;
-const BULLET_TTL_MS = 1400;
-const { w: W, h: H } = SHOOTER_ARENA;
+const MISSILE_SPEED = 430;
+const MISSILE_RANGE = 900;
+const BULLET_TTL_MS = 1700;
 
 export interface Shooter {
   id: string;
@@ -104,6 +103,8 @@ export interface Bomb {
 
 export interface ShooterWorld {
   rs: number;
+  /** The roof's size (by the number of players; missing in old backups). */
+  arena?: { w: number; h: number };
   players: Record<string, Shooter>;
   bullets: Bullet[];
   missiles: Missile[];
@@ -116,15 +117,22 @@ export interface ShooterWorld {
 
 export const ABILITIES: readonly ShooterAbility[] = ['missile', 'bomb', 'ricochet', 'heal'];
 
-const blocked = (x: number, y: number, r: number) =>
-  x < r || y < r || x > W - r || y > H - r || COVER.some((c) => circleRect(x, y, r, c));
+/** The map of a world (old backups: the 1600×900 roof). */
+export const mapOf = (world: { arena?: { w: number; h: number } }): ShooterMap =>
+  shooterMap(world.arena ?? SHOOTER_ARENA);
+
+const blocked = (m: ShooterMap, x: number, y: number, r: number) =>
+  x < r || y < r || x > m.w - r || y > m.h - r || m.cover.some((c) => circleRect(x, y, r, c));
 
 /** The spawn farthest from every living player (ties: the first). */
-export function farthestSpawn(players: Shooter[]): { x: number; y: number } {
+export function farthestSpawn(
+  players: Shooter[],
+  m: ShooterMap = shooterMap(),
+): { x: number; y: number } {
   const living = players.filter((p) => p.alive);
-  let best = SPAWNS[0];
+  let best = m.spawns[0];
   let bestD = -1;
-  for (const s of SPAWNS) {
+  for (const s of m.spawns) {
     let d = Infinity;
     for (const p of living) d = Math.min(d, dist2(s.x, s.y, p.x, p.y));
     if (d > bestD) {
@@ -136,6 +144,7 @@ export function farthestSpawn(players: Shooter[]): { x: number; y: number } {
 }
 
 function born(
+  m: ShooterMap,
   id: string,
   seat: number,
   spot: { x: number; y: number },
@@ -148,7 +157,7 @@ function born(
     alive: true,
     x: spot.x,
     y: spot.y,
-    dir: Math.atan2(CENTER.y - spot.y, CENTER.x - spot.x),
+    dir: Math.atan2(m.center.y - spot.y, m.center.x - spot.x),
     hp: SHOOTER_HP,
     ammo: SHOOTER_MAGAZINE,
     reloadUntil: null,
@@ -169,19 +178,27 @@ function born(
 
 /** The round starts: everyone fresh at their spawn, the first ability in 12 s. */
 export function startShooterWorld(world: ShooterWorld, at: number): ShooterWorld {
+  const m = mapOf(world);
   const players: Record<string, Shooter> = {};
   for (const p of Object.values(world.players))
-    players[p.id] = born(p.id, p.seat, SPAWNS[p.seat % SPAWNS.length], at);
+    players[p.id] = born(m, p.id, p.seat, m.spawns[p.seat % m.spawns.length], at);
   return { ...world, players, nextPickupAt: at + SHOOTER_ABILITY_EVERY_S * 1000 };
 }
 
-export function newShooterWorld(playerIds: string[], at: number, seed: number): ShooterWorld {
+export function newShooterWorld(
+  playerIds: string[],
+  at: number,
+  seed: number,
+  arena: { w: number; h: number } = shooterArena(playerIds.length),
+): ShooterWorld {
+  const m = shooterMap(arena);
   const players: Record<string, Shooter> = {};
   playerIds.forEach((id, seat) => {
-    players[id] = born(id, seat, SPAWNS[seat % SPAWNS.length], at);
+    players[id] = born(m, id, seat, m.spawns[seat % m.spawns.length], at);
   });
   return {
     rs: seed,
+    arena,
     players,
     bullets: [],
     missiles: [],
@@ -194,8 +211,14 @@ export function newShooterWorld(playerIds: string[], at: number, seed: number): 
 }
 
 /** Is the straight line a→b free of cover? */
-export function lineOfSight(ax: number, ay: number, bx: number, by: number): boolean {
-  return !COVER.some((c) => sweepRect(ax, ay, bx, by, c, 0) !== null);
+export function lineOfSight(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  m: ShooterMap = shooterMap(),
+): boolean {
+  return !m.cover.some((c) => sweepRect(ax, ay, bx, by, c, 0) !== null);
 }
 
 export function stepShooter(
@@ -204,6 +227,7 @@ export function stepShooter(
   at: number,
   since: number,
 ): ShooterWorld {
+  const M = mapOf(world);
   const rand = new StepRandom(world.rs);
   const players: Record<string, Shooter> = {};
   for (const [id, p] of Object.entries(world.players)) players[id] = { ...p };
@@ -250,8 +274,8 @@ export function stepShooter(
         const nx = p.x + inp.x * k;
         const ny = p.y + inp.y * k;
         // One axis at a time: slide along walls.
-        if (!blocked(nx, p.y, PLAYER_R)) p.x = nx;
-        if (!blocked(p.x, ny, PLAYER_R)) p.y = ny;
+        if (!blocked(M, nx, p.y, PLAYER_R)) p.x = nx;
+        if (!blocked(M, p.x, ny, PLAYER_R)) p.y = ny;
         p.dir = Math.atan2(inp.y, inp.x);
       }
       const aiming = Math.hypot(inp.ax ?? 0, inp.ay ?? 0) > 0.3;
@@ -303,7 +327,7 @@ export function stepShooter(
     p.x = r1(p.x);
     p.y = r1(p.y);
     p.dir = Math.round(p.dir * 1000) / 1000;
-    if (pickup && !p.ability && dist2(p.x, p.y, CENTER.x, CENTER.y) < (PLAYER_R + 26) ** 2) {
+    if (pickup && !p.ability && dist2(p.x, p.y, M.center.x, M.center.y) < (PLAYER_R + 26) ** 2) {
       p.ability = pickup;
       pickup = null;
       nextPickupAt = at + SHOOTER_ABILITY_EVERY_S * 1000;
@@ -321,19 +345,19 @@ export function stepShooter(
     // Walls (and the edge, as four boxes).
     for (let k = 0; k < 3 && !gone; k++) {
       let hit: { t: number; nx: number; ny: number } | null = null;
-      for (const c of COVER) {
+      for (const c of M.cover) {
         const h = sweepRect(b.x, b.y, ex, ey, c, BULLET_R);
         if (h && (!hit || h.t < hit.t)) hit = h;
       }
       const edge =
         ex < 0
           ? { t: b.x / (b.x - ex), nx: 1, ny: 0 }
-          : ex > W
-            ? { t: (W - b.x) / (ex - b.x), nx: -1, ny: 0 }
+          : ex > M.w
+            ? { t: (M.w - b.x) / (ex - b.x), nx: -1, ny: 0 }
             : ey < 0
               ? { t: b.y / (b.y - ey), nx: 0, ny: 1 }
-              : ey > H
-                ? { t: (H - b.y) / (ey - b.y), nx: 0, ny: -1 }
+              : ey > M.h
+                ? { t: (M.h - b.y) / (ey - b.y), nx: 0, ny: -1 }
                 : null;
       if (edge && (!hit || edge.t < hit.t)) hit = edge;
       if (!hit) break;
@@ -387,7 +411,7 @@ export function stepShooter(
     const hitsPlayer = Object.values(players).some(
       (p) => p.alive && p.id !== m.owner && dist2(p.x, p.y, nx, ny) < (PLAYER_R + 10) ** 2,
     );
-    if (hitsPlayer || blocked(nx, ny, 6) || m.travelled >= MISSILE_RANGE) {
+    if (hitsPlayer || blocked(M, nx, ny, 6) || m.travelled >= MISSILE_RANGE) {
       explode(nx, ny, 140, m.owner);
       continue;
     }
@@ -412,7 +436,7 @@ export function stepShooter(
   }
   for (const p of Object.values(players))
     if (!p.alive && p.respawnAt !== null && p.respawnAt <= at)
-      players[p.id] = born(p.id, p.seat, farthestSpawn(Object.values(players)), at, p);
+      players[p.id] = born(M, p.id, p.seat, farthestSpawn(Object.values(players), M), at, p);
 
   // 6. A new ability in the centre.
   if (!pickup && at >= nextPickupAt) {
@@ -422,6 +446,7 @@ export function stepShooter(
 
   return {
     rs: rand.rs,
+    arena: world.arena,
     players,
     bullets,
     missiles,

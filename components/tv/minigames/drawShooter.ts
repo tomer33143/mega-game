@@ -1,5 +1,5 @@
 import type { PublicShooterWorld, ShooterAbility } from '@/lib/protocol';
-import { COVER, CENTER, type Cover } from '@/lib/games/shooter/map';
+import { shooterMap, type Cover } from '@/lib/games/shooter/map';
 import { PLAYER_R } from '@/lib/games/shooter/engine';
 import { SHOOTER_MAGAZINE, SHOOTER_RELOAD_MS, SHOOTER_ABILITY_EVERY_S } from '@/lib/economy/config';
 import type { DrawCtx } from './MiniStage';
@@ -161,12 +161,13 @@ function background(w: number, h: number): HTMLCanvasElement {
   g.lineWidth = 4;
   g.setLineDash([14, 10]);
   g.beginPath();
-  g.arc(CENTER.x, CENTER.y, 60, 0, Math.PI * 2);
+  const M = shooterMap({ w, h });
+  g.arc(M.center.x, M.center.y, 60, 0, Math.PI * 2);
   g.stroke();
   g.setLineDash([]);
   g.fillStyle = 'rgba(255, 220, 120, 0.12)';
   g.fill();
-  for (const cv of COVER) drawCover(g, cv);
+  for (const cv of M.cover) drawCover(g, cv);
   // Parapet.
   g.strokeStyle = '#efe6d5';
   g.lineWidth = 14;
@@ -178,6 +179,7 @@ function background(w: number, h: number): HTMLCanvasElement {
 export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
   const { g, w: cw, h: ch, cur, prev, t, now, colorOf, nameOf, renderAt } = d;
   const { w: AW, h: AH } = cur.arena;
+  const CENTER = shooterMap(cur.arena).center;
   const z = Math.min(cw / AW, ch / AH);
   const ox = (cw - AW * z) / 2;
   const oy = (ch - AH * z) / 2;

@@ -314,21 +314,75 @@ function Triples() {
 
 /** חטוף!: the carved stick with neon rings, and a hand reaching for it. */
 function Grab() {
+  // The new 2.5D totem (components/grab/Totem): carved wood, glowing eyes, wings,
+  // a neon base ring and cards under it; a hand reaching for it.
   return (
     <>
-      <ellipse cx="30" cy="56" rx="14" ry="3.5" fill="#0b2a14" />
-      <path
-        d="M24 56 L24 16 Q 30 6 36 16 L36 56 Z"
-        fill="#9a5a28"
-        stroke="#5c3212"
-        strokeWidth="1"
-      />
-      {[22, 32, 42].map((y) => (
-        <rect key={y} x="22.5" y={y} width="15" height="3" rx="1.5" fill="#7dff9a" />
+      <defs>
+        <linearGradient id="gi-grab-wood" x1="0" x2="1">
+          <stop offset="0" stopColor="#3d2010" />
+          <stop offset="0.3" stopColor="#a8642c" />
+          <stop offset="0.48" stopColor="#e0a05c" />
+          <stop offset="0.75" stopColor="#8a4f22" />
+          <stop offset="1" stopColor="#2e1708" />
+        </linearGradient>
+        <linearGradient id="gi-grab-wing" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#ffd36b" />
+          <stop offset="1" stopColor="#b5651d" />
+        </linearGradient>
+        <radialGradient id="gi-grab-eye">
+          <stop offset="0" stopColor="#fff" />
+          <stop offset="0.4" stopColor="#7dff9a" />
+          <stop offset="1" stopColor="#7dff9a" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="27" cy="58" rx="20" ry="4" fill="rgba(0,0,0,0.5)" />
+      {/* Cards under the stick. */}
+      {[-14, 0, 14].map((r) => (
+        <rect
+          key={r}
+          x="18"
+          y="47"
+          width="18"
+          height="10"
+          rx="2"
+          fill="#1d3b8f"
+          stroke="#fff"
+          strokeWidth="1"
+          transform={`rotate(${r} 27 52)`}
+        />
       ))}
-      <text x="50" y="36" fontSize="20" textAnchor="middle">
+      <ellipse cx="27" cy="50" rx="13" ry="3.6" fill="#6b3a18" />
+      <ellipse cx="27" cy="49" rx="11" ry="2.8" fill="none" stroke="#7dff9a" strokeWidth="1.4" />
+      {/* Wings on top. */}
+      <path d="M20 13 Q 8 9 6 2 Q 15 4 22 9 Z" fill="url(#gi-grab-wing)" />
+      <path d="M34 13 Q 46 9 48 2 Q 39 4 32 9 Z" fill="url(#gi-grab-wing)" />
+      {/* The carved column: two faces with glowing eyes. */}
+      <rect x="19" y="8" width="16" height="42" rx="5" fill="url(#gi-grab-wood)" />
+      <rect x="19" y="27" width="16" height="2.5" fill="#7dff9a" opacity="0.85" />
+      {[16, 37].map((y) => (
+        <g key={y}>
+          <circle cx="23.5" cy={y} r="3.4" fill="url(#gi-grab-eye)" />
+          <circle cx="30.5" cy={y} r="3.4" fill="url(#gi-grab-eye)" />
+          <path
+            d={`M22.5 ${y + 5} Q 27 ${y + 8} 31.5 ${y + 5}`}
+            stroke="#2e1708"
+            strokeWidth="1.6"
+            fill="none"
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
+      {/* The hand coming in to grab it. */}
+      <text x="51" y="34" fontSize="17" textAnchor="middle">
         ✋
       </text>
+      <path
+        d="M40 26 l4 -2 M40 32 h5 M40 38 l4 2"
+        stroke="#ffe066"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
     </>
   );
 }
@@ -538,53 +592,132 @@ function Cheat() {
 
 /** Stage 11, נחשים: a neon snake curling toward a pellet. */
 function Snake() {
+  // A glossy slither-style snake curling through glowing food: a smooth tapering
+  // body with a shaded back, scale bands and big eyes.
+  const body = 'M12 54 C 4 40, 18 30, 30 38 S 54 50, 54 32 S 40 10, 28 16';
   return (
     <>
+      <defs>
+        <linearGradient id="gi-snake-body" x1="0" x2="1" y1="1" y2="0">
+          <stop offset="0" stopColor="#0f9e52" />
+          <stop offset="0.5" stopColor="#39ff88" />
+          <stop offset="1" stopColor="#b5ffd4" />
+        </linearGradient>
+        <radialGradient id="gi-snake-food">
+          <stop offset="0" stopColor="#fff" />
+          <stop offset="0.45" stopColor="#ffcc33" />
+          <stop offset="1" stopColor="#ffcc33" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="gi-snake-food2">
+          <stop offset="0" stopColor="#fff" />
+          <stop offset="0.45" stopColor="#ff5fa2" />
+          <stop offset="1" stopColor="#ff5fa2" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <circle cx="10" cy="14" r="6" fill="url(#gi-snake-food)" />
+      <circle cx="52" cy="56" r="5" fill="url(#gi-snake-food2)" />
+      <circle cx="44" cy="10" r="4" fill="url(#gi-snake-food2)" />
+      <path d={body} fill="none" stroke="#062b15" strokeWidth="13" strokeLinecap="round" />
       <path
-        d="M10 50 C 10 30, 30 30, 30 42 S 52 56, 52 34 S 40 14, 30 18"
+        d={body}
         fill="none"
-        stroke="#0a3a1c"
-        strokeWidth="11"
+        stroke="url(#gi-snake-body)"
+        strokeWidth="10"
         strokeLinecap="round"
       />
       <path
-        d="M10 50 C 10 30, 30 30, 30 42 S 52 56, 52 34 S 40 14, 30 18"
+        d={body}
         fill="none"
+        stroke="#05592c"
+        strokeOpacity="0.45"
+        strokeWidth="9"
+        strokeDasharray="3 4"
+      />
+      <path
+        d={body}
+        fill="none"
+        stroke="#ffffff"
+        strokeOpacity="0.45"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        transform="translate(-1.2 -1.4)"
+      />
+      {/* A thin tail tip. */}
+      <path
+        d="M12 54 Q 9 58 5 58"
         stroke="#39ff88"
-        strokeWidth="8"
+        strokeWidth="4"
         strokeLinecap="round"
-      />
-      <path
-        d="M10 50 C 10 30, 30 30, 30 42 S 52 56, 52 34 S 40 14, 30 18"
         fill="none"
-        stroke="#b6ffd2"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeDasharray="2 6"
       />
-      <circle cx="29" cy="18" r="6.5" fill="#39ff88" />
-      <circle cx="27" cy="16" r="1.8" fill="#fff" />
-      <circle cx="27.4" cy="16.2" r="0.9" fill="#111" />
-      <circle cx="13" cy="14" r="3.4" fill="#ffcc33" />
-      <circle cx="13" cy="14" r="5.5" fill="none" stroke="#ffcc33" strokeOpacity="0.4" />
+      {/* Head. */}
+      <ellipse
+        cx="27"
+        cy="16"
+        rx="8.5"
+        ry="7.5"
+        fill="#39ff88"
+        stroke="#062b15"
+        strokeWidth="1.5"
+      />
+      <ellipse cx="25.5" cy="13" rx="5" ry="2.4" fill="#fff" opacity="0.35" />
+      <circle cx="23.5" cy="14.5" r="3" fill="#fff" />
+      <circle cx="30" cy="13" r="3" fill="#fff" />
+      <circle cx="22.6" cy="14.2" r="1.5" fill="#111" />
+      <circle cx="29.1" cy="12.7" r="1.5" fill="#111" />
+      <path
+        d="M20 19 l-4 2 M20 19 l-4 -0.5"
+        stroke="#ff3b5c"
+        strokeWidth="1.3"
+        strokeLinecap="round"
+      />
     </>
   );
 }
 
-/** Stage 11, קרב על הגג: a top-down fighter firing across a rooftop, a water heater behind. */
+/** Stage 11, קרב על הגג: a crosshair over Tel Aviv rooftops at sunset, a shot flying. */
 function Shooter() {
   return (
     <>
-      <rect x="4" y="40" width="20" height="14" rx="3" fill="#cfd6e4" stroke="#7a8499" />
-      <circle cx="9" cy="47" r="2" fill="#7a8499" />
-      <circle cx="19" cy="47" r="2" fill="#7a8499" />
-      <circle cx="22" cy="22" r="10" fill="#ff8a1f" stroke="#6b2d00" strokeWidth="1.5" />
-      <rect x="28" y="19" width="14" height="6" rx="2" fill="#2b2f3a" />
-      <circle cx="19" cy="20" r="2" fill="#fff" />
-      <path d="M46 22 h14" stroke="#ffe066" strokeWidth="3" strokeLinecap="round" />
-      <path d="M50 16 l6 -4 M50 28 l6 4" stroke="#ffe066" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="52" cy="46" r="4" fill="#ff3b5c" />
-      <path d="M52 39 v-3 M52 56 v-3 M45 46 h-3 M62 46 h-3" stroke="#ff3b5c" strokeWidth="1.6" />
+      <defs>
+        <linearGradient id="gi-shoot-sky" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#3b1d6e" />
+          <stop offset="0.55" stopColor="#ff5f6d" />
+          <stop offset="1" stopColor="#ffc371" />
+        </linearGradient>
+        <clipPath id="gi-shoot-clip">
+          <circle cx="32" cy="32" r="28" />
+        </clipPath>
+      </defs>
+      <circle cx="32" cy="32" r="28" fill="url(#gi-shoot-sky)" />
+      <g clipPath="url(#gi-shoot-clip)">
+        <circle cx="32" cy="44" r="9" fill="#ffe08a" opacity="0.9" />
+        {/* The skyline: towers, a round tower and roofs with water heaters. */}
+        <path
+          d="M4 60 V44 h7 v-6 h5 v10 h4 V30 h7 v18 h3 V40 a5 5 0 0 1 10 0 V48 h4 V34 h6 v14 h5 v-8 h6 V60 Z"
+          fill="#1a1030"
+        />
+        <rect x="8" y="35" width="4" height="3" rx="1" fill="#1a1030" />
+        <rect x="47" y="31" width="5" height="3" rx="1" fill="#1a1030" />
+        {[
+          [22, 34],
+          [24, 40],
+          [50, 38],
+          [50, 43],
+        ].map(([x, y]) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width="2" height="2" fill="#ffd36b" />
+        ))}
+      </g>
+      <circle cx="32" cy="32" r="28" fill="none" stroke="#ff8a1f" strokeWidth="2.5" />
+      {/* Crosshair. */}
+      <g stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" fill="none">
+        <circle cx="32" cy="26" r="11" />
+        <path d="M32 11 v7 M32 34 v7 M17 26 h7 M40 26 h7" />
+      </g>
+      <circle cx="32" cy="26" r="2.6" fill="#ff3b5c" />
+      {/* A tracer flying in. */}
+      <path d="M2 10 L 22 20" stroke="#ffe066" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M2 10 L 14 16" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" opacity="0.8" />
     </>
   );
 }

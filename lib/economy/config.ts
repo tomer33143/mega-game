@@ -423,15 +423,18 @@ export const MINI_PRIZE_FLOOR = 0.3;
 export const MINI_MAX_PLAYERS = 8;
 
 /**
- * Snake: arena size in world units (16:9). Small enough that a snake reads from the
- * sofa when the whole arena is on screen (about 0.75 of a unit per pixel on a TV).
+ * Snake: arena size in world units (16:9) for 4 players. Small enough that a snake
+ * reads from the sofa when the whole arena is on screen. It grows (and shrinks) with
+ * the players, by area per player, between `SNAKE_ARENA_SCALE` (`snakeArena`); the
+ * food grows with the area.
  */
 export const SNAKE_ARENA = { w: 1920, h: 1080 } as const;
+export const SNAKE_ARENA_SCALE = { min: 0.85, max: 1.4 } as const;
 /** Snake speed, units per second, and the boost multiplier. */
 export const SNAKE_SPEED = 130;
 export const SNAKE_BOOST = 1.8;
-/** Most a snake turns in one tick, degrees. */
-export const SNAKE_TURN_DEG = 4;
+/** Most a snake turns in one tick, degrees (6 = a half turn in a second, like slither). */
+export const SNAKE_TURN_DEG = 6;
 /** Length at birth and the shortest length that may still boost, world units. */
 export const SNAKE_START_LEN = 140;
 export const SNAKE_MIN_BOOST_LEN = 80;
@@ -445,17 +448,21 @@ export const SNAKE_FOOD_COUNT = 120;
 export const SNAKE_FINAL_SECONDS = 30;
 export const SNAKE_FINAL_FOOD_MULT = 2;
 
-/** Shooter: arena (a Tel Aviv rooftop), world units. */
+/**
+ * Shooter: arena (a Tel Aviv rooftop), world units, up to 4 players; bigger with more
+ * (`shooterArena`, up to ×1.35). Slowed down after the first test (it was only
+ * shooting): slower walk and bullets you can dodge, fewer shots, one more life.
+ */
 export const SHOOTER_ARENA = { w: 1600, h: 900 } as const;
 /** Walking speed at a full joystick, units per second. */
-export const SHOOTER_SPEED = 230;
+export const SHOOTER_SPEED = 165;
 /** Bullets: speed, magazine, time between shots, reload. */
-export const SHOOTER_BULLET_SPEED = 950;
-export const SHOOTER_MAGAZINE = 6;
-export const SHOOTER_FIRE_GAP_MS = 180;
-export const SHOOTER_RELOAD_MS = 2000;
+export const SHOOTER_BULLET_SPEED = 600;
+export const SHOOTER_MAGAZINE = 5;
+export const SHOOTER_FIRE_GAP_MS = 380;
+export const SHOOTER_RELOAD_MS = 2400;
 /** Life points and the blinking immunity after coming back. */
-export const SHOOTER_HP = 3;
+export const SHOOTER_HP = 4;
 export const SHOOTER_IMMUNE_MS = 1500;
 /** A new ability appears in the centre this often (when the centre is empty). */
 export const SHOOTER_ABILITY_EVERY_S = 12;

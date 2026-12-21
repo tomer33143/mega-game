@@ -448,8 +448,41 @@
 
 .catIcons {
   display: flex;
-  gap: 6px;
+  justify-content: center;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  direction: ltr;
   font-size: clamp(1.3rem, 1.8vw, 2rem);
+}
+.iconTrack {
+  display: flex;
+  flex: none;
+}
+.iconRow {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+/* Too many to fit: two copies side by side, sliding right forever (seamless). */
+.catIcons[data-scroll] {
+  justify-content: flex-start;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.catIcons[data-scroll] .iconRow {
+  padding-right: 6px;
+}
+.catIcons[data-scroll] .iconTrack {
+  animation: iconStrip var(--strip-s, 10s) linear infinite;
+}
+@keyframes iconStrip {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 
 .catIcons span[data-off] {

@@ -139,66 +139,66 @@ export function drawSnake(d: DrawCtx<PublicSnakeWorld>) {
     const pts = s.pts;
     let hx = pts[0];
     let hy = pts[1];
-    if (p && p.alive && Math.hypot(p.pts[0] - hx, p.pts[1] - hy) < 40) {
-      hx = p.pts[0] + (hx - p.pts[0]) * t;
-      hy = p.pts[1] + (hy - p.pts[1]) * t;
+    const smooth = !!p && p.alive && Math.hypot(p.pts[0] - hx, p.pts[1] - hy) < 40;
+    if (smooth) {
+      hx = p!.pts[0] + (hx - p!.pts[0]) * t;
+      hy = p!.pts[1] + (hy - p!.pts[1]) * t;
     }
+    // The whole body slides between the two steps: the head above, the tail here.
+    const body = [hx, hy, ...pts.slice(2)];
+    if (smooth) {
+      const n = p!.pts.length;
+      const tx0 = p!.pts[n - 2];
+      const ty0 = p!.pts[n - 1];
+      const m = pts.length;
+      if (Math.hypot(tx0 - pts[m - 2], ty0 - pts[m - 1]) < 40)
+        body.push(tx0 + (pts[m - 2] - tx0) * t, ty0 + (pts[m - 1] - ty0) * t);
+    }
+    const line = chaikin(chaikin(body));
     const color = colorOf(s.id);
     const blink = now - s.born < 1500 && Math.floor(now / 120) % 2 === 0;
     g.globalAlpha = blink ? 0.35 : 1;
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
-    const path = () => {
-      g.beginPath();
-      g.moveTo(hx, hy);
-      for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
-    };
-    // Dark outline, body, a light stripe.
-    path();
-    g.strokeStyle = 'rgba(0,0,0,0.55)';
-    g.lineWidth = s.r * 2 + 5;
-    g.stroke();
+    const R = s.r;
+    // Dark rim, the body, a darker band every scale, a light ridge along the back.
+    tube(g, line, R * 2 + 5, 'rgba(0,0,0,0.55)');
     if (s.boost) {
       g.shadowColor = color;
-      g.shadowBlur = 24;
+      g.shadowBlur = 26;
     }
-    path();
-    g.strokeStyle = color;
-    g.lineWidth = s.r * 2;
-    g.stroke();
+    tube(g, line, R * 2, color);
     g.shadowBlur = 0;
-    path();
-    g.strokeStyle = 'rgba(255,255,255,0.22)';
-    g.lineWidth = Math.max(2, s.r * 0.5);
-    g.setLineDash([s.r * 0.6, s.r * 1.4]);
-    g.stroke();
+    g.setLineDash([R * 0.55, R * 0.75]);
+    g.lineDashOffset = -bodyOffset(s.id, line);
+    tube(g, line, R * 1.75, 'rgba(0,0,0,0.16)', 'butt');
     g.setLineDash([]);
-    // Head and eyes, looking where it goes.
-    const dir = pts.length >= 4 ? Math.atan2(hy - pts[3], hx - pts[2]) : 0;
+    g.lineDashOffset = 0;
+    tube(g, offsetLine(line, -R * 0.32), R * 0.55, 'rgba(255,255,255,0.28)');
+    // Head: a little wider than the body, eyes looking where it goes.
+    const dir = line.length >= 4 ? Math.atan2(hy - line[3], hx - line[2]) : 0;
+    g.save();
+    g.translate(hx, hy);
+    g.rotate(dir);
     g.fillStyle = color;
     g.beginPath();
-    g.arc(hx, hy, s.r * 1.15, 0, Math.PI * 2);
+    g.ellipse(R * 0.1, 0, R * 1.25, R * 1.12, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    g.beginPath();
+    g.ellipse(R * 0.2, -R * 0.35, R * 0.8, R * 0.4, 0, 0, Math.PI * 2);
     g.fill();
     for (const side of [-1, 1]) {
-      const ex =
-        hx + Math.cos(dir) * s.r * 0.45 + Math.cos(dir + (side * Math.PI) / 2) * s.r * 0.55;
-      const ey =
-        hy + Math.sin(dir) * s.r * 0.45 + Math.sin(dir + (side * Math.PI) / 2) * s.r * 0.55;
+      const ex = R * 0.45;
+      const ey = side * R * 0.55;
       g.fillStyle = '#fff';
       g.beginPath();
-      g.arc(ex, ey, s.r * 0.38, 0, Math.PI * 2);
+      g.arc(ex, ey, R * 0.42, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = '#111';
       g.beginPath();
-      g.arc(
-        ex + Math.cos(dir) * s.r * 0.14,
-        ey + Math.sin(dir) * s.r * 0.14,
-        s.r * 0.2,
-        0,
-        Math.PI * 2,
-      );
+      g.arc(ex + R * 0.16, ey, R * 0.22, 0, Math.PI * 2);
       g.fill();
     }
+    g.restore();
     g.globalAlpha = 1;
     labels.push({ x: hx, y: hy, r: s.r, id: s.id, asleep: s.asleep });
   }
@@ -229,6 +229,89 @@ export function drawSnake(d: DrawCtx<PublicSnakeWorld>) {
     g.strokeText(text, sx, sy);
     g.fillStyle = '#fff';
     g.fillText(text, sx, sy);
+  }
+}
+
+/** Chaikin's corner cutting (keeps both ends): a polyline becomes a smooth curve. */
+function chaikin(p: number[]): number[] {
+  if (p.length < 6) return p;
+  const out = [p[0], p[1]];
+  for (let i = 0; i + 3 < p.length; i += 2) {
+    const ax = p[i];
+    const ay = p[i + 1];
+    const bx = p[i + 2];
+    const by = p[i + 3];
+    out.push(
+      ax * 0.75 + bx * 0.25,
+      ay * 0.75 + by * 0.25,
+      ax * 0.25 + bx * 0.75,
+      ay * 0.25 + by * 0.75,
+    );
+  }
+  out.push(p[p.length - 2], p[p.length - 1]);
+  return out;
+}
+
+/** The line moved sideways (a highlight along the back), by the local normal. */
+function offsetLine(p: number[], d: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < p.length; i += 2) {
+    const j = Math.min(i + 2, p.length - 2);
+    const k = Math.max(i - 2, 0);
+    const dx = p[j] - p[k];
+    const dy = p[j + 1] - p[k + 1];
+    const l = Math.hypot(dx, dy) || 1;
+    out.push(p[i] - (dy / l) * d, p[i + 1] + (dx / l) * d);
+  }
+  return out;
+}
+
+/** Where the scale bands start, so they stay on the body as it slides (not on the floor). */
+const travelled = new Map<string, { x: number; y: number; d: number }>();
+function bodyOffset(id: string, line: number[]): number {
+  const last = travelled.get(id);
+  const x = line[0];
+  const y = line[1];
+  let d = last?.d ?? 0;
+  if (last) {
+    const step = Math.hypot(x - last.x, y - last.y);
+    if (step < 60) d += step;
+  }
+  travelled.set(id, { x, y, d });
+  return d;
+}
+
+/**
+ * Strokes a body along `line`, full width for the first 70% and thinning to 45% at
+ * the tail (a few pieces, each one path), like the snakes in slither.
+ */
+function tube(
+  g: CanvasRenderingContext2D,
+  line: number[],
+  width: number,
+  style: string,
+  cap: CanvasLineCap = 'round',
+) {
+  g.strokeStyle = style;
+  g.lineCap = cap;
+  g.lineJoin = 'round';
+  const n = line.length / 2;
+  if (n < 2) return;
+  const cut = Math.max(2, Math.floor(n * 0.7));
+  const stroke = (from: number, to: number, w: number) => {
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(line[from * 2], line[from * 2 + 1]);
+    for (let i = from + 1; i <= to; i++) g.lineTo(line[i * 2], line[i * 2 + 1]);
+    g.stroke();
+  };
+  stroke(0, Math.min(cut, n - 1), width);
+  const pieces = 6;
+  for (let k = 0; k < pieces; k++) {
+    const a = cut + Math.floor(((n - 1 - cut) * k) / pieces);
+    const b = cut + Math.floor(((n - 1 - cut) * (k + 1)) / pieces);
+    if (b <= a) continue;
+    stroke(a, b, width * (1 - 0.55 * ((k + 1) / pieces)));
   }
 }
 

@@ -12,7 +12,7 @@ import type {
 } from '@/lib/protocol/minigames';
 import { InputAction } from '@/lib/minigames/core';
 import { lineOfSight } from './engine';
-import { CENTER, COVER, WAYPOINTS } from './map';
+import { shooterMap, ShooterMap } from './map';
 import { circleRect } from '@/lib/minigames/core';
 
 /**
@@ -27,18 +27,18 @@ import { circleRect } from '@/lib/minigames/core';
 const deg = (d: number) => (d * Math.PI) / 180;
 
 /** A walk direction toward (tx,ty) that does not run into cover right away. */
-function steer(x: number, y: number, tx: number, ty: number): number {
+function steer(m: ShooterMap, x: number, y: number, tx: number, ty: number): number {
   const want = Math.atan2(ty - y, tx - x);
   for (const off of [0, 35, -35, 70, -70, 110, -110]) {
     const a = want + deg(off);
     const px = x + Math.cos(a) * 60;
     const py = y + Math.sin(a) * 60;
     if (
-      !COVER.some((c) => circleRect(px, py, 20, c)) &&
+      !m.cover.some((c) => circleRect(px, py, 20, c)) &&
       px > 20 &&
       py > 20 &&
-      px < 1580 &&
-      py < 880
+      px < m.w - 20 &&
+      py < m.h - 20
     )
       return a;
   }
@@ -58,6 +58,7 @@ export const shooterBot: BotModule<
     if (pub.phase === 'ready') return me.ready ? null : { action: { type: 'ready' }, delayMs: 900 };
     if (pub.phase !== 'play' || !pub.world || !me.alive) return null;
     const w = pub.world;
+    const M = shooterMap(w.arena);
     const self = w.players.find((p) => p.id === botId);
     if (!self) return null;
     const rng = ctx.rng;
@@ -67,7 +68,7 @@ export const shooterBot: BotModule<
       .map((e) => ({ e, d: Math.hypot(e.x - self.x, e.y - self.y) }))
       .sort((a, b) => a.d - b.d);
     const seen = byDist.find(
-      ({ e, d }) => d < 780 && ctx.now >= e.immuneUntil && lineOfSight(self.x, self.y, e.x, e.y),
+      ({ e, d }) => d < 780 && ctx.now >= e.immuneUntil && lineOfSight(self.x, self.y, e.x, e.y, M),
     );
     const nearest = byDist[0];
 
@@ -76,7 +77,7 @@ export const shooterBot: BotModule<
     let why: string;
     if (me.hp <= 1 && nearest && nearest.d < 420) {
       // Back off: the waypoint farthest from the nearest enemy.
-      target = WAYPOINTS.reduce((a, b) =>
+      target = M.waypoints.reduce((a, b) =>
         Math.hypot(b.x - nearest.e.x, b.y - nearest.e.y) >
         Math.hypot(a.x - nearest.e.x, a.y - nearest.e.y)
           ? b
@@ -84,7 +85,7 @@ export const shooterBot: BotModule<
       );
       why = 'נסוג/ה לכיסוי';
     } else if (w.pickup && !me.ability && (!nearest || nearest.d > 180 || level !== 'shark')) {
-      target = CENTER;
+      target = M.center;
       why = 'הולך/ת ליכולת';
     } else if (seen) {
       // Keep a fighting distance and move sideways.
@@ -98,7 +99,7 @@ export const shooterBot: BotModule<
       why = 'יורה';
     } else {
       // Patrol between cover spots, a new one every few seconds.
-      const pick = WAYPOINTS[(Math.floor(w.beat / 5) + self.seat * 3) % WAYPOINTS.length];
+      const pick = M.waypoints[(Math.floor(w.beat / 5) + self.seat * 3) % M.waypoints.length];
       target =
         nearest && level !== 'easy'
           ? { x: (pick.x + nearest.e.x) / 2, y: (pick.y + nearest.e.y) / 2 }
@@ -106,7 +107,7 @@ export const shooterBot: BotModule<
       why = 'מסתובב/ת';
     }
     const close = Math.hypot(target.x - self.x, target.y - self.y) < 25;
-    const walk = close ? null : steer(self.x, self.y, target.x, target.y);
+    const walk = close ? null : steer(M, self.x, self.y, target.x, target.y);
     const speed = close ? 0 : level === 'easy' ? 0.75 : 1;
 
     // Aim and shoot.

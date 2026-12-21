@@ -1,6 +1,7 @@
 import {
   MINI_RESPAWN_SECONDS,
   SNAKE_ARENA,
+  SNAKE_ARENA_SCALE,
   SNAKE_BOOST,
   SNAKE_BOOST_COST,
   SNAKE_FINAL_FOOD_MULT,
@@ -73,6 +74,8 @@ export interface Food {
 
 export interface SnakeWorld {
   rs: number;
+  /** The arena's size (by the number of players; missing in old backups). */
+  arena?: { w: number; h: number };
   /** Host time of the round's end (double food in the last seconds). */
   endsAt: number;
   snakes: Record<string, Snake>;
@@ -85,8 +88,21 @@ export const radiusOf = (len: number) =>
   12 + Math.min(10, Math.max(0, len - SNAKE_START_LEN) / 140);
 export const scoreOf = (len: number) => Math.round(len / 10);
 
-const W = SNAKE_ARENA.w;
-const H = SNAKE_ARENA.h;
+/** The arena for `n` players: the same area per player as 4 on 1920×1080, within bounds. */
+export function snakeArena(n: number): { w: number; h: number } {
+  const k = Math.min(
+    SNAKE_ARENA_SCALE.max,
+    Math.max(SNAKE_ARENA_SCALE.min, Math.sqrt(Math.max(1, n) / 4)),
+  );
+  return { w: Math.round(SNAKE_ARENA.w * k), h: Math.round(SNAKE_ARENA.h * k) };
+}
+
+const arenaOf = (world: SnakeWorld) => world.arena ?? SNAKE_ARENA;
+/** Food kept on the arena: the same density on every size. */
+export const foodCountOf = (world: SnakeWorld) => {
+  const a = arenaOf(world);
+  return Math.round((SNAKE_FOOD_COUNT * a.w * a.h) / (SNAKE_ARENA.w * SNAKE_ARENA.h));
+};
 
 /** A straight body of `len` behind a head at (x,y) facing `dir`. */
 function straightBody(x: number, y: number, dir: number, len: number): number[] {
@@ -124,6 +140,7 @@ export function bodyLength(pts: number[]): number {
 
 /** Where a new snake may start: far from the others (best of a few tries). */
 function freeSpot(world: SnakeWorld, rand: StepRandom): { x: number; y: number; dir: number } {
+  const { w: W, h: H } = arenaOf(world);
   let best = { x: W / 2, y: H / 2, dir: 0 };
   let bestD = -1;
   for (let k = 0; k < 14; k++) {
@@ -173,7 +190,8 @@ export function spawnSnake(
   };
 }
 
-function spawnFood(rand: StepRandom): Food {
+function spawnFood(world: SnakeWorld, rand: StepRandom): Food {
+  const { w: W, h: H } = arenaOf(world);
   return {
     x: r1(rand.range(40, W - 40)),
     y: r1(rand.range(40, H - 40)),
@@ -188,11 +206,18 @@ export function newWorld(
   seed: number,
 ): SnakeWorld {
   const rand = new StepRandom(seed);
-  const world: SnakeWorld = { rs: 0, endsAt, snakes: {}, food: [], events: [] };
+  const world: SnakeWorld = {
+    rs: 0,
+    arena: snakeArena(playerIds.length),
+    endsAt,
+    snakes: {},
+    food: [],
+    events: [],
+  };
   playerIds.forEach((id, seat) => {
     world.snakes[id] = spawnSnake(world, id, seat, at, rand);
   });
-  for (let i = 0; i < SNAKE_FOOD_COUNT; i++) world.food.push(spawnFood(rand));
+  for (let i = 0, n = foodCountOf(world); i < n; i++) world.food.push(spawnFood(world, rand));
   world.rs = rand.rs;
   return world;
 }
@@ -216,6 +241,7 @@ export function stepSnake(
   since: number,
 ): SnakeWorld {
   const rand = new StepRandom(world.rs);
+  const { w: AW, h: AH } = arenaOf(world);
   const snakes: Record<string, Snake> = {};
   const food = world.food.slice();
   const events = world.events.filter((e) => at - e.at < 4000);
@@ -283,7 +309,7 @@ export function stepSnake(
     const hy = s.pts[1];
     const r = radiusOf(s.len);
     // The wall.
-    if (hx < r || hy < r || hx > W - r || hy > H - r) {
+    if (hx < r || hy < r || hx > AW - r || hy > AH - r) {
       dead.set(s.id, null);
       continue;
     }
@@ -363,11 +389,19 @@ export function stepSnake(
   // 4. Food keeps its density (two new pellets a tick at most).
   let natural = 0;
   for (const f of food) if (!f.d) natural++;
-  for (let k = 0; k < 2 && natural < SNAKE_FOOD_COUNT; k++, natural++) food.push(spawnFood(rand));
+  const target = foodCountOf(world);
+  for (let k = 0; k < 2 && natural < target; k++, natural++) food.push(spawnFood(world, rand));
   // Dropped food fades out of the count once there is a lot of it.
-  if (food.length > SNAKE_FOOD_COUNT * 3) food.splice(0, food.length - SNAKE_FOOD_COUNT * 3);
+  if (food.length > target * 3) food.splice(0, food.length - target * 3);
 
-  const out: SnakeWorld = { rs: rand.rs, endsAt: world.endsAt, snakes, food, events };
+  const out: SnakeWorld = {
+    rs: rand.rs,
+    arena: world.arena,
+    endsAt: world.endsAt,
+    snakes,
+    food,
+    events,
+  };
   // 5. Back in the game.
   for (const s of Object.values(snakes))
     if (!s.alive && s.respawnAt !== null && s.respawnAt <= at)

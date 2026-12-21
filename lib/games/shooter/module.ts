@@ -55,7 +55,7 @@ export const shooterModule = makeRealtimeModule<
     const bullets: number[] = [];
     for (const b of world.bullets) bullets.push(b.x, b.y, b.vx, b.vy, b.seat);
     return {
-      arena: SHOOTER_ARENA,
+      arena: world.arena ?? SHOOTER_ARENA,
       players: Object.values(world.players).map((p) => ({
         id: p.id,
         alive: p.alive,
