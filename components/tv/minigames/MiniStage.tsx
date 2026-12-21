@@ -6,6 +6,8 @@ import type {
   PublicPlayer,
   PublicShooterWorld,
   PublicSnakeWorld,
+  PublicSoccerWorld,
+  SoccerSide,
 } from '@/lib/protocol';
 import { STEP_MS } from '@/lib/minigames/core';
 import { SNAKE_FINAL_SECONDS } from '@/lib/economy/config';
@@ -15,6 +17,7 @@ import { GameIcon } from '@/components/games/GameIcon';
 import { debugEnabled } from '@/lib/debug/log';
 import { drawSnake, resetSnakeCamera } from './drawSnake';
 import { drawShooter } from './drawShooter';
+import { drawSoccer, resetSoccerPitch, TEAM_COLOR } from './drawSoccer';
 import styles from './MiniStage.module.css';
 
 /**
@@ -48,7 +51,19 @@ const fmt = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-export function MiniStage({ view, players }: { view: PublicMiniState; players: PublicPlayer[] }) {
+const TITLE: Record<string, string> = { snake: 'נחשים', shooter: 'קרב על הגג', soccer: 'כדורגל' };
+const TEAM_NAME: Record<SoccerSide, string> = { red: 'האדומים', blue: 'הכחולים' };
+
+export function MiniStage({
+  view,
+  players,
+  onHostAction,
+}: {
+  view: PublicMiniState;
+  players: PublicPlayer[];
+  /** The TV's own game actions (soccer: "split us"). */
+  onHostAction?: (action: unknown) => void;
+}) {
   const boxRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewRef = useRef(view);
@@ -80,6 +95,7 @@ export function MiniStage({ view, players }: { view: PublicMiniState; players: P
     const ro = new ResizeObserver(size);
     ro.observe(box);
     resetSnakeCamera();
+    resetSoccerPitch();
     let frameCount = 0;
     let fpsAt = performance.now();
     const colorOf = (id: string) => lookRef.current.get(id)?.color ?? '#999';
@@ -109,6 +125,7 @@ export function MiniStage({ view, players }: { view: PublicMiniState; players: P
         nameOf,
       };
       if (curView.kind === 'snake') drawSnake({ ...base, cur: world as PublicSnakeWorld });
+      else if (curView.kind === 'soccer') drawSoccer({ ...base, cur: world as PublicSoccerWorld });
       else drawShooter({ ...base, cur: world as PublicShooterWorld });
       frameCount += 1;
       const pn = performance.now();
@@ -136,8 +153,10 @@ export function MiniStage({ view, players }: { view: PublicMiniState; players: P
   const final = view.kind === 'snake' && left !== null && left <= SNAKE_FINAL_SECONDS * 1000;
   const board = view.board;
   const events = (
-    (view.world as { events?: Array<{ at: number; killer: string | null; victim: string }> })
-      ?.events ?? []
+    view.kind === 'soccer'
+      ? []
+      : ((view.world as { events?: Array<{ at: number; killer: string | null; victim: string }> })
+          ?.events ?? [])
   )
     .filter((e) => now - e.at < 6000)
     .slice(-5);
@@ -147,20 +166,38 @@ export function MiniStage({ view, players }: { view: PublicMiniState; players: P
     return l && l.mode === 'room' && now - l.lastInputAt < 3000;
   });
   const shooter = view.kind === 'shooter';
+  const soccer = view.kind === 'soccer';
+  const sw = soccer ? (view.world as PublicSoccerWorld | undefined) : undefined;
+  const lastGoal = sw && sw.moment === 'goal' ? sw.events[sw.events.length - 1] : null;
+  const teams = view.teams ?? {};
+  const score = view.score ?? { red: 0, blue: 0 };
 
   return (
     <div className={styles.stage} data-kind={view.kind}>
       <div className={styles.top}>
         <span className={styles.title}>
           <GameIcon id={view.kind as 'snake'} size="1.6em" />
-          {shooter ? 'קרב על הגג' : 'נחשים'}
+          {TITLE[view.kind] ?? ''}
         </span>
+        {soccer && (
+          <span className={styles.scoreBox} dir="ltr">
+            <i style={{ background: TEAM_COLOR.red }}>{TEAM_NAME.red}</i>
+            <b>{score.red}</b>
+            <span>:</span>
+            <b>{score.blue}</b>
+            <i style={{ background: TEAM_COLOR.blue }}>{TEAM_NAME.blue}</i>
+          </span>
+        )}
         <span className={styles.clock} data-final={final ? '' : undefined}>
           {left !== null ? `⏱ ${fmt(left)}` : ''}
           {final && <b className={styles.finalTag}>🔥 אוכל כפול!</b>}
         </span>
         <span className={styles.hint}>
-          {shooter ? 'פגיעות פחות פסילות · יכולת באמצע כל 12 שניות' : 'הנקודות: האורך הכי גדול'}
+          {soccer
+            ? 'האדומים תוקפים ימינה ⬅ ➡ הכחולים שמאלה'
+            : shooter
+              ? 'פגיעות פחות פסילות · יכולת באמצע כל 12 שניות'
+              : 'הנקודות: האורך הכי גדול'}
         </span>
       </div>
 
@@ -192,7 +229,72 @@ export function MiniStage({ view, players }: { view: PublicMiniState; players: P
               🐢 חיבור איטי: {slow.map((id) => byId.get(id)?.name).join(', ')}
             </div>
           )}
-          {view.phase === 'ready' && (
+          {lastGoal && (
+            <div
+              className={styles.goal}
+              key={lastGoal.at}
+              style={{ ['--team' as string]: TEAM_COLOR[lastGoal.team] }}
+            >
+              <b>{lastGoal.own ? 'גול עצמי!' : 'גוֹל!'}</b>
+              <span>
+                {lastGoal.scorer && (
+                  <span style={{ color: byId.get(lastGoal.scorer)?.color }}>
+                    {byId.get(lastGoal.scorer)?.name}
+                  </span>
+                )}
+                {lastGoal.assist && <> · בישול: {byId.get(lastGoal.assist)?.name}</>}
+              </span>
+              <small dir="ltr">
+                {score.red} : {score.blue}
+              </small>
+            </div>
+          )}
+          {soccer && view.phase === 'ready' && (
+            <div className={styles.cover}>
+              <b>⚽ בוחרים קבוצה בטלפון, ומסובבים לרוחב</b>
+              <div className={styles.teams}>
+                {(['red', 'blue'] as const).map((side) => (
+                  <div
+                    key={side}
+                    className={styles.teamCol}
+                    style={{ ['--team' as string]: TEAM_COLOR[side] }}
+                  >
+                    <h3>{side === 'red' ? 'הקבוצה האדומה' : 'הקבוצה הכחולה'}</h3>
+                    {view.playerIds
+                      .filter((id) => teams[id] === side)
+                      .map((id) => {
+                        const p = byId.get(id);
+                        const ok = view.ready.includes(id);
+                        return (
+                          <span key={id} className={styles.teamChip}>
+                            <span className={styles.av34}>
+                              {p && <Avatar value={p.avatar} color={p.color} />}
+                            </span>
+                            <span>{p?.name}</span>
+                            <i>{ok ? '✅' : '⏳'}</i>
+                          </span>
+                        );
+                      })}
+                  </div>
+                ))}
+              </div>
+              {view.teamsProblem && <span className={styles.problem}>⚠️ {view.teamsProblem}</span>}
+              {onHostAction && (
+                <button
+                  type="button"
+                  className={styles.splitBtn}
+                  onClick={() => onHostAction({ type: 'split' })}
+                >
+                  🎲 חלק אותנו
+                </button>
+              )}
+              <small>
+                מתחילים כשכולם מוכנים והקבוצות הוגנות, או בעוד{' '}
+                {Math.max(0, Math.ceil((view.readyUntil - now) / 1000))} שניות
+              </small>
+            </div>
+          )}
+          {!soccer && view.phase === 'ready' && (
             <div className={styles.cover}>
               <b>📱 מסך מלא ומסובבים את הטלפון לרוחב</b>
               <div className={styles.readyRow}>
@@ -253,13 +355,19 @@ export function MiniStage({ view, players }: { view: PublicMiniState; players: P
                   {p && <Avatar value={p.avatar} color={p.color} />}
                 </span>
                 <span className={styles.name} style={{ color: p?.color }}>
+                  {soccer && (
+                    <i
+                      className={styles.teamDot}
+                      style={{ background: TEAM_COLOR[teams[r.id] ?? 'red'] }}
+                    />
+                  )}
                   {p?.name}
                 </span>
                 <b className={styles.score} dir="ltr">
                   {r.score < 0 ? `−${-r.score}` : r.score}
                 </b>
                 <small className={styles.sub}>
-                  {shooter ? `${r.kills}/${r.deaths}` : `⚔️${r.kills}`}
+                  {soccer ? `🅰️${r.deaths}` : shooter ? `${r.kills}/${r.deaths}` : `⚔️${r.kills}`}
                   {!r.alive && ' 💀'}
                 </small>
               </li>

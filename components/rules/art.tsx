@@ -383,9 +383,57 @@ export const Art = {
           <circle cx="16" cy="40" r="8" fill="#ff8a1f" />
           <circle cx="104" cy="40" r="8" fill="#4da3ff" />
           <circle className={styles.bullet} cx="26" cy="40" r="2.5" fill="#ffe066" />
-          {[0, 1, 2].map((i) => (
-            <circle key={i} cx={98 + i * 6} cy="26" r="2" fill={i < 2 ? '#ff3b5c' : '#444'} />
+          {[0, 1, 2, 3].map((i) => (
+            <circle key={i} cx={95 + i * 6} cy="26" r="2" fill={i < 3 ? '#ff3b5c' : '#444'} />
           ))}
+        </svg>
+      </div>
+    );
+  },
+  soccerTeams() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <rect x="4" y="6" width="112" height="48" rx="6" fill="#1f8f3e" />
+          <rect x="4" y="6" width="56" height="48" rx="6" fill="#26a047" />
+          <path d="M60 6 V54" stroke="#fff" strokeOpacity="0.7" />
+          <rect x="0" y="22" width="5" height="16" fill="#ff3b4e" />
+          <rect x="115" y="22" width="5" height="16" fill="#2f7bff" />
+          {[18, 30, 42].map((y, i) => (
+            <circle key={y} cx={i === 1 ? 40 : 24} cy={y} r="5" fill="#ff3b4e" stroke="#fff" />
+          ))}
+          {[18, 30, 42].map((y, i) => (
+            <circle key={y} cx={i === 1 ? 80 : 96} cy={y} r="5" fill="#2f7bff" stroke="#fff" />
+          ))}
+        </svg>
+        <span className={styles.caption}>🎲 חלק אותנו</span>
+      </div>
+    );
+  },
+  soccerKick() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <rect x="4" y="6" width="112" height="48" rx="6" fill="#1f8f3e" />
+          <path d="M106 20 H118 V40 H106" fill="none" stroke="#fff" strokeWidth="2.5" />
+          <circle cx="22" cy="30" r="6" fill="#ff3b4e" stroke="#fff" />
+          <circle cx="22" cy="28.5" r="2.6" fill="#ffd23f" />
+          <circle className={styles.bullet} cx="34" cy="30" r="4" fill="#fff" stroke="#222" />
+        </svg>
+        <span className={styles.caption}>⚽ בעיטה · ➡️ מסירה</span>
+      </div>
+    );
+  },
+  soccerShove() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <rect x="4" y="6" width="112" height="48" rx="6" fill="#1f8f3e" />
+          <circle className={styles.bullet} cx="30" cy="30" r="7" fill="#ff3b4e" stroke="#fff" />
+          <circle cx="80" cy="30" r="7" fill="#2f7bff" stroke="#fff" />
+          <text x="80" y="18" textAnchor="middle" fontSize="12" className={styles.boom}>
+            💫
+          </text>
         </svg>
       </div>
     );

@@ -252,6 +252,7 @@ const miniSimBot: GameBot = (game, rng, isConnected) => {
 };
 registerBot('snake', miniSimBot);
 registerBot('shooter', miniSimBot);
+registerBot('soccer', miniSimBot);
 
 // The player in turn raises on what looks likely (own dice + a share of the rest),
 // or calls "צ'יט!", and now and then "בול!". Sometimes nobody acts.

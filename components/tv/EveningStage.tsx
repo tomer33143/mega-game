@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button, Card, FitBox } from '@/components/ui';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { houseProfit, triviaMinted } from '@/lib/economy';
-import { EveningState, isCoinFlip, toPublicEvening } from '@/lib/evening';
+import { EveningState, isCoinFlip, isRealtimeGame, toPublicEvening } from '@/lib/evening';
 import {
   PublicBlackjackState,
   PublicCrashState,
@@ -595,14 +595,14 @@ export function EveningStage({
               />
             )}
 
-            {pub.phase === 'playing' &&
-              (pub.game?.kind === 'snake' || pub.game?.kind === 'shooter') && (
-                <MiniStage
-                  key={pub.gameNumber}
-                  view={pub.game.view as PublicMiniState}
-                  players={players}
-                />
-              )}
+            {pub.phase === 'playing' && isRealtimeGame(pub.game?.kind) && (
+              <MiniStage
+                key={pub.gameNumber}
+                view={pub.game!.view as PublicMiniState}
+                players={players}
+                onHostAction={onHostGameAction}
+              />
+            )}
 
             {pub.phase === 'playing' && pub.game?.kind === 'grab' && (
               <GrabStage

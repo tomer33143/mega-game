@@ -386,3 +386,104 @@
     margin-bottom: 3.4rem;
   }
 }
+
+/* Stage 12: soccer, a kick and a pass; picking a team while getting ready. */
+.kick,
+.pass {
+  position: relative;
+  font: inherit;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  direction: rtl;
+}
+.kick span,
+.pass span {
+  font-size: 2.4rem;
+  line-height: 1;
+}
+.kick small,
+.pass small {
+  font-size: 0.8rem;
+  font-weight: 800;
+  margin-top: 0.15rem;
+}
+.kick em {
+  position: absolute;
+  top: -1.3rem;
+  white-space: nowrap;
+  font-style: normal;
+  font-size: 0.62rem;
+  opacity: 0.65;
+}
+.kick {
+  width: 7.8rem;
+  height: 7.8rem;
+  background: radial-gradient(circle at 35% 30%, #fff6, transparent 55%), var(--me);
+  box-shadow: 0 0.4rem 1.4rem color-mix(in srgb, var(--me) 55%, transparent);
+}
+.pass {
+  width: 5.6rem;
+  height: 5.6rem;
+  align-self: flex-start;
+  background: radial-gradient(circle at 35% 30%, #fff5, transparent 55%), #2bbf6a;
+  box-shadow: 0 0.4rem 1.2rem rgba(43, 191, 106, 0.4);
+}
+.kick[data-on],
+.pass[data-on] {
+  scale: 0.9;
+  filter: brightness(1.25);
+}
+.soccerScore i {
+  font-style: normal;
+}
+.layer[data-kind='soccer'] .cover {
+  inset: 6% 18%;
+}
+.teamPick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  pointer-events: auto;
+  direction: rtl;
+}
+.teamRow {
+  display: flex;
+  gap: 0.6rem;
+}
+.teamBtn {
+  font: inherit;
+  font-weight: 900;
+  font-size: 1.05rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 0.9rem;
+  color: #fff;
+  border: 2px solid var(--team);
+  background: color-mix(in srgb, var(--team) 25%, rgba(0, 0, 0, 0.4));
+}
+.teamBtn[data-on] {
+  background: var(--team);
+  box-shadow: 0 0 1.2rem var(--team);
+}
+.teamWarn {
+  color: #ffd36b;
+  font-weight: 700;
+  opacity: 1 !important;
+  max-width: 22rem;
+}
+.splitBtn {
+  font: inherit;
+  font-weight: 800;
+  font-size: 0.95rem;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+  border: 1px solid #ffcc33;
+  background: rgba(255, 204, 51, 0.15);
+  color: #ffe9a8;
+}

@@ -31,6 +31,11 @@ export interface PublicMiniState<W = unknown> {
   endsAt: number;
   board: MiniScoreRow[];
   stopAfterRound: boolean;
+  /** Soccer (stage 12): who plays for which team, and why they may not start yet. */
+  teams?: Record<string, SoccerSide>;
+  teamsProblem?: string | null;
+  /** Soccer: the score (the phones show it too). */
+  score?: Record<SoccerSide, number>;
   /** Host time of the view (phones count down from it). */
   now: number;
   /** TV only (dropped from the broadcast). */
@@ -150,4 +155,61 @@ export interface PrivateShooterState {
   now?: number;
 }
 
-export type PrivateMiniState = PrivateSnakeState | PrivateShooterState;
+// --- Soccer (stage 12) ----------------------------------------------------------------
+
+export type SoccerSide = 'red' | 'blue';
+
+export interface PublicFootballer {
+  id: string;
+  team: SoccerSide;
+  seat: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  dir: number;
+  dizzyUntil: number;
+  shoveUntil: number;
+  asleep: boolean;
+}
+
+export interface PublicSoccerWorld {
+  pitch: { w: number; h: number; goal: number };
+  players: PublicFootballer[];
+  ball: { x: number; y: number; vx: number; vy: number; roll: number; last: string | null };
+  score: Record<SoccerSide, number>;
+  moment: 'kickoff' | 'play' | 'goal';
+  momentUntil: number;
+  kickoff: SoccerSide;
+  events: Array<{
+    at: number;
+    team: SoccerSide;
+    scorer: string | null;
+    assist: string | null;
+    own: boolean;
+  }>;
+  kickAt: number;
+  bumps: Array<{ at: number; x: number; y: number }>;
+  beat: number;
+}
+
+export interface PrivateSoccerState {
+  game: 'soccer';
+  phase: MiniPhase;
+  ready: boolean;
+  /** Always true (nobody is knocked out); here for the shared gamepad. */
+  alive: boolean;
+  respawnAt: null;
+  team: SoccerSide;
+  goals: number;
+  assists: number;
+  /** Kicks and passes the host has handled (the phone's counters start here). */
+  shots: number;
+  uses: number;
+  dizzyUntil: number;
+  shoveReadyAt: number;
+  rank: number;
+  now?: number;
+}
+
+export type PrivateMiniState = PrivateSnakeState | PrivateShooterState | PrivateSoccerState;

@@ -470,6 +470,48 @@ export const SHOOTER_ABILITY_EVERY_S = 12;
 export const SHOOTER_BOMB_SECONDS = 8;
 export const SHOOTER_RICOCHET_SECONDS = 8;
 
+/**
+ * Soccer (stage 12): two teams, 4–10 players, the whole pitch on screen. The pitch for
+ * 4 players (7:4, wider than the planned 3:2: with the nets beside it this fills the TV's arena, about 1.9:1; world
+ * units) grows by (players/4)^`SOCCER_PITCH_GROWTH` (not linear: it gets more crowded
+ * with more players, so the players stay big enough to read from the sofa); the goal
+ * mouth is a share of the pitch height, 18% for 4 up to 24% for 10. Both are fixed
+ * when the round starts.
+ */
+export const SOCCER_PITCH = { w: 1400, h: 800 } as const;
+export const SOCCER_PITCH_GROWTH = 0.28;
+export const SOCCER_GOAL_SHARE = { min: 0.18, perPlayer: 0.01, max: 0.24 } as const;
+export const SOCCER_MIN_PLAYERS = 4;
+export const SOCCER_MAX_PLAYERS = 10;
+/** Picking sides and turning the phone, at most (then the teams are evened out). */
+export const SOCCER_READY_SECONDS = 35;
+/** Running speed at a full joystick, units per second, and how fast it gets there. */
+export const SOCCER_SPEED = 230;
+export const SOCCER_ACCEL = 1400;
+/** The smaller team (one player short) runs this much faster. */
+export const SOCCER_SHORT_TEAM_BONUS = 0.06;
+/** Ball: friction per second (speed × this each second), a hard kick and a pass. */
+export const SOCCER_BALL_FRICTION = 0.45;
+export const SOCCER_KICK_SPEED = 880;
+export const SOCCER_PASS_SPEED = { min: 430, max: 760 } as const;
+/** A pass looks for a teammate this far either side of where the player faces, degrees. */
+export const SOCCER_PASS_CONE_DEG = 40;
+/** Reach of a kick or pass past touching the ball, and a press held this long counts. */
+export const SOCCER_REACH = 18;
+export const SOCCER_PRESS_MS = 280;
+/** A shove (kick with no ball near): lunge, knock back, dizzy time, cool down. */
+export const SOCCER_SHOVE_SPEED = 520;
+export const SOCCER_SHOVE_KNOCK = 430;
+export const SOCCER_DIZZY_MS = 900;
+export const SOCCER_SHOVE_COOLDOWN_MS = 1500;
+/** After a goal: the celebration, then everyone back for the kick-off (seconds). */
+export const SOCCER_GOAL_PAUSE_SECONDS = 3;
+export const SOCCER_KICKOFF_SECONDS = 1.2;
+/** Prize points: a win, a draw, each goal and each assist (own goals give nothing). */
+export const SOCCER_POINTS = { win: 10, draw: 5, goal: 3, assist: 2 } as const;
+/** Soccer bots decide more often than the other mini games (the ball is quick). */
+export const BOT_SOCCER_DECIDE_MS = 250;
+
 /** Mini-game bots: a decision this often (staggered between bots), and how late they see. */
 export const BOT_MINI_DECIDE_MS = 600;
 export const BOT_MINI_LAG_MS = 250;

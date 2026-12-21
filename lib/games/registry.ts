@@ -31,6 +31,8 @@ import { snakeModule } from './snake/module';
 import { snakeBot } from './snake/bot';
 import { shooterModule } from './shooter/module';
 import { shooterBot } from './shooter/bot';
+import { soccerModule } from './soccer/module';
+import { soccerBot } from './soccer/bot';
 
 /**
  * Stage 10: a game and its bot are registered together, and the record is keyed
@@ -89,6 +91,7 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   president: registerGame({ game: presidentModule, bot: presidentBot }),
   snake: registerGame({ game: snakeModule, bot: snakeBot }),
   shooter: registerGame({ game: shooterModule, bot: shooterBot }),
+  soccer: registerGame({ game: soccerModule, bot: soccerBot }),
 };
 
 export function getGameEntry(id: string): GameEntry | null {

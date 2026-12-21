@@ -11,6 +11,7 @@ import type { Rng } from '@/lib/random';
 import type { GameModule, GameOutcome, Stoppable } from '@/lib/games/types';
 import { acceptInput, advanceFixed, isInputAction, RtInput, STEP_MS } from './core';
 import { isBotId } from '@/lib/evening/games';
+import { HOST_ID } from '@/lib/games/clue/module';
 import type { MiniPhase, PublicMiniState, MiniScoreRow } from '@/lib/protocol/minigames';
 
 /**
@@ -47,6 +48,20 @@ export interface RoundState<W> extends Stoppable {
 
 export interface RealtimeSpec<W, WPub, Priv> {
   id: string;
+  /** Fewest and most in the arena (default 2 and `MINI_MAX_PLAYERS`). */
+  minPlayers?: number;
+  maxPlayers?: number;
+  /** Longest wait for phones before the countdown (default `MINI_READY_SECONDS`). */
+  readySeconds?: number;
+  /**
+   * Other actions while waiting (soccer: pick a side, "split us"). `playerId` may be
+   * the TV (`HOST_ID`). Returns the new world, or throws with a `code`.
+   */
+  action?(world: W, playerId: string, action: unknown, state: RoundState<W>): W;
+  /** May the countdown start now (soccer: fair teams)? Default yes. */
+  canStart?(world: W): boolean;
+  /** The wait is over: last fixes before the countdown (soccer: even out the teams). */
+  closeReady?(world: W): W;
   newWorld(playerIds: string[], now: number, seed: number): W;
   /** The round starts: `endsAt` is when it ends (host time). */
   onPlay(world: W, at: number, endsAt: number): W;
@@ -59,6 +74,8 @@ export interface RealtimeSpec<W, WPub, Priv> {
   /** What the TV draws (left out of the broadcast to the phones). */
   publicWorld(world: W, now: number, state: RoundState<W>): WPub;
   privateView(state: RoundState<W>, playerId: string, now: number): Priv;
+  /** More for the public view (soccer: teams and score), sent to the phones too. */
+  publicExtra?(world: W): Partial<PublicMiniState<WPub>>;
 }
 
 export function makeRealtimeModule<W, WPub, Priv>(
@@ -67,22 +84,21 @@ export function makeRealtimeModule<W, WPub, Priv>(
   return {
     id: spec.id,
     kind: 'prize',
-    minPlayers: 2,
-    maxPlayers: MINI_MAX_PLAYERS,
+    minPlayers: spec.minPlayers ?? 2,
+    maxPlayers: spec.maxPlayers ?? MINI_MAX_PLAYERS,
     start(ctx) {
+      const max = spec.maxPlayers ?? MINI_MAX_PLAYERS;
       const seed = Math.floor(ctx.rng() * 2 ** 31);
-      // At most 8 in the arena: people first, then bots; the rest watch the TV.
+      // At most 8 in the arena (soccer 10): people first, then bots; the rest watch the TV.
       const people = ctx.playerIds.filter((id) => !isBotId(id));
-      const chosen = new Set(
-        [...people, ...ctx.playerIds.filter(isBotId)].slice(0, MINI_MAX_PLAYERS),
-      );
+      const chosen = new Set([...people, ...ctx.playerIds.filter(isBotId)].slice(0, max));
       const playerIds = ctx.playerIds.filter((id) => chosen.has(id));
       return {
         kind: spec.id,
         playerIds,
         phase: 'ready',
         ready: [],
-        readyUntil: ctx.now + MINI_READY_SECONDS * 1000,
+        readyUntil: ctx.now + (spec.readySeconds ?? MINI_READY_SECONDS) * 1000,
         countdownEnds: 0,
         startedAt: 0,
         endsAt: 0,
@@ -93,6 +109,17 @@ export function makeRealtimeModule<W, WPub, Priv>(
       };
     },
     onAction(state, playerId, action, ctx) {
+      const a0 = action as { type?: string };
+      if (
+        spec.action &&
+        state.phase === 'ready' &&
+        a0?.type !== 'ready' &&
+        a0?.type !== 'input' &&
+        (playerId === HOST_ID || state.playerIds.includes(playerId))
+      ) {
+        const world = spec.action(state.world, playerId, action, state);
+        return world === state.world ? state : { ...state, world };
+      }
       if (!state.playerIds.includes(playerId)) throw err('NOT_IN_GAME');
       if (isInputAction(action)) {
         const inputs = acceptInput(state.inputs, playerId, action, ctx.now);
@@ -151,6 +178,7 @@ export function makeRealtimeModule<W, WPub, Priv>(
         stopAfterRound: !!state.stopAfterRound,
         now,
         world: spec.publicWorld(state.world, now, state),
+        ...(spec.publicExtra ? spec.publicExtra(state.world) : {}),
       };
     },
     privateView(state, playerId, now) {
@@ -182,8 +210,14 @@ export function tickRound<W, WPub, Priv>(
   let s = state;
   if (s.phase === 'ready') {
     const waiting = s.playerIds.filter((id) => isConnected(id) && !s.ready.includes(id));
-    if (now < s.readyUntil && waiting.length) return s;
-    s = { ...s, phase: 'countdown', countdownEnds: now + MINI_COUNTDOWN_SECONDS * 1000 };
+    const fair = spec.canStart ? spec.canStart(s.world) : true;
+    if (now < s.readyUntil && (waiting.length || !fair)) return s;
+    s = {
+      ...s,
+      phase: 'countdown',
+      countdownEnds: now + MINI_COUNTDOWN_SECONDS * 1000,
+      world: spec.closeReady ? spec.closeReady(s.world) : s.world,
+    };
   }
   if (s.phase === 'countdown') {
     if (now < s.countdownEnds) return s;

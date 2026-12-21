@@ -28,6 +28,7 @@ export type GameId =
   | 'president'
   | 'snake'
   | 'shooter'
+  | 'soccer'
   | 'impostor'
   | 'poker'
   | 'mafia';
@@ -234,6 +235,18 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     realtime: true,
     minPlayers: 2,
     blurb: 'יורים, מתחבאים ותופסים יכולות על גג בתל אביב',
+  },
+  // Stage 12: the first team game in the category.
+  soccer: {
+    id: 'soccer',
+    name: 'כדורגל',
+    emoji: '🥅',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    realtime: true,
+    minPlayers: 4,
+    blurb: 'אדומים נגד כחולים: בועטים, מוסרים ודוחפים',
   },
   grab: {
     id: 'grab',

@@ -722,6 +722,100 @@ function Shooter() {
   );
 }
 
+function Soccer() {
+  // A ball flying into a goal net over a striped pitch, a red and a blue player below.
+  const pent = (cx: number, cy: number, r: number, rot: number) =>
+    Array.from({ length: 5 }, (_, i) => {
+      const a = rot + (i * Math.PI * 2) / 5;
+      return `${(cx + Math.cos(a) * r).toFixed(2)},${(cy + Math.sin(a) * r).toFixed(2)}`;
+    }).join(' ');
+  return (
+    <>
+      <defs>
+        <linearGradient id="gi-soc-grass" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#2fae4e" />
+          <stop offset="1" stopColor="#17752f" />
+        </linearGradient>
+        <radialGradient id="gi-soc-ball" cx="0.38" cy="0.32" r="0.75">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.7" stopColor="#e9eef2" />
+          <stop offset="1" stopColor="#aab4bd" />
+        </radialGradient>
+        <pattern id="gi-soc-net" width="4" height="4" patternUnits="userSpaceOnUse">
+          <path d="M0 0 L4 4 M4 0 L0 4" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="0.6" />
+        </pattern>
+      </defs>
+      <rect x="3" y="24" width="58" height="36" rx="7" fill="url(#gi-soc-grass)" />
+      {[0, 1, 2, 3, 4, 5].map((i) =>
+        i % 2 ? null : (
+          <rect
+            key={i}
+            x={3 + i * 9.7}
+            y="24"
+            width="9.7"
+            height="36"
+            fill="#ffffff"
+            opacity="0.08"
+          />
+        ),
+      )}
+      <path d="M32 24 V60" stroke="#fff" strokeOpacity="0.6" strokeWidth="1.2" />
+      <circle
+        cx="32"
+        cy="42"
+        r="7"
+        fill="none"
+        stroke="#fff"
+        strokeOpacity="0.6"
+        strokeWidth="1.2"
+      />
+      {/* The goal on the right: posts, crossbar and net. */}
+      <path d="M47 14 H61 V40 H47 Z" fill="url(#gi-soc-net)" />
+      <path
+        d="M47 40 V14 H61"
+        fill="none"
+        stroke="#ffffff"
+        strokeWidth="2.6"
+        strokeLinejoin="round"
+      />
+      <path d="M61 14 V40" stroke="#dfe6ec" strokeWidth="1.6" />
+      {/* Players. */}
+      <circle cx="16" cy="50" r="5" fill="#ff3b4e" stroke="#fff" strokeWidth="1.4" />
+      <circle cx="16" cy="48.6" r="2.2" fill="#ffd23f" />
+      <circle cx="40" cy="52" r="5" fill="#2f7bff" stroke="#fff" strokeWidth="1.4" />
+      <circle cx="40" cy="50.6" r="2.2" fill="#7cf2c8" />
+      {/* Speed lines and the ball. */}
+      <path
+        d="M6 22 L 24 20 M9 28 L 23 26 M12 16 L 25 16"
+        stroke="#fff"
+        strokeOpacity="0.85"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <ellipse cx="36" cy="34" rx="9" ry="3" fill="#000" opacity="0.25" />
+      <circle
+        cx="35"
+        cy="19"
+        r="10.5"
+        fill="url(#gi-soc-ball)"
+        stroke="#1c232b"
+        strokeWidth="1.2"
+      />
+      <polygon points={pent(35, 19, 4, -Math.PI / 2)} fill="#1c232b" />
+      {[0, 1, 2, 3, 4].map((i) => {
+        const a = -Math.PI / 2 + (i * Math.PI * 2) / 5;
+        return (
+          <polygon
+            key={i}
+            points={pent(35 + Math.cos(a) * 9.2, 19 + Math.sin(a) * 9.2, 2.6, a + Math.PI / 5)}
+            fill="#1c232b"
+          />
+        );
+      })}
+    </>
+  );
+}
+
 type Icon = { svg: () => React.ReactElement } | { emoji: string };
 
 export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
@@ -753,6 +847,7 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   president: { svg: President },
   snake: { svg: Snake },
   shooter: { svg: Shooter },
+  soccer: { svg: Soccer },
 };
 
 /**

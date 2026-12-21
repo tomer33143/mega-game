@@ -269,3 +269,125 @@
   font-size: 1.7rem;
   line-height: 1;
 }
+
+/* Stage 12: soccer. */
+.scoreBox {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 900;
+}
+.scoreBox b {
+  font-size: 2.3rem;
+  min-width: 2.4rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.scoreBox i {
+  font-style: normal;
+  font-size: 1rem;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  color: #fff;
+}
+.teamDot {
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  margin-inline-end: 0.35em;
+  vertical-align: middle;
+}
+.teams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  width: min(48rem, 86%);
+}
+.teamCol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.8rem 1rem 1rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--team) 22%, rgba(0, 0, 0, 0.5));
+  border: 2px solid var(--team);
+  min-height: 8rem;
+}
+.teamCol h3 {
+  margin: 0 0 0.3rem;
+  font-size: 1.35rem;
+  color: #fff;
+}
+.teamChip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  animation: slideIn 0.25s ease-out;
+}
+.teamChip i {
+  font-style: normal;
+  margin-inline-start: auto;
+}
+.problem {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #ffd36b;
+}
+.splitBtn {
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 900;
+  padding: 0.6rem 1.6rem;
+  border-radius: 999px;
+  border: 2px solid #ffcc33;
+  background: rgba(255, 204, 51, 0.15);
+  color: #ffe9a8;
+  cursor: pointer;
+}
+.splitBtn:hover {
+  background: rgba(255, 204, 51, 0.3);
+}
+.goal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  pointer-events: none;
+  text-align: center;
+}
+.goal b {
+  font-size: 7rem;
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: 4px var(--team);
+  text-shadow:
+    0 0 2rem var(--team),
+    0 0.4rem 0 rgba(0, 0, 0, 0.4);
+  animation: goalPop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  padding-inline: 0.12em;
+}
+.goal span,
+.goal small {
+  font-size: 1.8rem;
+  font-weight: 800;
+  padding: 0.2rem 1rem;
+  border-radius: 0.6rem;
+  background: rgba(0, 0, 0, 0.55);
+  animation: slideIn 0.4s 0.2s ease-out both;
+}
+@keyframes goalPop {
+  from {
+    transform: scale(0.2) rotate(-8deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

@@ -6,6 +6,7 @@ import type {
   PrivateMiniState,
   PrivateShooterState,
   PrivateSnakeState,
+  PrivateSoccerState,
   PublicMiniState,
   RtcAnswerMessage,
   ShooterAbility,
@@ -22,9 +23,11 @@ import { openPhoneLink, packInput, type LinkStatus, type PhoneLink } from '@/lib
 import {
   MINI_INPUT_FALLBACK_HZ,
   MINI_INPUT_HZ,
+  SHOOTER_HP,
   SHOOTER_MAGAZINE,
   SHOOTER_RELOAD_MS,
 } from '@/lib/economy/config';
+import { TEAM_COLOR } from '@/components/tv/minigames/drawSoccer';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { useWakeLock } from '@/lib/wakeLock';
 import styles from './MiniController.module.css';
@@ -144,6 +147,9 @@ function Controller({
   const shooter = view.kind === 'shooter';
   const snakeMe = me && me.game === 'snake' ? (me as PrivateSnakeState) : null;
   const shootMe = me && me.game === 'shooter' ? (me as PrivateShooterState) : null;
+  const soccerMe = me && me.game === 'soccer' ? (me as PrivateSoccerState) : null;
+  const soccer = view.kind === 'soccer';
+  const myTeam = soccer ? (view.teams?.[meId] ?? soccerMe?.team ?? null) : null;
 
   // While this layer is up the page under it never scrolls or bounces.
   useEffect(() => {
@@ -199,11 +205,12 @@ function Controller({
   const inp = useRef({ x: 0, y: 0, b: 0, ax: 0, ay: 0, f: 0, u: 0, seq: 0 });
   const aimHold = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The host's counters are the floor: a reloaded phone carries on from them.
+  const counters = shootMe ?? soccerMe;
   useEffect(() => {
-    if (!shootMe) return;
-    inp.current.f = Math.max(inp.current.f, shootMe.shots);
-    inp.current.u = Math.max(inp.current.u, shootMe.uses);
-  }, [shootMe]);
+    if (!counters) return;
+    inp.current.f = Math.max(inp.current.f, counters.shots);
+    inp.current.u = Math.max(inp.current.u, counters.uses);
+  }, [counters]);
 
   const actRef = useRef(onAction);
   actRef.current = onAction;
@@ -314,13 +321,42 @@ function Controller({
     inp.current.u += 1;
   };
 
+  // Soccer: a kick (a shove when the ball is far) and a pass, both taps.
+  const [pressed, setPressed] = useState<'kick' | 'pass' | null>(null);
+  const tap = (which: 'kick' | 'pass') => (e: React.PointerEvent) => {
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+    buzz();
+    if (which === 'kick') inp.current.f += 1;
+    else inp.current.u += 1;
+    setPressed(which);
+  };
+  const untap = () => setPressed(null);
+  const teamPick = soccer && view.phase === 'ready' && (
+    <TeamPick
+      view={view}
+      meId={meId}
+      team={myTeam}
+      onTeam={(team) => {
+        buzz();
+        actRef.current({ type: 'team', team });
+      }}
+      onSplit={() => {
+        buzz();
+        actRef.current({ type: 'split' });
+      }}
+    />
+  );
+
   // --- what to show --------------------------------------------------------------------------
-  const style = { ['--me' as string]: color } as React.CSSProperties;
+  const style = {
+    ['--me' as string]: myTeam ? TEAM_COLOR[myTeam] : color,
+  } as React.CSSProperties;
   if (!fullscreen && !skipFs && view.phase !== 'over') {
     return (
       <div className={styles.layer} style={style}>
         <div className={styles.gate}>
           <b className={styles.gateTitle}>{title}</b>
+          {teamPick}
           <button
             type="button"
             className={styles.fsButton}
@@ -360,12 +396,23 @@ function Controller({
         {shootMe && (
           <span className={styles.stats}>
             <span className={styles.hearts}>
-              {[0, 1, 2].map((i) => (
+              {Array.from({ length: SHOOTER_HP }, (_, i) => (
                 <i key={i} data-on={i < shootMe.hp ? '' : undefined} />
               ))}
             </span>
             <span>🎯 {shootMe.kills}</span>
             <span>💀 {shootMe.deaths}</span>
+          </span>
+        )}
+        {soccerMe && (
+          <span className={styles.stats}>
+            <b dir="ltr" className={styles.soccerScore}>
+              <i style={{ color: TEAM_COLOR.red }}>{view.score?.red ?? 0}</i> :{' '}
+              <i style={{ color: TEAM_COLOR.blue }}>{view.score?.blue ?? 0}</i>
+            </b>
+            <span>⚽ {soccerMe.goals}</span>
+            <span>🅰️ {soccerMe.assists}</span>
+            {hostNow < soccerMe.dizzyUntil && <span>💫</span>}
           </span>
         )}
         <span className={styles.net} data-slow={open ? undefined : ''}>
@@ -413,6 +460,33 @@ function Controller({
             <small>{canBoost ? 'האצה' : 'קצר מדי'}</small>
           </button>
         )}
+        {soccer && (
+          <>
+            <button
+              type="button"
+              className={styles.pass}
+              data-on={pressed === 'pass' ? '' : undefined}
+              onPointerDown={tap('pass')}
+              onPointerUp={untap}
+              onPointerCancel={untap}
+            >
+              <span>➡️</span>
+              <small>מסירה</small>
+            </button>
+            <button
+              type="button"
+              className={styles.kick}
+              data-on={pressed === 'kick' ? '' : undefined}
+              onPointerDown={tap('kick')}
+              onPointerUp={untap}
+              onPointerCancel={untap}
+            >
+              <span>⚽</span>
+              <small>בעיטה</small>
+              <em>רחוק מהכדור: דחיפה</em>
+            </button>
+          </>
+        )}
         {shooter && shootMe && (
           <>
             <button
@@ -439,6 +513,7 @@ function Controller({
       {view.phase === 'ready' && (
         <div className={styles.cover}>
           <b>{amReady ? 'מוכנים! ✅' : 'מתכוננים...'}</b>
+          {teamPick}
           <span>
             מחכים לכולם ({readyCount}/{view.playerIds.length}) · מתחילים לבד בעוד{' '}
             {Math.max(0, Math.ceil((view.readyUntil - hostNow) / 1000))}
@@ -532,6 +607,47 @@ function FireButton({
         />
       )}
     </button>
+  );
+}
+
+function TeamPick({
+  view,
+  meId,
+  team,
+  onTeam,
+  onSplit,
+}: {
+  view: PublicMiniState;
+  meId: string;
+  team: 'red' | 'blue' | null;
+  onTeam: (t: 'red' | 'blue') => void;
+  onSplit: () => void;
+}) {
+  const teams = view.teams ?? {};
+  const count = (t: 'red' | 'blue') => view.playerIds.filter((id) => teams[id] === t).length;
+  return (
+    <div className={styles.teamPick}>
+      <div className={styles.teamRow}>
+        {(['red', 'blue'] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            className={styles.teamBtn}
+            data-on={team === t ? '' : undefined}
+            style={{ ['--team' as string]: TEAM_COLOR[t] }}
+            onClick={() => onTeam(t)}
+          >
+            {t === 'red' ? 'אדומים' : 'כחולים'} · {count(t)}
+            {team === t && ' ✓'}
+          </button>
+        ))}
+      </div>
+      {view.teamsProblem && <small className={styles.teamWarn}>⚠️ {view.teamsProblem}</small>}
+      <button type="button" className={styles.splitBtn} onClick={onSplit}>
+        🎲 חלק אותנו
+      </button>
+      <span hidden>{meId}</span>
+    </div>
   );
 }
 

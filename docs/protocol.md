@@ -203,6 +203,7 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **בקישור עצמו** (לא בערוץ החדר): `[seq, x, y, b, ax, ay, f, u]` (x, y, ax, ay כפול 100) 20 פעמים בשנייה מהטלפון, ו-`["p", t]` / `["q", t]` למדידת זמן הלוך-חזור כל שנייה.
 - **בלי קישור:** אותו קלט ב-`GAME_ACTION` עם `action: {type: 'input', seq, x, y, b, ax, ay, f, u}`, 8 פעמים בשנייה. המארח מכניס אותו ישר לעולם (בלי commit ובלי שידור), והטלוויזיה מראה "🐢 חיבור איטי". `{type: 'ready'}` ב-`GAME_ACTION` אומר שהטלפון לרוחב (ובמסך מלא).
 - **`EVENING_STATE` בלי העולם:** בזמן מיני גיים התצוגה הציבורית בשידור היא `liteMiniView` (שלב, מוכנים, זמנים, `board`, `now`), בלי `world`. את הזירה רואים רק בטלוויזיה. `GAME_PRIVATE` (אורך, חיים, תחמושת, יכולת, `respawnAt`, `now`) נשלח עד פעמיים בשנייה.
+- **כדורגל (שלב 12):** בזמן `ready`: `{type: 'team', team: 'red'|'blue'}` מהטלפון, ו-`{type: 'split'}` מהטלפון או מהטלוויזיה (`HOST_ID`). בתצוגה הציבורית (גם בשידור לטלפונים): `teams` (מי באיזו קבוצה), `teamsProblem` (למה עוד לא מתחילים, או `null`) ו-`score`. `GAME_PRIVATE` בכדורגל: קבוצה, גולים, בישולים, מונים של בעיטות ומסירות (`shots`, `uses`), `dizzyUntil`.
 - פירוט ב-[`docs/minigames.md`](minigames.md).
 
 ## 9. מראה השחקן
