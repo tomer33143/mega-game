@@ -141,7 +141,6 @@ export function BlackjackScene(props: BlackjackSceneProps) {
     const lookHome = new THREE.Vector3(0, 0, 0.1);
     const camClose = new THREE.Vector3(0, 3.9, 2.5);
     const lookClose = DEALER_CARDS.clone().add(new THREE.Vector3(0, 0.25, 0.1));
-    let wasClose = false;
     camera.position.copy(camHome);
     const lookAt = lookHome.clone();
     camera.lookAt(lookAt);
@@ -552,12 +551,6 @@ export function BlackjackScene(props: BlackjackSceneProps) {
 
       // Camera: close-up on the dealer's cards while the hole card turns and the dealer draws.
       const close = v.stage === 'dealer' && t - holeFlipAt < 6000;
-      if (close !== wasClose) {
-        // The seats leave the frame in the close-up: their labels step aside.
-        wasClose = close;
-        for (const [id, el] of propsRef.current.anchors.current)
-          if (id !== '__dealer') el.toggleAttribute('data-away', close);
-      }
       camera.position.lerp(close ? camClose : camHome, 1 - Math.pow(0.02, dt));
       lookAt.lerp(close ? lookClose : lookHome, 1 - Math.pow(0.02, dt));
       camera.lookAt(lookAt);
@@ -607,7 +600,8 @@ export function BlackjackScene(props: BlackjackSceneProps) {
           el.style.opacity = '0';
           continue;
         }
-        el.style.opacity = '1';
+        // A full table does not fit around the close-up: its labels step aside.
+        el.style.opacity = close && Object.keys(v.seats).length > 7 ? '0' : '1';
         labels.push({ id, el, rim: toScreen(onArc(s.angle, 1.04, 0.06)) });
       }
       if (labels.length)
