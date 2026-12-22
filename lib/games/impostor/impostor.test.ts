@@ -87,6 +87,9 @@ describe('the banks', () => {
     const w = { id: 'a', word: 'קרחון', hint: 'קרח', topic: 'x' };
     expect(validateWords([w]).join()).toMatch(/contain each other/);
     expect(validateWords([w, w]).join()).toMatch(/twice/);
+    const dog = { id: 'd', word: 'כלב', hint: 'חתול', topic: 'x' };
+    const cat = { id: 'c', word: 'חתול', hint: 'שינה', topic: 'x' };
+    expect(validateWords([dog, cat]).join()).toMatch(/same topic/);
     const q = { id: 'q', topic: 'x', answerKind: 'text' as const, main: 'מה?', impostor: 'מה?' };
     expect(validateQuestions([q]).join()).toMatch(/twice/);
   });

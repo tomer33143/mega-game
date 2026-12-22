@@ -277,7 +277,7 @@ export const Art = {
           <span key={i} data-red={w ? undefined : ''}>
             {w || (
               <>
-                אימפוסטר<small>רמז: חומוס</small>
+                אימפוסטר<small>רמז: דוכן</small>
               </>
             )}
           </span>

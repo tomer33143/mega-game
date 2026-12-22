@@ -37,7 +37,7 @@
 
 ## המאגרים
 
-`lib/games/impostor/banks/`: 560 מילים עם רמז (`words.he.json`) ו-266 זוגות שאלות (`questions.he.json`), והפורמט ב-`FORMAT.md`. `validateWords` ו-`validateQuestions` רצים בבדיקות. מה שכבר שוחק הערב נשמר ב-`mega_game_impostor_used_v1` ולא חוזר, ונמחק בסיום הערב.
+`lib/games/impostor/banks/`: 560 מילים עם רמז (`words.he.json`; הרמז הוא אסוציאציה רחוקה, גלידה ← קיץ, ולא מילה דומה מאותו נושא) ו-266 זוגות שאלות (`questions.he.json`), והפורמט ב-`FORMAT.md`. `validateWords` ו-`validateQuestions` רצים בבדיקות. מה שכבר שוחק הערב נשמר ב-`mega_game_impostor_used_v1` ולא חוזר, ונמחק בסיום הערב.
 
 ## קבצים
 

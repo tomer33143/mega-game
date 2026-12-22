@@ -32,6 +32,7 @@ const repeats = (list: string[]) => list.filter((x, i) => list.indexOf(x) !== i)
 /** Every problem in a word bank (empty = good). */
 export function validateWords(words: ImpostorWord[]): string[] {
   const bad: string[] = [];
+  const inTopic = new Set(words.map((w) => `${w.topic}:${w.word}`));
   for (const w of words) {
     if (!clean(w.id) || !clean(w.word) || !clean(w.hint) || !clean(w.topic)) {
       bad.push(`${w.id}: empty field or edge spaces`);
@@ -39,6 +40,9 @@ export function validateWords(words: ImpostorWord[]): string[] {
     }
     if (w.word.includes(w.hint) || w.hint.includes(w.word))
       bad.push(`${w.id}: "${w.word}" and its hint "${w.hint}" contain each other`);
+    // A hint is a far association, not another thing of the same kind (dog → bone, not cat).
+    if (inTopic.has(`${w.topic}:${w.hint}`))
+      bad.push(`${w.id}: "${w.hint}" is another word of the same topic`);
     if (w.hint.split(/\s+/).length > 2) bad.push(`${w.id}: the hint is too long`);
   }
   repeats(words.map((w) => w.word)).forEach((w) => bad.push(`word twice: ${w}`));

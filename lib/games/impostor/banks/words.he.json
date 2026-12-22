@@ -21,3361 +21,3361 @@
       "id": "IMP-FOOD-001",
       "topic": "אוכל",
       "word": "פלאפל",
-      "hint": "חומוס"
+      "hint": "דוכן"
     },
     {
       "id": "IMP-FOOD-002",
       "topic": "אוכל",
       "word": "פיצה",
-      "hint": "פסטה"
+      "hint": "משלוח"
     },
     {
       "id": "IMP-FOOD-003",
       "topic": "אוכל",
       "word": "המבורגר",
-      "hint": "נקניקייה"
+      "hint": "מנגל"
     },
     {
       "id": "IMP-FOOD-004",
       "topic": "אוכל",
       "word": "סושי",
-      "hint": "קלמארי"
+      "hint": "מקלות"
     },
     {
       "id": "IMP-FOOD-005",
       "topic": "אוכל",
       "word": "שניצל",
-      "hint": "פירה"
+      "hint": "ילדים"
     },
     {
       "id": "IMP-FOOD-006",
       "topic": "אוכל",
       "word": "שקשוקה",
-      "hint": "חביתה"
+      "hint": "בוקר"
     },
     {
       "id": "IMP-FOOD-007",
       "topic": "אוכל",
       "word": "חומוס",
-      "hint": "טחינה"
+      "hint": "ניגוב"
     },
     {
       "id": "IMP-FOOD-008",
       "topic": "אוכל",
       "word": "פסטה",
-      "hint": "ניוקי"
+      "hint": "איטליה"
     },
     {
       "id": "IMP-FOOD-009",
       "topic": "אוכל",
       "word": "גלידה",
-      "hint": "סורבה"
+      "hint": "קיץ"
     },
     {
       "id": "IMP-FOOD-010",
       "topic": "אוכל",
       "word": "שוקולד",
-      "hint": "וופל"
+      "hint": "פינוק"
     },
     {
       "id": "IMP-FOOD-011",
       "topic": "אוכל",
       "word": "עוגה",
-      "hint": "עוגייה"
+      "hint": "יום הולדת"
     },
     {
       "id": "IMP-FOOD-012",
       "topic": "אוכל",
       "word": "לחם",
-      "hint": "פיתה"
+      "hint": "מכולת"
     },
     {
       "id": "IMP-FOOD-013",
       "topic": "אוכל",
       "word": "בורקס",
-      "hint": "קרואסון"
+      "hint": "ישיבת צוות"
     },
     {
       "id": "IMP-FOOD-014",
       "topic": "אוכל",
       "word": "סלט",
-      "hint": "קולסלו"
+      "hint": "דיאטה"
     },
     {
       "id": "IMP-FOOD-015",
       "topic": "אוכל",
       "word": "מרק",
-      "hint": "נזיד"
+      "hint": "חורף"
     },
     {
       "id": "IMP-FOOD-016",
       "topic": "אוכל",
       "word": "אורז",
-      "hint": "קוסקוס"
+      "hint": "סין"
     },
     {
       "id": "IMP-FOOD-017",
       "topic": "אוכל",
       "word": "ביצה",
-      "hint": "גבינה"
+      "hint": "קליפה"
     },
     {
       "id": "IMP-FOOD-018",
       "topic": "אוכל",
       "word": "גבינה",
-      "hint": "חמאה"
+      "hint": "חורים"
     },
     {
       "id": "IMP-FOOD-019",
       "topic": "אוכל",
       "word": "חלב",
-      "hint": "יוגורט"
+      "hint": "לבן"
     },
     {
       "id": "IMP-FOOD-020",
       "topic": "אוכל",
       "word": "קפה",
-      "hint": "תה"
+      "hint": "עייפות"
     },
     {
       "id": "IMP-FOOD-021",
       "topic": "אוכל",
       "word": "בירה",
-      "hint": "יין"
+      "hint": "חברים"
     },
     {
       "id": "IMP-FOOD-022",
       "topic": "אוכל",
       "word": "לימונדה",
-      "hint": "מיץ"
+      "hint": "קרח"
     },
     {
       "id": "IMP-FOOD-023",
       "topic": "אוכל",
       "word": "בננה",
-      "hint": "תפוח"
+      "hint": "קוף"
     },
     {
       "id": "IMP-FOOD-024",
       "topic": "אוכל",
       "word": "אבטיח",
-      "hint": "מלון"
+      "hint": "חוף"
     },
     {
       "id": "IMP-FOOD-025",
       "topic": "אוכל",
       "word": "תות",
-      "hint": "פטל"
+      "hint": "אדום"
     },
     {
       "id": "IMP-FOOD-026",
       "topic": "אוכל",
       "word": "ענבים",
-      "hint": "דובדבן"
+      "hint": "אשכול"
     },
     {
       "id": "IMP-FOOD-027",
       "topic": "אוכל",
       "word": "לימון",
-      "hint": "תפוז"
+      "hint": "פרצוף"
     },
     {
       "id": "IMP-FOOD-028",
       "topic": "אוכל",
       "word": "עגבנייה",
-      "hint": "מלפפון"
+      "hint": "שוק"
     },
     {
       "id": "IMP-FOOD-029",
       "topic": "אוכל",
       "word": "בצל",
-      "hint": "שום"
+      "hint": "דמעות"
     },
     {
       "id": "IMP-FOOD-030",
       "topic": "אוכל",
       "word": "גזר",
-      "hint": "סלק"
+      "hint": "ארנב"
     },
     {
       "id": "IMP-FOOD-031",
       "topic": "אוכל",
       "word": "חציל",
-      "hint": "קישוא"
+      "hint": "סגול"
     },
     {
       "id": "IMP-FOOD-032",
       "topic": "אוכל",
       "word": "תירס",
-      "hint": "אפונה"
+      "hint": "שדה"
     },
     {
       "id": "IMP-FOOD-033",
       "topic": "אוכל",
       "word": "פטרייה",
-      "hint": "ארטישוק"
+      "hint": "יער"
     },
     {
       "id": "IMP-FOOD-034",
       "topic": "אוכל",
       "word": "זית",
-      "hint": "חמוצים"
+      "hint": "שלום"
     },
     {
       "id": "IMP-FOOD-035",
       "topic": "אוכל",
       "word": "שווארמה",
-      "hint": "קבב"
+      "hint": "סיבוב"
     },
     {
       "id": "IMP-FOOD-036",
       "topic": "אוכל",
       "word": "נקניקייה",
-      "hint": "פסטרמה"
+      "hint": "לחמנייה"
     },
     {
       "id": "IMP-FOOD-037",
       "topic": "אוכל",
       "word": "סטייק",
-      "hint": "צלי"
+      "hint": "סכין"
     },
     {
       "id": "IMP-FOOD-038",
       "topic": "אוכל",
       "word": "דג",
-      "hint": "עוף"
+      "hint": "חכה"
     },
     {
       "id": "IMP-FOOD-039",
       "topic": "אוכל",
       "word": "עוף",
-      "hint": "הודו"
+      "hint": "שבת"
     },
     {
       "id": "IMP-FOOD-040",
       "topic": "אוכל",
       "word": "כבש",
-      "hint": "בקר"
+      "hint": "צמר"
     },
     {
       "id": "IMP-FOOD-041",
       "topic": "אוכל",
       "word": "סוכר",
-      "hint": "דבש"
+      "hint": "נמלים"
     },
     {
       "id": "IMP-FOOD-042",
       "topic": "אוכל",
       "word": "מלח",
-      "hint": "פלפל"
+      "hint": "ים"
     },
     {
       "id": "IMP-FOOD-043",
       "topic": "אוכל",
       "word": "קטשופ",
-      "hint": "מיונז"
+      "hint": "כתם"
     },
     {
       "id": "IMP-FOOD-044",
       "topic": "אוכל",
       "word": "חרדל",
-      "hint": "חזרת"
+      "hint": "צהוב"
     },
     {
       "id": "IMP-FOOD-045",
       "topic": "אוכל",
       "word": "פופקורן",
-      "hint": "בוטנים"
+      "hint": "סרט"
     },
     {
       "id": "IMP-FOOD-046",
       "topic": "אוכל",
       "word": "צ'יפס",
-      "hint": "במבה"
+      "hint": "שמן"
     },
     {
       "id": "IMP-FOOD-047",
       "topic": "אוכל",
       "word": "במבה",
-      "hint": "ביסלי"
+      "hint": "תינוק"
     },
     {
       "id": "IMP-FOOD-048",
       "topic": "אוכל",
       "word": "חלה",
-      "hint": "לחמנייה"
+      "hint": "קידוש"
     },
     {
       "id": "IMP-FOOD-049",
       "topic": "אוכל",
       "word": "דונאט",
-      "hint": "מאפין"
+      "hint": "שוטר"
     },
     {
       "id": "IMP-FOOD-050",
       "topic": "אוכל",
       "word": "פנקייק",
-      "hint": "וופל"
+      "hint": "אמריקה"
     },
     {
       "id": "IMP-FOOD-051",
       "topic": "אוכל",
       "word": "מלאווח",
-      "hint": "ג'חנון"
+      "hint": "תימן"
     },
     {
       "id": "IMP-FOOD-052",
       "topic": "אוכל",
       "word": "קובה",
-      "hint": "מג'דרה"
+      "hint": "סבתא"
     },
     {
       "id": "IMP-FOOD-053",
       "topic": "אוכל",
       "word": "סביח",
-      "hint": "לאפה"
+      "hint": "עיראק"
     },
     {
       "id": "IMP-FOOD-054",
       "topic": "אוכל",
       "word": "קרפ",
-      "hint": "בלינצ'ס"
+      "hint": "פריז"
     },
     {
       "id": "IMP-FOOD-055",
       "topic": "אוכל",
       "word": "ריבה",
-      "hint": "נוטלה"
+      "hint": "צנצנת"
     },
     {
       "id": "IMP-FOOD-056",
       "topic": "אוכל",
       "word": "קרקר",
-      "hint": "פריכית"
+      "hint": "פירורים"
     },
     {
       "id": "IMP-FOOD-057",
       "topic": "אוכל",
       "word": "שקדים",
-      "hint": "אגוזים"
+      "hint": "ט\"ו בשבט"
     },
     {
       "id": "IMP-FOOD-058",
       "topic": "אוכל",
       "word": "גרנולה",
-      "hint": "קורנפלקס"
+      "hint": "בריאות"
     },
     {
       "id": "IMP-FOOD-059",
       "topic": "אוכל",
       "word": "פודינג",
-      "hint": "מוס"
+      "hint": "כפית"
     },
     {
       "id": "IMP-FOOD-060",
       "topic": "אוכל",
       "word": "מילקשייק",
-      "hint": "סמודי"
+      "hint": "קשית"
     },
     {
       "id": "IMP-ANML-001",
       "topic": "חיות",
       "word": "כלב",
-      "hint": "חתול"
+      "hint": "עצם"
     },
     {
       "id": "IMP-ANML-002",
       "topic": "חיות",
       "word": "חתול",
-      "hint": "אוגר"
+      "hint": "שינה"
     },
     {
       "id": "IMP-ANML-003",
       "topic": "חיות",
       "word": "סוס",
-      "hint": "חמור"
+      "hint": "נסיך"
     },
     {
       "id": "IMP-ANML-004",
       "topic": "חיות",
       "word": "פרה",
-      "hint": "עז"
+      "hint": "דשא"
     },
     {
       "id": "IMP-ANML-005",
       "topic": "חיות",
       "word": "כבשה",
-      "hint": "תיש"
+      "hint": "נדודי שינה"
     },
     {
       "id": "IMP-ANML-006",
       "topic": "חיות",
       "word": "תרנגולת",
-      "hint": "ברווז"
+      "hint": "ביצים"
     },
     {
       "id": "IMP-ANML-007",
       "topic": "חיות",
       "word": "אריה",
-      "hint": "נמר"
+      "hint": "כתר"
     },
     {
       "id": "IMP-ANML-008",
       "topic": "חיות",
       "word": "פיל",
-      "hint": "קרנף"
+      "hint": "זיכרון"
     },
     {
       "id": "IMP-ANML-009",
       "topic": "חיות",
       "word": "ג'ירפה",
-      "hint": "זברה"
+      "hint": "גובה"
     },
     {
       "id": "IMP-ANML-010",
       "topic": "חיות",
       "word": "קוף",
-      "hint": "גורילה"
+      "hint": "בננה"
     },
     {
       "id": "IMP-ANML-011",
       "topic": "חיות",
       "word": "דוב",
-      "hint": "זאב"
+      "hint": "דבש"
     },
     {
       "id": "IMP-ANML-012",
       "topic": "חיות",
       "word": "שועל",
-      "hint": "תן"
+      "hint": "ערמומיות"
     },
     {
       "id": "IMP-ANML-013",
       "topic": "חיות",
       "word": "ארנב",
-      "hint": "סנאי"
+      "hint": "קוסם"
     },
     {
       "id": "IMP-ANML-014",
       "topic": "חיות",
       "word": "עכבר",
-      "hint": "חולדה"
+      "hint": "חור"
     },
     {
       "id": "IMP-ANML-015",
       "topic": "חיות",
       "word": "נחש",
-      "hint": "לטאה"
+      "hint": "ארס"
     },
     {
       "id": "IMP-ANML-016",
       "topic": "חיות",
       "word": "תנין",
-      "hint": "צב"
+      "hint": "ארנק"
     },
     {
       "id": "IMP-ANML-017",
       "topic": "חיות",
       "word": "צפרדע",
-      "hint": "סלמנדרה"
+      "hint": "נשיקה"
     },
     {
       "id": "IMP-ANML-018",
       "topic": "חיות",
       "word": "כריש",
-      "hint": "דולפין"
+      "hint": "פחד"
     },
     {
       "id": "IMP-ANML-019",
       "topic": "חיות",
       "word": "לוויתן",
-      "hint": "כריש"
+      "hint": "ענק"
     },
     {
       "id": "IMP-ANML-020",
       "topic": "חיות",
       "word": "תמנון",
-      "hint": "מדוזה"
+      "hint": "דיו"
     },
     {
       "id": "IMP-ANML-021",
       "topic": "חיות",
       "word": "דג זהב",
-      "hint": "צב"
+      "hint": "משאלה"
     },
     {
       "id": "IMP-ANML-022",
       "topic": "חיות",
       "word": "סרטן",
-      "hint": "לובסטר"
+      "hint": "הצידה"
     },
     {
       "id": "IMP-ANML-023",
       "topic": "חיות",
       "word": "נשר",
-      "hint": "בז"
+      "hint": "קרחת"
     },
     {
       "id": "IMP-ANML-024",
       "topic": "חיות",
       "word": "ינשוף",
-      "hint": "עטלף"
+      "hint": "חוכמה"
     },
     {
       "id": "IMP-ANML-025",
       "topic": "חיות",
       "word": "יונה",
-      "hint": "דרור"
+      "hint": "כיכר"
     },
     {
       "id": "IMP-ANML-026",
       "topic": "חיות",
       "word": "תוכי",
-      "hint": "קנרית"
+      "hint": "פיראט"
     },
     {
       "id": "IMP-ANML-027",
       "topic": "חיות",
       "word": "פינגווין",
-      "hint": "אנפה"
+      "hint": "חליפה"
     },
     {
       "id": "IMP-ANML-028",
       "topic": "חיות",
       "word": "טווס",
-      "hint": "ברבור"
+      "hint": "גאווה"
     },
     {
       "id": "IMP-ANML-029",
       "topic": "חיות",
       "word": "דבורה",
-      "hint": "צרעה"
+      "hint": "פרח"
     },
     {
       "id": "IMP-ANML-030",
       "topic": "חיות",
       "word": "נמלה",
-      "hint": "טרמיט"
+      "hint": "עבודה"
     },
     {
       "id": "IMP-ANML-031",
       "topic": "חיות",
       "word": "יתוש",
-      "hint": "זבוב"
+      "hint": "קיץ"
     },
     {
       "id": "IMP-ANML-032",
       "topic": "חיות",
       "word": "עכביש",
-      "hint": "עקרב"
+      "hint": "פינה"
     },
     {
       "id": "IMP-ANML-033",
       "topic": "חיות",
       "word": "פרפר",
-      "hint": "חיפושית"
+      "hint": "בטן"
     },
     {
       "id": "IMP-ANML-034",
       "topic": "חיות",
       "word": "חילזון",
-      "hint": "תולעת"
+      "hint": "גשם"
     },
     {
       "id": "IMP-ANML-035",
       "topic": "חיות",
       "word": "גמל",
-      "hint": "למה"
+      "hint": "צמא"
     },
     {
       "id": "IMP-ANML-036",
       "topic": "חיות",
       "word": "קנגורו",
-      "hint": "קואלה"
+      "hint": "אגרוף"
     },
     {
       "id": "IMP-ANML-037",
       "topic": "חיות",
       "word": "פנדה",
-      "hint": "רקון"
+      "hint": "עצלנות"
     },
     {
       "id": "IMP-ANML-038",
       "topic": "חיות",
       "word": "היפופוטם",
-      "hint": "טפיר"
+      "hint": "בוץ"
     },
     {
       "id": "IMP-ANML-039",
       "topic": "חיות",
       "word": "צבוע",
-      "hint": "נמייה"
+      "hint": "צחוק"
     },
     {
       "id": "IMP-ANML-040",
       "topic": "חיות",
       "word": "יעל",
-      "hint": "אייל"
+      "hint": "עין גדי"
     },
     {
       "id": "IMP-ANML-041",
       "topic": "חיות",
       "word": "שפן",
-      "hint": "נברן"
+      "hint": "פחדן"
     },
     {
       "id": "IMP-ANML-042",
       "topic": "חיות",
       "word": "קיפוד",
-      "hint": "חפרפרת"
+      "hint": "גינה"
     },
     {
       "id": "IMP-ANML-043",
       "topic": "חיות",
       "word": "חמוס",
-      "hint": "גירית"
+      "hint": "ריח"
     },
     {
       "id": "IMP-ANML-044",
       "topic": "חיות",
       "word": "לוטרה",
-      "hint": "בונה"
+      "hint": "נהר"
     },
     {
       "id": "IMP-ANML-045",
       "topic": "חיות",
       "word": "חזיר",
-      "hint": "תאו"
+      "hint": "קופה"
     },
     {
       "id": "IMP-ANML-046",
       "topic": "חיות",
       "word": "ברדלס",
-      "hint": "פומה"
+      "hint": "מרוץ"
     },
     {
       "id": "IMP-ANML-047",
       "topic": "חיות",
       "word": "שימפנזה",
-      "hint": "אורנגאוטן"
+      "hint": "ג'ונגל"
     },
     {
       "id": "IMP-ANML-048",
       "topic": "חיות",
       "word": "קרפיון",
-      "hint": "אמנון"
+      "hint": "ראש השנה"
     },
     {
       "id": "IMP-ANML-049",
       "topic": "חיות",
       "word": "סוס ים",
-      "hint": "אלמוג"
+      "hint": "אבא"
     },
     {
       "id": "IMP-ANML-050",
       "topic": "חיות",
       "word": "אלמוג",
-      "hint": "ספוג"
+      "hint": "אילת"
     },
     {
       "id": "IMP-SPRT-001",
       "topic": "ספורט",
       "word": "כדורגל",
-      "hint": "כדורסל"
+      "hint": "צעקות"
     },
     {
       "id": "IMP-SPRT-002",
       "topic": "ספורט",
       "word": "כדורסל",
-      "hint": "כדורעף"
+      "hint": "גובה"
     },
     {
       "id": "IMP-SPRT-003",
       "topic": "ספורט",
       "word": "טניס",
-      "hint": "בדמינטון"
+      "hint": "לבן"
     },
     {
       "id": "IMP-SPRT-004",
       "topic": "ספורט",
       "word": "שחייה",
-      "hint": "צלילה"
+      "hint": "כלור"
     },
     {
       "id": "IMP-SPRT-005",
       "topic": "ספורט",
       "word": "ריצה",
-      "hint": "הליכה"
+      "hint": "זיעה"
     },
     {
       "id": "IMP-SPRT-006",
       "topic": "ספורט",
       "word": "אופניים",
-      "hint": "גלגיליות"
+      "hint": "שרשרת"
     },
     {
       "id": "IMP-SPRT-007",
       "topic": "ספורט",
       "word": "ג'ודו",
-      "hint": "קראטה"
+      "hint": "חגורה"
     },
     {
       "id": "IMP-SPRT-008",
       "topic": "ספורט",
       "word": "אגרוף",
-      "hint": "היאבקות"
+      "hint": "פעמון"
     },
     {
       "id": "IMP-SPRT-009",
       "topic": "ספורט",
       "word": "התעמלות",
-      "hint": "אקרובטיקה"
+      "hint": "גמישות"
     },
     {
       "id": "IMP-SPRT-010",
       "topic": "ספורט",
       "word": "כדוריד",
-      "hint": "כדורשת"
+      "hint": "ידיים"
     },
     {
       "id": "IMP-SPRT-011",
       "topic": "ספורט",
       "word": "הוקי",
-      "hint": "ראגבי"
+      "hint": "קרח"
     },
     {
       "id": "IMP-SPRT-012",
       "topic": "ספורט",
       "word": "בייסבול",
-      "hint": "קריקט"
+      "hint": "אמריקה"
     },
     {
       "id": "IMP-SPRT-013",
       "topic": "ספורט",
       "word": "גולף",
-      "hint": "ביליארד"
+      "hint": "עשירים"
     },
     {
       "id": "IMP-SPRT-014",
       "topic": "ספורט",
       "word": "סקי",
-      "hint": "סנובורד"
+      "hint": "שלג"
     },
     {
       "id": "IMP-SPRT-015",
       "topic": "ספורט",
       "word": "גלישה",
-      "hint": "שייט"
+      "hint": "גלים"
     },
     {
       "id": "IMP-SPRT-016",
       "topic": "ספורט",
       "word": "חתירה",
-      "hint": "קיאק"
+      "hint": "תיאום"
     },
     {
       "id": "IMP-SPRT-017",
       "topic": "ספורט",
       "word": "טיפוס",
-      "hint": "סנפלינג"
+      "hint": "פסגה"
     },
     {
       "id": "IMP-SPRT-018",
       "topic": "ספורט",
       "word": "ריקוד",
-      "hint": "בלט"
+      "hint": "מוזיקה"
     },
     {
       "id": "IMP-SPRT-019",
       "topic": "ספורט",
       "word": "יוגה",
-      "hint": "פילאטיס"
+      "hint": "נשימה"
     },
     {
       "id": "IMP-SPRT-020",
       "topic": "ספורט",
       "word": "משקולות",
-      "hint": "כושר"
+      "hint": "מראה"
     },
     {
       "id": "IMP-SPRT-021",
       "topic": "ספורט",
       "word": "מרתון",
-      "hint": "טריאתלון"
+      "hint": "טבריה"
     },
     {
       "id": "IMP-SPRT-022",
       "topic": "ספורט",
       "word": "קפיצה לגובה",
-      "hint": "משוכות"
+      "hint": "מזרן"
     },
     {
       "id": "IMP-SPRT-023",
       "topic": "ספורט",
       "word": "הדיפת כדור",
-      "hint": "דיסקוס"
+      "hint": "כבד"
     },
     {
       "id": "IMP-SPRT-024",
       "topic": "ספורט",
       "word": "חימום",
-      "hint": "מתיחות"
+      "hint": "התחלה"
     },
     {
       "id": "IMP-SPRT-025",
       "topic": "ספורט",
       "word": "שופט",
-      "hint": "קפטן"
+      "hint": "קללות"
     },
     {
       "id": "IMP-SPRT-026",
       "topic": "ספורט",
       "word": "אצטדיון",
-      "hint": "אולם"
+      "hint": "קהל"
     },
     {
       "id": "IMP-SPRT-027",
       "topic": "ספורט",
       "word": "מדליה",
-      "hint": "גביע"
+      "hint": "גאווה"
     },
     {
       "id": "IMP-SPRT-028",
       "topic": "ספורט",
       "word": "אולימפיאדה",
-      "hint": "מונדיאל"
+      "hint": "לפיד"
     },
     {
       "id": "IMP-SPRT-029",
       "topic": "ספורט",
       "word": "פנדל",
-      "hint": "קרן"
+      "hint": "לחץ"
     },
     {
       "id": "IMP-SPRT-030",
       "topic": "ספורט",
       "word": "סל",
-      "hint": "שער"
+      "hint": "רשת"
     },
     {
       "id": "IMP-SPRT-031",
       "topic": "ספורט",
       "word": "כרטיס אדום",
-      "hint": "עבירה"
+      "hint": "כעס"
     },
     {
       "id": "IMP-SPRT-032",
       "topic": "ספורט",
       "word": "חילוף",
-      "hint": "הרכב"
+      "hint": "ספסל"
     },
     {
       "id": "IMP-SPRT-033",
       "topic": "ספורט",
       "word": "אימון",
-      "hint": "מחנה"
+      "hint": "שגרה"
     },
     {
       "id": "IMP-SPRT-034",
       "topic": "ספורט",
       "word": "מאמן",
-      "hint": "עוזר"
+      "hint": "לוח"
     },
     {
       "id": "IMP-SPRT-035",
       "topic": "ספורט",
       "word": "אוהדים",
-      "hint": "יציע"
+      "hint": "צעיפים"
     },
     {
       "id": "IMP-SPRT-036",
       "topic": "ספורט",
       "word": "מגרש",
-      "hint": "דשא"
+      "hint": "קווים"
     },
     {
       "id": "IMP-SPRT-037",
       "topic": "ספורט",
       "word": "כדור",
-      "hint": "חישוק"
+      "hint": "ילדות"
     },
     {
       "id": "IMP-SPRT-038",
       "topic": "ספורט",
       "word": "נעליים",
-      "hint": "מגפיים"
+      "hint": "שרוכים"
     },
     {
       "id": "IMP-SPRT-039",
       "topic": "ספורט",
       "word": "מכנסיים",
-      "hint": "גופייה"
+      "hint": "כיסים"
     },
     {
       "id": "IMP-SPRT-040",
       "topic": "ספורט",
       "word": "שעון עצר",
-      "hint": "משרוקית"
+      "hint": "שיא"
     },
     {
       "id": "IMP-SPRT-041",
       "topic": "ספורט",
       "word": "חבל",
-      "hint": "טבעת"
+      "hint": "קשר"
     },
     {
       "id": "IMP-SPRT-042",
       "topic": "ספורט",
       "word": "קורקינט",
-      "hint": "סקייטבורד"
+      "hint": "מדרכה"
     },
     {
       "id": "IMP-SPRT-043",
       "topic": "ספורט",
       "word": "צניחה",
-      "hint": "באנג'י"
+      "hint": "אומץ"
     },
     {
       "id": "IMP-SPRT-044",
       "topic": "ספורט",
       "word": "דארטס",
-      "hint": "באולינג"
+      "hint": "פאב"
     },
     {
       "id": "IMP-SPRT-045",
       "topic": "ספורט",
       "word": "שחמט",
-      "hint": "דמקה"
+      "hint": "מחשבה"
     },
     {
       "id": "IMP-SPRT-046",
       "topic": "ספורט",
       "word": "חץ וקשת",
-      "hint": "ירי"
+      "hint": "רובין הוד"
     },
     {
       "id": "IMP-SPRT-047",
       "topic": "ספורט",
       "word": "פרשים",
-      "hint": "רכיבה"
+      "hint": "אבירים"
     },
     {
       "id": "IMP-SPRT-048",
       "topic": "ספורט",
       "word": "סיוף",
-      "hint": "מקל"
+      "hint": "מסכה"
     },
     {
       "id": "IMP-SPRT-049",
       "topic": "ספורט",
       "word": "ניצחון",
-      "hint": "תיקו"
+      "hint": "שמפניה"
     },
     {
       "id": "IMP-SPRT-050",
       "topic": "ספורט",
       "word": "פציעה",
-      "hint": "החלקה"
+      "hint": "קרח"
     },
     {
       "id": "IMP-PLCE-001",
       "topic": "מקומות",
       "word": "ים",
-      "hint": "אגם"
+      "hint": "מלח"
     },
     {
       "id": "IMP-PLCE-002",
       "topic": "מקומות",
       "word": "הר",
-      "hint": "גבעה"
+      "hint": "קשיים"
     },
     {
       "id": "IMP-PLCE-003",
       "topic": "מקומות",
       "word": "מדבר",
-      "hint": "ערבה"
+      "hint": "צמא"
     },
     {
       "id": "IMP-PLCE-004",
       "topic": "מקומות",
       "word": "יער",
-      "hint": "חורשה"
+      "hint": "הליכה לאיבוד"
     },
     {
       "id": "IMP-PLCE-005",
       "topic": "מקומות",
       "word": "נהר",
-      "hint": "נחל"
+      "hint": "דגים"
     },
     {
       "id": "IMP-PLCE-006",
       "topic": "מקומות",
       "word": "מפל",
-      "hint": "מעיין"
+      "hint": "רעש"
     },
     {
       "id": "IMP-PLCE-007",
       "topic": "מקומות",
       "word": "חוף",
-      "hint": "מזח"
+      "hint": "שמש"
     },
     {
       "id": "IMP-PLCE-008",
       "topic": "מקומות",
       "word": "אי",
-      "hint": "לגונה"
+      "hint": "בדידות"
     },
     {
       "id": "IMP-PLCE-009",
       "topic": "מקומות",
       "word": "מערה",
-      "hint": "בור"
+      "hint": "חושך"
     },
     {
       "id": "IMP-PLCE-010",
       "topic": "מקומות",
       "word": "שדה",
-      "hint": "כרם"
+      "hint": "קוצים"
     },
     {
       "id": "IMP-PLCE-011",
       "topic": "מקומות",
       "word": "פארק",
-      "hint": "גינה"
+      "hint": "שבת"
     },
     {
       "id": "IMP-PLCE-012",
       "topic": "מקומות",
       "word": "כיכר",
-      "hint": "שדרה"
+      "hint": "סיבוב"
     },
     {
       "id": "IMP-PLCE-013",
       "topic": "מקומות",
       "word": "שוק",
-      "hint": "קניון"
+      "hint": "שישי"
     },
     {
       "id": "IMP-PLCE-014",
       "topic": "מקומות",
       "word": "בית קפה",
-      "hint": "מסעדה"
+      "hint": "דייט"
     },
     {
       "id": "IMP-PLCE-015",
       "topic": "מקומות",
       "word": "מלון",
-      "hint": "אכסניה"
+      "hint": "חופשה"
     },
     {
       "id": "IMP-PLCE-016",
       "topic": "מקומות",
       "word": "שדה תעופה",
-      "hint": "נמל"
+      "hint": "פרידה"
     },
     {
       "id": "IMP-PLCE-017",
       "topic": "מקומות",
       "word": "תחנת רכבת",
-      "hint": "נמל"
+      "hint": "איחור"
     },
     {
       "id": "IMP-PLCE-018",
       "topic": "מקומות",
       "word": "בית ספר",
-      "hint": "אוניברסיטה"
+      "hint": "צלצול"
     },
     {
       "id": "IMP-PLCE-019",
       "topic": "מקומות",
       "word": "ספרייה",
-      "hint": "מוזיאון"
+      "hint": "שקט"
     },
     {
       "id": "IMP-PLCE-020",
       "topic": "מקומות",
       "word": "בית חולים",
-      "hint": "מרפאה"
+      "hint": "פרחים"
     },
     {
       "id": "IMP-PLCE-021",
       "topic": "מקומות",
       "word": "תחנת משטרה",
-      "hint": "כלא"
+      "hint": "תלונה"
     },
     {
       "id": "IMP-PLCE-022",
       "topic": "מקומות",
       "word": "בנק",
-      "hint": "דואר"
+      "hint": "תור"
     },
     {
       "id": "IMP-PLCE-023",
       "topic": "מקומות",
       "word": "בית כנסת",
-      "hint": "כנסייה"
+      "hint": "חתן"
     },
     {
       "id": "IMP-PLCE-024",
       "topic": "מקומות",
       "word": "מסגד",
-      "hint": "מנזר"
+      "hint": "שטיח"
     },
     {
       "id": "IMP-PLCE-025",
       "topic": "מקומות",
       "word": "קולנוע",
-      "hint": "תיאטרון"
+      "hint": "חושך"
     },
     {
       "id": "IMP-PLCE-026",
       "topic": "מקומות",
       "word": "גן חיות",
-      "hint": "ספארי"
+      "hint": "כלוב"
     },
     {
       "id": "IMP-PLCE-027",
       "topic": "מקומות",
       "word": "לונה פארק",
-      "hint": "קרקס"
+      "hint": "צרחות"
     },
     {
       "id": "IMP-PLCE-028",
       "topic": "מקומות",
       "word": "חדר כושר",
-      "hint": "בריכה"
+      "hint": "ינואר"
     },
     {
       "id": "IMP-PLCE-029",
       "topic": "מקומות",
       "word": "מספרה",
-      "hint": "ספא"
+      "hint": "רכילות"
     },
     {
       "id": "IMP-PLCE-030",
       "topic": "מקומות",
       "word": "סופרמרקט",
-      "hint": "מכולת"
+      "hint": "עגלה"
     },
     {
       "id": "IMP-PLCE-031",
       "topic": "מקומות",
       "word": "בית מרקחת",
-      "hint": "אופטיקה"
+      "hint": "קרם"
     },
     {
       "id": "IMP-PLCE-032",
       "topic": "מקומות",
       "word": "מוסך",
-      "hint": "פנצ'ריה"
+      "hint": "שמן"
     },
     {
       "id": "IMP-PLCE-033",
       "topic": "מקומות",
       "word": "מלונית",
-      "hint": "צימר"
+      "hint": "לילה"
     },
     {
       "id": "IMP-PLCE-034",
       "topic": "מקומות",
       "word": "כפר",
-      "hint": "עיירה"
+      "hint": "תרנגול"
     },
     {
       "id": "IMP-PLCE-035",
       "topic": "מקומות",
       "word": "עיר",
-      "hint": "שכונה"
+      "hint": "רעש"
     },
     {
       "id": "IMP-PLCE-036",
       "topic": "מקומות",
       "word": "גשר",
-      "hint": "מנהרה"
+      "hint": "תהום"
     },
     {
       "id": "IMP-PLCE-037",
       "topic": "מקומות",
       "word": "כביש",
-      "hint": "שביל"
+      "hint": "פסים"
     },
     {
       "id": "IMP-PLCE-038",
       "topic": "מקומות",
       "word": "מגדל",
-      "hint": "בניין"
+      "hint": "נסיכה"
     },
     {
       "id": "IMP-PLCE-039",
       "topic": "מקומות",
       "word": "ארמון",
-      "hint": "טירה"
+      "hint": "ורסאי"
     },
     {
       "id": "IMP-PLCE-040",
       "topic": "מקומות",
       "word": "מצודה",
-      "hint": "חומה"
+      "hint": "תותח"
     },
     {
       "id": "IMP-PLCE-041",
       "topic": "מקומות",
       "word": "בית קברות",
-      "hint": "אנדרטה"
+      "hint": "אבנים"
     },
     {
       "id": "IMP-PLCE-042",
       "topic": "מקומות",
       "word": "מרפסת",
-      "hint": "חצר"
+      "hint": "כביסה"
     },
     {
       "id": "IMP-PLCE-043",
       "topic": "מקומות",
       "word": "מרתף",
-      "hint": "בונקר"
+      "hint": "עכברים"
     },
     {
       "id": "IMP-PLCE-044",
       "topic": "מקומות",
       "word": "מחסן",
-      "hint": "מוסך"
+      "hint": "אבק"
     },
     {
       "id": "IMP-PLCE-045",
       "topic": "מקומות",
       "word": "משרד",
-      "hint": "לובי"
+      "hint": "קפה"
     },
     {
       "id": "IMP-PLCE-046",
       "topic": "מקומות",
       "word": "מפעל",
-      "hint": "מחסן"
+      "hint": "עשן"
     },
     {
       "id": "IMP-PLCE-047",
       "topic": "מקומות",
       "word": "חווה",
-      "hint": "רפת"
+      "hint": "שחר"
     },
     {
       "id": "IMP-PLCE-048",
       "topic": "מקומות",
       "word": "ישיבה",
-      "hint": "פנימייה"
+      "hint": "ויכוח"
     },
     {
       "id": "IMP-PLCE-049",
       "topic": "מקומות",
       "word": "מגדלור",
-      "hint": "נמל"
+      "hint": "ערפל"
     },
     {
       "id": "IMP-PLCE-050",
       "topic": "מקומות",
       "word": "בריכה",
-      "hint": "מקווה"
+      "hint": "כפכפים"
     },
     {
       "id": "IMP-HOME-001",
       "topic": "בית וחפצים",
       "word": "מיטה",
-      "hint": "ספה"
+      "hint": "חלומות"
     },
     {
       "id": "IMP-HOME-002",
       "topic": "בית וחפצים",
       "word": "כיסא",
-      "hint": "שרפרף"
+      "hint": "גב"
     },
     {
       "id": "IMP-HOME-003",
       "topic": "בית וחפצים",
       "word": "שולחן",
-      "hint": "דלפק"
+      "hint": "משפחה"
     },
     {
       "id": "IMP-HOME-004",
       "topic": "בית וחפצים",
       "word": "ארון",
-      "hint": "מגירה"
+      "hint": "בגדים"
     },
     {
       "id": "IMP-HOME-005",
       "topic": "בית וחפצים",
       "word": "מדף",
-      "hint": "כוננית"
+      "hint": "אבק"
     },
     {
       "id": "IMP-HOME-006",
       "topic": "בית וחפצים",
       "word": "מראה",
-      "hint": "תמונה"
+      "hint": "אגו"
     },
     {
       "id": "IMP-HOME-007",
       "topic": "בית וחפצים",
       "word": "שטיח",
-      "hint": "וילון"
+      "hint": "קסם"
     },
     {
       "id": "IMP-HOME-008",
       "topic": "בית וחפצים",
       "word": "כרית",
-      "hint": "שמיכה"
+      "hint": "נוצות"
     },
     {
       "id": "IMP-HOME-009",
       "topic": "בית וחפצים",
       "word": "מנורה",
-      "hint": "נברשת"
+      "hint": "ג'יני"
     },
     {
       "id": "IMP-HOME-010",
       "topic": "בית וחפצים",
       "word": "נורה",
-      "hint": "נר"
+      "hint": "רעיון"
     },
     {
       "id": "IMP-HOME-011",
       "topic": "בית וחפצים",
       "word": "דלת",
-      "hint": "חלון"
+      "hint": "דפיקה"
     },
     {
       "id": "IMP-HOME-012",
       "topic": "בית וחפצים",
       "word": "מפתח",
-      "hint": "כרטיס"
+      "hint": "סוד"
     },
     {
       "id": "IMP-HOME-013",
       "topic": "בית וחפצים",
       "word": "מקרר",
-      "hint": "תנור"
+      "hint": "מגנטים"
     },
     {
       "id": "IMP-HOME-014",
       "topic": "בית וחפצים",
       "word": "מיקרוגל",
-      "hint": "טוסטר"
+      "hint": "ביפ"
     },
     {
       "id": "IMP-HOME-015",
       "topic": "בית וחפצים",
       "word": "כיריים",
-      "hint": "קומקום"
+      "hint": "אש"
     },
     {
       "id": "IMP-HOME-016",
       "topic": "בית וחפצים",
       "word": "סיר",
-      "hint": "מחבת"
+      "hint": "שבת"
     },
     {
       "id": "IMP-HOME-017",
       "topic": "בית וחפצים",
       "word": "צלחת",
-      "hint": "קערה"
+      "hint": "יוונים"
     },
     {
       "id": "IMP-HOME-018",
       "topic": "בית וחפצים",
       "word": "כוס",
-      "hint": "ספל"
+      "hint": "חתונה"
     },
     {
       "id": "IMP-HOME-019",
       "topic": "בית וחפצים",
       "word": "מזלג",
-      "hint": "סכין"
+      "hint": "שמאל"
     },
     {
       "id": "IMP-HOME-020",
       "topic": "בית וחפצים",
       "word": "כף",
-      "hint": "מצקת"
+      "hint": "תינוק"
     },
     {
       "id": "IMP-HOME-021",
       "topic": "בית וחפצים",
       "word": "מגבת",
-      "hint": "סדין"
+      "hint": "חוף"
     },
     {
       "id": "IMP-HOME-022",
       "topic": "בית וחפצים",
       "word": "סבון",
-      "hint": "שמפו"
+      "hint": "בועות"
     },
     {
       "id": "IMP-HOME-023",
       "topic": "בית וחפצים",
       "word": "מברשת שיניים",
-      "hint": "קיסם"
+      "hint": "בוקר"
     },
     {
       "id": "IMP-HOME-024",
       "topic": "בית וחפצים",
       "word": "מסרק",
-      "hint": "מברשת"
+      "hint": "קשרים"
     },
     {
       "id": "IMP-HOME-025",
       "topic": "בית וחפצים",
       "word": "אסלה",
-      "hint": "כיור"
+      "hint": "עיתון"
     },
     {
       "id": "IMP-HOME-026",
       "topic": "בית וחפצים",
       "word": "מקלחת",
-      "hint": "אמבטיה"
+      "hint": "שירה"
     },
     {
       "id": "IMP-HOME-027",
       "topic": "בית וחפצים",
       "word": "מכונת כביסה",
-      "hint": "מייבש"
+      "hint": "גרביים"
     },
     {
       "id": "IMP-HOME-028",
       "topic": "בית וחפצים",
       "word": "מגהץ",
-      "hint": "מייבש"
+      "hint": "חולצה"
     },
     {
       "id": "IMP-HOME-029",
       "topic": "בית וחפצים",
       "word": "שואב אבק",
-      "hint": "מטאטא"
+      "hint": "רעש"
     },
     {
       "id": "IMP-HOME-030",
       "topic": "בית וחפצים",
       "word": "דלי",
-      "hint": "סמרטוט"
+      "hint": "חול"
     },
     {
       "id": "IMP-HOME-031",
       "topic": "בית וחפצים",
       "word": "פח",
-      "hint": "שקית"
+      "hint": "ריח"
     },
     {
       "id": "IMP-HOME-032",
       "topic": "בית וחפצים",
       "word": "מספריים",
-      "hint": "סכין"
+      "hint": "יצירה"
     },
     {
       "id": "IMP-HOME-033",
       "topic": "בית וחפצים",
       "word": "עט",
-      "hint": "עיפרון"
+      "hint": "חתימה"
     },
     {
       "id": "IMP-HOME-034",
       "topic": "בית וחפצים",
       "word": "מחק",
-      "hint": "מחדד"
+      "hint": "טעות"
     },
     {
       "id": "IMP-HOME-035",
       "topic": "בית וחפצים",
       "word": "נייר",
-      "hint": "קרטון"
+      "hint": "מטוס"
     },
     {
       "id": "IMP-HOME-036",
       "topic": "בית וחפצים",
       "word": "ספר",
-      "hint": "מגזין"
+      "hint": "לילה"
     },
     {
       "id": "IMP-HOME-037",
       "topic": "בית וחפצים",
       "word": "שעון",
-      "hint": "מצפן"
+      "hint": "לחץ"
     },
     {
       "id": "IMP-HOME-038",
       "topic": "בית וחפצים",
       "word": "טלפון",
-      "hint": "מחשב"
+      "hint": "כיס"
     },
     {
       "id": "IMP-HOME-039",
       "topic": "בית וחפצים",
       "word": "טלוויזיה",
-      "hint": "רדיו"
+      "hint": "ספה"
     },
     {
       "id": "IMP-HOME-040",
       "topic": "בית וחפצים",
       "word": "רמקול",
-      "hint": "אוזניות"
+      "hint": "שכנים"
     },
     {
       "id": "IMP-HOME-041",
       "topic": "בית וחפצים",
       "word": "מאוורר",
-      "hint": "מזגן"
+      "hint": "אוגוסט"
     },
     {
       "id": "IMP-HOME-042",
       "topic": "בית וחפצים",
       "word": "תנור חימום",
-      "hint": "רדיאטור"
+      "hint": "פיג'מה"
     },
     {
       "id": "IMP-HOME-043",
       "topic": "בית וחפצים",
       "word": "מזוודה",
-      "hint": "תרמיל"
+      "hint": "שדה תעופה"
     },
     {
       "id": "IMP-HOME-044",
       "topic": "בית וחפצים",
       "word": "ארנק",
-      "hint": "תיק"
+      "hint": "אובדן"
     },
     {
       "id": "IMP-HOME-045",
       "topic": "בית וחפצים",
       "word": "משקפיים",
-      "hint": "עדשות"
+      "hint": "חכם"
     },
     {
       "id": "IMP-HOME-046",
       "topic": "בית וחפצים",
       "word": "מטרייה",
-      "hint": "מעיל"
+      "hint": "חורף"
     },
     {
       "id": "IMP-HOME-047",
       "topic": "בית וחפצים",
       "word": "פטיש",
-      "hint": "מברג"
+      "hint": "יום העצמאות"
     },
     {
       "id": "IMP-HOME-048",
       "topic": "בית וחפצים",
       "word": "מסמר",
-      "hint": "בורג"
+      "hint": "קיר"
     },
     {
       "id": "IMP-HOME-049",
       "topic": "בית וחפצים",
       "word": "סולם",
-      "hint": "שרפרף"
+      "hint": "חתול שחור"
     },
     {
       "id": "IMP-HOME-050",
       "topic": "בית וחפצים",
       "word": "צמח",
-      "hint": "עץ"
+      "hint": "השקיה"
     },
     {
       "id": "IMP-JOBS-001",
       "topic": "מקצועות",
       "word": "רופא",
-      "hint": "אחות"
+      "hint": "המתנה"
     },
     {
       "id": "IMP-JOBS-002",
       "topic": "מקצועות",
       "word": "אחות",
-      "hint": "פרמדיק"
+      "hint": "לילה"
     },
     {
       "id": "IMP-JOBS-003",
       "topic": "מקצועות",
       "word": "רופא שיניים",
-      "hint": "אופטומטריסט"
+      "hint": "פחד"
     },
     {
       "id": "IMP-JOBS-004",
       "topic": "מקצועות",
       "word": "וטרינר",
-      "hint": "מאלף"
+      "hint": "פרווה"
     },
     {
       "id": "IMP-JOBS-005",
       "topic": "מקצועות",
       "word": "מורה",
-      "hint": "גננת"
+      "hint": "תפוח"
     },
     {
       "id": "IMP-JOBS-006",
       "topic": "מקצועות",
       "word": "מרצה",
-      "hint": "חוקר"
+      "hint": "שעמום"
     },
     {
       "id": "IMP-JOBS-007",
       "topic": "מקצועות",
       "word": "עורך דין",
-      "hint": "נוטריון"
+      "hint": "חליפה"
     },
     {
       "id": "IMP-JOBS-008",
       "topic": "מקצועות",
       "word": "שוטר",
-      "hint": "בלש"
+      "hint": "סירנה"
     },
     {
       "id": "IMP-JOBS-009",
       "topic": "מקצועות",
       "word": "כבאי",
-      "hint": "מציל"
+      "hint": "חתול"
     },
     {
       "id": "IMP-JOBS-010",
       "topic": "מקצועות",
       "word": "חייל",
-      "hint": "קצין"
+      "hint": "געגוע"
     },
     {
       "id": "IMP-JOBS-011",
       "topic": "מקצועות",
       "word": "טייס",
-      "hint": "דייל"
+      "hint": "עננים"
     },
     {
       "id": "IMP-JOBS-012",
       "topic": "מקצועות",
       "word": "נהג",
-      "hint": "מלווה"
+      "hint": "סבלנות"
     },
     {
       "id": "IMP-JOBS-013",
       "topic": "מקצועות",
       "word": "קברניט",
-      "hint": "מלח"
+      "hint": "סערה"
     },
     {
       "id": "IMP-JOBS-014",
       "topic": "מקצועות",
       "word": "מהנדס",
-      "hint": "אדריכל"
+      "hint": "גשר"
     },
     {
       "id": "IMP-JOBS-015",
       "topic": "מקצועות",
       "word": "בנאי",
-      "hint": "טפסן"
+      "hint": "קסדה"
     },
     {
       "id": "IMP-JOBS-016",
       "topic": "מקצועות",
       "word": "חשמלאי",
-      "hint": "אינסטלטור"
+      "hint": "קצר"
     },
     {
       "id": "IMP-JOBS-017",
       "topic": "מקצועות",
       "word": "נגר",
-      "hint": "רתך"
+      "hint": "נסורת"
     },
     {
       "id": "IMP-JOBS-018",
       "topic": "מקצועות",
       "word": "צבע",
-      "hint": "טייח"
+      "hint": "סולם"
     },
     {
       "id": "IMP-JOBS-019",
       "topic": "מקצועות",
       "word": "גנן",
-      "hint": "חקלאי"
+      "hint": "שושנים"
     },
     {
       "id": "IMP-JOBS-020",
       "topic": "מקצועות",
       "word": "טבח",
-      "hint": "קונדיטור"
+      "hint": "מלח"
     },
     {
       "id": "IMP-JOBS-021",
       "topic": "מקצועות",
       "word": "מלצר",
-      "hint": "ברמן"
+      "hint": "טיפ"
     },
     {
       "id": "IMP-JOBS-022",
       "topic": "מקצועות",
       "word": "חייט",
-      "hint": "סנדלר"
+      "hint": "חתונה"
     },
     {
       "id": "IMP-JOBS-023",
       "topic": "מקצועות",
       "word": "קופאי",
-      "hint": "מחסנאי"
+      "hint": "תור"
     },
     {
       "id": "IMP-JOBS-024",
       "topic": "מקצועות",
       "word": "מוכר",
-      "hint": "סוכן"
+      "hint": "חיוך"
     },
     {
       "id": "IMP-JOBS-025",
       "topic": "מקצועות",
       "word": "רואה חשבון",
-      "hint": "יועץ"
+      "hint": "מספרים"
     },
     {
       "id": "IMP-JOBS-026",
       "topic": "מקצועות",
       "word": "בנקאי",
-      "hint": "ברוקר"
+      "hint": "עניבה"
     },
     {
       "id": "IMP-JOBS-027",
       "topic": "מקצועות",
       "word": "מתכנת",
-      "hint": "מעצב"
+      "hint": "לילות"
     },
     {
       "id": "IMP-JOBS-028",
       "topic": "מקצועות",
       "word": "צלם",
-      "hint": "עורך"
+      "hint": "חתונה"
     },
     {
       "id": "IMP-JOBS-029",
       "topic": "מקצועות",
       "word": "עיתונאי",
-      "hint": "כתב"
+      "hint": "שאלות"
     },
     {
       "id": "IMP-JOBS-030",
       "topic": "מקצועות",
       "word": "שדרן",
-      "hint": "קריין"
+      "hint": "קול"
     },
     {
       "id": "IMP-JOBS-031",
       "topic": "מקצועות",
       "word": "זמר",
-      "hint": "נגן"
+      "hint": "מעריצות"
     },
     {
       "id": "IMP-JOBS-032",
       "topic": "מקצועות",
       "word": "שחקן",
-      "hint": "במאי"
+      "hint": "הוליווד"
     },
     {
       "id": "IMP-JOBS-033",
       "topic": "מקצועות",
       "word": "רקדן",
-      "hint": "כוריאוגרף"
+      "hint": "רגליים"
     },
     {
       "id": "IMP-JOBS-034",
       "topic": "מקצועות",
       "word": "צייר",
-      "hint": "פסל"
+      "hint": "צרפת"
     },
     {
       "id": "IMP-JOBS-035",
       "topic": "מקצועות",
       "word": "סופר",
-      "hint": "משורר"
+      "hint": "בדידות"
     },
     {
       "id": "IMP-JOBS-036",
       "topic": "מקצועות",
       "word": "מתרגם",
-      "hint": "עורך לשוני"
+      "hint": "נטפליקס"
     },
     {
       "id": "IMP-JOBS-037",
       "topic": "מקצועות",
       "word": "ארכיאולוג",
-      "hint": "היסטוריון"
+      "hint": "אבק"
     },
     {
       "id": "IMP-JOBS-038",
       "topic": "מקצועות",
       "word": "גיאולוג",
-      "hint": "כימאי"
+      "hint": "פטיש"
     },
     {
       "id": "IMP-JOBS-039",
       "topic": "מקצועות",
       "word": "פיזיקאי",
-      "hint": "מתמטיקאי"
+      "hint": "תפוח"
     },
     {
       "id": "IMP-JOBS-040",
       "topic": "מקצועות",
       "word": "ביולוג",
-      "hint": "רוקח"
+      "hint": "צפרדעים"
     },
     {
       "id": "IMP-JOBS-041",
       "topic": "מקצועות",
       "word": "פסיכולוג",
-      "hint": "עובד סוציאלי"
+      "hint": "ספה"
     },
     {
       "id": "IMP-JOBS-042",
       "topic": "מקצועות",
       "word": "דיאטנית",
-      "hint": "מאמן כושר"
+      "hint": "אשמה"
     },
     {
       "id": "IMP-JOBS-043",
       "topic": "מקצועות",
       "word": "פיזיותרפיסט",
-      "hint": "כירופרקט"
+      "hint": "גב"
     },
     {
       "id": "IMP-JOBS-044",
       "topic": "מקצועות",
       "word": "מיילדת",
-      "hint": "אחות"
+      "hint": "צעקות"
     },
     {
       "id": "IMP-JOBS-045",
       "topic": "מקצועות",
       "word": "מנקה",
-      "hint": "שומר"
+      "hint": "ריח"
     },
     {
       "id": "IMP-JOBS-046",
       "topic": "מקצועות",
       "word": "דוור",
-      "hint": "שליח"
+      "hint": "כלב"
     },
     {
       "id": "IMP-JOBS-047",
       "topic": "מקצועות",
       "word": "מדריך טיולים",
-      "hint": "סוכן נסיעות"
+      "hint": "דגלון"
     },
     {
       "id": "IMP-JOBS-048",
       "topic": "מקצועות",
       "word": "אופה",
-      "hint": "קצב"
+      "hint": "לפנות בוקר"
     },
     {
       "id": "IMP-JOBS-049",
       "topic": "מקצועות",
       "word": "ספרן",
-      "hint": "ארכיונאי"
+      "hint": "משקפיים"
     },
     {
       "id": "IMP-JOBS-050",
       "topic": "מקצועות",
       "word": "מאבטח",
-      "hint": "פקח"
+      "hint": "אוזנייה"
     },
     {
       "id": "IMP-TECH-001",
       "topic": "טכנולוגיה",
       "word": "מחשב",
-      "hint": "לפטופ"
+      "hint": "עבודה"
     },
     {
       "id": "IMP-TECH-002",
       "topic": "טכנולוגיה",
       "word": "טאבלט",
-      "hint": "קינדל"
+      "hint": "ילדים"
     },
     {
       "id": "IMP-TECH-003",
       "topic": "טכנולוגיה",
       "word": "סמארטפון",
-      "hint": "שעון חכם"
+      "hint": "התמכרות"
     },
     {
       "id": "IMP-TECH-004",
       "topic": "טכנולוגיה",
       "word": "מקלדת",
-      "hint": "עכבר"
+      "hint": "אצבעות"
     },
     {
       "id": "IMP-TECH-005",
       "topic": "טכנולוגיה",
       "word": "מסך",
-      "hint": "מקרן"
+      "hint": "עיניים"
     },
     {
       "id": "IMP-TECH-006",
       "topic": "טכנולוגיה",
       "word": "מדפסת",
-      "hint": "סורק"
+      "hint": "עצבים"
     },
     {
       "id": "IMP-TECH-007",
       "topic": "טכנולוגיה",
       "word": "דיסק",
-      "hint": "כונן"
+      "hint": "שנות התשעים"
     },
     {
       "id": "IMP-TECH-008",
       "topic": "טכנולוגיה",
       "word": "זיכרון",
-      "hint": "מעבד"
+      "hint": "פיל"
     },
     {
       "id": "IMP-TECH-009",
       "topic": "טכנולוגיה",
       "word": "כרטיס מסך",
-      "hint": "ספק כוח"
+      "hint": "יוקר"
     },
     {
       "id": "IMP-TECH-010",
       "topic": "טכנולוגיה",
       "word": "נתב",
-      "hint": "מודם"
+      "hint": "סלון"
     },
     {
       "id": "IMP-TECH-011",
       "topic": "טכנולוגיה",
       "word": "ווייפיי",
-      "hint": "בלוטות'"
+      "hint": "בית קפה"
     },
     {
       "id": "IMP-TECH-012",
       "topic": "טכנולוגיה",
       "word": "כבל",
-      "hint": "מטען"
+      "hint": "בלגן"
     },
     {
       "id": "IMP-TECH-013",
       "topic": "טכנולוגיה",
       "word": "סוללה",
-      "hint": "מצבר"
+      "hint": "שלט"
     },
     {
       "id": "IMP-TECH-014",
       "topic": "טכנולוגיה",
       "word": "אוזניות",
-      "hint": "רמקול"
+      "hint": "אוטובוס"
     },
     {
       "id": "IMP-TECH-015",
       "topic": "טכנולוגיה",
       "word": "מצלמה",
-      "hint": "מיקרופון"
+      "hint": "חיוך"
     },
     {
       "id": "IMP-TECH-016",
       "topic": "טכנולוגיה",
       "word": "רחפן",
-      "hint": "רובוט"
+      "hint": "שמיים"
     },
     {
       "id": "IMP-TECH-017",
       "topic": "טכנולוגיה",
       "word": "אפליקציה",
-      "hint": "תוסף"
+      "hint": "אצבע"
     },
     {
       "id": "IMP-TECH-018",
       "topic": "טכנולוגיה",
       "word": "אתר",
-      "hint": "בלוג"
+      "hint": "בנייה"
     },
     {
       "id": "IMP-TECH-019",
       "topic": "טכנולוגיה",
       "word": "דפדפן",
-      "hint": "מנוע חיפוש"
+      "hint": "חלון"
     },
     {
       "id": "IMP-TECH-020",
       "topic": "טכנולוגיה",
       "word": "אימייל",
-      "hint": "הודעה"
+      "hint": "בוס"
     },
     {
       "id": "IMP-TECH-021",
       "topic": "טכנולוגיה",
       "word": "סיסמה",
-      "hint": "קוד"
+      "hint": "שכחה"
     },
     {
       "id": "IMP-TECH-022",
       "topic": "טכנולוגיה",
       "word": "וירוס",
-      "hint": "פרצה"
+      "hint": "שפעת"
     },
     {
       "id": "IMP-TECH-023",
       "topic": "טכנולוגיה",
       "word": "אנטי וירוס",
-      "hint": "חומת אש"
+      "hint": "מגן"
     },
     {
       "id": "IMP-TECH-024",
       "topic": "טכנולוגיה",
       "word": "גיבוי",
-      "hint": "שחזור"
+      "hint": "חרטה"
     },
     {
       "id": "IMP-TECH-025",
       "topic": "טכנולוגיה",
       "word": "ענן",
-      "hint": "שרת"
+      "hint": "גשם"
     },
     {
       "id": "IMP-TECH-026",
       "topic": "טכנולוגיה",
       "word": "בסיס נתונים",
-      "hint": "גיליון"
+      "hint": "סדר"
     },
     {
       "id": "IMP-TECH-027",
       "topic": "טכנולוגיה",
       "word": "קוד",
-      "hint": "סקריפט"
+      "hint": "כספת"
     },
     {
       "id": "IMP-TECH-028",
       "topic": "טכנולוגיה",
       "word": "באג",
-      "hint": "תקלה"
+      "hint": "חרק"
     },
     {
       "id": "IMP-TECH-029",
       "topic": "טכנולוגיה",
       "word": "עדכון",
-      "hint": "שדרוג"
+      "hint": "לא עכשיו"
     },
     {
       "id": "IMP-TECH-030",
       "topic": "טכנולוגיה",
       "word": "התקנה",
-      "hint": "הסרה"
+      "hint": "סבלנות"
     },
     {
       "id": "IMP-TECH-031",
       "topic": "טכנולוגיה",
       "word": "קובץ",
-      "hint": "תיקייה"
+      "hint": "שולחן"
     },
     {
       "id": "IMP-TECH-032",
       "topic": "טכנולוגיה",
       "word": "קיצור דרך",
-      "hint": "סימנייה"
+      "hint": "וייז"
     },
     {
       "id": "IMP-TECH-033",
       "topic": "טכנולוגיה",
       "word": "מקלדת וירטואלית",
-      "hint": "עט דיגיטלי"
+      "hint": "אגודל"
     },
     {
       "id": "IMP-TECH-034",
       "topic": "טכנולוגיה",
       "word": "מסך מגע",
-      "hint": "לוח מגע"
+      "hint": "טביעות אצבע"
     },
     {
       "id": "IMP-TECH-035",
       "topic": "טכנולוגיה",
       "word": "רמקול חכם",
-      "hint": "עוזר קולי"
+      "hint": "ריגול"
     },
     {
       "id": "IMP-TECH-036",
       "topic": "טכנולוגיה",
       "word": "נווטן",
-      "hint": "מפה"
+      "hint": "ויכוח"
     },
     {
       "id": "IMP-TECH-037",
       "topic": "טכנולוגיה",
       "word": "לוויין",
-      "hint": "אנטנה"
+      "hint": "חלל"
     },
     {
       "id": "IMP-TECH-038",
       "topic": "טכנולוגיה",
       "word": "סיב אופטי",
-      "hint": "נחושת"
+      "hint": "טכנאי"
     },
     {
       "id": "IMP-TECH-039",
       "topic": "טכנולוגיה",
       "word": "דור חמישי",
-      "hint": "סלולר"
+      "hint": "קונספירציה"
     },
     {
       "id": "IMP-TECH-040",
       "topic": "טכנולוגיה",
       "word": "בינה מלאכותית",
-      "hint": "אלגוריתם"
+      "hint": "עתיד"
     },
     {
       "id": "IMP-TECH-041",
       "topic": "טכנולוגיה",
       "word": "צ'אט בוט",
-      "hint": "עוזר"
+      "hint": "שיחה"
     },
     {
       "id": "IMP-TECH-042",
       "topic": "טכנולוגיה",
       "word": "קריפטו",
-      "hint": "בלוקצ'יין"
+      "hint": "הימור"
     },
     {
       "id": "IMP-TECH-043",
       "topic": "טכנולוגיה",
       "word": "ארנק דיגיטלי",
-      "hint": "כרטיס אשראי"
+      "hint": "קופה"
     },
     {
       "id": "IMP-TECH-044",
       "topic": "טכנולוגיה",
       "word": "מציאות מדומה",
-      "hint": "מציאות רבודה"
+      "hint": "סחרחורת"
     },
     {
       "id": "IMP-TECH-045",
       "topic": "טכנולוגיה",
       "word": "קונסולה",
-      "hint": "ג'ויסטיק"
+      "hint": "ספה"
     },
     {
       "id": "IMP-TECH-046",
       "topic": "טכנולוגיה",
       "word": "מחשב גיימינג",
-      "hint": "מסך"
+      "hint": "צבעים"
     },
     {
       "id": "IMP-TECH-047",
       "topic": "טכנולוגיה",
       "word": "שבב",
-      "hint": "לוח אם"
+      "hint": "אינטל"
     },
     {
       "id": "IMP-TECH-048",
       "topic": "טכנולוגיה",
       "word": "מאוורר מחשב",
-      "hint": "גוף קירור"
+      "hint": "רעש"
     },
     {
       "id": "IMP-TECH-049",
       "topic": "טכנולוגיה",
       "word": "פיקסל",
-      "hint": "רזולוציה"
+      "hint": "ריבוע"
     },
     {
       "id": "IMP-TECH-050",
       "topic": "טכנולוגיה",
       "word": "כבל רשת",
-      "hint": "שקע"
+      "hint": "קיר"
     },
     {
       "id": "IMP-TRNS-001",
       "topic": "תחבורה",
       "word": "מכונית",
-      "hint": "טנדר"
+      "hint": "חלום"
     },
     {
       "id": "IMP-TRNS-002",
       "topic": "תחבורה",
       "word": "אוטובוס",
-      "hint": "מיניבוס"
+      "hint": "תלמידים"
     },
     {
       "id": "IMP-TRNS-003",
       "topic": "תחבורה",
       "word": "משאית",
-      "hint": "טרקטור"
+      "hint": "מעבר דירה"
     },
     {
       "id": "IMP-TRNS-004",
       "topic": "תחבורה",
       "word": "אופנוע",
-      "hint": "קטנוע"
+      "hint": "מרד"
     },
     {
       "id": "IMP-TRNS-005",
       "topic": "תחבורה",
       "word": "רכבת",
-      "hint": "חשמלית"
+      "hint": "חלון"
     },
     {
       "id": "IMP-TRNS-006",
       "topic": "תחבורה",
       "word": "רכבת תחתית",
-      "hint": "רכבל"
+      "hint": "לונדון"
     },
     {
       "id": "IMP-TRNS-007",
       "topic": "תחבורה",
       "word": "מטוס",
-      "hint": "מסוק"
+      "hint": "ענן"
     },
     {
       "id": "IMP-TRNS-008",
       "topic": "תחבורה",
       "word": "אונייה",
-      "hint": "סירה"
+      "hint": "קרחון"
     },
     {
       "id": "IMP-TRNS-009",
       "topic": "תחבורה",
       "word": "יאכטה",
-      "hint": "קייק"
+      "hint": "מיליונר"
     },
     {
       "id": "IMP-TRNS-010",
       "topic": "תחבורה",
       "word": "צוללת",
-      "hint": "נושאת מטוסים"
+      "hint": "צהוב"
     },
     {
       "id": "IMP-TRNS-011",
       "topic": "תחבורה",
       "word": "בלון פורח",
-      "hint": "גלשן"
+      "hint": "זריחה"
     },
     {
       "id": "IMP-TRNS-012",
       "topic": "תחבורה",
       "word": "מונית",
-      "hint": "רכב שיתופי"
+      "hint": "פוליטיקה"
     },
     {
       "id": "IMP-TRNS-013",
       "topic": "תחבורה",
       "word": "אמבולנס",
-      "hint": "ניידת"
+      "hint": "יולדת"
     },
     {
       "id": "IMP-TRNS-014",
       "topic": "תחבורה",
       "word": "כבאית",
-      "hint": "מנוף"
+      "hint": "אדום"
     },
     {
       "id": "IMP-TRNS-015",
       "topic": "תחבורה",
       "word": "טרקטורון",
-      "hint": "ג'יפ"
+      "hint": "חול"
     },
     {
       "id": "IMP-TRNS-016",
       "topic": "תחבורה",
       "word": "עגלה",
-      "hint": "מריצה"
+      "hint": "תינוק"
     },
     {
       "id": "IMP-TRNS-017",
       "topic": "תחבורה",
       "word": "כרכרה",
-      "hint": "גמל"
+      "hint": "סינדרלה"
     },
     {
       "id": "IMP-TRNS-018",
       "topic": "תחבורה",
       "word": "מעלית",
-      "hint": "דרגנוע"
+      "hint": "מבוכה"
     },
     {
       "id": "IMP-TRNS-019",
       "topic": "תחבורה",
       "word": "רמזור",
-      "hint": "תמרור"
+      "hint": "ירוק"
     },
     {
       "id": "IMP-TRNS-020",
       "topic": "תחבורה",
       "word": "כביש מהיר",
-      "hint": "עוקף"
+      "hint": "לילה"
     },
     {
       "id": "IMP-TRNS-021",
       "topic": "תחבורה",
       "word": "מחלף",
-      "hint": "צומת"
+      "hint": "בלבול"
     },
     {
       "id": "IMP-TRNS-022",
       "topic": "תחבורה",
       "word": "חניה",
-      "hint": "מגרש"
+      "hint": "מזל"
     },
     {
       "id": "IMP-TRNS-023",
       "topic": "תחבורה",
       "word": "פקק",
-      "hint": "עומס"
+      "hint": "בוקר"
     },
     {
       "id": "IMP-TRNS-024",
       "topic": "תחבורה",
       "word": "דלק",
-      "hint": "חשמל"
+      "hint": "מחיר"
     },
     {
       "id": "IMP-TRNS-025",
       "topic": "תחבורה",
       "word": "צמיג",
-      "hint": "גלגל"
+      "hint": "אוויר"
     },
     {
       "id": "IMP-TRNS-026",
       "topic": "תחבורה",
       "word": "הגה",
-      "hint": "דוושה"
+      "hint": "ימאי"
     },
     {
       "id": "IMP-TRNS-027",
       "topic": "תחבורה",
       "word": "מנוע",
-      "hint": "תיבת הילוכים"
+      "hint": "לב"
     },
     {
       "id": "IMP-TRNS-028",
       "topic": "תחבורה",
       "word": "בלמים",
-      "hint": "מצמד"
+      "hint": "חריקה"
     },
     {
       "id": "IMP-TRNS-029",
       "topic": "תחבורה",
       "word": "חגורה",
-      "hint": "כרית אוויר"
+      "hint": "בטן"
     },
     {
       "id": "IMP-TRNS-030",
       "topic": "תחבורה",
       "word": "מגבים",
-      "hint": "שמשה"
+      "hint": "גשם"
     },
     {
       "id": "IMP-TRNS-031",
       "topic": "תחבורה",
       "word": "רישיון",
-      "hint": "ביטוח"
+      "hint": "שמונה עשרה"
     },
     {
       "id": "IMP-TRNS-032",
       "topic": "תחבורה",
       "word": "טסט",
-      "hint": "טיפול"
+      "hint": "זיעה"
     },
     {
       "id": "IMP-TRNS-033",
       "topic": "תחבורה",
       "word": "כרטיס נסיעה",
-      "hint": "רב קו"
+      "hint": "קנס"
     },
     {
       "id": "IMP-TRNS-034",
       "topic": "תחבורה",
       "word": "תחנה",
-      "hint": "רציף"
+      "hint": "ספסל"
     },
     {
       "id": "IMP-TRNS-035",
       "topic": "תחבורה",
       "word": "מסלול",
-      "hint": "מדרכה"
+      "hint": "ריצה"
     },
     {
       "id": "IMP-TRNS-036",
       "topic": "תחבורה",
       "word": "נמל",
-      "hint": "מעגן"
+      "hint": "שביתה"
     },
     {
       "id": "IMP-TRNS-037",
       "topic": "תחבורה",
       "word": "מטען",
-      "hint": "מכולה"
+      "hint": "סחיבה"
     },
     {
       "id": "IMP-TRNS-038",
       "topic": "תחבורה",
       "word": "טיסה",
-      "hint": "הפלגה"
+      "hint": "אוזניים"
     },
     {
       "id": "IMP-TRNS-039",
       "topic": "תחבורה",
       "word": "דרכון",
-      "hint": "ויזה"
+      "hint": "תמונה"
     },
     {
       "id": "IMP-TRNS-040",
       "topic": "תחבורה",
       "word": "מכס",
-      "hint": "ביקורת"
+      "hint": "וויסקי"
     },
     {
       "id": "IMP-TRNS-041",
       "topic": "תחבורה",
       "word": "עיכוב",
-      "hint": "ביטול"
+      "hint": "פיהוק"
     },
     {
       "id": "IMP-TRNS-042",
       "topic": "תחבורה",
       "word": "קילומטר",
-      "hint": "מיל"
+      "hint": "ריצה"
     },
     {
       "id": "IMP-TRNS-043",
       "topic": "תחבורה",
       "word": "מהירות",
-      "hint": "תאוצה"
+      "hint": "מצלמה"
     },
     {
       "id": "IMP-TRNS-044",
       "topic": "תחבורה",
       "word": "קסדה",
-      "hint": "אפוד"
+      "hint": "ראש"
     },
     {
       "id": "IMP-TRNS-045",
       "topic": "תחבורה",
       "word": "ניווט",
-      "hint": "מצפן"
+      "hint": "צבא"
     },
     {
       "id": "IMP-TRNS-046",
       "topic": "תחבורה",
       "word": "קרון",
-      "hint": "קטר"
+      "hint": "מסעדה"
     },
     {
       "id": "IMP-TRNS-047",
       "topic": "תחבורה",
       "word": "מלגזה",
-      "hint": "עגורן"
+      "hint": "איקאה"
     },
     {
       "id": "IMP-TRNS-048",
       "topic": "תחבורה",
       "word": "רמפה",
-      "hint": "מדרון"
+      "hint": "סקייטבורד"
     },
     {
       "id": "IMP-TRNS-049",
       "topic": "תחבורה",
       "word": "צופר",
-      "hint": "אזעקה"
+      "hint": "עצבים"
     },
     {
       "id": "IMP-TRNS-050",
       "topic": "תחבורה",
       "word": "גרר",
-      "hint": "מנוף"
+      "hint": "מזל רע"
     },
     {
       "id": "IMP-ENTR-001",
       "topic": "בידור ותרבות",
       "word": "סרט",
-      "hint": "סדרה"
+      "hint": "פופקורן"
     },
     {
       "id": "IMP-ENTR-002",
       "topic": "בידור ותרבות",
       "word": "תיאטרון",
-      "hint": "אופרה"
+      "hint": "וילון"
     },
     {
       "id": "IMP-ENTR-003",
       "topic": "בידור ותרבות",
       "word": "קונצרט",
-      "hint": "פסטיבל"
+      "hint": "עניבה"
     },
     {
       "id": "IMP-ENTR-004",
       "topic": "בידור ותרבות",
       "word": "שיר",
-      "hint": "לחן"
+      "hint": "מקלחת"
     },
     {
       "id": "IMP-ENTR-005",
       "topic": "בידור ותרבות",
       "word": "אלבום",
-      "hint": "סינגל"
+      "hint": "חתונה"
     },
     {
       "id": "IMP-ENTR-006",
       "topic": "בידור ותרבות",
       "word": "גיטרה",
-      "hint": "פסנתר"
+      "hint": "מדורה"
     },
     {
       "id": "IMP-ENTR-007",
       "topic": "בידור ותרבות",
       "word": "תופים",
-      "hint": "בס"
+      "hint": "שכנים"
     },
     {
       "id": "IMP-ENTR-008",
       "topic": "בידור ותרבות",
       "word": "חליל",
-      "hint": "כינור"
+      "hint": "רועה"
     },
     {
       "id": "IMP-ENTR-009",
       "topic": "בידור ותרבות",
       "word": "מיקרופון",
-      "hint": "במה"
+      "hint": "ביישנות"
     },
     {
       "id": "IMP-ENTR-010",
       "topic": "בידור ותרבות",
       "word": "להקה",
-      "hint": "מקהלה"
+      "hint": "מוסך"
     },
     {
       "id": "IMP-ENTR-011",
       "topic": "בידור ותרבות",
       "word": "דיג'יי",
-      "hint": "מפיק"
+      "hint": "חתונה"
     },
     {
       "id": "IMP-ENTR-012",
       "topic": "בידור ותרבות",
       "word": "מסיבה",
-      "hint": "אירוע"
+      "hint": "בלונים"
     },
     {
       "id": "IMP-ENTR-013",
       "topic": "בידור ותרבות",
       "word": "קריוקי",
-      "hint": "סטנדאפ"
+      "hint": "זיוף"
     },
     {
       "id": "IMP-ENTR-014",
       "topic": "בידור ותרבות",
       "word": "בדיחה",
-      "hint": "חידה"
+      "hint": "אבא"
     },
     {
       "id": "IMP-ENTR-015",
       "topic": "בידור ותרבות",
       "word": "רומן",
-      "hint": "מותחן"
+      "hint": "חופשה"
     },
     {
       "id": "IMP-ENTR-016",
       "topic": "בידור ותרבות",
       "word": "שירה",
-      "hint": "פרוזה"
+      "hint": "אהבה"
     },
     {
       "id": "IMP-ENTR-017",
       "topic": "בידור ותרבות",
       "word": "עיתון",
-      "hint": "פודקאסט"
+      "hint": "שבת"
     },
     {
       "id": "IMP-ENTR-018",
       "topic": "בידור ותרבות",
       "word": "רדיו",
-      "hint": "טלוויזיה"
+      "hint": "פקקים"
     },
     {
       "id": "IMP-ENTR-019",
       "topic": "בידור ותרבות",
       "word": "חדשות",
-      "hint": "תוכנית אירוח"
+      "hint": "שמונה בערב"
     },
     {
       "id": "IMP-ENTR-020",
       "topic": "בידור ותרבות",
       "word": "ריאליטי",
-      "hint": "דוקו"
+      "hint": "מריבות"
     },
     {
       "id": "IMP-ENTR-021",
       "topic": "בידור ותרבות",
       "word": "אנימציה",
-      "hint": "בובות"
+      "hint": "ילדים"
     },
     {
       "id": "IMP-ENTR-022",
       "topic": "בידור ותרבות",
       "word": "קומדיה",
-      "hint": "דרמה"
+      "hint": "דמעות"
     },
     {
       "id": "IMP-ENTR-023",
       "topic": "בידור ותרבות",
       "word": "אימה",
-      "hint": "מתח"
+      "hint": "כרית"
     },
     {
       "id": "IMP-ENTR-024",
       "topic": "בידור ותרבות",
       "word": "מדע בדיוני",
-      "hint": "פנטזיה"
+      "hint": "חלליות"
     },
     {
       "id": "IMP-ENTR-025",
       "topic": "בידור ותרבות",
       "word": "רומנטיקה",
-      "hint": "אקשן"
+      "hint": "נרות"
     },
     {
       "id": "IMP-ENTR-026",
       "topic": "בידור ותרבות",
       "word": "תסריט",
-      "hint": "עריכה"
+      "hint": "טיוטה"
     },
     {
       "id": "IMP-ENTR-027",
       "topic": "בידור ותרבות",
       "word": "פרס",
-      "hint": "ביקורת"
+      "hint": "נאום"
     },
     {
       "id": "IMP-ENTR-028",
       "topic": "בידור ותרבות",
       "word": "בכורה",
-      "hint": "רצנזיה"
+      "hint": "שטיח אדום"
     },
     {
       "id": "IMP-ENTR-029",
       "topic": "בידור ותרבות",
       "word": "פוסטר",
-      "hint": "טריילר"
+      "hint": "נעורים"
     },
     {
       "id": "IMP-ENTR-030",
       "topic": "בידור ותרבות",
       "word": "משחק מחשב",
-      "hint": "משחק לוח"
+      "hint": "שלוש בלילה"
     },
     {
       "id": "IMP-ENTR-031",
       "topic": "בידור ותרבות",
       "word": "קלפים",
-      "hint": "קוביות"
+      "hint": "רמאות"
     },
     {
       "id": "IMP-ENTR-032",
       "topic": "בידור ותרבות",
       "word": "פאזל",
-      "hint": "טטריס"
+      "hint": "סבלנות"
     },
     {
       "id": "IMP-ENTR-033",
       "topic": "בידור ותרבות",
       "word": "מונופול",
-      "hint": "רמי"
+      "hint": "מלון"
     },
     {
       "id": "IMP-ENTR-034",
       "topic": "בידור ותרבות",
       "word": "טאבו",
-      "hint": "אליאס"
+      "hint": "זמזם"
     },
     {
       "id": "IMP-ENTR-035",
       "topic": "בידור ותרבות",
       "word": "מוזיאון",
-      "hint": "גלריה"
+      "hint": "טיול שנתי"
     },
     {
       "id": "IMP-ENTR-036",
       "topic": "בידור ותרבות",
       "word": "ציור",
-      "hint": "פיסול"
+      "hint": "מסגרת"
     },
     {
       "id": "IMP-ENTR-037",
       "topic": "בידור ותרבות",
       "word": "צילום",
-      "hint": "גרפיטי"
+      "hint": "פלאש"
     },
     {
       "id": "IMP-ENTR-038",
       "topic": "בידור ותרבות",
       "word": "אופנה",
-      "hint": "עיצוב"
+      "hint": "פריז"
     },
     {
       "id": "IMP-ENTR-039",
       "topic": "בידור ותרבות",
       "word": "חוג",
-      "hint": "סדנה"
+      "hint": "אחר הצהריים"
     },
     {
       "id": "IMP-ENTR-040",
       "topic": "בידור ותרבות",
       "word": "חידון",
-      "hint": "טריוויה"
+      "hint": "תנ\"ך"
     },
     {
       "id": "IMP-ENTR-041",
       "topic": "בידור ותרבות",
       "word": "קוסם",
-      "hint": "ליצן"
+      "hint": "ארנב"
     },
     {
       "id": "IMP-ENTR-042",
       "topic": "בידור ותרבות",
       "word": "קרקס",
-      "hint": "לוליין"
+      "hint": "אוהל"
     },
     {
       "id": "IMP-ENTR-043",
       "topic": "בידור ותרבות",
       "word": "פסקול",
-      "hint": "נעימה"
+      "hint": "טיטאניק"
     },
     {
       "id": "IMP-ENTR-044",
       "topic": "בידור ותרבות",
       "word": "אולפן",
-      "hint": "קלעים"
+      "hint": "שקט"
     },
     {
       "id": "IMP-ENTR-045",
       "topic": "בידור ותרבות",
       "word": "תפאורה",
-      "hint": "תלבושות"
+      "hint": "קרטון"
     },
     {
       "id": "IMP-ENTR-046",
       "topic": "בידור ותרבות",
       "word": "כרזה",
-      "hint": "חוברת"
+      "hint": "בחירות"
     },
     {
       "id": "IMP-ENTR-047",
       "topic": "בידור ותרבות",
       "word": "מופע",
-      "hint": "חזרה"
+      "hint": "כרטיסים"
     },
     {
       "id": "IMP-ENTR-048",
       "topic": "בידור ותרבות",
       "word": "משפיען",
-      "hint": "יוטיובר"
+      "hint": "קופון"
     },
     {
       "id": "IMP-ENTR-049",
       "topic": "בידור ותרבות",
       "word": "טיקטוק",
-      "hint": "אינסטגרם"
+      "hint": "ריקוד"
     },
     {
       "id": "IMP-ENTR-050",
       "topic": "בידור ותרבות",
       "word": "מם",
-      "hint": "סטיקר"
+      "hint": "חתול"
     },
     {
       "id": "IMP-BODY-001",
       "topic": "גוף ובריאות",
       "word": "ראש",
-      "hint": "צוואר"
+      "hint": "כובע"
     },
     {
       "id": "IMP-BODY-002",
       "topic": "גוף ובריאות",
       "word": "שיער",
-      "hint": "זקן"
+      "hint": "רוח"
     },
     {
       "id": "IMP-BODY-003",
       "topic": "גוף ובריאות",
       "word": "עין",
-      "hint": "אוזן"
+      "hint": "מצלמה"
     },
     {
       "id": "IMP-BODY-004",
       "topic": "גוף ובריאות",
       "word": "אף",
-      "hint": "פה"
+      "hint": "פינוקיו"
     },
     {
       "id": "IMP-BODY-005",
       "topic": "גוף ובריאות",
       "word": "שן",
-      "hint": "לשון"
+      "hint": "פיה"
     },
     {
       "id": "IMP-BODY-006",
       "topic": "גוף ובריאות",
       "word": "גבה",
-      "hint": "ריס"
+      "hint": "הפתעה"
     },
     {
       "id": "IMP-BODY-007",
       "topic": "גוף ובריאות",
       "word": "לחי",
-      "hint": "סנטר"
+      "hint": "סבתא"
     },
     {
       "id": "IMP-BODY-008",
       "topic": "גוף ובריאות",
       "word": "יד",
-      "hint": "רגל"
+      "hint": "שלום"
     },
     {
       "id": "IMP-BODY-009",
       "topic": "גוף ובריאות",
       "word": "אצבע",
-      "hint": "ציפורן"
+      "hint": "טבעת"
     },
     {
       "id": "IMP-BODY-010",
       "topic": "גוף ובריאות",
       "word": "כף יד",
-      "hint": "מרפק"
+      "hint": "מגדת עתידות"
     },
     {
       "id": "IMP-BODY-011",
       "topic": "גוף ובריאות",
       "word": "כתף",
-      "hint": "גב"
+      "hint": "תוכי"
     },
     {
       "id": "IMP-BODY-012",
       "topic": "גוף ובריאות",
       "word": "בטן",
-      "hint": "חזה"
+      "hint": "פרפרים"
     },
     {
       "id": "IMP-BODY-013",
       "topic": "גוף ובריאות",
       "word": "ברך",
-      "hint": "קרסול"
+      "hint": "הצעה"
     },
     {
       "id": "IMP-BODY-014",
       "topic": "גוף ובריאות",
       "word": "עקב",
-      "hint": "בוהן"
+      "hint": "אכילס"
     },
     {
       "id": "IMP-BODY-015",
       "topic": "גוף ובריאות",
       "word": "לב",
-      "hint": "ריאה"
+      "hint": "ולנטיין"
     },
     {
       "id": "IMP-BODY-016",
       "topic": "גוף ובריאות",
       "word": "כבד",
-      "hint": "כליה"
+      "hint": "בצל"
     },
     {
       "id": "IMP-BODY-017",
       "topic": "גוף ובריאות",
       "word": "מוח",
-      "hint": "עצב"
+      "hint": "זומבי"
     },
     {
       "id": "IMP-BODY-018",
       "topic": "גוף ובריאות",
       "word": "עצם",
-      "hint": "שריר"
+      "hint": "כלב"
     },
     {
       "id": "IMP-BODY-019",
       "topic": "גוף ובריאות",
       "word": "דם",
-      "hint": "לימפה"
+      "hint": "ערפד"
     },
     {
       "id": "IMP-BODY-020",
       "topic": "גוף ובריאות",
       "word": "עור",
-      "hint": "שומן"
+      "hint": "מעיל"
     },
     {
       "id": "IMP-BODY-021",
       "topic": "גוף ובריאות",
       "word": "נשימה",
-      "hint": "דופק"
+      "hint": "יוגה"
     },
     {
       "id": "IMP-BODY-022",
       "topic": "גוף ובריאות",
       "word": "חום",
-      "hint": "צמרמורת"
+      "hint": "מיטה"
     },
     {
       "id": "IMP-BODY-023",
       "topic": "גוף ובריאות",
       "word": "שיעול",
-      "hint": "עיטוש"
+      "hint": "סיגריה"
     },
     {
       "id": "IMP-BODY-024",
       "topic": "גוף ובריאות",
       "word": "כאב",
-      "hint": "גירוד"
+      "hint": "אהבה"
     },
     {
       "id": "IMP-BODY-025",
       "topic": "גוף ובריאות",
       "word": "פצע",
-      "hint": "חבורה"
+      "hint": "נשיקה"
     },
     {
       "id": "IMP-BODY-026",
       "topic": "גוף ובריאות",
       "word": "שבר",
-      "hint": "נקע"
+      "hint": "סקי"
     },
     {
       "id": "IMP-BODY-027",
       "topic": "גוף ובריאות",
       "word": "צלקת",
-      "hint": "כוויה"
+      "hint": "הארי פוטר"
     },
     {
       "id": "IMP-BODY-028",
       "topic": "גוף ובריאות",
       "word": "אלרגיה",
-      "hint": "פריחה"
+      "hint": "אביב"
     },
     {
       "id": "IMP-BODY-029",
       "topic": "גוף ובריאות",
       "word": "תרופה",
-      "hint": "ויטמין"
+      "hint": "כפית"
     },
     {
       "id": "IMP-BODY-030",
       "topic": "גוף ובריאות",
       "word": "זריקה",
-      "hint": "עירוי"
+      "hint": "בכי"
     },
     {
       "id": "IMP-BODY-031",
       "topic": "גוף ובריאות",
       "word": "חיסון",
-      "hint": "בדיקה"
+      "hint": "קורונה"
     },
     {
       "id": "IMP-BODY-032",
       "topic": "גוף ובריאות",
       "word": "ניתוח",
-      "hint": "הרדמה"
+      "hint": "מסכה"
     },
     {
       "id": "IMP-BODY-033",
       "topic": "גוף ובריאות",
       "word": "גבס",
-      "hint": "תחבושת"
+      "hint": "חתימות"
     },
     {
       "id": "IMP-BODY-034",
       "topic": "גוף ובריאות",
       "word": "קביים",
-      "hint": "כיסא גלגלים"
+      "hint": "פיראט"
     },
     {
       "id": "IMP-BODY-035",
       "topic": "גוף ובריאות",
       "word": "מרשם",
-      "hint": "אבחנה"
+      "hint": "כתב יד"
     },
     {
       "id": "IMP-BODY-036",
       "topic": "גוף ובריאות",
       "word": "שינה",
-      "hint": "חלום"
+      "hint": "כבשים"
     },
     {
       "id": "IMP-BODY-037",
       "topic": "גוף ובריאות",
       "word": "עייפות",
-      "hint": "מרץ"
+      "hint": "קפה"
     },
     {
       "id": "IMP-BODY-038",
       "topic": "גוף ובריאות",
       "word": "לחץ",
-      "hint": "רגיעה"
+      "hint": "מבחן"
     },
     {
       "id": "IMP-BODY-039",
       "topic": "גוף ובריאות",
       "word": "דיאטה",
-      "hint": "צום"
+      "hint": "יום ראשון"
     },
     {
       "id": "IMP-BODY-040",
       "topic": "גוף ובריאות",
       "word": "חלבון",
-      "hint": "פחמימה"
+      "hint": "ביצה"
     },
     {
       "id": "IMP-BODY-041",
       "topic": "גוף ובריאות",
       "word": "קלוריות",
-      "hint": "סוכר"
+      "hint": "אשמה"
     },
     {
       "id": "IMP-BODY-042",
       "topic": "גוף ובריאות",
       "word": "כושר",
-      "hint": "גמישות"
+      "hint": "מראה"
     },
     {
       "id": "IMP-BODY-043",
       "topic": "גוף ובריאות",
       "word": "משקל",
-      "hint": "גובה"
+      "hint": "שירותים"
     },
     {
       "id": "IMP-BODY-044",
       "topic": "גוף ובריאות",
       "word": "צחצוח",
-      "hint": "שטיפה"
+      "hint": "לילה"
     },
     {
       "id": "IMP-BODY-045",
       "topic": "גוף ובריאות",
       "word": "עיסוי",
-      "hint": "דיקור"
+      "hint": "שמן"
     },
     {
       "id": "IMP-BODY-046",
       "topic": "גוף ובריאות",
       "word": "הריון",
-      "hint": "לידה"
+      "hint": "מלפפון חמוץ"
     },
     {
       "id": "IMP-BODY-047",
       "topic": "גוף ובריאות",
       "word": "צלעות",
-      "hint": "עמוד שדרה"
+      "hint": "מנגל"
     },
     {
       "id": "IMP-BODY-048",
       "topic": "גוף ובריאות",
       "word": "קיבה",
-      "hint": "מעי"
+      "hint": "רעש"
     },
     {
       "id": "IMP-BODY-049",
       "topic": "גוף ובריאות",
       "word": "גרון",
-      "hint": "קנה"
+      "hint": "תה"
     },
     {
       "id": "IMP-BODY-050",
       "topic": "גוף ובריאות",
       "word": "מצח",
-      "hint": "רקה"
+      "hint": "קמטים"
     },
     {
       "id": "IMP-NATR-001",
       "topic": "טבע ומזג אוויר",
       "word": "שמש",
-      "hint": "ירח"
+      "hint": "קרם"
     },
     {
       "id": "IMP-NATR-002",
       "topic": "טבע ומזג אוויר",
       "word": "כוכב",
-      "hint": "גלקסיה"
+      "hint": "משאלה"
     },
     {
       "id": "IMP-NATR-003",
       "topic": "טבע ומזג אוויר",
       "word": "שמיים",
-      "hint": "אופק"
+      "hint": "כחול"
     },
     {
       "id": "IMP-NATR-004",
       "topic": "טבע ומזג אוויר",
       "word": "גשם",
-      "hint": "טל"
+      "hint": "סרט רומנטי"
     },
     {
       "id": "IMP-NATR-005",
       "topic": "טבע ומזג אוויר",
       "word": "שלג",
-      "hint": "ברד"
+      "hint": "חרמון"
     },
     {
       "id": "IMP-NATR-006",
       "topic": "טבע ומזג אוויר",
       "word": "רוח",
-      "hint": "סופה"
+      "hint": "עפיפון"
     },
     {
       "id": "IMP-NATR-007",
       "topic": "טבע ומזג אוויר",
       "word": "ברק",
-      "hint": "רעם"
+      "hint": "מהירות"
     },
     {
       "id": "IMP-NATR-008",
       "topic": "טבע ומזג אוויר",
       "word": "קשת",
-      "hint": "הילה"
+      "hint": "זהב"
     },
     {
       "id": "IMP-NATR-009",
       "topic": "טבע ומזג אוויר",
       "word": "לחות",
-      "hint": "יובש"
+      "hint": "תל אביב"
     },
     {
       "id": "IMP-NATR-010",
       "topic": "טבע ומזג אוויר",
       "word": "שרב",
-      "hint": "חמסין"
+      "hint": "מזגן"
     },
     {
       "id": "IMP-NATR-011",
       "topic": "טבע ומזג אוויר",
       "word": "סערה",
-      "hint": "טייפון"
+      "hint": "קפטן"
     },
     {
       "id": "IMP-NATR-012",
       "topic": "טבע ומזג אוויר",
       "word": "הוריקן",
-      "hint": "טורנדו"
+      "hint": "פלורידה"
     },
     {
       "id": "IMP-NATR-013",
       "topic": "טבע ומזג אוויר",
       "word": "שיטפון",
-      "hint": "בצורת"
+      "hint": "תיבת נח"
     },
     {
       "id": "IMP-NATR-014",
       "topic": "טבע ומזג אוויר",
       "word": "רעידת אדמה",
-      "hint": "הר געש"
+      "hint": "שולחן"
     },
     {
       "id": "IMP-NATR-015",
       "topic": "טבע ומזג אוויר",
       "word": "גל",
-      "hint": "זרם"
+      "hint": "גולש"
     },
     {
       "id": "IMP-NATR-016",
       "topic": "טבע ומזג אוויר",
       "word": "גאות",
-      "hint": "שפל"
+      "hint": "ירח"
     },
     {
       "id": "IMP-NATR-017",
       "topic": "טבע ומזג אוויר",
       "word": "קרחון",
-      "hint": "קוטב"
+      "hint": "טיטאניק"
     },
     {
       "id": "IMP-NATR-018",
       "topic": "טבע ומזג אוויר",
       "word": "עץ",
-      "hint": "שיח"
+      "hint": "טבעות"
     },
     {
       "id": "IMP-NATR-019",
       "topic": "טבע ומזג אוויר",
       "word": "פרח",
-      "hint": "עלה"
+      "hint": "אהבה"
     },
     {
       "id": "IMP-NATR-020",
       "topic": "טבע ומזג אוויר",
       "word": "שורש",
-      "hint": "גזע"
+      "hint": "מתמטיקה"
     },
     {
       "id": "IMP-NATR-021",
       "topic": "טבע ומזג אוויר",
       "word": "זרע",
-      "hint": "נבט"
+      "hint": "תקווה"
     },
     {
       "id": "IMP-NATR-022",
       "topic": "טבע ומזג אוויר",
       "word": "דשא",
-      "hint": "אזוב"
+      "hint": "שכן"
     },
     {
       "id": "IMP-NATR-023",
       "topic": "טבע ומזג אוויר",
       "word": "קוץ",
-      "hint": "קקטוס"
+      "hint": "שושנה"
     },
     {
       "id": "IMP-NATR-024",
       "topic": "טבע ומזג אוויר",
       "word": "יער גשם",
-      "hint": "סוואנה"
+      "hint": "תוכי"
     },
     {
       "id": "IMP-NATR-025",
       "topic": "טבע ומזג אוויר",
       "word": "ביצות",
-      "hint": "אגם"
+      "hint": "תנין"
     },
     {
       "id": "IMP-NATR-026",
       "topic": "טבע ומזג אוויר",
       "word": "חול",
-      "hint": "אבן"
+      "hint": "ארמון"
     },
     {
       "id": "IMP-NATR-027",
       "topic": "טבע ומזג אוויר",
       "word": "סלע",
-      "hint": "חצץ"
+      "hint": "עקשנות"
     },
     {
       "id": "IMP-NATR-028",
       "topic": "טבע ומזג אוויר",
       "word": "אדמה",
-      "hint": "בוץ"
+      "hint": "תולעת"
     },
     {
       "id": "IMP-NATR-029",
       "topic": "טבע ומזג אוויר",
       "word": "אביב",
-      "hint": "סתיו"
+      "hint": "אף"
     },
     {
       "id": "IMP-NATR-030",
       "topic": "טבע ומזג אוויר",
       "word": "קיץ",
-      "hint": "חורף"
+      "hint": "חופש גדול"
     },
     {
       "id": "IMP-NATR-031",
       "topic": "טבע ומזג אוויר",
       "word": "זריחה",
-      "hint": "שקיעה"
+      "hint": "תרנגול"
     },
     {
       "id": "IMP-NATR-032",
       "topic": "טבע ומזג אוויר",
       "word": "יום",
-      "hint": "לילה"
+      "hint": "עבודה"
     },
     {
       "id": "IMP-NATR-033",
       "topic": "טבע ומזג אוויר",
       "word": "אור",
-      "hint": "צל"
+      "hint": "מנהרה"
     },
     {
       "id": "IMP-NATR-034",
       "topic": "טבע ומזג אוויר",
       "word": "אש",
-      "hint": "עשן"
+      "hint": "אדום"
     },
     {
       "id": "IMP-NATR-035",
       "topic": "טבע ומזג אוויר",
       "word": "מים",
-      "hint": "שלג"
+      "hint": "ברז"
     },
     {
       "id": "IMP-NATR-036",
       "topic": "טבע ומזג אוויר",
       "word": "אוויר",
-      "hint": "גז"
+      "hint": "בלון"
     },
     {
       "id": "IMP-NATR-037",
       "topic": "טבע ומזג אוויר",
       "word": "זיהום",
-      "hint": "מחזור"
+      "hint": "ארובה"
     },
     {
       "id": "IMP-NATR-038",
       "topic": "טבע ומזג אוויר",
       "word": "שמורה",
-      "hint": "פארק"
+      "hint": "פקח"
     },
     {
       "id": "IMP-NATR-039",
       "topic": "טבע ומזג אוויר",
       "word": "שביל",
-      "hint": "נקודת תצפית"
+      "hint": "סימונים"
     },
     {
       "id": "IMP-NATR-040",
       "topic": "טבע ומזג אוויר",
       "word": "מדורה",
-      "hint": "פנס"
+      "hint": "תפוחי אדמה"
     },
     {
       "id": "IMP-NATR-041",
       "topic": "טבע ומזג אוויר",
       "word": "אוהל",
-      "hint": "שק שינה"
+      "hint": "צופים"
     },
     {
       "id": "IMP-NATR-042",
       "topic": "טבע ומזג אוויר",
       "word": "טיול",
-      "hint": "קמפינג"
+      "hint": "כריכים"
     },
     {
       "id": "IMP-NATR-043",
       "topic": "טבע ומזג אוויר",
       "word": "מפה",
-      "hint": "מצפן"
+      "hint": "אוצר"
     },
     {
       "id": "IMP-NATR-044",
       "topic": "טבע ומזג אוויר",
       "word": "טמפרטורה",
-      "hint": "לחץ אוויר"
+      "hint": "מצח"
     },
     {
       "id": "IMP-NATR-045",
       "topic": "טבע ומזג אוויר",
       "word": "עונה",
-      "hint": "אקלים"
+      "hint": "נטפליקס"
     },
     {
       "id": "IMP-NATR-046",
       "topic": "טבע ומזג אוויר",
       "word": "תחזית",
-      "hint": "רדאר"
+      "hint": "טעות"
     },
     {
       "id": "IMP-NATR-047",
       "topic": "טבע ומזג אוויר",
       "word": "טונדרה",
-      "hint": "ג'ונגל"
+      "hint": "אייל"
     },
     {
       "id": "IMP-NATR-048",
       "topic": "טבע ומזג אוויר",
       "word": "צונאמי",
-      "hint": "סחף"
+      "hint": "יפן"
     },
     {
       "id": "IMP-NATR-049",
       "topic": "טבע ומזג אוויר",
       "word": "אבן חן",
-      "hint": "מאובן"
+      "hint": "טבעת"
     },
     {
       "id": "IMP-NATR-050",
       "topic": "טבע ומזג אוויר",
       "word": "מכתש",
-      "hint": "בקעה"
+      "hint": "רמון"
     }
   ]
 }
