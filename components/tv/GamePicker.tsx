@@ -137,9 +137,26 @@ export function GamePicker({
               ? i < 3
                 ? Math.min(4, 3 + Math.floor(i / 2))
                 : i
-              : Math.min(cats.length - 1, i + 2);
+              : cats.length === 6
+                ? i < 3
+                  ? i + 3
+                  : i
+                : Math.min(cats.length - 1, i + 2);
         else if (e.key === 'ArrowUp')
-          to = cats.length === 5 ? (i >= 3 ? (i === 3 ? 0 : 2) : i) : i >= 2 ? i - 2 : i;
+          to =
+            cats.length === 5
+              ? i >= 3
+                ? i === 3
+                  ? 0
+                  : 2
+                : i
+              : cats.length === 6
+                ? i >= 3
+                  ? i - 3
+                  : i
+                : i >= 2
+                  ? i - 2
+                  : i;
         else if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           if (cats[i]) enter(cats[i].cat.id);

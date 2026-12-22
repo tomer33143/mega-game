@@ -816,6 +816,65 @@ function Soccer() {
   );
 }
 
+/** אימפוסטר מילה: three word cards, and the one in the middle wears a mask. */
+function ImpostorCards() {
+  return (
+    <>
+      {[
+        { x: 5, rot: -12 },
+        { x: 37, rot: 12 },
+      ].map((c) => (
+        <g key={c.x} transform={`rotate(${c.rot} ${c.x + 11} 34)`}>
+          <rect x={c.x} y="16" width="22" height="34" rx="4" fill="#f7f8ff" stroke="#1a2250" />
+          <path d={`M ${c.x + 5} 30 h 12 M ${c.x + 5} 36 h 8`} stroke="#33407f" strokeWidth="3" />
+        </g>
+      ))}
+      <rect
+        x="18"
+        y="9"
+        width="28"
+        height="44"
+        rx="5"
+        fill="#d6283b"
+        stroke="#fff"
+        strokeWidth="2"
+      />
+      <path
+        d="M22 25 q10 -5 20 0 q1 11 -6 11 q-3 0 -4 -4 q-1 4 -4 4 q-7 0 -6 -11 z"
+        fill="#15151c"
+      />
+      <ellipse cx="27.5" cy="29" rx="2.6" ry="1.8" fill="#fff" />
+      <ellipse cx="36.5" cy="29" rx="2.6" ry="1.8" fill="#fff" />
+    </>
+  );
+}
+
+/** אימפוסטר שאלות: everyone's question, and the other one. */
+function TwoQuestions() {
+  return (
+    <>
+      <path
+        d="M10 6 h28 a7 7 0 0 1 7 7 v14 a7 7 0 0 1 -7 7 h-16 l-9 8 v-8 h-3 a7 7 0 0 1 -7 -7 v-14 a7 7 0 0 1 7 -7 z"
+        fill="#f7f8ff"
+        stroke="#1a2250"
+        strokeWidth="1.5"
+      />
+      <text x="24" y="29" textAnchor="middle" fontSize="23" fontWeight="900" fill="#33407f">
+        ?
+      </text>
+      <path
+        d="M33 26 h20 a7 7 0 0 1 7 7 v12 a7 7 0 0 1 -7 7 h-2 v8 l-9 -8 h-9 a7 7 0 0 1 -7 -7 v-12 a7 7 0 0 1 7 -7 z"
+        fill="#d6283b"
+        stroke="#fff"
+        strokeWidth="1.5"
+      />
+      <text x="43" y="47" textAnchor="middle" fontSize="21" fontWeight="900" fill="#fff">
+        ?
+      </text>
+    </>
+  );
+}
+
 type Icon = { svg: () => React.ReactElement } | { emoji: string };
 
 export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
@@ -835,7 +894,8 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   trivia_sports: { emoji: '⚽' },
   trivia_math: { emoji: '➗' },
   trivia_mix: { emoji: '🔀' },
-  impostor: { emoji: '🎭' },
+  impostor: { svg: ImpostorCards },
+  impostor_questions: { svg: TwoQuestions },
   mafia: { emoji: '🔪' },
   clue: { svg: ClueBoard },
   triples: { svg: Triples },

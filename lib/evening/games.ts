@@ -30,6 +30,7 @@ export type GameId =
   | 'shooter'
   | 'soccer'
   | 'impostor'
+  | 'impostor_questions'
   | 'poker'
   | 'mafia';
 
@@ -52,6 +53,11 @@ export interface GameDefinition {
    * people.
    */
   noBots?: boolean;
+  /**
+   * Stage 13: false = the game cannot start with a bot in the room at all (the detective
+   * games: everyone at the table is a suspect). `noBots` only sends them to watch.
+   */
+  botsSupported?: false;
   /**
    * Stage 11: a realtime mini game (snake, shooter): the TV advances it 30 times a
    * second and the phones send a joystick (`lib/minigames/`).
@@ -140,13 +146,25 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   trivia_mix: triviaGame('trivia_mix', 'מיקס', '🔀', 'קצת מכל קטגוריה'),
   impostor: {
     id: 'impostor',
-    name: 'אימפוסטר',
+    name: 'אימפוסטר מילה',
     emoji: '🎭',
-    kind: 'ranked',
-    category: 'trivia',
-    available: false,
-    minPlayers: 3,
-    blurb: '',
+    kind: 'prize',
+    category: 'detective',
+    available: true,
+    minPlayers: 4,
+    blurb: 'לכולם אותה מילה, חוץ מהאימפוסטר. מי מזייף/ת?',
+    botsSupported: false,
+  },
+  impostor_questions: {
+    id: 'impostor_questions',
+    name: 'אימפוסטר שאלות',
+    emoji: '❓',
+    kind: 'prize',
+    category: 'detective',
+    available: true,
+    minPlayers: 4,
+    blurb: 'אחד/ת מכם קיבל/ה שאלה אחרת, ולא יודע/ת את זה',
+    botsSupported: false,
   },
   mafia: {
     id: 'mafia',
@@ -338,11 +356,14 @@ export function unavailableReason(
     withChips: number;
     /** People (not bots) in the evening, for `noBots` games. */
     people?: number;
+    /** Bots in the evening, for `botsSupported: false` games. */
+    bots?: number;
   },
 ): string | null {
   // Stage 6.5: no repeat block. The host may pick the same game twice in a row; the
   // picker only tags the last one ("האחרון").
   const g = GAME_CATALOG[gameId];
+  if (g.botsSupported === false && ctx.bots) return 'להסיר את הבוטים כדי לשחק';
   if (g.noBots && ctx.people !== undefined && ctx.people < g.minPlayers)
     return `בלי בוטים: צריך לפחות ${g.minPlayers} אנשים`;
   if ((g.kind === 'pure' || g.kind === 'house') && ctx.withChips < g.minPlayers)

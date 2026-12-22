@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_CATALOG, type GameId } from '@/lib/evening/games';
-import { getBotModule, getGameModule } from '@/lib/games/registry';
+import { getBotModule, getGameEntry, getGameModule } from '@/lib/games/registry';
 import { driveBotsOnly } from './drive';
 import { hostPickGame, hostStartGame, startEvening, createEvening } from '@/lib/evening/evening';
 import { seededRng } from '@/lib/random';
@@ -9,16 +9,19 @@ const PLAYABLE = (Object.keys(GAME_CATALOG) as GameId[]).filter(
   (id) => GAME_CATALOG[id].available && getGameModule(id),
 );
 
-describe('every game has a bot', () => {
+describe('every game has a bot, or says why not', () => {
   it.each(PLAYABLE)('%s', (id) => {
-    expect(getBotModule(id)).toBeTruthy();
+    const reason = getGameEntry(id)!.noBot;
+    expect(!!getBotModule(id)).toBe(!reason);
+    // The catalog says the same thing as the registry.
+    expect(GAME_CATALOG[id].botsSupported === false).toBe(!!reason);
   });
 });
 
 describe('bots only, from start to a legal end', () => {
   const cases: Array<[GameId, number]> = [];
   // Black Queen needs people talking (stage 10): no bots at that table.
-  for (const id of PLAYABLE.filter((g) => !GAME_CATALOG[g].noBots)) {
+  for (const id of PLAYABLE.filter((g) => !GAME_CATALOG[g].noBots && getBotModule(g))) {
     const g = GAME_CATALOG[id];
     const mod = getGameModule(id)!;
     const min = Math.max(2, g.minPlayers);

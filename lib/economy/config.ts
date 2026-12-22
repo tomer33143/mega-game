@@ -537,3 +537,48 @@ export const BOT_MINI_LAG_MS = 250;
 export const BOT_SNAKE_LOOKAHEAD = { easy: 8, normal: 15, shark: 15 } as const;
 /** Shooter bots: aim noise in degrees, per level. */
 export const BOT_SHOOTER_AIM_NOISE = { easy: 16, normal: 9, shark: 4.5 } as const;
+
+// --- Stage 13: the detective games (אימפוסטר מילה, אימפוסטר שאלות) ---------------------
+/** Prize per participant. The winning side shares it. */
+export const IMPOSTOR_PRIZE_PER_PLAYER = 200;
+/** What the impostors' side gets of the prize when it wins (the rest is never minted). */
+export const IMPOSTOR_WORD_SHARE = 0.4;
+/** Lower here: the impostor does not know and did nothing to win. */
+export const IMPOSTOR_QUESTIONS_SHARE = 0.25;
+/** From this many players, up to this many impostors may be picked. */
+export const IMPOSTOR_COUNT_LIMITS = [
+  { players: 4, max: 1 },
+  { players: 7, max: 2 },
+  { players: 10, max: 3 },
+] as const;
+/** Rounds of words before every vote. */
+export const IMPOSTOR_WORD_ROUNDS = 1;
+export const IMPOSTOR_WORD_MAX_CHARS = 20;
+export const IMPOSTOR_TURN_SECONDS = 45;
+/** The last word stays on its own before the next timer starts. */
+export const IMPOSTOR_WORD_SHOW_SECONDS = 1.5;
+/** After the last word of the round, before the vote opens. */
+export const IMPOSTOR_ROUND_END_SECONDS = 3;
+/** A sleeping phone's turn is passed after this. */
+export const IMPOSTOR_ASLEEP_TURN_SECONDS = 3;
+/** The countdown before every card lands together, and the time to look at it at most. */
+export const IMPOSTOR_COUNTDOWN_SECONDS = 4;
+export const IMPOSTOR_LOOK_SECONDS = 25;
+/** The reveal: votes, then who is out, then the card turns; and when it ends. */
+export const IMPOSTOR_REVEAL_STEPS_SECONDS = [3, 5.5] as const;
+export const IMPOSTOR_REVEAL_SECONDS = 9.5;
+/** A tie after the runoff: how long it says "no one is out". */
+export const IMPOSTOR_SKIP_SECONDS = 6;
+/** After this many skipped votes in a row the TV offers a draw, and waits this long. */
+export const IMPOSTOR_SKIPS_TO_DRAW = 2;
+export const IMPOSTOR_DRAW_OFFER_SECONDS = 25;
+/** The end screen with every role. */
+export const IMPOSTOR_OVER_SECONDS = 20;
+/** אימפוסטר שאלות: the answers land together before the explaining starts. */
+export const QUESTIONS_ANSWERS_SECONDS = 4;
+export const QUESTIONS_ANSWER_MAX_CHARS = 40;
+/** A sleeping phone may still be a person talking, so its explaining turn waits longer. */
+export const QUESTIONS_ASLEEP_EXPLAIN_SECONDS = 30;
+/** Votes → who is out → everyone's question → (two seconds) → the impostor's question. */
+export const QUESTIONS_REVEAL_STEPS_SECONDS = [3, 5.5, 8.5] as const;
+export const QUESTIONS_REVEAL_SECONDS = 13;

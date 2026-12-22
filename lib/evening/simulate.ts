@@ -39,6 +39,9 @@ import {
 } from '@/lib/games/president/module';
 import { handTotal, legalMoves } from '@/lib/games/blackjack/rules';
 import type { PokerState } from '@/lib/games/poker/engine';
+import { impostorOptions, type ImpostorState } from '@/lib/games/impostor/module';
+import type { QuestionsState } from '@/lib/games/impostor/questions';
+import { HOST_ID } from '@/lib/games/roles/stage';
 import { checkBalance } from '@/lib/economy';
 import { YANIV_CALL_MAX } from '@/lib/economy/config';
 import { CoinSide } from '@/lib/games/coinFlip';
@@ -135,6 +138,54 @@ registerBot('trivia', (game, rng, isConnected) => {
   return g.playerIds
     .filter((id) => isConnected(id) && !(id in g.answers) && rng() < 0.9)
     .map((playerId) => ({ playerId, action: { type: 'answer', index: g.index, value: answer() } }));
+});
+
+// Stage 13: the detective games have no real bot. These two only walk a test evening to a
+// legal end: words and answers that mean nothing, and random votes.
+const HEB = 'אבגדהוזחטיכלמנסעפצקרשת';
+const nonsense = (rng: Rng) =>
+  Array.from({ length: 5 }, () => HEB[Math.floor(rng() * HEB.length)]).join('');
+const randomVotes = (
+  vote: { voters: string[]; candidates: string[]; ballots: Record<string, string> },
+  rng: Rng,
+  isConnected: (id: string) => boolean,
+) =>
+  vote.voters
+    .filter((id) => isConnected(id) && !(id in vote.ballots))
+    .slice(0, 1)
+    .map((id) => {
+      const free = vote.candidates.filter((c) => c !== id);
+      const target = free[Math.floor(rng() * free.length)];
+      return { playerId: id, action: { type: 'vote', target } };
+    });
+
+registerBot('impostor', (game, rng, isConnected) => {
+  const g = game as ImpostorState;
+  if (g.stage === 'setup') {
+    const options = impostorOptions(g.playerIds.length);
+    const count = options[Math.floor(rng() * options.length)];
+    return [{ playerId: HOST_ID, action: { type: 'deal', count } }];
+  }
+  if (g.stage === 'turn' && g.order[g.index] && isConnected(g.order[g.index]))
+    return [{ playerId: g.order[g.index], action: { type: 'word', word: nonsense(rng) } }];
+  return g.vote ? randomVotes(g.vote, rng, isConnected) : [];
+});
+
+registerBot('impostor_questions', (game, rng, isConnected) => {
+  const g = game as QuestionsState;
+  if (g.stage === 'answering') {
+    const id = g.playerIds.find((p) => isConnected(p) && !(p in g.answers));
+    const value = {
+      number: String(Math.floor(rng() * 500)),
+      scale: String(1 + Math.floor(rng() * 10)),
+      person: g.playerIds[Math.floor(rng() * g.playerIds.length)],
+      text: nonsense(rng),
+    }[g.pair.answerKind];
+    return id ? [{ playerId: id, action: { type: 'answer', value } }] : [];
+  }
+  if (g.stage === 'explain')
+    return [{ playerId: HOST_ID, action: { type: 'next', index: g.index } }];
+  return g.vote ? randomVotes(g.vote, rng, isConnected) : [];
 });
 
 registerBot('clue', (game, rng, isConnected) => {

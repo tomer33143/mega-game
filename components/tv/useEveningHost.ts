@@ -64,7 +64,11 @@ import { soundManager } from '@/lib/sound';
 import { setTriviaHistory } from '@/lib/games/trivia/module';
 import { HOST_ID, setClueHistory } from '@/lib/games/clue/module';
 
+import { setImpostorUsed } from '@/lib/games/impostor/bank';
+
 const CLUE_WORDS_KEY = 'mega_game_clue_words_v1';
+/** Stage 13: words and questions of the detective games used this evening. */
+const IMPOSTOR_USED_KEY = 'mega_game_impostor_used_v1';
 import {
   addTriviaFeedback,
   loadTriviaAsked,
@@ -151,11 +155,40 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         }
       },
     });
+    setImpostorUsed({
+      load: () => {
+        try {
+          const v = JSON.parse(localStorage.getItem(IMPOSTOR_USED_KEY) ?? '[]');
+          return Array.isArray(v) ? v : [];
+        } catch {
+          return [];
+        }
+      },
+      save: (used) => {
+        try {
+          localStorage.setItem(IMPOSTOR_USED_KEY, JSON.stringify(used));
+        } catch {
+          // Storage full or blocked: repeats are fine.
+        }
+      },
+    });
     return () => {
+      setImpostorUsed(null);
       setTriviaHistory(null);
       setClueHistory(null);
     };
   }, []);
+
+  // Only within an evening: the next one starts from the whole bank again.
+  const eveningOver = evening.phase === 'finished';
+  useEffect(() => {
+    if (!eveningOver) return;
+    try {
+      localStorage.removeItem(IMPOSTOR_USED_KEY);
+    } catch {
+      // Blocked storage: nothing was kept anyway.
+    }
+  }, [eveningOver]);
 
   const commit = useCallback((update: (s: EveningState) => EveningState): unknown => {
     try {

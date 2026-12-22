@@ -206,6 +206,15 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **כדורגל (שלב 12):** בזמן `ready`: `{type: 'team', team: 'red'|'blue'}` מהטלפון, ו-`{type: 'split'}` מהטלפון או מהטלוויזיה (`HOST_ID`). בתצוגה הציבורית (גם בשידור לטלפונים): `teams` (מי באיזו קבוצה), `teamsProblem` (למה עוד לא מתחילים, או `null`) ו-`score`. בעולם (רק בטלוויזיה) `log`: כל הגולים של המשחק לסיכום. בעולם גם `ball.holder` (מי מחזיק בכדור) ולכל שחקן `dashUntil` ו-`dizzyUntil`. `GAME_PRIVATE` בכדורגל: קבוצה, גולים, בישולים, מונים של לחיצות A (בעיטה/חטיפה) ודאש (`shots`, `uses`), `hasBall`, `dizzyUntil`, `dashReadyAt`. בערוץ ה-WebRTC הטלוויזיה שולחת לטלפון `['b', 1]` / `['b', 0]` (הכדור אצלך או לא) ברגע שזה משתנה ושוב פעם בשנייה, כדי שהכפתור יתחלף מיד.
 - פירוט ב-[`docs/minigames.md`](minigames.md).
 
+## 8.8 שלב 13: משחקי בלשים
+
+הכל עובר ב-`GAME_ACTION`, `GAME_PRIVATE` ו-`EVENING_STATE` הרגילים. הטיפוסים ב-`lib/protocol/impostor.ts`.
+
+- **אימפוסטר מילה, שחקן:** `{type:'seen'}`, `{type:'word', word}`, `{type:'vote', target}`. **מארח (`HOST_ID`):** `{type:'deal', count}`, `{type:'draw'}`, `{type:'continue'}`.
+- **אימפוסטר שאלות, שחקן:** `{type:'answer', value}` (שחקן = מזהה), `{type:'vote', target}`, ו-`{type:'next', index}` מהמסביר/ה או מהמארח.
+- **פרטי:** `PrivateImpostorState` (`card`: תפקיד ומילה או רמז, `myVote`) ו-`PrivateQuestionsState` (`question`, `answerKind`, `myAnswer`, `myVote`). השאלה נשלחת בלי שום סימן שהיא שונה.
+- **ציבורי:** מי הצביע ומי ענה, לא מה. הקולות, התפקידים והשאלות מופיעים רק בשלבי החשיפה.
+
 ## 9. מראה השחקן
 
 - **`JOIN_REQUEST.avatar`** — אימוג'י מהקטלוג (`lib/avatar`) או דמות בנויה `c:<גוף>-<עיניים>-<פה>-<ראש>` (כל חלק 0–7). ערך אחר נזרק, והמארח בוחר אווטאר פנוי.

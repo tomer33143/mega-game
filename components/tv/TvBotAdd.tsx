@@ -64,6 +64,7 @@ export function TvBotAdd({
           🤖 + הוסף בוט
         </button>
       )}
+      {open && <p className={styles.note}>במשחקי בלשים אין בוטים: מסירים אותם כדי לשחק</p>}
     </div>
   );
 }

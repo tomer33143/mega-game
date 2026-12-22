@@ -33,24 +33,30 @@ import { shooterModule } from './shooter/module';
 import { shooterBot } from './shooter/bot';
 import { soccerModule } from './soccer/module';
 import { soccerBot } from './soccer/bot';
+import { impostorModule } from './impostor/module';
+import { impostorQuestionsModule } from './impostor/questions';
 
 /**
  * Stage 10: a game and its bot are registered together, and the record is keyed
  * by every runnable GameId, so a game without a bot does not compile. (The
- * ranked "dummy" runs on the host's dummy timer; impostor and mafia are not
- * built yet.)
+ * ranked "dummy" runs on the host's dummy timer; mafia is not built yet.)
+ *
+ * Stage 13: a game may do without a bot only by saying why, from a closed list.
+ * Never add a "later" to it: a missing bot must stay a decision, not an accident.
  */
-export type RunnableGameId = Exclude<GameId, 'dummy' | 'impostor' | 'mafia'>;
+export type RunnableGameId = Exclude<GameId, 'dummy' | 'mafia'>;
 
-export interface GameEntry {
+/** 'social_deduction': the game is looking people in the eye; a bot would be noise. */
+export type NoBotReason = 'social_deduction';
+
+export type GameEntry = {
   game: GameModule<any, any, any>;
-  bot: BotModule;
   /**
    * The one sanctioned look past the views, given to the bot lazily (trivia:
    * the right answer, used only after the bot rolled whether it knows it).
    */
   hint?: (state: any) => unknown;
-}
+} & ({ bot: BotModule; noBot?: undefined } | { bot?: undefined; noBot: NoBotReason });
 
 export function registerGame(entry: GameEntry): GameEntry {
   return entry;
@@ -92,6 +98,8 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   snake: registerGame({ game: snakeModule, bot: snakeBot }),
   shooter: registerGame({ game: shooterModule, bot: shooterBot }),
   soccer: registerGame({ game: soccerModule, bot: soccerBot }),
+  impostor: registerGame({ game: impostorModule, noBot: 'social_deduction' }),
+  impostor_questions: registerGame({ game: impostorQuestionsModule, noBot: 'social_deduction' }),
 };
 
 export function getGameEntry(id: string): GameEntry | null {

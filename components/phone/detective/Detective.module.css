@@ -1,0 +1,269 @@
+/* Stage 13, the detective games on the phone. Never a colour that depends on the role. */
+.root {
+  --hot: #ff4d6d;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  /* The header stays at the same height on every screen, so the card never moves. */
+  min-height: 62vh;
+}
+.root > .center {
+  flex: 1;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 66px;
+}
+.head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.head p {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+.center {
+  --hot: #ff4d6d;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  text-align: center;
+}
+.center h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.center p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+.center .big {
+  font-size: 1.25rem;
+  color: var(--text-primary);
+}
+.center .outTitle {
+  font-size: 2.6rem;
+  color: var(--hot);
+}
+.emoji {
+  font-size: 4rem;
+  line-height: 1.1;
+}
+.count {
+  font-family: var(--font-display);
+  font-size: 8rem;
+  line-height: 1;
+  animation: pop 0.3s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+@keyframes pop {
+  from {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* --- the secret side of the card --- */
+.impostor {
+  font-family: var(--font-display);
+  font-size: 2.15rem;
+  font-weight: 900;
+  color: #d4102f;
+}
+.hint {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #4a5170;
+}
+.word {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.question {
+  font-size: 1.4rem;
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+/* --- fields --- */
+.form,
+.fieldSide {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.form input,
+.fieldSide input {
+  width: 100%;
+  min-height: 58px;
+  padding: 0 16px;
+  border-radius: 16px;
+  border: 2px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1.4rem;
+  font-weight: 800;
+  text-align: center;
+}
+.timer {
+  align-self: center;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+.timer[data-low] {
+  color: var(--hot);
+}
+.problem {
+  min-height: 1.4em;
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
+  color: #ff8ea1;
+}
+.note {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.main {
+  width: 100%;
+  min-height: 58px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ff7088, #e0264a);
+  color: #fff;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+.main:disabled {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text-secondary);
+}
+.answer {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.center .answer {
+  color: var(--text-primary);
+}
+
+/* --- people to choose from --- */
+.people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.people[data-many] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.people button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 8px 6px;
+  border-radius: 16px;
+  border: 2px solid color-mix(in srgb, var(--c, #888) 45%, transparent);
+  background: color-mix(in srgb, var(--c, #888) 12%, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 2rem;
+}
+.people button[data-on] {
+  border-color: #fff;
+  background: color-mix(in srgb, var(--c, #888) 45%, transparent);
+}
+.people span:last-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.scale button {
+  min-height: 54px;
+  border-radius: 14px;
+  border: 2px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+.scale button[data-on] {
+  border-color: #fff;
+  background: #e0264a;
+}
+
+.answerForm {
+  --hot: #ff4d6d;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+}
+.cardSide {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .root {
+    min-height: 64vh;
+  }
+  .people,
+  .people[data-many] {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .answerForm {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+  }
+  .answerForm .people[data-many] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .fieldSide {
+    flex: 1;
+    min-width: 0;
+  }
+  .count {
+    font-size: 6rem;
+  }
+}

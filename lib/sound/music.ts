@@ -25,7 +25,16 @@ const LOUNGE: Array<{ chord: number[]; bass: number }> = [
  * (chords, tempo and a walking-bass shape). 'casino' is the original.
  */
 export type MusicFlavor =
-  'casino' | 'quiz' | 'world' | 'ancient' | 'sport' | 'neon' | 'home' | 'jungle' | 'tavern';
+  | 'casino'
+  | 'quiz'
+  | 'world'
+  | 'ancient'
+  | 'sport'
+  | 'neon'
+  | 'home'
+  | 'jungle'
+  | 'tavern'
+  | 'noir';
 type Bar = { chord: number[]; bass: number };
 const FLAVORS: Record<MusicFlavor, { bars: Bar[]; tempo: number; walk: number[] }> = {
   casino: { bars: LOUNGE, tempo: 88, walk: [0, 7, 9, 10] },
@@ -105,6 +114,17 @@ const FLAVORS: Record<MusicFlavor, { bars: Bar[]; tempo: number; walk: number[] 
     ],
     tempo: 76,
     walk: [0, 7, 3, 7],
+  },
+  // Stage 13, the detective games: slow and quiet, under people talking.
+  noir: {
+    bars: [
+      { chord: [50, 53, 57, 60], bass: 38 }, // Dm7
+      { chord: [50, 53, 57, 59], bass: 38 }, // Dm6
+      { chord: [55, 58, 62, 65], bass: 43 }, // Gm7
+      { chord: [57, 61, 64, 67], bass: 33 }, // A7
+    ],
+    tempo: 66,
+    walk: [0, 3, 7, 5],
   },
   // Stage 6, "חטוף!": fast minor pentatonic, a driving jungle pulse.
   jungle: {

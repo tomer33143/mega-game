@@ -1001,3 +1001,66 @@
   font-size: 2.6rem;
   letter-spacing: 0.3rem;
 }
+
+/* Stage 13: the secret cards of the detective games. */
+.secretRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  height: 100%;
+}
+.secretRow > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 31%;
+  height: 84%;
+  padding: 0.2rem;
+  border-radius: 12px;
+  background: #fdfdff;
+  color: #14182c;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+}
+.secretRow[data-wide] > span {
+  width: 46%;
+  font-size: 1.15rem;
+}
+.secretRow > [data-red] {
+  color: #d4102f;
+  animation: secretUp 1.8s ease-in-out infinite alternate;
+}
+.secretRow small {
+  font-size: 0.7em;
+  color: #4a5170;
+}
+@keyframes secretUp {
+  to {
+    transform: translateY(-10px);
+  }
+}
+.suspects {
+  display: flex;
+  gap: 0.6rem;
+  font-size: 3rem;
+}
+.suspects i {
+  font-style: normal;
+  padding: 0.1rem 0.35rem;
+  border-radius: 16px;
+  border: 3px solid transparent;
+}
+.suspects [data-hit] {
+  border-color: #ff4d6d;
+  background: rgba(255, 77, 109, 0.25);
+}
+/* Room for the caption under the drawing. */
+.liftArt {
+  padding-bottom: 1.8rem;
+}

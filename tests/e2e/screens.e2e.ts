@@ -144,6 +144,8 @@ function snapshots(): Shot[] {
     'snake',
     'shooter',
     'soccer',
+    'impostor',
+    'impostor_questions',
   ];
   games.forEach((game, gi) => {
     const { history } = playEvening(ids, 1, 101 + gi, {
@@ -244,6 +246,22 @@ function snapshots(): Shot[] {
     ['president', 'president:round', (g) => g.stage === 'roundEnd'],
     ['president', 'president:final', (g) => g.stage === 'threes' && g.round === g.rounds],
     ['president', 'president:over', (g) => g.stage === 'over'],
+    // Stage 13, the detective games: every kind of screen.
+    ['impostor', 'impostor:look', (g) => g.stage === 'dealing' && !!g.dealt],
+    ['impostor', 'impostor:turn', (g) => g.stage === 'turn' && g.index === 3],
+    ['impostor', 'impostor:vote', (g) => g.stage === 'voting'],
+    ['impostor', 'impostor:lines', (g) => g.stage === 'reveal'],
+    ['impostor', 'impostor:flip', (g) => (g.closed as { step?: number } | null)?.step === 2],
+    ['impostor', 'impostor:over', (g) => g.stage === 'over'],
+    ['impostor_questions', 'questions:write', (g) => g.stage === 'answering'],
+    ['impostor_questions', 'questions:explain', (g) => g.stage === 'explain'],
+    ['impostor_questions', 'questions:vote', (g) => g.stage === 'voting'],
+    ['impostor_questions', 'questions:lines', (g) => g.stage === 'reveal'],
+    [
+      'impostor_questions',
+      'questions:both',
+      (g) => (g.closed as { step?: number } | null)?.step === 3,
+    ],
   ];
   moments.forEach(([game, name, test], i) => {
     const at = playEvening(ids.slice(0, 6), 1, 808 + i, {
@@ -254,10 +272,11 @@ function snapshots(): Shot[] {
     );
     if (!at) return;
     // A short moment (a sign, a reveal) stays on screen for the shot.
-    const g = at.game as { stageEndsAt?: number | null } | null;
+    const g = at.game as { kind?: string; stageEndsAt?: number | null; endsAt?: number } | null;
+    const key = g?.kind?.startsWith('impostor') ? 'endsAt' : 'stageEndsAt';
     const hold =
-      g && typeof g.stageEndsAt === 'number'
-        ? { ...at, game: { ...g, stageEndsAt: g.stageEndsAt + 120_000 } as typeof at.game }
+      g && typeof g[key] === 'number'
+        ? { ...at, game: { ...g, [key]: g[key]! + 120_000 } as unknown as typeof at.game }
         : at;
     shots.push({ name, evening: hold, ids: ids.slice(0, 6) });
   });

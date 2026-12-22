@@ -32,6 +32,8 @@ import { PokerPhone } from './PokerPhone';
 import { TriviaPhone } from './TriviaPhone';
 import { CluePhone } from './CluePhone';
 import { TriplesPhone } from './TriplesPhone';
+import { ImpostorPhone } from './detective/ImpostorPhone';
+import { QuestionsPhone } from './detective/QuestionsPhone';
 import { GrabPhone } from './GrabPhone';
 import { LiarPhone } from './LiarPhone';
 import { CheatPhone } from './cards/CheatPhone';
@@ -47,6 +49,10 @@ import type {
   PrivateCheatState,
   PrivatePresidentState,
   PrivateTriplesState,
+  PrivateImpostorState,
+  PrivateQuestionsState,
+  PublicImpostorState,
+  PublicQuestionsState,
   PublicClueState,
   PublicGrabState,
   PublicLiarState,
@@ -566,6 +572,32 @@ function PureGamePanel({
         meId={meId}
         view={evening.game.view as PublicClueState}
         me={gamePrivate?.kind === 'clue' ? (gamePrivate.view as PrivateClueState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'impostor') {
+    return (
+      <ImpostorPhone
+        meId={meId}
+        view={evening.game.view as PublicImpostorState}
+        me={gamePrivate?.kind === 'impostor' ? (gamePrivate.view as PrivateImpostorState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'impostor_questions') {
+    return (
+      <QuestionsPhone
+        meId={meId}
+        view={evening.game.view as PublicQuestionsState}
+        me={
+          gamePrivate?.kind === 'impostor_questions'
+            ? (gamePrivate.view as PrivateQuestionsState)
+            : null
+        }
         players={players}
         onAction={onAction}
       />

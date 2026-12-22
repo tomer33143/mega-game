@@ -38,7 +38,7 @@
 
 **`why`:** כל מהלך נושא הסבר קצר ("יודע/ת", "בלוף", "סיכוי 62%"). הוא נכתב ליומן, וב-`?debug=1` מופיע בפינת הטלוויזיה.
 
-**רישום:** `registerGame({game, bot})` ב-`lib/games/registry.ts`. `ENTRIES` הוא `Record<RunnableGameId, GameEntry>`, אז **משחק בלי בוט לא מתקמפל.**
+**רישום:** `registerGame({game, bot})` ב-`lib/games/registry.ts`. `ENTRIES` הוא `Record<RunnableGameId, GameEntry>`, אז **משחק בלי בוט לא מתקמפל.** היוצא מן הכלל היחיד הוא `registerGame({game, noBot: 'social_deduction'})` (שלב 13, משחקי בלשים): אין להם בוט בכלל, ו-`botsSupported: false` בקטלוג חוסם אותם כל עוד יש בוט בחדר ("להסיר את הבוטים כדי לשחק"). ראו `docs/role-games.md`.
 
 ## הבוט בכל משחק
 

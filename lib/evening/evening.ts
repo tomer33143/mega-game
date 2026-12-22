@@ -487,13 +487,19 @@ function disabledGames(
       players: awake.length,
       withChips,
       people: awake.filter((p) => !isBotId(p)).length,
+      // A bot still waiting to come in counts too: it enters when the game starts.
+      bots: [...state.playerIds, ...(state.pendingIds ?? [])].filter(isBotId).length,
     });
     if (reason) disabled[id] = reason;
   }
   // Never leave nothing to pick: fall back to the games without a wallet requirement.
   if (options.every((id) => disabled[id])) {
     for (const id of options)
-      if (['ranked', 'prize'].includes(GAME_CATALOG[id].kind)) delete disabled[id];
+      if (
+        ['ranked', 'prize'].includes(GAME_CATALOG[id].kind) &&
+        GAME_CATALOG[id].botsSupported !== false
+      )
+        delete disabled[id];
   }
   return disabled;
 }
@@ -709,9 +715,11 @@ function enterDirectGame(
   // Stage 9: a phone asleep at the start only watches. If that leaves too few for the
   // game (someone dozed off on the rules screen), everyone plays as before.
   // Stage 10: a game for people only (Black Queen): the bots watch.
-  const allowed = GAME_CATALOG[gameId].noBots
-    ? state.playerIds.filter((id) => !isBotId(id))
-    : state.playerIds;
+  const { noBots, botsSupported } = GAME_CATALOG[gameId];
+  const allowed =
+    noBots || botsSupported === false
+      ? state.playerIds.filter((id) => !isBotId(id))
+      : state.playerIds;
   const awake = allowed.filter((id) => isConnected(id));
   const seats = awake.length > 0 && awake.length >= (mod?.minPlayers ?? 1) ? awake : allowed;
   const base: EveningState = {

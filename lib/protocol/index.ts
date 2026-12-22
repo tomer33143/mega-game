@@ -644,3 +644,4 @@ export * from './grab';
 export * from './liar';
 export * from './cards';
 export * from './minigames';
+export * from './impostor';

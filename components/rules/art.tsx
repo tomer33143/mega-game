@@ -269,6 +269,58 @@ export const Art = {
       </div>
     );
   },
+  // --- the detective games (stage 13) ---------------------------------------------------
+  secretCards() {
+    return (
+      <div className={styles.secretRow}>
+        {['פלאפל', '', 'פלאפל'].map((w, i) => (
+          <span key={i} data-red={w ? undefined : ''}>
+            {w || (
+              <>
+                אימפוסטר<small>רמז: חומוס</small>
+              </>
+            )}
+          </span>
+        ))}
+      </div>
+    );
+  },
+  saidWords() {
+    return (
+      <div className={`${styles.artCenter} ${styles.liftArt}`}>
+        <span className={styles.bubble}>טחינה</span>
+        <span className={styles.caption}>רמז דק, לא ברור מדי</span>
+      </div>
+    );
+  },
+  twoQuestions() {
+    return (
+      <div className={styles.secretRow} data-wide="">
+        <span>מה הכי חשוב בזוגיות?</span>
+        <span data-red="">מה הכי חשוב בחברות?</span>
+      </div>
+    );
+  },
+  explainIt() {
+    return (
+      <div className={`${styles.artCenter} ${styles.liftArt}`}>
+        <span className={styles.bubble}>אמון</span>
+        <span className={styles.caption}>&quot;עניתי ככה כי...&quot;</span>
+      </div>
+    );
+  },
+  suspects() {
+    return (
+      <div className={`${styles.artCenter} ${styles.liftArt}`}>
+        <span className={styles.suspects}>
+          <i>🦊</i>
+          <i data-hit="">🐼</i>
+          <i>🦁</i>
+        </span>
+        <span className={styles.caption}>🗳️ כולם מצביעים ביחד, בסתר</span>
+      </div>
+    );
+  },
   triplesGood() {
     return (
       <div className={styles.cardsRow}>

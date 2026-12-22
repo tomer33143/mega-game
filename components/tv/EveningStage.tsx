@@ -23,6 +23,8 @@ import type { BotLevel } from '@/lib/bots/brain';
 import { PokerStage } from './poker/PokerStage';
 import { TriviaStage } from './trivia/TriviaStage';
 import { ClueStage } from './clue/ClueStage';
+import { ImpostorStage } from './detective/ImpostorStage';
+import { QuestionsStage } from './detective/QuestionsStage';
 import { TriplesStage } from './triples/TriplesStage';
 import { GrabStage } from './grab/GrabStage';
 import { MiniStage } from './minigames/MiniStage';
@@ -34,6 +36,8 @@ import { YanivStage } from './cards/YanivStage';
 import type {
   PublicMiniState,
   PublicClueState,
+  PublicImpostorState,
+  PublicQuestionsState,
   PublicGrabState,
   PublicLiarState,
   PublicYanivState,
@@ -582,6 +586,24 @@ export function EveningStage({
               <ClueStage
                 key={pub.gameNumber}
                 view={pub.game.view as PublicClueState}
+                players={players}
+                onHostAction={onHostGameAction}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'impostor' && (
+              <ImpostorStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicImpostorState}
+                players={players}
+                onHostAction={onHostGameAction}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'impostor_questions' && (
+              <QuestionsStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicQuestionsState}
                 players={players}
                 onHostAction={onHostGameAction}
               />

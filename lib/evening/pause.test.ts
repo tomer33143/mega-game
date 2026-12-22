@@ -115,6 +115,8 @@ const GAMES: GameId[] = [
   'triples',
   'grab',
   'liar',
+  'impostor',
+  'impostor_questions',
 ];
 
 function endNowAt(game: GameId, seed: number) {

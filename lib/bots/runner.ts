@@ -210,7 +210,7 @@ export function planBot(
       if (e.gamePlayers && !e.gamePlayers.includes(botId)) return null;
       const kind = e.game?.kind;
       const entry = kind ? getGameEntry(kind) : null;
-      if (!entry) return null;
+      if (!entry?.bot) return null;
       const d = entry.bot.decide(ctx, view, botId);
       if (!d) return null;
       if (kind === 'coin_flip' && e.coinFlip) {
