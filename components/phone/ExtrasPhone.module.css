@@ -68,10 +68,11 @@
   padding: 10px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
-  background: var(--bg-elevated);
+  background: var(--slab);
   color: var(--text-primary);
   font: inherit;
   font-weight: 800;
+  box-shadow: var(--bevel), var(--edge-sm);
 }
 
 .challengeBtn {

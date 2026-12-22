@@ -7,11 +7,13 @@
   width: 100%;
   padding: 1.3vh 0.9vw;
   border-radius: 22px;
-  background: linear-gradient(180deg, rgba(14, 18, 40, 0.85), rgba(8, 10, 24, 0.85));
-  border: 2px solid rgba(0, 240, 255, 0.3);
+  background: var(--slab);
+  border: 2px solid rgba(0, 240, 255, 0.45);
   box-shadow:
-    0 0 30px rgba(0, 240, 255, 0.12),
-    inset 0 0 30px rgba(0, 240, 255, 0.05);
+    var(--bevel),
+    0 10px 0 #073a52,
+    var(--lift),
+    0 0 40px rgba(0, 240, 255, 0.18);
 }
 
 .qr {
@@ -88,9 +90,15 @@
   display: grid;
   place-items: center;
   font-size: min(3.2vh, 2.1vw);
-  background: color-mix(in srgb, var(--c) 16%, rgba(0, 0, 0, 0.4));
+  background: radial-gradient(
+    circle at 40% 22%,
+    color-mix(in srgb, var(--c) 55%, #fff),
+    color-mix(in srgb, var(--c) 30%, #0b0722) 70%
+  );
   border: 2px solid var(--c);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent);
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--c) 45%, #000),
+    0 6px 10px rgba(0, 0, 0, 0.5);
 }
 .name {
   max-width: 100%;

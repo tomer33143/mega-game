@@ -165,10 +165,11 @@
   padding: 6px 18px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--slab);
   color: inherit;
   font-weight: 800;
   font-size: 1rem;
+  box-shadow: var(--bevel), var(--edge-sm);
 }
 
 .picker {
@@ -186,7 +187,8 @@
   padding: 4px;
   border-radius: 12px;
   border: 2px solid transparent;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--slab);
+  box-shadow: var(--bevel);
 }
 .face[data-on] {
   border-color: var(--me);
@@ -210,7 +212,8 @@
   font-size: 2rem;
   font-weight: 900;
   color: #fff;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--slab);
+  box-shadow: var(--bevel), var(--edge-sm);
 }
 .step:disabled {
   opacity: 0.25;

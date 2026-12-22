@@ -79,6 +79,9 @@
   background: rgba(0, 0, 0, 0.6);
   border: 2px solid var(--pc);
 }
+.seat[data-away] {
+  opacity: 0;
+}
 .seat[data-acting] .who {
   box-shadow: 0 0 18px var(--pc);
 }

@@ -16,7 +16,7 @@
   - `host/` — לוגיקה טהורה לניהול חדר, קודים, אימות שמות, חיבור מחדש והחלפת מכשיר + בדיקות Vitest
   - `realtime/` — עטיפה ל-Supabase Realtime (`joinChannel`, `send`, `onMessage`, `trackPresence`) עם גיבוי מקומי (`BroadcastChannel`) כשהמפתחות אינם מוגדרים
   - `storage/` — שמירה ב-`localStorage` לטוקן השחקן ולגיבוי חדר המארח (תוקף 12 שעות)
-  - `sound/` — ניגון צלילי UI באמצעות `Howler.js` ורטט במובייל (`Vibration API`)
+  - `sound/` — מיקסר, מוזיקה ואפקטים ב-Web Audio, צלילי UI ב-`Howler.js` ורטט במובייל (`Vibration API`). ראו `show.md`
   - `wakeLock.ts` — שמירת מסך ער (`Screen Wake Lock API`) לטלוויזיה ולטלפון
 - `styles/`
   - `tokens.css` & `globals.css` — פלטת ניאון כהה, זוהרים, רדיוסים וטיפוגרפיה RTL

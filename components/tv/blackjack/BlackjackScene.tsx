@@ -61,8 +61,8 @@ function feltTexture(): THREE.CanvasTexture {
   c.width = c.height = S;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(S / 2, S / 2, 40, S / 2, S / 2, S * 0.55);
-  grad.addColorStop(0, '#1f5d9e');
-  grad.addColorStop(1, '#0a2747');
+  grad.addColorStop(0, '#1458b0');
+  grad.addColorStop(1, '#04204a');
   g.fillStyle = grad;
   g.fillRect(0, 0, S, S);
   for (let i = 0; i < 26000; i++) {
@@ -132,7 +132,6 @@ export function BlackjackScene(props: BlackjackSceneProps) {
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x05060f, 14, 30);
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
@@ -140,8 +139,9 @@ export function BlackjackScene(props: BlackjackSceneProps) {
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
     const camHome = new THREE.Vector3(0, 6.3, 5.9);
     const lookHome = new THREE.Vector3(0, 0, 0.1);
-    const camClose = new THREE.Vector3(0, 2.7, 0.9);
-    const lookClose = DEALER_CARDS.clone().add(new THREE.Vector3(0, 0, -0.1));
+    const camClose = new THREE.Vector3(0, 3.9, 2.5);
+    const lookClose = DEALER_CARDS.clone().add(new THREE.Vector3(0, 0.25, 0.1));
+    let wasClose = false;
     camera.position.copy(camHome);
     const lookAt = lookHome.clone();
     camera.lookAt(lookAt);
@@ -149,7 +149,7 @@ export function BlackjackScene(props: BlackjackSceneProps) {
     // --- room and table -------------------------------------------------------------------
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(16, 64),
-      new THREE.MeshStandardMaterial({ color: 0x0a0c1a, roughness: 0.4, metalness: 0.5 }),
+      new THREE.ShadowMaterial({ opacity: 0.6 }),
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -1.2;
@@ -168,7 +168,12 @@ export function BlackjackScene(props: BlackjackSceneProps) {
       uv.setXY(i, pos.getX(i) / (half * 2) + 0.5, pos.getY(i) / (half * 2) + 0.5);
     const felt = new THREE.Mesh(
       feltGeo,
-      new THREE.MeshStandardMaterial({ map: feltTexture(), roughness: 0.95 }),
+      new THREE.MeshStandardMaterial({
+        map: feltTexture(),
+        color: 0x9a9a9a,
+        roughness: 1,
+        envMapIntensity: 0.25,
+      }),
     );
     felt.rotation.x = -Math.PI / 2;
     felt.position.z = EDGE_Z;
@@ -547,6 +552,12 @@ export function BlackjackScene(props: BlackjackSceneProps) {
 
       // Camera: close-up on the dealer's cards while the hole card turns and the dealer draws.
       const close = v.stage === 'dealer' && t - holeFlipAt < 6000;
+      if (close !== wasClose) {
+        // The seats leave the frame in the close-up: their labels step aside.
+        wasClose = close;
+        for (const [id, el] of propsRef.current.anchors.current)
+          if (id !== '__dealer') el.toggleAttribute('data-away', close);
+      }
       camera.position.lerp(close ? camClose : camHome, 1 - Math.pow(0.02, dt));
       lookAt.lerp(close ? lookClose : lookHome, 1 - Math.pow(0.02, dt));
       camera.lookAt(lookAt);

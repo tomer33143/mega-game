@@ -264,7 +264,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     realtime: true,
     minPlayers: 4,
-    blurb: 'אדומים נגד כחולים: בועטים, מוסרים ודוחפים',
+    blurb: 'אדומים נגד כחולים: בועטים, מוסרים וחוטפים',
   },
   grab: {
     id: 'grab',

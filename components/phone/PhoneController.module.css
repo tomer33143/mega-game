@@ -7,6 +7,8 @@
 .shell {
   --me: var(--neon-cyan);
   position: relative;
+  /* The world picture and the glows stay over the page's own background. */
+  isolation: isolate;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
@@ -19,6 +21,36 @@
   margin: 0 auto;
 }
 
+/* The world the TV is in, behind everything (components/world, painted once). */
+.world {
+  position: fixed;
+  inset: -4%;
+  z-index: -2;
+  pointer-events: none;
+  background-size: cover;
+  background-position: 50% 50%;
+  animation: worldIn 0.9s ease-out both;
+}
+
+.world::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 6, 30, 0.12),
+    rgba(10, 6, 30, 0.32) 45%,
+    rgba(8, 4, 24, 0.62)
+  );
+}
+
+@keyframes worldIn {
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
 .glowA,
 .glowB {
   position: fixed;
@@ -26,7 +58,7 @@
   height: 70vmax;
   border-radius: 50%;
   filter: blur(60px);
-  opacity: 0.22;
+  opacity: 0.14;
   pointer-events: none;
   z-index: -1;
 }
@@ -65,12 +97,16 @@
 
 .brandMega {
   color: var(--neon-cyan);
-  text-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+  text-shadow:
+    0 2px 0 #007a94,
+    0 4px 0 #0b0722;
 }
 
 .brandGame {
   color: var(--neon-pink);
-  text-shadow: 0 0 12px rgba(255, 46, 147, 0.6);
+  text-shadow:
+    0 2px 0 #9c1259,
+    0 4px 0 #0b0722;
 }
 
 .roomBadge {
@@ -84,8 +120,8 @@
   letter-spacing: 0.14em;
   padding: 5px 12px;
   border-radius: var(--radius-pill);
-  background: rgba(0, 240, 255, 0.12);
-  border: 1px solid rgba(0, 240, 255, 0.35);
+  background: var(--slab);
+  box-shadow: var(--bevel), var(--edge-sm);
   color: var(--neon-cyan);
 }
 
@@ -263,6 +299,13 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px !important;
+  /* Glass, so the world shows through behind the controls. */
+  background: linear-gradient(180deg, rgba(48, 34, 110, 0.76), rgba(16, 9, 44, 0.86)) !important;
+  border-width: 3px !important;
+  box-shadow:
+    var(--bevel),
+    0 7px 0 #0b0722,
+    0 18px 30px rgba(0, 0, 0, 0.55) !important;
 }
 
 /* --- joined lobby ------------------------------------------------------------ */
@@ -318,7 +361,9 @@
   font-size: 2rem;
   font-weight: 900;
   color: var(--me);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--me) 65%, transparent);
+  text-shadow:
+    0 3px 0 rgba(5, 3, 18, 0.85),
+    0 0 18px color-mix(in srgb, var(--me) 55%, transparent);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -329,7 +374,11 @@
   padding: 8px 18px;
   border-radius: var(--radius-pill);
   border: 1.5px solid color-mix(in srgb, var(--me) 70%, transparent);
-  background: color-mix(in srgb, var(--me) 12%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--me) 42%, #2a2060),
+    color-mix(in srgb, var(--me) 22%, #17103c)
+  );
   color: var(--text-primary);
   font: inherit;
   font-weight: 800;
@@ -352,10 +401,11 @@
   gap: 8px;
   padding: 6px 14px;
   border-radius: var(--radius-pill);
-  background: rgba(11, 14, 30, 0.85);
+  background: var(--slab);
   border: 1px solid var(--border-subtle);
   font-size: 0.9rem;
   font-weight: 700;
+  box-shadow: var(--bevel);
 }
 
 .statusDot {
@@ -375,8 +425,9 @@
   width: 100%;
   padding: 10px;
   border-radius: var(--radius-md);
-  background: rgba(6, 7, 17, 0.55);
+  background: var(--slab);
   border: 1px solid var(--border-subtle);
+  box-shadow: var(--bevel);
 }
 
 .rosterTitle {

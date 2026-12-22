@@ -92,7 +92,15 @@
   padding: 3vh 1vw;
   border: 3px solid color-mix(in srgb, var(--hot) 55%, transparent);
   border-radius: 28px;
-  background: color-mix(in srgb, var(--hot) 12%, rgba(0, 0, 0, 0.4));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hot) 52%, #1c2236),
+    color-mix(in srgb, var(--hot) 16%, #0a1020)
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 12px 0 color-mix(in srgb, var(--hot) 35%, #000),
+    var(--lift);
   color: inherit;
   font: inherit;
   font-size: clamp(1.3rem, 1.8vw, 2.2rem);
@@ -146,7 +154,15 @@
   padding: 1vh 1.6vw;
   border-radius: 22px;
   border: 3px solid var(--c, var(--border-strong));
-  background: color-mix(in srgb, var(--c, #fff) 14%, rgba(0, 0, 0, 0.45));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c, #8ab) 45%, #141c30),
+    color-mix(in srgb, var(--c, #8ab) 14%, #0a1020)
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 8px 0 color-mix(in srgb, var(--c, #8ab) 28%, #000),
+    var(--lift-sm);
 }
 .nowName {
   font-family: var(--font-display);
@@ -239,17 +255,29 @@
   min-height: 0;
   max-height: 92px;
   border-radius: 14px;
-  border: 2px solid color-mix(in srgb, var(--c) 28%, transparent);
-  background: color-mix(in srgb, var(--c) 9%, rgba(0, 0, 0, 0.35));
+  border: 2px solid color-mix(in srgb, var(--c) 45%, transparent);
+  background: linear-gradient(270deg, color-mix(in srgb, var(--c) 34%, #141c30), #0e1424);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.18),
+    0 5px 0 #05080f,
+    0 10px 14px rgba(0, 0, 0, 0.45);
 }
 .row[data-turn] {
   border-color: var(--c);
-  background: color-mix(in srgb, var(--c) 26%, rgba(0, 0, 0, 0.35));
+  background: linear-gradient(
+    270deg,
+    color-mix(in srgb, var(--c) 70%, #141c30),
+    color-mix(in srgb, var(--c) 28%, #0e1424)
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 6px 0 color-mix(in srgb, var(--c) 30%, #000),
+    0 0 34px color-mix(in srgb, var(--c) 45%, transparent);
 }
 /* Out: dimmed and struck through, but the words are still evidence. */
 .row[data-out] {
   border-color: transparent;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(10, 14, 26, 0.8);
 }
 .row[data-out] .person {
   opacity: 0.55;
@@ -263,7 +291,11 @@
 }
 .row[data-red] {
   border-color: var(--hot);
-  background: color-mix(in srgb, var(--hot) 26%, rgba(0, 0, 0, 0.35));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hot) 60%, #141c30),
+    color-mix(in srgb, var(--hot) 28%, #0e1424)
+  );
 }
 .cell {
   min-width: 0;
@@ -277,6 +309,24 @@
   line-height: 1.1;
   border-radius: 10px;
   border: 2px dashed transparent;
+}
+/* What was said is a strip of paper pinned to the case. */
+.cell:not([data-none], [data-wait], :empty) {
+  height: 74%;
+  padding-inline: 0.5em;
+  color: #1c160a;
+  background: linear-gradient(180deg, #fffdf2, #e6d8b0);
+  border: 0;
+  border-radius: 4px;
+  box-shadow:
+    0 3px 0 #a8966a,
+    0 8px 10px rgba(0, 0, 0, 0.5);
+}
+.row:nth-child(odd) .cell:not([data-none], [data-wait], :empty) {
+  rotate: -0.6deg;
+}
+.row:nth-child(even) .cell:not([data-none], [data-wait], :empty) {
+  rotate: 0.5deg;
 }
 .cell[data-wait] {
   border-color: var(--c);
@@ -320,8 +370,12 @@
   gap: 1.6vh;
   padding: 2vh 1.6vw;
   border-radius: 26px;
-  border: 2px solid var(--border-subtle);
-  background: rgba(0, 0, 0, 0.42);
+  border: 2px solid rgba(190, 215, 255, 0.35);
+  background: linear-gradient(180deg, rgba(48, 66, 100, 0.92), rgba(10, 15, 28, 0.95));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    0 9px 0 #05080f,
+    var(--lift);
   text-align: center;
 }
 .votePanel h3 {
@@ -348,7 +402,7 @@
   padding: 0.3em 0.7em;
   border-radius: 14px;
   border: 2px solid transparent;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(4, 8, 18, 0.55);
 }
 .voters li[data-done],
 .writers li[data-done] {
@@ -752,4 +806,13 @@
   font-family: var(--font-display);
   font-size: clamp(1.8rem, 2.8vw, 3.4rem);
   font-weight: 900;
+}
+
+/* Readable over the lit street. */
+.title,
+.lead,
+.sub,
+.foot,
+.count {
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.95);
 }

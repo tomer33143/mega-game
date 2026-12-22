@@ -1,8 +1,33 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { soundManager } from '@/lib/sound';
+import { EFFECT_NAMES, soundManager } from '@/lib/sound';
+import { measureEffects, measureSongs } from '@/lib/sound/measure';
+import { tableMusic, type MusicFlavor } from '@/lib/sound/music';
 import { GAME_TRANSITIONS, ROUND_TICK } from '@/lib/sound/tones';
+
+/** Every song of the evening, by where it plays. */
+const SONGS: Array<[MusicFlavor, string]> = [
+  ['city', '🌃 לובי ובחירת משחק'],
+  ['rules', '📖 הסבר החוקים'],
+  ['bets', '⏳ הימורים'],
+  ['tension', '😬 רגע מתוח'],
+  ['party', '🎉 תוצאות ופודיום'],
+  ['wheel', '🎡 גלגל'],
+  ['casino', '🎰 קזינו'],
+  ['quiz', '🧠 טריוויה'],
+  ['world', '🌍 גאוגרפיה'],
+  ['ancient', '📜 היסטוריה ותנ"ך'],
+  ['home', '🏡 ישראל'],
+  ['sport', '🏅 ספורט'],
+  ['neon', '💡 מתמטיקה ורמז'],
+  ['tavern', '🍺 קלפים ושקרן'],
+  ['jungle', '🌴 חטוף!'],
+  ['noir', '🕵️ בלשים'],
+  ['arcade', '🐍 נחשים'],
+  ['rooftop', '🔫 קרב על הגג'],
+  ['stadium', '⚽ כדורגל'],
+];
 
 /**
  * Stage 5.5: listen to the between-games variants and pick one. The pick is
@@ -11,6 +36,23 @@ import { GAME_TRANSITIONS, ROUND_TICK } from '@/lib/sound/tones';
 export default function SoundsPage() {
   const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => setPicked(soundManager.transitionVariant()), []);
+
+  const [song, setSong] = useState<MusicFlavor | null>(null);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has('debug'))
+      Object.assign(window, {
+        megaMeasure: async () => ({
+          songs: await measureSongs(),
+          effects: await measureEffects(EFFECT_NAMES),
+        }),
+      });
+    return () => tableMusic.setBase(null);
+  }, []);
+  const playSong = (f: MusicFlavor) => {
+    const next = song === f ? null : f;
+    tableMusic.setBase(next, 3);
+    setSong(next);
+  };
 
   const btn: React.CSSProperties = {
     font: 'inherit',
@@ -21,6 +63,14 @@ export default function SoundsPage() {
     background: '#ffffff12',
     color: '#fff',
     cursor: 'pointer',
+  };
+
+  const row: React.CSSProperties = {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '0.6rem',
+    justifyContent: 'center',
+    maxWidth: 1100,
   };
 
   return (
@@ -65,6 +115,30 @@ export default function SoundsPage() {
       <button style={btn} onClick={() => soundManager.preview(ROUND_TICK)}>
         ▶ בין סיבובים בתוך משחק
       </button>
+      <h2 style={{ margin: '1rem 0 0' }}>🎵 המוזיקה</h2>
+      <div style={row}>
+        {SONGS.map(([id, name]) => (
+          <button
+            key={id}
+            style={{ ...btn, background: song === id ? '#2bd97c' : btn.background }}
+            onClick={() => playSong(id)}
+          >
+            {song === id ? '⏹' : '▶'} {name}
+          </button>
+        ))}
+      </div>
+      <h2 style={{ margin: '1rem 0 0' }}>💥 אפקטים</h2>
+      <div style={row} dir="ltr">
+        {EFFECT_NAMES.map((n) => (
+          <button
+            key={n}
+            style={{ ...btn, fontSize: '1rem' }}
+            onClick={() => soundManager.effect(n)}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
     </main>
   );
 }

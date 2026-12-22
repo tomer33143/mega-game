@@ -219,8 +219,9 @@
 .back {
   width: 100%;
   min-height: 44px;
-  background: var(--bg-glass-strong);
+  background: var(--slab);
   color: var(--text-primary);
+  box-shadow: var(--bevel);
 }
 
 .raisePanel {
@@ -249,10 +250,11 @@
   min-height: 48px;
   border-radius: var(--radius-md, 12px);
   border: 2px solid var(--border-subtle);
-  background: var(--bg-elevated);
+  background: var(--slab);
   color: var(--text-primary);
   font: inherit;
   font-weight: 800;
+  box-shadow: var(--bevel), var(--edge-sm);
 }
 
 .pre button[data-on] {
@@ -272,9 +274,10 @@
   width: 100%;
   padding: 12px;
   border-radius: var(--radius-lg);
-  background: var(--bg-glass-strong);
+  background: var(--slab);
   text-align: center;
   font-weight: 700;
+  box-shadow: var(--bevel);
 }
 
 .summary[data-won] {
@@ -302,8 +305,9 @@
   justify-content: space-between;
   padding: 10px 14px;
   border-radius: var(--radius-md, 12px);
-  background: var(--bg-elevated);
+  background: var(--slab);
   font-weight: 700;
+  box-shadow: var(--bevel);
 }
 
 .standings li[data-folded] {

@@ -32,11 +32,12 @@
   white-space: nowrap;
   padding: 6px 14px;
   border-radius: var(--radius-pill);
-  background: rgba(6, 7, 17, 0.8);
+  background: var(--slab);
   border: 1px solid var(--neon-pink);
   font-weight: 800;
   animation: tug 1s ease-in-out infinite;
   pointer-events: none;
+  box-shadow: var(--bevel);
 }
 
 .fallback {

@@ -2,11 +2,11 @@
 :root {
   /* Core surfaces */
   --bg-void: #060711;
-  --bg-deep: #0b0e1e;
-  --bg-surface: #121730;
-  --bg-elevated: #1a2142;
-  --bg-glass: rgba(18, 23, 48, 0.78);
-  --bg-glass-strong: rgba(14, 18, 38, 0.92);
+  --bg-deep: #0d0a20;
+  --bg-surface: #18123a;
+  --bg-elevated: #261d52;
+  --bg-glass: rgba(26, 19, 62, 0.8);
+  --bg-glass-strong: rgba(17, 12, 42, 0.93);
 
   /* Text */
   --text-primary: #f4f7ff;
@@ -33,6 +33,22 @@
   /* Shadows */
   --shadow-card: 0 18px 45px rgba(0, 0, 0, 0.55);
   --shadow-button: 0 10px 24px rgba(0, 0, 0, 0.4);
+
+  /* The 2.5D material: every panel and button is a thick slab with light from above.
+     `--slab` is its face, `--bevel` the lit top lip and dark bottom lip, `--edge-*` its
+     thickness (a hard shadow straight down) and `--lift` the soft shadow on the world. */
+  --slab: linear-gradient(
+    180deg,
+    rgba(86, 70, 170, 0.62),
+    rgba(38, 28, 92, 0.86) 34%,
+    rgba(19, 13, 50, 0.95)
+  );
+  --slab-dark: linear-gradient(180deg, rgba(44, 34, 96, 0.88), rgba(16, 11, 42, 0.95));
+  --bevel: inset 0 2px 0 rgba(255, 255, 255, 0.28), inset 0 -3px 0 rgba(0, 0, 0, 0.32);
+  --edge-sm: 0 4px 0 #0b0722;
+  --edge: 0 8px 0 #0b0722;
+  --lift-sm: 0 9px 16px rgba(0, 0, 0, 0.42);
+  --lift: 0 22px 38px rgba(0, 0, 0, 0.55);
 
   /* Radii */
   --radius-sm: 10px;

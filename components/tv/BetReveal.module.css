@@ -7,8 +7,12 @@
   gap: 6px;
   padding: 12px 12px 14px;
   border-radius: var(--radius-md);
-  background: var(--bg-glass);
-  border: 2px solid var(--border-subtle);
+  background: radial-gradient(ellipse at 50% 74%, var(--heat-soft), transparent 58%), var(--slab);
+  border: 2px solid color-mix(in srgb, var(--heat) 55%, transparent);
+  box-shadow:
+    var(--bevel),
+    0 9px 0 color-mix(in srgb, var(--heat) 28%, #0b0722),
+    var(--lift);
   min-width: 0;
   transition: opacity 0.3s;
 }

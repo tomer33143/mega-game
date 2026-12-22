@@ -51,7 +51,7 @@ import { RouletteStage } from './house/RouletteStage';
 import { BlackjackStage } from './blackjack/BlackjackStage';
 import { PotPile, payoutLandAt } from './PotPile';
 import { useCountUp } from './BetReveal';
-import { StageLights, FinalPodium } from './StageFx';
+import { FinalPodium } from './StageFx';
 import { CoinFlipStage } from './CoinFlipStage';
 import { AudienceStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
@@ -260,8 +260,7 @@ export function EveningStage({
   };
 
   return (
-    <Card glow="cyan" className={styles.stage}>
-      <StageLights phase={pub.phase} final={false} />
+    <Card className={styles.stage}>
       <TvFilm />
       {back && (
         <div key={back.key} className={styles.welcomeBack} role="status">

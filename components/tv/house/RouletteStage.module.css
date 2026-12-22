@@ -168,10 +168,14 @@
   padding: 14px;
   border-radius: 22px;
   background: radial-gradient(circle at 50% 30%, #11804a, #06472a);
-  border: 5px solid #a87b2e;
+  border: 7px solid #c8953a;
+  border-top-color: #ffe09a;
+  border-bottom-color: #8a5a1a;
   box-shadow:
-    inset 0 0 30px rgba(0, 0, 0, 0.55),
-    0 20px 40px rgba(0, 0, 0, 0.4);
+    inset 0 8px 30px rgba(0, 0, 0, 0.65),
+    0 6px 0 #6e3f14,
+    0 14px 0 #3a1c08,
+    0 34px 40px rgba(0, 0, 0, 0.65);
 }
 
 .zero {
@@ -215,6 +219,10 @@
   color: #fff;
   font-weight: 900;
   font-size: 1.5rem;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.3);
+  text-shadow: 0 2px 2px rgba(0, 0, 0, 0.6);
   transition:
     filter 0.4s,
     opacity 0.4s,

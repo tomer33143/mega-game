@@ -33,7 +33,7 @@
   line-height: 1;
   color: var(--heat);
   text-shadow:
-    0 0 18px var(--heat-soft),
+    0 3px 0 rgba(5, 3, 18, 0.85),
     0 0 40px var(--heat-soft);
   transition: color 0.2s;
   display: flex;
@@ -105,8 +105,11 @@
       rgba(168, 179, 214, 0.07) calc(10% - 1px),
       rgba(168, 179, 214, 0.07) 10%
     ),
-    var(--bg-deep);
+    linear-gradient(180deg, #171040, #0c0826);
   border: 2px solid var(--heat-soft);
+  box-shadow:
+    inset 0 10px 24px rgba(0, 0, 0, 0.6),
+    inset 0 -2px 0 rgba(255, 255, 255, 0.12);
   overflow: hidden;
   touch-action: none;
   cursor: ns-resize;
@@ -244,10 +247,11 @@
   padding: 10px 0;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
-  background: var(--bg-elevated);
+  background: var(--slab);
   color: var(--text-primary);
   font: inherit;
   font-weight: 800;
+  box-shadow: var(--bevel), var(--edge-sm);
 }
 
 .quick button:active {
@@ -275,7 +279,12 @@
   height: 68px;
   border-radius: var(--radius-pill);
   border: 2px solid var(--heat);
-  background: linear-gradient(120deg, rgba(57, 255, 20, 0.22), rgba(0, 240, 255, 0.15));
+  background: linear-gradient(180deg, #3fd46a, #14803c 60%, #0f6a31);
+  box-shadow:
+    var(--bevel),
+    0 6px 0 #073d1b,
+    0 14px 22px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
   color: var(--text-primary);
   font: inherit;
   overflow: hidden;

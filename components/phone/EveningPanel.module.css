@@ -40,15 +40,17 @@
   gap: 8px;
   padding: 8px 14px;
   border-radius: var(--radius-md);
-  background: var(--bg-glass-strong);
+  background: var(--slab);
   border: 2px solid var(--border-subtle);
   font-weight: 800;
+  box-shadow: var(--bevel);
 }
 
 .balance {
   font-family: var(--font-display);
   font-size: 1.5rem;
   color: var(--neon-amber);
+  text-shadow: 0 2px 0 rgba(60, 25, 0, 0.9);
 }
 
 .meta {
@@ -172,7 +174,7 @@
   padding: 16px 8px 12px;
   border-radius: var(--radius-lg);
   border: 2px solid var(--border-subtle);
-  background: var(--bg-elevated);
+  background: var(--slab);
   color: var(--text-primary);
   font: inherit;
   touch-action: manipulation;

@@ -1,374 +1,475 @@
 'use client';
 
+import { debugLog } from '@/lib/debug/log';
+import { audioBus, buildBus, type AudioBus } from './bus';
 import { soundManager } from './index';
+import { STEPS, TRACKS, type MusicFlavor, type Track } from './tracks';
+
+export type { MusicFlavor } from './tracks';
 
 /**
- * Situational table music, synthesized with Web Audio (no files): a soft
- * lounge-jazz loop while the table plays, a tense pulse in an all-in run-out,
- * and short stings for moments (new hand, blinds up, big raise, all-in, river,
- * win). A lookahead scheduler queues notes a little ahead of time.
+ * Situational music, synthesized with Web Audio (no files). The songs are data
+ * (`tracks.ts`); this plays them step by step a little ahead of time, and adds layers
+ * as `intensity` rises: chords and bass, then drums, then the arpeggio and the tune,
+ * then a busier top.
+ *
+ * Two voices decide what plays. A game's stage says `setFlavor` + `setMood`, and
+ * `stop()` when it leaves. Under it lies the evening's own song (`setBase`: the lobby,
+ * bets, results…), which plays whenever no game speaks. Changing song crossfades.
  */
 export type MusicMood = 'off' | 'lounge' | 'tension';
 export type MusicSting = 'hand' | 'blinds' | 'raise' | 'allin' | 'river' | 'win' | 'end';
 
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
-// ii–V–I–vi in C, voiced as jazz chords (MIDI notes), with a bass root.
-const LOUNGE: Array<{ chord: number[]; bass: number }> = [
-  { chord: [62, 65, 69, 72, 76], bass: 38 }, // Dm9
-  { chord: [59, 65, 67, 71, 76], bass: 43 }, // G13
-  { chord: [60, 64, 67, 71, 74], bass: 36 }, // Cmaj9
-  { chord: [61, 64, 67, 70, 73], bass: 45 }, // A7(b9)
-];
-/**
- * Stage 4.5 M6: the lounge loop in a different color per trivia category
- * (chords, tempo and a walking-bass shape). 'casino' is the original.
- */
-export type MusicFlavor =
-  | 'casino'
-  | 'quiz'
-  | 'world'
-  | 'ancient'
-  | 'sport'
-  | 'neon'
-  | 'home'
-  | 'jungle'
-  | 'tavern'
-  | 'noir';
-type Bar = { chord: number[]; bass: number };
-const FLAVORS: Record<MusicFlavor, { bars: Bar[]; tempo: number; walk: number[] }> = {
-  casino: { bars: LOUNGE, tempo: 88, walk: [0, 7, 9, 10] },
-  // Bright major, a little faster: game-show.
-  quiz: {
-    bars: [
-      { chord: [60, 64, 67, 72], bass: 36 }, // C
-      { chord: [57, 60, 64, 69], bass: 45 }, // Am
-      { chord: [53, 57, 60, 65], bass: 41 }, // F
-      { chord: [55, 59, 62, 67], bass: 43 }, // G
-    ],
-    tempo: 104,
-    walk: [0, 4, 7, 4],
-  },
-  // Lydian shimmer: open and travelling.
-  world: {
-    bars: [
-      { chord: [62, 66, 69, 73, 76], bass: 38 }, // Dmaj9
-      { chord: [64, 68, 71, 74, 78], bass: 40 }, // E9
-      { chord: [62, 66, 69, 73, 76], bass: 38 },
-      { chord: [59, 62, 66, 69, 73], bass: 47 }, // Bm9
-    ],
-    tempo: 92,
-    walk: [0, 7, 12, 7],
-  },
-  // Slow minor with a raised sixth (dorian): history and the bible.
-  ancient: {
-    bars: [
-      { chord: [57, 60, 64, 67], bass: 33 }, // Am7
-      { chord: [55, 59, 62, 66], bass: 43 }, // G(add#11)
-      { chord: [57, 60, 64, 66], bass: 33 }, // Am6
-      { chord: [52, 56, 59, 62], bass: 40 }, // E7
-    ],
-    tempo: 70,
-    walk: [0, 7, 0, 5],
-  },
-  // Driving major, stadium tempo.
-  sport: {
-    bars: [
-      { chord: [64, 68, 71], bass: 40 }, // E
-      { chord: [66, 69, 73], bass: 42 }, // F#m
-      { chord: [62, 66, 69], bass: 38 }, // D
-      { chord: [69, 73, 76], bass: 45 }, // A
-    ],
-    tempo: 120,
-    walk: [0, 12, 7, 12],
-  },
-  // Minor synth arpeggios: the neon math board.
-  neon: {
-    bars: [
-      { chord: [57, 60, 64, 69], bass: 33 }, // Am
-      { chord: [53, 57, 60, 65], bass: 41 }, // F
-      { chord: [48, 52, 55, 60], bass: 36 }, // C
-      { chord: [55, 59, 62, 67], bass: 43 }, // G
-    ],
-    tempo: 112,
-    walk: [0, 12, 0, 12],
-  },
-  // Warm, folk-like: Israel.
-  home: {
-    bars: [
-      { chord: [62, 65, 69, 74], bass: 38 }, // Dm
-      { chord: [58, 62, 65, 70], bass: 46 }, // Bb
-      { chord: [60, 64, 67, 72], bass: 36 }, // C
-      { chord: [57, 61, 64, 69], bass: 45 }, // A
-    ],
-    tempo: 96,
-    walk: [0, 7, 5, 7],
-  },
-  // Stage 7, "שקרן!": a slow, sly minor tango in a dark tavern.
-  tavern: {
-    bars: [
-      { chord: [57, 60, 64, 69], bass: 33 }, // Am
-      { chord: [57, 60, 64, 69], bass: 33 },
-      { chord: [55, 58, 62, 67], bass: 38 }, // Dm/F-ish
-      { chord: [56, 59, 62, 64], bass: 40 }, // E7
-    ],
-    tempo: 76,
-    walk: [0, 7, 3, 7],
-  },
-  // Stage 13, the detective games: slow and quiet, under people talking.
-  noir: {
-    bars: [
-      { chord: [50, 53, 57, 60], bass: 38 }, // Dm7
-      { chord: [50, 53, 57, 59], bass: 38 }, // Dm6
-      { chord: [55, 58, 62, 65], bass: 43 }, // Gm7
-      { chord: [57, 61, 64, 67], bass: 33 }, // A7
-    ],
-    tempo: 66,
-    walk: [0, 3, 7, 5],
-  },
-  // Stage 6, "חטוף!": fast minor pentatonic, a driving jungle pulse.
-  jungle: {
-    bars: [
-      { chord: [57, 60, 64, 67], bass: 33 }, // Am7
-      { chord: [57, 60, 62, 67], bass: 33 }, // Am(sus)
-      { chord: [55, 60, 62, 65], bass: 43 }, // G(sus)
-      { chord: [52, 55, 59, 62], bass: 40 }, // Em7
-    ],
-    tempo: 132,
-    walk: [0, 0, 7, 10],
-  },
-};
+interface Parsed {
+  track: Track;
+  bass: Array<number | null>;
+  lead: Array<Array<number | null>>;
+}
+const parsed = new Map<MusicFlavor, Parsed>();
+const line = (s: string) =>
+  s
+    .trim()
+    .split(/\s+/)
+    .map((x) => (x === '.' ? null : Number(x)));
 
-const TENSION_BASS = [33, 33, 33, 36, 33, 33, 34, 32]; // A minor ostinato with a half-step rub
-
-class TableMusic {
-  private ctx: AudioContext | null = null;
-  private master: GainNode | null = null;
-  private mood: MusicMood = 'off';
-  private timer: ReturnType<typeof setInterval> | null = null;
-  private nextBeat = 0;
-  private beat = 0;
-  private flavor: MusicFlavor = 'casino';
-
-  /** The lounge loop's color (stage 4.5 M6). Takes effect at the next bar. */
-  setFlavor(flavor: MusicFlavor): void {
-    this.flavor = flavor;
+function parse(flavor: MusicFlavor): Parsed {
+  let p = parsed.get(flavor);
+  if (!p) {
+    const track = TRACKS[flavor];
+    p = { track, bass: line(track.bass), lead: (track.lead ?? []).map(line) };
+    parsed.set(flavor, p);
   }
+  return p;
+}
 
-  private ensure(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    if (!this.ctx) {
-      const Ctx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctx) return null;
-      this.ctx = new Ctx();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = 0;
-      const comp = this.ctx.createDynamicsCompressor();
-      this.master.connect(comp).connect(this.ctx.destination);
-    }
-    if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {});
-    return this.ctx;
-  }
+/** The instruments, on any mixer. `out` is the song's own fader. */
+class Band {
+  constructor(
+    private readonly bus: AudioBus,
+    readonly out: GainNode,
+  ) {}
 
-  setMood(mood: MusicMood): void {
-    if (mood === this.mood) return;
-    this.mood = mood;
-    const ctx = this.ensure();
-    if (!ctx || !this.master) return;
-    const target = mood === 'off' || soundManager.isMuted() ? 0 : mood === 'tension' ? 0.2 : 0.13;
-    this.master.gain.cancelScheduledValues(ctx.currentTime);
-    this.master.gain.setTargetAtTime(target, ctx.currentTime, 0.6);
-    if (mood === 'off') {
-      if (this.timer) clearInterval(this.timer);
-      this.timer = null;
-      return;
-    }
-    this.beat = 0;
-    this.nextBeat = ctx.currentTime + 0.1;
-    if (!this.timer) this.timer = setInterval(() => this.schedule(), 90);
-  }
-
-  stop(): void {
-    this.setMood('off');
-  }
-
-  private schedule(): void {
-    const ctx = this.ctx;
-    if (!ctx || this.mood === 'off') return;
-    if (soundManager.isMuted()) {
-      this.master?.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
-      return;
-    }
-    const tempo = this.mood === 'tension' ? 124 : FLAVORS[this.flavor].tempo;
-    const spb = 60 / tempo;
-    while (this.nextBeat < ctx.currentTime + 0.35) {
-      if (this.mood === 'lounge') this.loungeBeat(this.nextBeat, spb);
-      else this.tensionBeat(this.nextBeat, spb);
-      this.nextBeat += spb;
-      this.beat++;
-    }
-  }
-
-  /** One beat of the lounge loop: 4 beats per chord, swung brushes, walking bass. */
-  private loungeBeat(t: number, spb: number): void {
-    const f = FLAVORS[this.flavor];
-    const bar = Math.floor(this.beat / 4) % f.bars.length;
-    const inBar = this.beat % 4;
-    const { chord, bass } = f.bars[bar];
-    if (inBar === 0) chord.forEach((n, i) => this.keys(midi(n), t + i * 0.012, spb * 3.6, 0.05));
-    if (inBar === 2)
-      chord.slice(1, 4).forEach((n) => this.keys(midi(n), t + spb * 0.66, spb, 0.03));
-    const walk = f.walk[inBar];
-    // The neon flavor adds a fast arpeggio on top.
-    if (this.flavor === 'neon')
-      [0, 1, 2, 3].forEach((k) =>
-        this.keys(midi(chord[(inBar + k) % chord.length] + 12), t + (k * spb) / 4, spb / 4, 0.025),
-      );
-    this.bass(midi(bass + walk), t, spb * 0.9, 0.22);
-    this.brush(t, 0.035);
-    this.brush(t + spb * 0.66, 0.02);
-  }
-
-  /** One beat of the all-in pulse: pumping low ostinato, ticking hats, a rising pad. */
-  private tensionBeat(t: number, spb: number): void {
-    const n = TENSION_BASS[this.beat % TENSION_BASS.length];
-    this.bass(midi(n), t, spb * 0.45, 0.3, 'sawtooth', 380);
-    this.bass(midi(n), t + spb / 2, spb * 0.4, 0.18, 'sawtooth', 380);
-    this.brush(t + spb / 2, 0.05, 9000);
-    if (this.beat % 8 === 0) {
-      [57, 60, 64].forEach((m) => this.pad(midi(m + 12), t, spb * 8, 0.035));
-    }
-  }
-
-  private voice(
+  private tone(
     freq: number,
     t: number,
     dur: number,
     gain: number,
     type: OscillatorType,
-    cutoff: number,
-    attack = 0.01,
-  ): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.master) return;
+    o: {
+      cutoff?: number;
+      cutTo?: number;
+      attack?: number;
+      hold?: boolean;
+      verb?: number;
+      detune?: number;
+      to?: number;
+      q?: number;
+    } = {},
+  ) {
+    const { ctx } = this.bus;
     const osc = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
     const amp = ctx.createGain();
     osc.type = type;
-    osc.frequency.value = freq;
-    filter.type = 'lowpass';
-    filter.frequency.value = cutoff;
+    osc.frequency.setValueAtTime(freq, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    if (o.detune) osc.detune.value = o.detune;
+    const a = o.attack ?? 0.006;
     amp.gain.setValueAtTime(0.0001, t);
-    amp.gain.exponentialRampToValueAtTime(gain, t + attack);
+    amp.gain.exponentialRampToValueAtTime(gain, t + a);
+    if (o.hold) amp.gain.setValueAtTime(gain, t + Math.max(a, dur * 0.7));
     amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(filter).connect(amp).connect(this.master);
+    let node: AudioNode = osc;
+    if (o.cutoff) {
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(o.cutoff, t);
+      if (o.cutTo) f.frequency.exponentialRampToValueAtTime(o.cutTo, t + dur);
+      f.Q.value = o.q ?? 0.7;
+      node.connect(f);
+      node = f;
+    }
+    node.connect(amp).connect(this.out);
+    if (o.verb) {
+      const send = ctx.createGain();
+      send.gain.value = o.verb;
+      amp.connect(send).connect(this.wet());
+    }
     osc.start(t);
-    osc.stop(t + dur + 0.05);
+    osc.stop(t + dur + 0.03);
   }
 
-  /** Soft electric-piano-ish chord tone. */
-  private keys(freq: number, t: number, dur: number, gain: number): void {
-    this.voice(freq, t, dur, gain, 'triangle', 2200, 0.008);
-    this.voice(freq * 2, t, dur * 0.4, gain * 0.25, 'sine', 4000, 0.004);
+  private wetNode: GainNode | null = null;
+  /** The echo of this song only: fades with it. */
+  private wet(): GainNode {
+    if (!this.wetNode) {
+      this.wetNode = this.bus.ctx.createGain();
+      this.wetNode.gain.value = 0.55;
+      this.wetNode.connect(this.bus.verb);
+    }
+    return this.wetNode;
+  }
+  fadeEcho(t: number) {
+    this.wetNode?.gain.setTargetAtTime(0, t, 0.3);
+  }
+  dispose() {
+    this.out.disconnect();
+    this.wetNode?.disconnect();
   }
 
-  private bass(
-    freq: number,
+  private hiss(
     t: number,
     dur: number,
     gain: number,
-    type: OscillatorType = 'sine',
-    cutoff = 900,
-  ): void {
-    this.voice(freq, t, dur, gain, type, cutoff, 0.01);
-  }
-
-  private pad(freq: number, t: number, dur: number, gain: number): void {
-    this.voice(freq, t, dur, gain, 'sawtooth', 1200, dur * 0.6);
-  }
-
-  /** Brushed snare / hi-hat: a short filtered noise. */
-  private brush(t: number, gain: number, cutoff = 6000): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.master) return;
-    const len = Math.floor(ctx.sampleRate * 0.09);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    type: BiquadFilterType,
+    freq: number,
+    q = 0.7,
+  ) {
+    const { ctx, noise } = this.bus;
     const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.value = cutoff;
+    src.buffer = noise;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
     const amp = ctx.createGain();
-    amp.gain.value = gain;
-    src.connect(filter).connect(amp).connect(this.master);
-    src.start(t);
+    amp.gain.setValueAtTime(gain, t);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(amp).connect(this.out);
+    src.start(t, Math.random() * 0.6, dur + 0.02);
   }
 
-  /** A short musical moment on top of the loop. */
-  sting(name: MusicSting): void {
-    if (soundManager.isMuted()) return;
-    const ctx = this.ensure();
-    if (!ctx || !this.master) return;
-    if (this.master.gain.value < 0.05 && this.mood === 'off') {
-      this.master.gain.setTargetAtTime(0.13, ctx.currentTime, 0.05);
-    }
-    const t = ctx.currentTime + 0.03;
-    const arp = (notes: number[], step: number, dur: number, gain: number, type: OscillatorType) =>
-      notes.forEach((n, i) => this.voice(midi(n), t + i * step, dur, gain, type, 3500, 0.01));
-    switch (name) {
-      case 'hand': // soft shuffle-up chime
-        arp([72, 76, 79], 0.07, 0.5, 0.05, 'triangle');
+  kick(t: number, v: number) {
+    this.tone(135, t, 0.24, 0.62 * v, 'sine', { to: 42, attack: 0.002 });
+    this.hiss(t, 0.02, 0.12 * v, 'highpass', 2200);
+  }
+  snare(t: number, v: number) {
+    this.hiss(t, 0.15, 0.3 * v, 'bandpass', 2300, 0.6);
+    this.tone(205, t, 0.1, 0.2 * v, 'triangle', { to: 140, attack: 0.002 });
+  }
+  hat(t: number, v: number) {
+    this.hiss(t, v > 0.7 ? 0.055 : 0.035, 0.1 * v, 'highpass', 7600);
+  }
+
+  bass(freq: number, t: number, dur: number, voice: Track['bassVoice']) {
+    if (voice === 'saw') {
+      this.tone(freq, t, dur, 0.17, 'sawtooth', { cutoff: 900, cutTo: 190, q: 4 });
+      this.tone(freq, t, dur, 0.2, 'sine');
+    } else if (voice === 'up') {
+      // An upright bass: a round body with a woody start.
+      this.tone(freq, t, dur * 1.15, 0.34, 'triangle', { cutoff: 700, cutTo: 260 });
+      this.tone(freq * 2, t, 0.05, 0.06, 'triangle');
+    } else this.tone(freq, t, dur, 0.34, 'triangle', { cutoff: 520 });
+  }
+
+  chord(notes: number[], t: number, dur: number, v: number, voice: Track['keys']) {
+    notes.forEach((n, i) => {
+      const f = midi(n);
+      const at = t + i * 0.009;
+      switch (voice) {
+        case 'epiano':
+          this.tone(f, at, dur, 0.055 * v, 'triangle', { cutoff: 2600, verb: 0.35 });
+          this.tone(f * 2, at, dur * 0.35, 0.018 * v, 'sine');
+          break;
+        case 'marimba':
+          this.tone(f * 2, at, 0.34, 0.075 * v, 'sine', { verb: 0.4 });
+          this.tone(f * 8, at, 0.05, 0.02 * v, 'sine');
+          break;
+        case 'organ':
+          this.tone(f, at, Math.min(dur, 0.3), 0.032 * v, 'square', { cutoff: 1500, hold: true });
+          this.tone(f * 2, at, Math.min(dur, 0.3), 0.022 * v, 'sine', { hold: true });
+          break;
+        case 'pluck':
+          this.tone(f, at, 0.26, 0.06 * v, 'sawtooth', { cutoff: 3200, cutTo: 420, verb: 0.3 });
+          break;
+        case 'strings':
+          this.tone(f, at, dur, 0.026 * v, 'sawtooth', {
+            cutoff: 700,
+            cutTo: 1500,
+            attack: dur * 0.3,
+            hold: true,
+            detune: -7,
+            verb: 0.5,
+          });
+          this.tone(f, at, dur, 0.024 * v, 'sawtooth', {
+            cutoff: 900,
+            attack: dur * 0.3,
+            hold: true,
+            detune: 8,
+          });
+          break;
+      }
+    });
+  }
+
+  arp(freq: number, t: number, dur: number, v: number) {
+    this.tone(freq, t, dur * 1.6, 0.042 * v, 'square', { cutoff: 2400, cutTo: 700, verb: 0.45 });
+  }
+
+  lead(freq: number, t: number, dur: number, voice: Track['leadVoice']) {
+    switch (voice) {
+      case 'bell':
+        this.tone(freq, t, 1.1, 0.075, 'sine', { verb: 0.7 });
+        this.tone(freq * 3, t, 0.35, 0.016, 'sine', { verb: 0.5 });
         break;
-      case 'blinds': // three rising brass hits
-        [60, 63, 67].forEach((n, i) => {
-          this.voice(midi(n), t + i * 0.18, 0.3, 0.12, 'sawtooth', 1800, 0.02);
-          this.voice(midi(n + 7), t + i * 0.18, 0.3, 0.06, 'sawtooth', 1800, 0.02);
+      case 'flute':
+        this.tone(freq, t, dur, 0.085, 'sine', { attack: 0.04, hold: true, verb: 0.6 });
+        this.tone(freq * 2, t, dur, 0.014, 'triangle', { attack: 0.05, hold: true });
+        break;
+      case 'brass':
+        this.tone(freq, t, dur, 0.045, 'sawtooth', {
+          cutoff: 900,
+          cutTo: 2100,
+          attack: 0.03,
+          hold: true,
+          verb: 0.4,
+        });
+        this.tone(freq, t, dur, 0.035, 'sawtooth', {
+          cutoff: 1600,
+          attack: 0.03,
+          hold: true,
+          detune: 9,
         });
         break;
-      case 'raise': // dramatic stab
-        [48, 55, 60, 63].forEach((n) => this.voice(midi(n), t, 0.6, 0.09, 'sawtooth', 2400, 0.005));
+      case 'oud':
+        this.tone(freq, t, 0.42, 0.075, 'sawtooth', { cutoff: 3600, cutTo: 500, q: 3, verb: 0.35 });
+        this.tone(freq / 2, t, 0.3, 0.04, 'triangle');
         break;
-      case 'allin': // big hit and a riser
-        [36, 43, 48, 51, 55].forEach((n) =>
-          this.voice(midi(n), t, 1.4, 0.12, 'sawtooth', 2000, 0.005),
-        );
-        this.riser(t, 1.6);
-        break;
-      case 'river': // suspense: low boom then a high shimmer
-        this.voice(midi(33), t, 1.2, 0.3, 'sine', 400, 0.005);
-        arp([88, 91, 95], 0.09, 0.9, 0.03, 'sine');
-        break;
-      case 'win': // fanfare
-        arp([60, 64, 67, 72], 0.11, 0.5, 0.1, 'square');
-        [72, 76, 79, 84].forEach((n) =>
-          this.voice(midi(n), t + 0.5, 1.4, 0.06, 'triangle', 4000, 0.02),
-        );
-        break;
-      case 'end': // closing cadence
-        arp([67, 65, 64, 60], 0.22, 0.9, 0.07, 'triangle');
-        break;
+      default:
+        this.tone(freq, t, Math.min(dur, 0.3), 0.04, 'square', {
+          cutoff: 2600,
+          hold: true,
+          verb: 0.45,
+        });
     }
   }
 
-  private riser(t: number, dur: number): void {
-    const ctx = this.ctx;
-    if (!ctx || !this.master) return;
-    const osc = ctx.createOscillator();
-    const amp = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(110, t);
-    osc.frequency.exponentialRampToValueAtTime(880, t + dur);
-    amp.gain.setValueAtTime(0.0001, t);
-    amp.gain.exponentialRampToValueAtTime(0.05, t + dur * 0.9);
-    amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(amp).connect(this.master);
-    osc.start(t);
-    osc.stop(t + dur + 0.05);
+  /** Plays step `n` of a song (counted from its start). */
+  step(p: Parsed, n: number, t: number, sec: number, intensity: number) {
+    const { track } = p;
+    const s = n % STEPS;
+    const barNo = Math.floor(n / STEPS);
+    const barIdx = barNo % track.bars.length;
+    const bar = track.bars[barIdx];
+    const loop = Math.floor(barNo / track.bars.length);
+    // The off-beats lean back in a swung song.
+    const at = t + (s % 4 === 2 ? track.swing * sec : s % 2 ? track.swing * sec * 0.5 : 0);
+    const hit = (c: string | undefined) => (c === 'x' ? 1 : c === 'o' ? 0.5 : 0);
+
+    const comp = hit(track.comp[s]);
+    if (comp) {
+      const next = track.comp.slice(s + 1).search(/[xo]/);
+      const len = (next < 0 ? STEPS - s : next + 1) * sec;
+      this.chord(bar.chord, at, Math.max(0.25, len * 1.05), comp, track.keys);
+    }
+    const b = p.bass[s];
+    if (b !== null && b !== undefined)
+      this.bass(midi(bar.bass + b), at, sec * 1.8, track.bassVoice);
+    if (intensity >= 1) {
+      const k = hit(track.kick[s]);
+      const sn = hit(track.snare[s]);
+      const h = hit(track.hat[s]);
+      if (k) this.kick(at, k);
+      // A little fill at the end of each time around.
+      const fill = barIdx === track.bars.length - 1 && s >= 13 && track.kick.includes('x');
+      if (sn || (fill && s !== 13)) this.snare(at, sn || 0.45);
+      if (h) this.hat(at, h);
+      else if (intensity >= 3 && track.kick.includes('x')) this.hat(at, 0.4);
+    }
+    if (intensity >= 2) {
+      const a = track.arp?.[s];
+      if (a && a !== '.')
+        this.arp(midi(bar.chord[Number(a) % bar.chord.length] + 12), at, sec, comp ? 0.8 : 1);
+      // The tune rests every other time around, so it does not tire; not when it is hot.
+      if (track.lead && (loop % 2 === 0 || intensity >= 3)) {
+        const row = p.lead[barIdx] ?? [];
+        const m = row[s];
+        if (m !== null && m !== undefined) {
+          let len = 1;
+          while (s + len < STEPS && row[s + len] === null && len < 6) len++;
+          this.lead(midi(m), at, sec * len, track.leadVoice);
+        }
+      }
+    }
+  }
+}
+
+interface Playing {
+  key: string;
+  song: Parsed;
+  band: Band;
+  step: number;
+  nextAt: number;
+}
+
+class TableMusic {
+  private mood: MusicMood = 'off';
+  private flavor: MusicFlavor = 'casino';
+  private base: MusicFlavor | null = null;
+  private baseIntensity = 2;
+  private heat = 2;
+  private now: Playing | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
+
+  /** The game's song. */
+  setFlavor(flavor: MusicFlavor): void {
+    this.flavor = flavor;
+    this.apply();
+  }
+
+  setMood(mood: MusicMood): void {
+    this.mood = mood;
+    this.apply();
+  }
+
+  /** How many layers a game's song has: 0 chords and bass … 3 everything. */
+  setHeat(heat: number): void {
+    this.heat = heat;
+  }
+
+  /** The evening's own song, under the games. Null: silence when no game plays one. */
+  setBase(flavor: MusicFlavor | null, intensity = 2): void {
+    this.base = flavor;
+    this.baseIntensity = intensity;
+    this.apply();
+  }
+
+  /** The game's stage left (or wants quiet): the evening's song returns. */
+  stop(): void {
+    this.heat = 2;
+    this.setMood('off');
+  }
+
+  /** What should play now, for tests and `?debug=1`. */
+  current(): MusicFlavor | null {
+    if (this.mood === 'tension') return 'tension';
+    if (this.mood === 'lounge') return this.flavor;
+    return this.base;
+  }
+
+  private apply(): void {
+    if (typeof window === 'undefined') return;
+    const want = this.current();
+    if ((this.now?.key ?? null) === want) return;
+    debugLog(`music ${want ?? 'off'}`);
+    const bus = audioBus();
+    if (!bus) return;
+    const t = bus.ctx.currentTime;
+    if (this.now) {
+      const old = this.now.band;
+      old.out.gain.cancelScheduledValues(t);
+      old.out.gain.setTargetAtTime(0, t, 0.22);
+      old.fadeEcho(t);
+      setTimeout(() => old.dispose(), 1600);
+      this.now = null;
+    }
+    if (!want) {
+      if (this.timer) clearInterval(this.timer);
+      this.timer = null;
+      return;
+    }
+    const song = parse(want);
+    const fader = bus.ctx.createGain();
+    fader.gain.setValueAtTime(0.0001, t);
+    fader.gain.setTargetAtTime(song.track.gain ?? 1, t, 0.18);
+    fader.connect(bus.music);
+    this.now = { key: want, song, band: new Band(bus, fader), step: 0, nextAt: t + 0.12 };
+    if (!this.timer) this.timer = setInterval(() => this.schedule(), 90);
+  }
+
+  private schedule(): void {
+    const bus = audioBus();
+    let p = this.now;
+    if (!bus || !p) return;
+    if (p.band.out.context !== bus.ctx) {
+      // The mixer was replaced (the audio device was lost): the song starts again on it.
+      this.now = null;
+      this.apply();
+      p = this.now as Playing | null;
+      if (!p) return;
+    }
+    const t = bus.ctx.currentTime;
+    const sec = 60 / p.song.track.tempo / 4;
+    // Muted, or the tab slept: keep the place in the song without piling notes up.
+    if (soundManager.isMuted() || bus.ctx.state !== 'running') {
+      p.nextAt = Math.max(p.nextAt, t + 0.1);
+      return;
+    }
+    if (p.nextAt < t) p.nextAt = t + 0.02;
+    const heat = this.mood === 'off' ? this.baseIntensity : this.heat;
+    while (p.nextAt < t + 0.35) {
+      p.band.step(p.song, p.step, p.nextAt, sec, heat);
+      p.nextAt += sec;
+      p.step++;
+    }
+  }
+
+  /** A short musical moment on top of the song. */
+  sting(name: MusicSting): void {
+    if (soundManager.isMuted()) return;
+    const bus = audioBus();
+    if (!bus) return;
+    const t = bus.ctx.currentTime + 0.03;
+    const fader = bus.ctx.createGain();
+    fader.gain.value = 0.6;
+    fader.connect(bus.sfx);
+    const band = new Band(bus, fader);
+    setTimeout(() => band.dispose(), 4000);
+    const run = (notes: number[], gap: number, voice: Track['leadVoice'], len = 0.4) =>
+      notes.forEach((n, i) => band.lead(midi(n), t + i * gap, len, voice));
+    switch (name) {
+      case 'hand':
+        run([72, 76, 79], 0.07, 'bell');
+        break;
+      case 'blinds':
+        [60, 63, 67].forEach((n, i) =>
+          [0, 7, 12].forEach((k) => band.lead(midi(n + k), t + i * 0.18, 0.28, 'brass')),
+        );
+        break;
+      case 'raise':
+        [48, 55, 60, 63].forEach((n) => band.lead(midi(n), t, 0.6, 'brass'));
+        band.kick(t, 1);
+        break;
+      case 'allin':
+        [36, 43, 48, 51, 55, 60].forEach((n) => band.lead(midi(n), t, 1.3, 'brass'));
+        band.kick(t, 1.3);
+        band.snare(t, 1);
+        for (let i = 0; i < 16; i++) band.snare(t + 0.4 + i * 0.07, 0.2 + i * 0.05);
+        break;
+      case 'river':
+        band.kick(t, 1.2);
+        run([88, 91, 95], 0.09, 'bell');
+        break;
+      case 'win':
+        run([60, 64, 67, 72], 0.11, 'brass', 0.22);
+        [72, 76, 79, 84].forEach((n) => band.lead(midi(n), t + 0.46, 1.1, 'brass'));
+        band.kick(t + 0.46, 1.2);
+        band.snare(t + 0.46, 1);
+        break;
+      case 'end':
+        run([67, 65, 64, 60], 0.22, 'bell');
+        break;
+    }
   }
 }
 
 export const tableMusic = new TableMusic();
+
+/** Renders a few seconds of a song to a buffer, faster than real time (to measure it). */
+export async function renderSong(
+  flavor: MusicFlavor,
+  seconds: number,
+  intensity = 3,
+): Promise<AudioBuffer> {
+  const ctx = new OfflineAudioContext(2, Math.floor(44100 * seconds), 44100);
+  const bus = buildBus(ctx);
+  const song = parse(flavor);
+  const fader = ctx.createGain();
+  fader.gain.value = song.track.gain ?? 1;
+  fader.connect(bus.music);
+  const band = new Band(bus, fader);
+  const sec = 60 / song.track.tempo / 4;
+  for (let n = 0, t = 0.05; t < seconds; n++, t += sec) band.step(song, n, t, sec, intensity);
+  return ctx.startRendering();
+}

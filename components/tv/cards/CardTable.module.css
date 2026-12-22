@@ -39,17 +39,28 @@
   /* Stage 10: smaller, so the seat labels fit outside it (FELT_RX / FELT_RY in CardTable). */
   inset: 20% 16%;
   border-radius: 50%;
-  background: radial-gradient(
-    ellipse at 50% 40%,
-    color-mix(in srgb, var(--felt) 80%, white) 0%,
-    var(--felt) 45%,
-    color-mix(in srgb, var(--felt) 45%, black) 100%
-  );
-  border: 1.2vw solid #5a3518;
+  /* Cloth under a lamp, a rounded wooden rail, and the table's own thickness below it. */
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 5px)
+      padding-box,
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 5px) padding-box,
+    radial-gradient(
+        ellipse at 50% 36%,
+        color-mix(in srgb, var(--felt) 68%, #fff6c8) 0%,
+        var(--felt) 46%,
+        color-mix(in srgb, var(--felt) 38%, black) 100%
+      )
+      padding-box,
+    linear-gradient(180deg, #d99a55 0%, #8a4f22 22%, #5a2f12 62%, #3a1c0a 100%) border-box;
+  border: 1.5vw solid transparent;
   box-shadow:
-    inset 0 0 6vw rgba(0, 0, 0, 0.55),
-    0 2vw 4vw rgba(0, 0, 0, 0.6),
-    0 0 0 0.25vw #c9953f;
+    inset 0 0.5vw 1.4vw rgba(0, 0, 0, 0.75),
+    inset 0 0 5vw rgba(0, 0, 0, 0.4),
+    0 0 0 0.22vw #f0c46a,
+    0 0.7vw 0 0.2vw #4a260e,
+    0 1.4vw 0 0.1vw #331908,
+    0 2.1vw 0 #1f0e04,
+    0 3.6vw 3.4vw rgba(0, 0, 0, 0.75);
 }
 /* A call or a reveal: the room goes dark, a spotlight on the middle. */
 .table::after {
@@ -96,8 +107,18 @@
   width: 9.5vw;
   padding: 0.5vw 0.4vw;
   border-radius: 1vw;
-  background: rgba(6, 8, 20, 0.72);
-  border: 0.18vw solid color-mix(in srgb, var(--c) 55%, transparent);
+  background:
+    radial-gradient(
+      ellipse at 50% 0%,
+      color-mix(in srgb, var(--c) 45%, transparent),
+      transparent 65%
+    ),
+    var(--slab-dark);
+  border: 0.18vw solid color-mix(in srgb, var(--c) 75%, transparent);
+  box-shadow:
+    inset 0 0.12vw 0 rgba(255, 255, 255, 0.35),
+    0 0.5vw 0 color-mix(in srgb, var(--c) 34%, #08051a),
+    0 1vw 1.4vw rgba(0, 0, 0, 0.55);
   transition:
     scale 0.3s,
     box-shadow 0.3s,
@@ -106,7 +127,11 @@
 .seat[data-mark='turn'] {
   scale: 1.1;
   border-color: var(--c);
-  box-shadow: 0 0 1.6vw var(--c);
+  box-shadow:
+    inset 0 0.12vw 0 rgba(255, 255, 255, 0.5),
+    0 0.7vw 0 color-mix(in srgb, var(--c) 55%, #08051a),
+    0 0 2.2vw var(--c),
+    0 1.4vw 1.6vw rgba(0, 0, 0, 0.55);
 }
 .seat[data-mark='gold'] {
   border-color: #ffd23f;

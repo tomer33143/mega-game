@@ -47,12 +47,18 @@
     radial-gradient(ellipse at 50% 45%, rgba(60, 160, 80, 0.35), transparent 65%),
     repeating-radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 14px),
     linear-gradient(180deg, #123a1c, #071c0d);
-  border: 10px solid #4a2c14;
+  /* A carved stone disc: a lit rim and its thickness below. */
+  border: 14px solid #8a8f6a;
+  border-top-color: #c8cfa0;
+  border-bottom-color: #5c6148;
   box-shadow:
-    0 0 0 3px #7dff9a55,
-    0 0 60px rgba(125, 255, 154, 0.25),
-    inset 0 0 80px rgba(0, 0, 0, 0.7),
-    0 30px 60px rgba(0, 0, 0, 0.6);
+    0 0 0 3px #39431f,
+    0 10px 0 2px #4c523a,
+    0 20px 0 1px #383d2a,
+    0 30px 0 #23271a,
+    0 0 70px rgba(200, 255, 120, 0.3),
+    inset 0 8px 40px rgba(0, 0, 0, 0.8),
+    0 52px 50px rgba(0, 0, 0, 0.7);
 }
 
 .center {

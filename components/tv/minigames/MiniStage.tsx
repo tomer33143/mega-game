@@ -16,8 +16,11 @@ import { Avatar } from '@/components/avatar';
 import { GameIcon } from '@/components/games/GameIcon';
 import { debugEnabled } from '@/lib/debug/log';
 import { drawSnake, resetSnakeCamera } from './drawSnake';
-import { drawShooter } from './drawShooter';
+import { drawShooter, resetShooterFx } from './drawShooter';
 import { drawSoccer, resetSoccerPitch, TEAM_COLOR } from './drawSoccer';
+import { MINI_SONG, MiniSound } from '@/lib/minigames/sound';
+import { soundManager } from '@/lib/sound';
+import { tableMusic } from '@/lib/sound/music';
 import styles from './MiniStage.module.css';
 
 /**
@@ -96,6 +99,8 @@ export function MiniStage({
     ro.observe(box);
     resetSnakeCamera();
     resetSoccerPitch();
+    resetShooterFx();
+    const sound = new MiniSound(soundManager);
     let frameCount = 0;
     let fpsAt = performance.now();
     const colorOf = (id: string) => lookRef.current.get(id)?.color ?? '#999';
@@ -106,6 +111,7 @@ export function MiniStage({
       const { prev, cur } = frames<PublicMiniState>();
       const v = viewRef.current;
       const curView = cur?.view ?? v;
+      sound.frame(curView, now);
       const world = curView.world;
       if (!world) return;
       const renderAt = now - STEP_MS;
@@ -151,6 +157,21 @@ export function MiniStage({
   const now = Date.now();
   const left = view.phase === 'play' ? view.endsAt - now : null;
   const final = view.kind === 'snake' && left !== null && left <= SNAKE_FINAL_SECONDS * 1000;
+  // The song gets busier as the round does: waiting, playing, the last half minute.
+  const heat =
+    view.phase === 'play'
+      ? left !== null && left < 30_000
+        ? 3
+        : 2
+      : view.phase === 'over'
+        ? 3
+        : 1;
+  useEffect(() => {
+    tableMusic.setFlavor(MINI_SONG[view.kind] ?? 'arcade');
+    tableMusic.setHeat(heat);
+    tableMusic.setMood('lounge');
+  }, [view.kind, heat]);
+  useEffect(() => () => tableMusic.stop(), []);
   const board = view.board;
   const events = (
     view.kind === 'soccer'

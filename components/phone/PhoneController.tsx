@@ -7,6 +7,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Avatar } from '@/components/avatar';
+import { useWorldPicture } from '@/components/world/WorldBackdrop';
+import { worldOfEvening } from '@/components/world/worlds';
 import { Button, Card, FitBox, Input } from '@/components/ui';
 import {
   characterToAvatar,
@@ -743,6 +745,9 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     liveGame && isRealtimeGame(liveGame.kind) ? (liveGame.view as PublicMiniState) : null;
   const miniView = liveMini && me && liveMini.playerIds.includes(me.id) ? liveMini : null;
   const lookColor = me?.color ?? selectedColor;
+  // The phone sits in the same world as the TV.
+  const world = worldOfEvening(inEvening ? evening!.state : null);
+  const worldPicture = useWorldPicture(world, 0.5);
 
   return (
     <main
@@ -750,6 +755,14 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       data-evening={inEvening ? '' : undefined}
       style={{ ['--me' as string]: lookColor }}
     >
+      {worldPicture && (
+        <div
+          key={world}
+          className={styles.world}
+          style={{ backgroundImage: worldPicture }}
+          aria-hidden
+        />
+      )}
       <div className={styles.glowA} aria-hidden />
       <div className={styles.glowB} aria-hidden />
 

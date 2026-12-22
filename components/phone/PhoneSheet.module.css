@@ -56,9 +56,10 @@
   height: 36px;
   border-radius: 50%;
   border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--slab);
   color: var(--text-primary);
   font-size: 1rem;
+  box-shadow: var(--bevel);
 }
 
 /* The fitted body takes the height it needs, up to the screen. */

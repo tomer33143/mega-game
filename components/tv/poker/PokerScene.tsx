@@ -145,8 +145,8 @@ function feltTexture(): THREE.CanvasTexture {
   c.width = c.height = 512;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(256, 256, 30, 256, 256, 360);
-  grad.addColorStop(0, '#16804c');
-  grad.addColorStop(1, '#06341d');
+  grad.addColorStop(0, '#0b8a4a');
+  grad.addColorStop(1, '#02301a');
   g.fillStyle = grad;
   g.fillRect(0, 0, 512, 512);
   // Felt grain.
@@ -205,7 +205,6 @@ export function PokerScene(props: PokerSceneProps) {
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x05060f, 14, 30);
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
@@ -222,7 +221,7 @@ export function PokerScene(props: PokerSceneProps) {
     // --- room and table ---------------------------------------------------------------------
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(16, 64),
-      new THREE.MeshStandardMaterial({ color: 0x0a0c1a, roughness: 0.4, metalness: 0.5 }),
+      new THREE.ShadowMaterial({ opacity: 0.6 }),
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -1.2;
@@ -240,7 +239,13 @@ export function PokerScene(props: PokerSceneProps) {
       uv.setXY(i, pos.getX(i) / (RX * 2) + 0.5, pos.getY(i) / (RZ * 2) + 0.5);
     const felt = new THREE.Mesh(
       feltGeo,
-      new THREE.MeshStandardMaterial({ map: feltTex, roughness: 0.95, metalness: 0 }),
+      new THREE.MeshStandardMaterial({
+        map: feltTex,
+        color: 0x9a9a9a,
+        roughness: 1,
+        metalness: 0,
+        envMapIntensity: 0.25,
+      }),
     );
     felt.rotation.x = -Math.PI / 2;
     felt.receiveShadow = true;
@@ -249,7 +254,7 @@ export function PokerScene(props: PokerSceneProps) {
     // Padded rail: a torus squashed into the oval.
     const rail = new THREE.Mesh(
       new THREE.TorusGeometry(1, 0.055, 18, 120),
-      new THREE.MeshStandardMaterial({ color: 0x2a1408, roughness: 0.45, metalness: 0.15 }),
+      new THREE.MeshStandardMaterial({ color: 0x5a2410, roughness: 0.32, metalness: 0.2 }),
     );
     rail.rotation.x = Math.PI / 2;
     rail.scale.set(RX + 0.2, RZ + 0.2, 3);

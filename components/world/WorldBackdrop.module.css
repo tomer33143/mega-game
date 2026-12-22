@@ -1,0 +1,163 @@
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #05040f;
+}
+.world {
+  position: absolute;
+  inset: 0;
+}
+.layer {
+  position: absolute;
+  left: -4%;
+  top: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+  will-change: transform;
+  animation: sway 26s ease-in-out infinite alternate;
+}
+.layer[data-ready] {
+  opacity: 1;
+}
+/* The closer the layer, the further it slides. */
+.layer[data-layer='far'] {
+  --dx: 0.35%;
+  --dy: 0.15%;
+}
+.layer[data-layer='mid'] {
+  --dx: 0.95%;
+  --dy: 0.3%;
+}
+.layer[data-layer='near'] {
+  --dx: 1.6%;
+  --dy: 0.5%;
+}
+.layer[data-layer='front'] {
+  --dx: 3.2%;
+  --dy: 0.9%;
+}
+@keyframes sway {
+  from {
+    transform: translate3d(calc(var(--dx) * -1), var(--dy), 0);
+  }
+  to {
+    transform: translate3d(var(--dx), calc(var(--dy) * -1), 0);
+  }
+}
+/* The middle is shaded for the game, the edges for depth. */
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 62% 58% at 50% 52%, rgba(5, 4, 18, 0.5), rgba(5, 4, 18, 0.12) 100%),
+    radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(0, 0, 0, 0.62) 100%),
+    linear-gradient(180deg, rgba(3, 3, 12, 0.62), transparent 15%);
+  transition: opacity 0.8s;
+}
+.root::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 5, 20, 0.5);
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.root[data-calm]::after {
+  opacity: 1;
+}
+
+.motes i {
+  --c: #ffe9b0;
+  position: absolute;
+  bottom: -2%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--c) 45%, transparent 70%);
+  opacity: 0;
+  animation: rise 13s linear infinite;
+}
+.motes[data-world='city'] i:nth-child(odd),
+.motes[data-world='arcade'] i:nth-child(odd) {
+  --c: #ff6ac8;
+}
+.motes[data-world='studio'] i,
+.motes[data-world='city'] i:nth-child(even) {
+  --c: #6ae6ff;
+}
+.motes[data-world='jungle'] i {
+  --c: #d8ff6a;
+}
+.motes[data-world='tavern'] i {
+  --c: #ff9a3a;
+}
+.motes[data-world='noir'] {
+  display: none;
+}
+@keyframes rise {
+  8% {
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(3vw, -50vh, 0);
+  }
+  88% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-1.5vw, -104vh, 0);
+    opacity: 0;
+  }
+}
+
+/* Rain: a tall sheet of streaks that slides by exactly one tile. */
+.rain {
+  position: absolute;
+  inset: -420px -10% 0;
+  opacity: 0.5;
+  background-image:
+    linear-gradient(transparent, rgba(190, 220, 255, 0.75)),
+    linear-gradient(transparent, rgba(190, 220, 255, 0.5)),
+    linear-gradient(transparent, rgba(190, 220, 255, 0.35)),
+    linear-gradient(transparent, rgba(190, 220, 255, 0.6));
+  background-size:
+    151px 420px,
+    97px 420px,
+    61px 210px,
+    211px 420px;
+  background-position:
+    20px 0,
+    60px 130px,
+    11px 60px,
+    130px 260px;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 1.5px, transparent 1.5px 23px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 1.5px, transparent 1.5px 23px);
+  transform-origin: 50% 0;
+  animation: rain 0.62s linear infinite;
+}
+@keyframes rain {
+  from {
+    transform: skewX(-7deg) translate3d(0, 0, 0);
+  }
+  to {
+    transform: skewX(-7deg) translate3d(0, 420px, 0);
+  }
+}
+
+.root[data-still] .layer,
+.root[data-still] .rain {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer,
+  .motes i,
+  .rain {
+    animation: none;
+  }
+}

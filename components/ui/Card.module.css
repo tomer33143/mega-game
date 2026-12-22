@@ -1,21 +1,27 @@
 .card {
-  background: var(--bg-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle);
+  background: var(--slab);
+  border: 1px solid rgba(180, 160, 255, 0.28);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--bevel), var(--edge), var(--lift);
   padding: 24px;
 }
 
 .glowCyan {
-  border-color: rgba(0, 240, 255, 0.42);
-  box-shadow: var(--shadow-card), var(--glow-cyan);
+  border-color: rgba(0, 240, 255, 0.55);
+  box-shadow:
+    var(--bevel),
+    0 8px 0 #073a52,
+    var(--lift),
+    0 0 44px rgba(0, 240, 255, 0.22);
 }
 
 .glowPink {
-  border-color: rgba(255, 46, 147, 0.42);
-  box-shadow: var(--shadow-card), var(--glow-pink);
+  border-color: rgba(255, 46, 147, 0.55);
+  box-shadow:
+    var(--bevel),
+    0 8px 0 #5a0a38,
+    var(--lift),
+    0 0 44px rgba(255, 46, 147, 0.22);
 }
 
 .compact {

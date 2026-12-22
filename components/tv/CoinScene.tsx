@@ -205,7 +205,6 @@ export function CoinScene(props: CoinSceneProps) {
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x05060f, 12, 26);
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = envTex;
@@ -219,7 +218,7 @@ export function CoinScene(props: CoinSceneProps) {
     // --- stage -------------------------------------------------------------------
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(7, 96),
-      new THREE.MeshStandardMaterial({ color: 0x0b0e1e, roughness: 0.35, metalness: 0.6 }),
+      new THREE.ShadowMaterial({ opacity: 0.6 }),
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;

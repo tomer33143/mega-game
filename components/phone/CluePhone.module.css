@@ -64,7 +64,8 @@
   text-align: center;
   font-weight: 700;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--slab);
+  box-shadow: var(--bevel);
 }
 
 /* --- teams --------------------------------------------------------------------------- */
@@ -212,7 +213,7 @@
 }
 
 .startBtn:disabled {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--slab);
   color: var(--text-secondary);
   box-shadow: none;
   text-shadow: none;
@@ -225,11 +226,12 @@
   padding: 0 14px;
   border-radius: 12px;
   border: 1px solid var(--border-strong);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--slab);
   color: var(--text-primary);
   font: inherit;
   font-weight: 700;
   white-space: nowrap;
+  box-shadow: var(--bevel), var(--edge-sm);
 }
 
 .ghostBtn:disabled {
@@ -409,11 +411,12 @@
   min-height: 40px;
   border-radius: 10px;
   border: 1px solid var(--border-strong);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--slab);
   color: #fff;
   font: inherit;
   font-weight: 900;
   padding: 0;
+  box-shadow: var(--bevel), var(--edge-sm);
 }
 
 .counts button[data-on] {
@@ -564,8 +567,9 @@
   width: 100%;
   height: 12px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--slab);
   overflow: hidden;
+  box-shadow: var(--bevel);
 }
 
 .meter span {

@@ -35,9 +35,13 @@
   gap: 6px;
   padding: 18px 34px;
   border-radius: var(--radius-lg);
-  background: var(--bg-glass);
+  background: var(--slab);
   border: 3px solid var(--c);
-  box-shadow: 0 0 30px color-mix(in srgb, var(--c) 45%, transparent);
+  box-shadow:
+    var(--bevel),
+    0 10px 0 color-mix(in srgb, var(--c) 35%, #0b0722),
+    var(--lift),
+    0 0 40px color-mix(in srgb, var(--c) 45%, transparent);
 }
 
 .avatar {

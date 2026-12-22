@@ -116,12 +116,13 @@
   padding: 0 16px;
   border-radius: 16px;
   border: 2px solid var(--border-strong);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--slab);
   color: var(--text-primary);
   font: inherit;
   font-size: 1.4rem;
   font-weight: 800;
   text-align: center;
+  box-shadow: var(--bevel);
 }
 .timer {
   align-self: center;
@@ -158,8 +159,9 @@
   font-weight: 900;
 }
 .main:disabled {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--slab);
   color: var(--text-secondary);
+  box-shadow: var(--bevel);
 }
 .answer {
   font-family: var(--font-display);
@@ -217,11 +219,12 @@
   min-height: 54px;
   border-radius: 14px;
   border: 2px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--slab);
   color: var(--text-primary);
   font: inherit;
   font-size: 1.3rem;
   font-weight: 900;
+  box-shadow: var(--bevel), var(--edge-sm);
 }
 .scale button[data-on] {
   border-color: #fff;

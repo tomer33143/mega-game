@@ -1,40 +1,123 @@
 import type { PublicSnakeWorld } from '@/lib/protocol';
 import type { DrawCtx } from './MiniStage';
+import { Bits, Seen, Shake, canvasOf, disc, glow, shade, stampGlow } from './fx2d';
 
 /**
  * Stage 11: the snake arena on a 2D canvas. The background (grid and glowing walls)
  * is drawn once per size into an offscreen canvas; each frame draws food, bodies
- * (one stroked path each: cheap even at 8 long snakes) and names. The camera zooms
+ * (a few stroked paths each: cheap even at 8 long snakes) and names. In 2.5D: the
+ * arena is a slab floating in the dark with standing walls, the food is glass candy
+ * that bobs over its shadow, and a snake is a round tube lit from above. The camera zooms
  * in when the snakes are close together and out as they spread, never past the
  * whole arena.
  */
 
 const FOOD_COLORS = ['#ffcc33', '#39ff88', '#4da3ff', '#ff5fa2', '#c38bff'];
 
+/** Height of the arena's walls and of the slab it stands on, in arena units. */
+const WALL = 34;
+const SLAB = 90;
+
+const bits = new Bits();
+const shake = new Shake();
+const deaths = new Seen();
+const lengths = new Map<string, number>();
+
 let bg: { key: string; canvas: HTMLCanvasElement } | null = null;
 
+/** The floor: bevelled hexagon tiles lit from the middle, some of them glowing. */
 function background(w: number, h: number): HTMLCanvasElement {
   const key = `${w}x${h}`;
   if (bg?.key === key) return bg.canvas;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d')!;
-  const grad = g.createRadialGradient(w / 2, h / 2, 50, w / 2, h / 2, w * 0.7);
-  grad.addColorStop(0, '#101a33');
-  grad.addColorStop(1, '#060912');
+  const [c, g] = canvasOf(w, h);
+  const grad = g.createRadialGradient(w / 2, h * 0.42, 60, w / 2, h / 2, w * 0.68);
+  grad.addColorStop(0, '#2b2a6e');
+  grad.addColorStop(0.55, '#191a4a');
+  grad.addColorStop(1, '#0c0d2a');
   g.fillStyle = grad;
   g.fillRect(0, 0, w, h);
-  // Hexagon-ish dots grid.
-  g.fillStyle = 'rgba(120, 150, 255, 0.10)';
-  for (let y = 20; y < h; y += 40)
-    for (let x = (y / 40) % 2 ? 40 : 20; x < w; x += 40) {
-      g.beginPath();
-      g.arc(x, y, 2.2, 0, Math.PI * 2);
-      g.fill();
+  const R = 46;
+  const dx = R * Math.sqrt(3);
+  const dy = R * 1.5;
+  const hex = (cx: number, cy: number, r: number) => {
+    g.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 6 + (i * Math.PI) / 3;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (i) g.lineTo(x, y);
+      else g.moveTo(x, y);
     }
+    g.closePath();
+  };
+  let row = 0;
+  for (let y = 0; y < h + R; y += dy, row++) {
+    let col = 0;
+    for (let x = row % 2 ? dx / 2 : 0; x < w + R; x += dx, col++) {
+      // A fixed pattern, so the floor never changes between two screens.
+      const n = (row * 73 + col * 151 + ((row * col) % 7) * 31) % 97;
+      g.save();
+      g.translate(0, 3);
+      hex(x, y, R - 3);
+      g.fillStyle = 'rgba(0,0,0,0.38)';
+      g.fill();
+      g.restore();
+      hex(x, y, R - 4);
+      const lit = g.createLinearGradient(x, y - R, x, y + R);
+      lit.addColorStop(0, 'rgba(160,170,255,0.15)');
+      lit.addColorStop(1, 'rgba(60,60,160,0.03)');
+      g.fillStyle = lit;
+      g.fill();
+      if (n < 6) {
+        hex(x, y, R - 8);
+        g.fillStyle = ['rgba(255,95,162,0.13)', 'rgba(77,163,255,0.14)', 'rgba(57,255,136,0.10)'][
+          n % 3
+        ];
+        g.fill();
+      }
+    }
+  }
+  // The walls' shadow on the floor, longer under the top wall.
+  const edge = (
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    r: [number, number, number, number],
+  ) => {
+    const e = g.createLinearGradient(x0, y0, x1, y1);
+    e.addColorStop(0, 'rgba(0,0,0,0.55)');
+    e.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = e;
+    g.fillRect(...r);
+  };
+  edge(0, 0, 0, 90, [0, 0, w, 90]);
+  edge(0, 0, 46, 0, [0, 0, 46, h]);
+  edge(w, 0, w - 46, 0, [w - 46, 0, 46, h]);
   bg = { key, canvas: c };
   return c;
+}
+
+let foodSprites: HTMLCanvasElement[] | null = null;
+
+/** A glass candy per colour: glow, sphere with a dark belly, and a highlight. 64 px. */
+function food(): HTMLCanvasElement[] {
+  if (foodSprites) return foodSprites;
+  foodSprites = FOOD_COLORS.map((color) => {
+    const [c, g] = canvasOf(64, 64);
+    g.drawImage(glow(color), 0, 0, 64, 64);
+    const s = g.createRadialGradient(27, 25, 1, 32, 32, 15);
+    s.addColorStop(0, '#ffffff');
+    s.addColorStop(0.28, shade(color, 0.35));
+    s.addColorStop(0.7, color);
+    s.addColorStop(1, shade(color, -0.45));
+    g.fillStyle = s;
+    disc(g, 32, 32, 14);
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    disc(g, 27, 25, 3.6, 2.6);
+    return c;
+  });
+  return foodSprites;
 }
 
 /** The camera, eased between frames. */
@@ -45,7 +128,7 @@ export function drawSnake(d: DrawCtx<PublicSnakeWorld>) {
   const { w: AW, h: AH } = cur.arena;
 
   // --- camera: fit the living snakes, never wider than the arena -------------------------
-  const fitAll = Math.min(cw / AW, ch / AH);
+  const fitAll = Math.min(cw / (AW + 60), ch / (AH + 110));
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -73,60 +156,77 @@ export function drawSnake(d: DrawCtx<PublicSnakeWorld>) {
   const halfH = ch / tz / 2;
   tx =
     AW / 2 +
-    Math.max(-1, Math.min(1, (tx - AW / 2) / Math.max(1, AW / 2 - halfW + 30))) *
-      Math.max(0, AW / 2 - halfW + 30);
+    Math.max(-1, Math.min(1, (tx - AW / 2) / Math.max(1, AW / 2 - halfW + 40))) *
+      Math.max(0, AW / 2 - halfW + 40);
   ty =
     AH / 2 +
-    Math.max(-1, Math.min(1, (ty - AH / 2) / Math.max(1, AH / 2 - halfH + 30))) *
-      Math.max(0, AH / 2 - halfH + 30);
+    Math.max(-1, Math.min(1, (ty - AH / 2) / Math.max(1, AH / 2 - halfH + 62))) *
+      Math.max(0, AH / 2 - halfH + 62);
   if (!cam.z) cam = { x: tx, y: ty, z: tz };
   cam.x += (tx - cam.x) * 0.06;
   cam.y += (ty - cam.y) * 0.06;
   cam.z += (tz - cam.z) * 0.04;
 
+  deaths.each(cur.events, now, (e) => {
+    const c = colorOf(e.victim);
+    bits.burst(now, e.x, e.y, 46, [c, shade(c, 0.5), '#ffffff'], { speed: 420, up: 380, size: 10 });
+    shake.hit(9, now);
+  });
+
   g.save();
-  g.fillStyle = '#03050b';
+  const space = g.createRadialGradient(cw / 2, ch / 2, ch * 0.2, cw / 2, ch / 2, cw * 0.7);
+  space.addColorStop(0, '#2a1155');
+  space.addColorStop(1, '#070414');
+  g.fillStyle = space;
   g.fillRect(0, 0, cw, ch);
-  g.translate(cw / 2, ch / 2);
+  const [kx, ky] = shake.offset(now);
+  g.translate(cw / 2 + kx, ch / 2 + ky);
   g.scale(cam.z, cam.z);
   g.translate(-cam.x, -cam.y);
 
+  // The slab the arena stands on (its front side, seen under the bottom wall).
+  const front = g.createLinearGradient(0, AH, 0, AH + SLAB);
+  front.addColorStop(0, '#5a2a8f');
+  front.addColorStop(1, '#140826');
+  g.fillStyle = front;
+  g.fillRect(-14, AH, AW + 28, SLAB);
+
   g.drawImage(background(AW, AH), 0, 0);
 
-  // Glowing walls (they kill), redder in the final seconds.
   const pulse = 0.6 + 0.4 * Math.sin(now / 260);
-  g.lineWidth = 10;
-  g.strokeStyle = cur.final
-    ? `rgba(255, 70, 70, ${pulse})`
-    : `rgba(255, 90, 140, ${0.75 + 0.25 * pulse})`;
-  g.shadowColor = cur.final ? '#ff3030' : '#ff5fa2';
-  g.shadowBlur = 28;
-  g.strokeRect(-5, -5, AW + 10, AH + 10);
-  g.shadowBlur = 0;
+  const wall = cur.final ? '#ff4040' : '#ff5fa2';
 
-  // --- food ---------------------------------------------------------------------------------
+  // --- food: glass candies bobbing over their shadows ---------------------------------------
   const f = cur.food;
-  for (let ci = 0; ci < FOOD_COLORS.length; ci++) {
-    g.fillStyle = FOOD_COLORS[ci];
-    g.beginPath();
-    for (let i = 0; i < f.length; i += 3) {
-      if (((i / 3) | 0) % FOOD_COLORS.length !== ci) continue;
-      const r = f[i + 2] > 1 ? 8.5 : 6;
-      g.moveTo(f[i] + r, f[i + 1]);
-      g.arc(f[i], f[i + 1], r, 0, Math.PI * 2);
-    }
-    g.fill();
+  const sprites = food();
+  const vx0 = cam.x - halfW * 1.3;
+  const vx1 = cam.x + halfW * 1.3;
+  const vy0 = cam.y - halfH * 1.3;
+  const vy1 = cam.y + halfH * 1.3;
+  g.fillStyle = 'rgba(0,0,0,0.4)';
+  g.beginPath();
+  for (let i = 0; i < f.length; i += 3) {
+    const x = f[i];
+    const y = f[i + 1];
+    if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
+    const r = f[i + 2] > 1 ? 9 : 6.5;
+    g.moveTo(x + r, y + 7);
+    g.ellipse(x, y + 7, r, r * 0.5, 0, 0, Math.PI * 2);
   }
-  if (cur.final) {
-    // Double food: a soft ring around each piece.
-    g.strokeStyle = 'rgba(255, 220, 80, 0.35)';
-    g.lineWidth = 2;
-    g.beginPath();
-    for (let i = 0; i < f.length; i += 3) {
-      g.moveTo(f[i] + 12, f[i + 1]);
-      g.arc(f[i], f[i + 1], 12, 0, Math.PI * 2);
-    }
-    g.stroke();
+  g.fill();
+  for (let i = 0; i < f.length; i += 3) {
+    const x = f[i];
+    const y = f[i + 1];
+    if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
+    const beat = Math.sin(now / 320 + x * 0.05 + y * 0.03);
+    const size = (f[i + 2] > 1 ? 44 : 31) * (cur.final ? 1.25 + 0.12 * beat : 1);
+    g.drawImage(
+      sprites[((i / 3) | 0) % sprites.length],
+      x - size / 2,
+      y - size / 2 - 3 - beat * 2.5,
+      size,
+      size,
+    );
   }
 
   // --- snakes -------------------------------------------------------------------------------
@@ -159,60 +259,142 @@ export function drawSnake(d: DrawCtx<PublicSnakeWorld>) {
     const blink = now - s.born < 1500 && Math.floor(now / 120) % 2 === 0;
     g.globalAlpha = blink ? 0.35 : 1;
     const R = s.r;
-    // Dark rim, the body, a darker band every scale, a light ridge along the back.
-    tube(g, line, R * 2 + 5, 'rgba(0,0,0,0.55)');
-    if (s.boost) {
-      g.shadowColor = color;
-      g.shadowBlur = 26;
-    }
-    tube(g, line, R * 2, color);
-    g.shadowBlur = 0;
-    g.setLineDash([R * 0.55, R * 0.75]);
+    // A bite: the head sparkles.
+    const was = lengths.get(s.id);
+    if (was !== undefined && s.len > was && s.len - was < 60)
+      bits.burst(now, hx, hy, 3, [color, '#fff6b0'], { speed: 130, up: 170, life: 420, size: 4 });
+    lengths.set(s.id, s.len);
+    // The shadow on the floor, the dark belly, the body, then light along the top.
+    g.save();
+    g.translate(R * 0.22, R * 0.75);
+    tube(g, line, R * 2, 'rgba(0,0,0,0.42)');
+    g.restore();
+    if (s.boost) stampGlow(g, color, hx, hy, R * 6, 0.75);
+    g.save();
+    g.translate(0, R * 0.2);
+    tube(g, line, R * 2.08, shade(color, -0.55));
+    g.restore();
+    tube(g, line, R * 1.92, shade(color, -0.12));
+    g.setLineDash([R * 0.6, R * 0.9]);
     g.lineDashOffset = -bodyOffset(s.id, line);
-    tube(g, line, R * 1.75, 'rgba(0,0,0,0.16)', 'butt');
+    tube(g, line, R * 1.8, shade(color, -0.36), 'butt');
     g.setLineDash([]);
     g.lineDashOffset = 0;
-    tube(g, offsetLine(line, -R * 0.32), R * 0.55, 'rgba(255,255,255,0.28)');
+    g.save();
+    g.translate(0, -R * 0.26);
+    tube(g, line, R * 1.15, `${shade(color, 0.18)}aa`);
+    g.translate(0, -R * 0.2);
+    tube(g, line, R * 0.42, 'rgba(255,255,255,0.42)');
+    g.restore();
     // Head: a little wider than the body, eyes looking where it goes.
     const dir = line.length >= 4 ? Math.atan2(hy - line[3], hx - line[2]) : 0;
+    // The head stands a little over the body.
+    const hyUp = hy - R * 0.22;
+    g.fillStyle = shade(color, -0.5);
+    disc(g, hx + Math.cos(dir) * R * 0.1, hy + R * 0.22, R * 1.28, R * 1.18);
+    // The tongue flicks now and then.
+    if ((now + s.seat * 370) % 1700 < 260) {
+      g.save();
+      g.translate(hx, hyUp);
+      g.rotate(dir);
+      g.strokeStyle = '#ff3b5c';
+      g.lineWidth = R * 0.2;
+      g.beginPath();
+      g.moveTo(R, 0);
+      g.lineTo(R * 1.9, 0);
+      g.lineTo(R * 2.25, -R * 0.28);
+      g.moveTo(R * 1.9, 0);
+      g.lineTo(R * 2.25, R * 0.28);
+      g.stroke();
+      g.restore();
+    }
+    const head = g.createRadialGradient(hx - R * 0.3, hyUp - R * 0.6, R * 0.1, hx, hyUp, R * 1.4);
+    head.addColorStop(0, shade(color, 0.6));
+    head.addColorStop(0.45, color);
+    head.addColorStop(1, shade(color, -0.3));
     g.save();
-    g.translate(hx, hy);
+    g.translate(hx, hyUp);
     g.rotate(dir);
-    g.fillStyle = color;
     g.beginPath();
-    g.ellipse(R * 0.1, 0, R * 1.25, R * 1.12, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.18)';
-    g.beginPath();
-    g.ellipse(R * 0.2, -R * 0.35, R * 0.8, R * 0.4, 0, 0, Math.PI * 2);
+    g.ellipse(R * 0.1, 0, R * 1.28, R * 1.14, 0, 0, Math.PI * 2);
+    g.restore();
+    g.fillStyle = head;
     g.fill();
     for (const side of [-1, 1]) {
-      const ex = R * 0.45;
-      const ey = side * R * 0.55;
+      const c = Math.cos(dir);
+      const sn = Math.sin(dir);
+      const ex = hx + c * R * 0.42 - sn * side * R * 0.58;
+      const ey = hyUp + sn * R * 0.42 + c * side * R * 0.58;
+      g.fillStyle = 'rgba(0,0,0,0.35)';
+      disc(g, ex, ey + R * 0.12, R * 0.46);
       g.fillStyle = '#fff';
-      g.beginPath();
-      g.arc(ex, ey, R * 0.42, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = '#111';
-      g.beginPath();
-      g.arc(ex + R * 0.16, ey, R * 0.22, 0, Math.PI * 2);
-      g.fill();
+      disc(g, ex, ey - R * 0.06, R * 0.45);
+      g.fillStyle = '#14102a';
+      disc(g, ex + c * R * 0.16, ey - R * 0.06 + sn * R * 0.16, R * 0.25);
+      g.fillStyle = '#fff';
+      disc(g, ex + c * R * 0.1 - R * 0.07, ey - R * 0.2, R * 0.09);
     }
-    g.restore();
     g.globalAlpha = 1;
     labels.push({ x: hx, y: hy, r: s.r, id: s.id, asleep: s.asleep });
   }
 
-  // Kill bursts.
+  // A shock ring where somebody fell, and the bits.
   for (const e of cur.events) {
     const age = now - e.at;
-    if (age < 0 || age > 900) continue;
-    g.strokeStyle = `rgba(255, 230, 120, ${1 - age / 900})`;
-    g.lineWidth = 4;
+    if (age < 0 || age > 700) continue;
+    const k = age / 700;
+    g.strokeStyle = `rgba(255, 240, 190, ${(1 - k) * 0.9})`;
+    g.lineWidth = 12 * (1 - k) + 1;
     g.beginPath();
-    g.arc(e.x, e.y, 20 + age / 6, 0, Math.PI * 2);
+    g.ellipse(e.x, e.y, 24 + k * 190, (24 + k * 190) * 0.72, 0, 0, Math.PI * 2);
     g.stroke();
+    if (age < 260) stampGlow(g, '#ffd9a0', e.x, e.y, 190, 1 - age / 260);
   }
+  bits.draw(g, now);
+
+  // The walls stand on the edge (they kill): a dark front, a neon top.
+  const top = (x: number, y: number, w: number, h: number) => {
+    g.fillStyle = shade(wall, -0.15);
+    g.fillRect(x, y, w, h);
+    g.fillStyle = `rgba(255,255,255,${0.35 + 0.35 * pulse})`;
+    g.fillRect(x + 3, y + 3, Math.max(2, w - 6), Math.max(2, h - 6));
+  };
+  const face = (x: number, y: number, w: number) => {
+    const fg = g.createLinearGradient(0, y, 0, y + WALL);
+    fg.addColorStop(0, shade(wall, -0.25));
+    fg.addColorStop(1, shade(wall, -0.8));
+    g.fillStyle = fg;
+    g.fillRect(x, y, w, WALL);
+  };
+  const strip = (x0: number, y0: number, x1: number, y1: number) => {
+    // Light spilling off a wall.
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = wall;
+    for (const [lw, al] of [
+      [64, 0.06],
+      [36, 0.1],
+      [18, 0.16],
+    ]) {
+      g.globalAlpha = al * (0.7 + 0.5 * pulse);
+      g.lineWidth = lw;
+      g.beginPath();
+      g.moveTo(x0, y0);
+      g.lineTo(x1, y1);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+  };
+  face(-14, -WALL + 2, AW + 28);
+  top(-14, -WALL - 12, AW + 28, 14);
+  strip(0, -WALL - 4, AW, -WALL - 4);
+  top(-14, -WALL - 12, 14, AH + WALL);
+  top(AW, -WALL - 12, 14, AH + WALL);
+  strip(-6, 0, -6, AH);
+  strip(AW + 6, 0, AW + 6, AH);
+  face(-14, AH, AW + 28);
+  top(-14, AH - 12, AW + 28, 14);
+  strip(0, AH - 4, AW, AH - 4);
   g.restore();
 
   // Names over the heads, in screen space (always readable).
@@ -249,20 +431,6 @@ function chaikin(p: number[]): number[] {
     );
   }
   out.push(p[p.length - 2], p[p.length - 1]);
-  return out;
-}
-
-/** The line moved sideways (a highlight along the back), by the local normal. */
-function offsetLine(p: number[], d: number): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < p.length; i += 2) {
-    const j = Math.min(i + 2, p.length - 2);
-    const k = Math.max(i - 2, 0);
-    const dx = p[j] - p[k];
-    const dy = p[j + 1] - p[k + 1];
-    const l = Math.hypot(dx, dy) || 1;
-    out.push(p[i] - (dy / l) * d, p[i + 1] + (dx / l) * d);
-  }
   return out;
 }
 
@@ -317,4 +485,7 @@ function tube(
 
 export function resetSnakeCamera() {
   cam = { x: 0, y: 0, z: 0 };
+  bits.clear();
+  deaths.reset();
+  lengths.clear();
 }

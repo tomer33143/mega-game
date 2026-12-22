@@ -363,7 +363,8 @@
   gap: 10px;
   padding: 4px 10px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--slab);
+  box-shadow: var(--bevel);
 }
 .revealList > div[data-me] {
   outline: 2px solid var(--me);

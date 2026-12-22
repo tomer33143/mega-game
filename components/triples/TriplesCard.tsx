@@ -44,8 +44,8 @@ export function TriplesCard({ id, className }: { id: number; className?: string 
           <rect width="5" height="2.2" fill={color} />
         </pattern>
         <linearGradient id={`${pat}g`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1c1f3a" />
-          <stop offset="1" stopColor="#0c0e1f" />
+          <stop offset="0" stopColor="#3b3478" />
+          <stop offset="1" stopColor="#150f38" />
         </linearGradient>
       </defs>
       <rect x="2" y="2" width="146" height="96" rx="11" fill={`url(#${pat}g)`} />
@@ -59,6 +59,12 @@ export function TriplesCard({ id, className }: { id: number; className?: string 
         stroke={color}
         strokeOpacity="0.35"
         strokeWidth="2"
+      />
+      {/* Glass: a light upper half. */}
+      <path
+        d="M13 3 H137 A10 10 0 0 1 147 13 V34 Q75 52 3 34 V13 A10 10 0 0 1 13 3 Z"
+        fill="#fff"
+        opacity="0.07"
       />
       {xs.map((x) => (
         <g key={x} transform={`translate(${x} 50)`}>

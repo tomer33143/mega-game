@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useWorldPicture } from '@/components/world/WorldBackdrop';
 import type {
   PrivateMiniState,
   PrivateShooterState,
@@ -150,6 +151,7 @@ function Controller({
   onRtcOffer,
   rtcAnswer,
 }: MiniControllerProps) {
+  const worldPicture = useWorldPicture('arcade', 0.5);
   const landscape = useLandscape();
   const fullscreen = useFullscreen();
   const [skipFs, setSkipFs] = useState(() => !fsSupported());
@@ -397,6 +399,7 @@ function Controller({
   // --- what to show --------------------------------------------------------------------------
   const style = {
     ['--me' as string]: myTeam ? TEAM_COLOR[myTeam] : color,
+    ['--world' as string]: worldPicture ?? 'none',
   } as React.CSSProperties;
   if (!fullscreen && !skipFs && view.phase !== 'over') {
     return (

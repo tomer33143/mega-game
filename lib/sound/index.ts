@@ -2,6 +2,8 @@
 
 import { Howl, Howler } from 'howler';
 
+import { debugLog } from '@/lib/debug/log';
+import { audioBus, duckMusic } from './bus';
 import {
   DEFAULT_TRANSITION,
   GAME_TRANSITIONS,
@@ -13,27 +15,75 @@ import {
 
 type SoundEffectName = 'join' | 'click' | 'transition' | 'round' | 'error';
 
+export const EFFECT_NAMES = [
+  'pop',
+  'liftoff',
+  'lock',
+  'whoosh',
+  'shimmer',
+  'land',
+  'win',
+  'lose',
+  'reveal',
+  'fire',
+  'card',
+  'knock',
+  'heartbeat',
+  'turn',
+  'boom',
+  'cashout',
+  'correct',
+  'wrong',
+  'ball',
+  'jackpot',
+  'slash',
+  'grab',
+  'buzz',
+  'rattle',
+  'cheat',
+  'bull',
+  'lift',
+  'cheer',
+  'bust',
+  'slam',
+  'yaniv',
+  'assaf',
+  'queen',
+  'cut',
+  'siren',
+  'crown',
+  'coins',
+  'riser',
+  'drumroll',
+  'tada',
+  'aww',
+  'final',
+  'count',
+  'go',
+  'eat',
+  'ko',
+  'shot',
+  'hit',
+  'blast',
+  'powerup',
+  'bombtick',
+  'kick',
+  'tackle',
+  'dash',
+  'whistle',
+  'goal',
+  'murmur',
+] as const;
+export type EffectName = (typeof EFFECT_NAMES)[number];
+
 const TRANSITION_KEY = 'mega_game_transition_v1';
 
 class SoundManager {
   private muted = false;
-  private ctx: AudioContext | null = null;
   private cache = new Map<SoundEffectName, Howl>();
 
   private getAudioContext(): AudioContext | null {
-    if (typeof window === 'undefined') return null;
-    if (!this.ctx) {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtx) {
-        this.ctx = new AudioCtx();
-      }
-    }
-    if (this.ctx && this.ctx.state === 'suspended') {
-      void this.ctx.resume().catch(() => {});
-    }
-    return this.ctx;
+    return audioBus()?.ctx ?? null;
   }
 
   public setMuted(muted: boolean): void {
@@ -95,6 +145,7 @@ class SoundManager {
   public play(name: SoundEffectName): void {
     if (this.muted || typeof window === 'undefined') return;
     this.getAudioContext();
+    if (name === 'transition') duckMusic(0.7);
 
     let howl = this.cache.get(name) ?? null;
     if (!howl) {
@@ -110,8 +161,9 @@ class SoundManager {
   }
 
   /**
-   * Low-latency synthesized effects (Web Audio) for things that fire often:
-   * chip clicks on the slider, the betting heartbeat, the coin toss.
+   * Low-latency synthesized effects (Web Audio) for things that fire often: chip
+   * clicks on the slider, the betting heartbeat, the coin toss. `room` 0..1 is how much
+   * of it echoes. A square or a saw is doubled a hair out of tune, which makes it wide.
    */
   private blip(opts: {
     freq: number;
@@ -120,42 +172,108 @@ class SoundManager {
     gain: number;
     type?: OscillatorType;
     delay?: number;
+    room?: number;
   }): void {
     if (this.muted) return;
-    const ctx = this.getAudioContext();
-    if (!ctx) return;
+    const bus = audioBus();
+    if (!bus) return;
+    const { ctx } = bus;
     const t0 = ctx.currentTime + (opts.delay ?? 0);
-    const osc = ctx.createOscillator();
+    const type = opts.type ?? 'sine';
+    const harsh = type === 'square' || type === 'sawtooth';
     const amp = ctx.createGain();
-    osc.type = opts.type ?? 'sine';
-    osc.frequency.setValueAtTime(opts.freq, t0);
-    if (opts.endFreq) osc.frequency.exponentialRampToValueAtTime(opts.endFreq, t0 + opts.duration);
     amp.gain.setValueAtTime(0.0001, t0);
-    amp.gain.exponentialRampToValueAtTime(opts.gain, t0 + 0.008);
+    amp.gain.exponentialRampToValueAtTime(opts.gain * (harsh ? 0.62 : 1), t0 + 0.006);
     amp.gain.exponentialRampToValueAtTime(0.0001, t0 + opts.duration);
-    osc.connect(amp).connect(ctx.destination);
-    osc.start(t0);
-    osc.stop(t0 + opts.duration + 0.02);
+    for (const cents of harsh ? [-6, 7] : [0]) {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.detune.value = cents;
+      osc.frequency.setValueAtTime(opts.freq, t0);
+      if (opts.endFreq)
+        osc.frequency.exponentialRampToValueAtTime(opts.endFreq, t0 + opts.duration);
+      osc.connect(amp);
+      osc.start(t0);
+      osc.stop(t0 + opts.duration + 0.02);
+    }
+    let out: AudioNode = amp;
+    if (harsh) {
+      const soft = ctx.createBiquadFilter();
+      soft.type = 'lowpass';
+      soft.frequency.value = 5200;
+      out = amp.connect(soft);
+    }
+    out.connect(bus.sfx);
+    const room = opts.room ?? (opts.duration > 0.12 ? 0.3 : 0.1);
+    if (room > 0) {
+      const send = ctx.createGain();
+      send.gain.value = room;
+      out.connect(send).connect(bus.verb);
+    }
   }
 
-  /** Filtered white noise burst (card swish); `low` makes it a soft low-passed puff. */
-  private noise(duration: number, gain: number, cutoff: number, low = false): void {
+  /** Filtered noise (a card's swish, a crowd, a blast); `low` makes it a soft puff. */
+  private noise(
+    duration: number,
+    gain: number,
+    cutoff: number,
+    low = false,
+    o: { delay?: number; to?: number; band?: number; attack?: number; room?: number } = {},
+  ): void {
     if (this.muted) return;
-    const ctx = this.getAudioContext();
-    if (!ctx) return;
-    const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const bus = audioBus();
+    if (!bus) return;
+    const { ctx } = bus;
+    const t0 = ctx.currentTime + (o.delay ?? 0);
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = bus.noise;
+    src.loop = true;
     const filter = ctx.createBiquadFilter();
-    filter.type = low ? 'lowpass' : 'highpass';
-    filter.frequency.value = cutoff;
+    filter.type = o.band ? 'bandpass' : low ? 'lowpass' : 'highpass';
+    if (o.band) filter.Q.value = o.band;
+    filter.frequency.setValueAtTime(cutoff, t0);
+    if (o.to) filter.frequency.exponentialRampToValueAtTime(o.to, t0 + duration);
     const amp = ctx.createGain();
-    amp.gain.value = gain;
-    src.connect(filter).connect(amp).connect(ctx.destination);
-    src.start();
+    const attack = Math.min(o.attack ?? 0.003, duration * 0.8);
+    amp.gain.setValueAtTime(0.0001, t0);
+    amp.gain.exponentialRampToValueAtTime(gain, t0 + attack);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
+    src.connect(filter).connect(amp).connect(bus.sfx);
+    if (o.room !== 0) {
+      const send = ctx.createGain();
+      send.gain.value = o.room ?? 0.2;
+      amp.connect(send).connect(bus.verb);
+    }
+    src.start(t0, Math.random() * 0.8);
+    src.stop(t0 + duration + 0.02);
+  }
+
+  /** Notes one after the other. */
+  private run(
+    notes: number[],
+    gap: number,
+    o: { duration?: number; gain?: number; type?: OscillatorType; delay?: number } = {},
+  ): void {
+    notes.forEach((freq, i) =>
+      this.blip({
+        freq,
+        duration: o.duration ?? 0.3,
+        gain: o.gain ?? 0.12,
+        type: o.type ?? 'triangle',
+        delay: (o.delay ?? 0) + i * gap,
+      }),
+    );
+  }
+
+  /** A stand full of people: a swell of voices, `size` 0..1. */
+  private crowd(seconds: number, size: number, delay = 0): void {
+    this.noise(seconds, 0.2 * size, 700, false, { band: 0.8, attack: seconds * 0.25, delay });
+    this.noise(seconds * 0.9, 0.13 * size, 1500, false, {
+      band: 1.4,
+      attack: seconds * 0.2,
+      delay,
+      to: 1100,
+    });
   }
 
   /** Clack of chips; `level` 0..1 raises the pitch as the bet grows. */
@@ -197,45 +315,8 @@ class SoundManager {
     this.blip({ freq: f * 2, duration: 0.22, gain: 0.015, type: 'sine', delay: 0.005 });
   }
 
-  public effect(
-    name:
-      | 'pop'
-      | 'liftoff'
-      | 'lock'
-      | 'whoosh'
-      | 'shimmer'
-      | 'land'
-      | 'win'
-      | 'lose'
-      | 'reveal'
-      | 'fire'
-      | 'card'
-      | 'knock'
-      | 'heartbeat'
-      | 'turn'
-      | 'boom'
-      | 'cashout'
-      | 'correct'
-      | 'wrong'
-      | 'ball'
-      | 'jackpot'
-      | 'slash'
-      | 'grab'
-      | 'buzz'
-      | 'rattle'
-      | 'cheat'
-      | 'bull'
-      | 'lift'
-      | 'cheer'
-      | 'bust'
-      | 'slam'
-      | 'yaniv'
-      | 'assaf'
-      | 'queen'
-      | 'cut'
-      | 'siren'
-      | 'crown',
-  ): void {
+  public effect(name: EffectName): void {
+    debugLog(`sound ${name}`);
     switch (name) {
       case 'pop':
         // Crash: a soft "poof" and a little falling slide (it happens every round,
@@ -254,13 +335,15 @@ class SoundManager {
         );
         break;
       case 'liftoff':
-        this.noise(0.9, 0.07, 500, true);
-        this.blip({ freq: 196, endFreq: 392, duration: 0.8, gain: 0.05, type: 'sine' });
+        this.noise(0.9, 0.14, 500, true);
+        this.blip({ freq: 196, endFreq: 392, duration: 0.8, gain: 0.1, type: 'sine' });
         break;
       case 'boom':
         // Rocket explosion: a deep thump under a burst of noise.
-        this.blip({ freq: 120, endFreq: 30, duration: 0.9, gain: 0.55, type: 'sine' });
-        this.noise(0.8, 0.4, 900);
+        duckMusic(1);
+        this.blip({ freq: 120, endFreq: 28, duration: 1, gain: 0.6 });
+        this.noise(0.9, 0.42, 2600, true, { to: 200 });
+        this.noise(0.12, 0.25, 3000);
         break;
       case 'cashout':
         [1046.5, 1318.5, 1568, 2093].forEach((f, i) =>
@@ -268,22 +351,37 @@ class SoundManager {
         );
         break;
       case 'correct':
-        [659.25, 987.77].forEach((f, i) =>
-          this.blip({ freq: f, duration: 0.28, gain: 0.18, type: 'triangle', delay: i * 0.12 }),
-        );
+        this.run([659.25, 987.77, 1318.5], 0.09, { duration: 0.32, gain: 0.17 });
+        this.blip({ freq: 2637, duration: 0.5, gain: 0.05, delay: 0.2, room: 0.6 });
         break;
       case 'wrong':
         this.blip({ freq: 196, endFreq: 150, duration: 0.35, gain: 0.16, type: 'square' });
         break;
       case 'ball':
         // Roulette ball rattling over a pocket divider.
-        this.blip({ freq: 3200, endFreq: 2600, duration: 0.02, gain: 0.07, type: 'triangle' });
+        this.blip({ freq: 3200, endFreq: 2600, duration: 0.02, gain: 0.21, type: 'triangle' });
         break;
       case 'jackpot':
-        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093].forEach((f, i) =>
-          this.blip({ freq: f, duration: 0.3, gain: 0.14, type: 'square', delay: i * 0.07 }),
+        // Everything at once: a hit, a run up, bells, coins and a crowd.
+        duckMusic(2);
+        this.blip({ freq: 120, endFreq: 40, duration: 0.5, gain: 0.5 });
+        this.run([523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093], 0.07, {
+          duration: 0.3,
+          gain: 0.13,
+          type: 'square',
+        });
+        [523.25, 659.25, 783.99, 1046.5].forEach((f) =>
+          this.blip({ freq: f, duration: 1.2, gain: 0.08, type: 'sawtooth', delay: 0.5 }),
         );
-        this.noise(1.2, 0.05, 6000);
+        for (let i = 0; i < 10; i++)
+          this.blip({
+            freq: i % 2 ? 2637 : 3136,
+            duration: 0.2,
+            gain: 0.04,
+            delay: 0.5 + i * 0.08,
+          });
+        this.crowd(1.9, 0.8, 0.3);
+        this.effect('coins');
         break;
       case 'slash':
         // Stage 6, a card slapped down hard: a bright swish and a thud.
@@ -322,6 +420,7 @@ class SoundManager {
           });
         break;
       case 'cheat':
+        duckMusic(1.2);
         // "צ'יט!": a hard slam on the table and a falling brass stab.
         this.blip({ freq: 110, endFreq: 45, duration: 0.4, gain: 0.5, type: 'sine' });
         this.noise(0.18, 0.3, 1500, true);
@@ -351,20 +450,22 @@ class SoundManager {
         break;
       case 'lift':
         // A cup lifted off the table: a short hollow pop.
-        this.blip({ freq: 340, endFreq: 520, duration: 0.09, gain: 0.18, type: 'sine' });
+        this.blip({ freq: 340, endFreq: 520, duration: 0.09, gain: 0.288, type: 'sine' });
         break;
       case 'cheer':
-        // A small crowd: a noise swell and a fanfare.
-        this.noise(1.4, 0.07, 900, true);
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
-          this.blip({
-            freq: f,
-            duration: 0.3,
-            gain: 0.12,
-            type: 'triangle',
-            delay: 0.1 + i * 0.08,
-          }),
-        );
+        // A small crowd: voices, claps and a fanfare.
+        duckMusic(1);
+        this.crowd(1.7, 1);
+        for (let i = 0; i < 14; i++)
+          this.noise(0.03, 0.09, 1900, false, {
+            band: 1.2,
+            delay: 0.15 + i * 0.09 + (i % 3) * 0.02,
+          });
+        this.run([523.25, 659.25, 783.99, 1046.5], 0.08, {
+          duration: 0.32,
+          gain: 0.12,
+          delay: 0.1,
+        });
         break;
       case 'bust':
         // Blackjack, over 21: a soft, friendly "oh no": three falling glass notes and a
@@ -388,6 +489,7 @@ class SoundManager {
         this.blip({ freq: 1760, duration: 0.12, gain: 0.06, type: 'sine', delay: 0.05 });
         break;
       case 'yaniv':
+        duckMusic(0.9);
         // "יניב!": a short brass call.
         [392, 523.25, 659.25, 783.99].forEach((f, i) =>
           this.blip({ freq: f, duration: 0.22, gain: 0.11, type: 'sawtooth', delay: i * 0.08 }),
@@ -435,12 +537,14 @@ class SoundManager {
         });
         break;
       case 'crown':
+        duckMusic(0.8);
         // A new president: a bright little fanfare.
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
           this.blip({ freq: f, duration: 0.3, gain: 0.09, type: 'triangle', delay: i * 0.09 }),
         );
         break;
       case 'queen':
+        duckMusic(1.6);
         // The black queen revealed: a deep dark chord and a sweep.
         [65.4, 98, 155.6].forEach((f) =>
           this.blip({ freq: f, duration: 1.4, gain: 0.18, type: 'sawtooth' }),
@@ -455,9 +559,140 @@ class SoundManager {
           delay: 0.1,
         });
         break;
+      case 'coins':
+        // Coins pouring out: bright clinks, thick and then thin.
+        for (let i = 0; i < 26; i++) {
+          const f = 2100 + ((i * 733) % 2300);
+          const delay = 0.02 + Math.pow(i / 26, 1.35) * 1.5;
+          this.blip({ freq: f, duration: 0.09, gain: 0.088, type: 'triangle', delay });
+          this.blip({ freq: f * 1.51, duration: 0.06, gain: 0.04, delay: delay + 0.01 });
+        }
+        break;
+      case 'riser':
+        // Two seconds that lean forward.
+        this.noise(2, 0.2, 300, false, { band: 1.2, to: 5200, attack: 1.7 });
+        this.blip({ freq: 110, endFreq: 660, duration: 2, gain: 0.07, type: 'sawtooth' });
+        break;
+      case 'drumroll':
+        duckMusic(1.7);
+        for (let i = 0; i < 30; i++)
+          this.noise(0.06, 0.049 + i * 0.0042, 1700, false, { band: 0.8, delay: i * 0.052 });
+        this.blip({ freq: 150, endFreq: 48, duration: 0.4, gain: 0.35, delay: 1.6 });
+        this.noise(1, 0.112, 5200, false, { delay: 1.6 });
+        break;
+      case 'tada':
+        // The banner of a big win.
+        duckMusic(1.8);
+        this.blip({ freq: 140, endFreq: 45, duration: 0.4, gain: 0.5 });
+        [392, 523.25, 659.25].forEach((f) =>
+          this.blip({ freq: f, duration: 0.16, gain: 0.11, type: 'sawtooth' }),
+        );
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f) =>
+          this.blip({ freq: f, duration: 1.3, gain: 0.08, type: 'sawtooth', delay: 0.2 }),
+        );
+        this.noise(1.3, 0.12, 5600, false, { delay: 0.2 });
+        this.effect('coins');
+        this.crowd(1.8, 0.8, 0.2);
+        break;
+      case 'aww':
+        // So close: the crowd sighs, two notes slide down.
+        this.noise(1.2, 0.256, 900, false, { band: 1.6, to: 420, attack: 0.18 });
+        this.blip({ freq: 440, endFreq: 330, duration: 0.6, gain: 0.128, type: 'triangle' });
+        this.blip({ freq: 349, endFreq: 262, duration: 0.7, gain: 0.112, type: 'triangle' });
+        break;
+      case 'final':
+        // The last stretch begins: a gong and a rising call.
+        duckMusic(0.8);
+        this.blip({ freq: 98, duration: 1.8, gain: 0.34, room: 0.8 });
+        this.blip({ freq: 147, duration: 1.4, gain: 0.14, type: 'triangle', room: 0.8 });
+        this.run([587.33, 698.46, 880], 0.1, { duration: 0.3, gain: 0.12, type: 'square' });
+        break;
+      case 'count':
+        this.blip({ freq: 523.25, duration: 0.2, gain: 0.22, type: 'square' });
+        this.blip({ freq: 110, endFreq: 60, duration: 0.18, gain: 0.35 });
+        break;
+      case 'go':
+        duckMusic(0.5);
+        [523.25, 783.99, 1046.5].forEach((f) =>
+          this.blip({ freq: f, duration: 0.6, gain: 0.13, type: 'square' }),
+        );
+        this.blip({ freq: 130, endFreq: 40, duration: 0.45, gain: 0.5 });
+        this.noise(0.6, 0.14, 4200);
+        break;
+      case 'eat': {
+        // A bite of candy: a tiny pop, never twice the same.
+        const f = 620 * Math.pow(2, [0, 2, 4, 7, 9, 12][Math.floor(Math.random() * 6)] / 12);
+        this.blip({ freq: f, endFreq: f * 1.7, duration: 0.07, gain: 0.17 });
+        break;
+      }
+      case 'ko':
+        // Somebody fell: a crunch, a drop, and a cheeky tail.
+        this.noise(0.25, 0.3, 2400, true, { to: 300 });
+        this.blip({ freq: 520, endFreq: 70, duration: 0.45, gain: 0.22, type: 'square' });
+        this.run([392, 311.13], 0.11, { duration: 0.16, gain: 0.08, delay: 0.4 });
+        break;
+      case 'shot':
+        this.noise(0.07, 0.34, 1800, false, { band: 0.7 });
+        this.blip({ freq: 880, endFreq: 190, duration: 0.09, gain: 0.18, type: 'square' });
+        break;
+      case 'hit':
+        this.blip({ freq: 240, endFreq: 80, duration: 0.14, gain: 0.51, type: 'triangle' });
+        this.noise(0.06, 0.34, 1100, false, { band: 1 });
+        break;
+      case 'blast':
+        this.blip({ freq: 105, endFreq: 28, duration: 0.8, gain: 0.55 });
+        this.noise(0.8, 0.4, 1900, true, { to: 160 });
+        break;
+      case 'powerup':
+        this.run([523.25, 659.25, 783.99, 1046.5, 1318.5], 0.055, {
+          duration: 0.2,
+          gain: 0.09,
+          type: 'square',
+        });
+        break;
+      case 'bombtick':
+        this.blip({ freq: 1480, duration: 0.05, gain: 0.16, type: 'square' });
+        break;
+      case 'kick':
+        // A boot on leather.
+        this.blip({ freq: 210, endFreq: 62, duration: 0.13, gain: 0.5 });
+        this.noise(0.05, 0.2, 1300, false, { band: 0.8 });
+        break;
+      case 'tackle':
+        this.noise(0.22, 0.32, 700, false, { band: 0.9, to: 260 });
+        this.blip({ freq: 130, endFreq: 70, duration: 0.12, gain: 0.448 });
+        break;
+      case 'dash':
+        this.noise(0.2, 0.312, 900, false, { band: 1.6, to: 3800, attack: 0.05 });
+        break;
+      case 'whistle':
+        // The referee: two close tones that flutter.
+        for (let i = 0; i < 9; i++) {
+          this.blip({ freq: 2350, duration: 0.05, gain: 0.07, type: 'square', delay: i * 0.04 });
+          this.blip({ freq: 2510, duration: 0.05, gain: 0.05, delay: i * 0.04 + 0.02 });
+        }
+        break;
+      case 'goal':
+        // The stand explodes; the horn; the tune.
+        duckMusic(2.6, 0.2);
+        this.crowd(3.4, 1.7);
+        [220, 277.18, 329.63].forEach((f) =>
+          this.blip({ freq: f, duration: 1.2, gain: 0.12, type: 'sawtooth' }),
+        );
+        this.run([659.25, 659.25, 659.25, 880], 0.17, {
+          duration: 0.3,
+          gain: 0.14,
+          type: 'sawtooth',
+          delay: 0.5,
+        });
+        break;
+      case 'murmur':
+        this.crowd(5, 0.5);
+        break;
       case 'card':
-        // Card snapping on felt: a short noisy swish.
-        this.noise(0.07, 0.16, 2400);
+        // Card snapping on felt: a short noisy swish and the tap under it.
+        this.noise(0.07, 0.34, 2400);
+        this.blip({ freq: 260, endFreq: 150, duration: 0.05, gain: 0.153, delay: 0.03 });
         break;
       case 'knock':
         // Check: two knocks on the table.
@@ -485,7 +720,9 @@ class SoundManager {
         this.blip({ freq: 1260, duration: 0.18, gain: 0.12, delay: 0.1 });
         break;
       case 'whoosh':
-        this.blip({ freq: 220, endFreq: 1400, duration: 0.45, gain: 0.08, type: 'sawtooth' });
+        // Air moving past, not a beep.
+        this.noise(0.42, 0.34, 500, false, { band: 1.6, to: 3600, attack: 0.16 });
+        this.blip({ freq: 180, endFreq: 720, duration: 0.36, gain: 0.085 });
         break;
       case 'shimmer':
         [1568, 2093, 2637, 3136, 2637, 3520].forEach((f, i) =>
@@ -497,14 +734,36 @@ class SoundManager {
         this.blip({ freq: 2400, endFreq: 1800, duration: 0.25, gain: 0.06, delay: 0.02 });
         break;
       case 'win':
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
-          this.blip({ freq: f, duration: 0.25, gain: 0.16, type: 'triangle', delay: i * 0.09 }),
+        // A proper little fanfare: brass over a drum hit, a sparkle on top.
+        duckMusic(0.9);
+        this.blip({ freq: 130, endFreq: 55, duration: 0.3, gain: 0.4 });
+        this.run([523.25, 659.25, 783.99], 0.09, { duration: 0.2, gain: 0.15, type: 'sawtooth' });
+        [523.25, 659.25, 783.99, 1046.5].forEach((f) =>
+          this.blip({ freq: f, duration: 0.75, gain: 0.09, type: 'sawtooth', delay: 0.27 }),
         );
+        this.run([2093, 2637, 3136], 0.06, {
+          duration: 0.4,
+          gain: 0.035,
+          type: 'sine',
+          delay: 0.32,
+        });
         break;
       case 'lose':
-        this.blip({ freq: 330, endFreq: 165, duration: 0.5, gain: 0.14, type: 'sawtooth' });
+        // A muted trombone that gives up.
+        [349.23, 329.63, 311.13].forEach((f, i) =>
+          this.blip({ freq: f, duration: 0.24, gain: 0.12, type: 'sawtooth', delay: i * 0.2 }),
+        );
+        this.blip({
+          freq: 293.66,
+          endFreq: 246,
+          duration: 0.7,
+          gain: 0.13,
+          type: 'sawtooth',
+          delay: 0.6,
+        });
         break;
       case 'reveal':
+        duckMusic(0.6);
         this.blip({ freq: 110, endFreq: 55, duration: 0.6, gain: 0.32, type: 'sine' });
         [784, 988, 1175, 1568].forEach((f, i) =>
           this.blip({
@@ -517,7 +776,9 @@ class SoundManager {
         );
         break;
       case 'fire':
-        this.blip({ freq: 90, endFreq: 260, duration: 0.7, gain: 0.18, type: 'sawtooth' });
+        this.noise(0.9, 0.12, 300, false, { band: 0.9, to: 1700, attack: 0.3 });
+        this.blip({ freq: 80, endFreq: 240, duration: 0.8, gain: 0.08, type: 'sawtooth' });
+        for (let i = 0; i < 7; i++) this.noise(0.03, 0.05, 2600, false, { delay: 0.2 + i * 0.09 });
         break;
     }
   }

@@ -145,7 +145,7 @@ export function WinBanner({
   useEffect(() => {
     if (!tier) return;
     setOpen(true);
-    soundManager.effect(tier === 'big' ? 'shimmer' : 'win');
+    soundManager.effect(tier === 'big' ? 'win' : 'tada');
     const t = setTimeout(() => setOpen(false), tier === 'epic' ? 5200 : 4200);
     return () => clearTimeout(t);
   }, [gameKey, tier]);

@@ -18,7 +18,7 @@
   text-transform: uppercase;
   border-radius: var(--radius-md);
   border: 2px solid var(--border-subtle);
-  background: rgba(11, 14, 30, 0.9);
+  background: var(--slab);
   color: var(--neon-cyan);
   caret-color: var(--neon-pink);
   transition:

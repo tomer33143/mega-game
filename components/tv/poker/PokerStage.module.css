@@ -4,7 +4,6 @@
   height: min(calc(100vh - 250px), 940px);
   border-radius: 28px;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 30%, #1a1440, #05060f 70%);
 }
 
 .hud {

@@ -1,0 +1,128 @@
+import type {
+  PublicMiniState,
+  PublicShooterWorld,
+  PublicSnakeWorld,
+  PublicSoccerWorld,
+} from '@/lib/protocol';
+import type { EffectName } from '@/lib/sound';
+import type { MusicFlavor } from '@/lib/sound/music';
+
+/**
+ * The sounds of the mini games come from comparing two worlds: somebody's length grew,
+ * a magazine lost a bullet, the ball was kicked. Nothing in the engines knows of sound.
+ */
+export const MINI_SONG: Record<string, MusicFlavor> = {
+  snake: 'arcade',
+  shooter: 'rooftop',
+  soccer: 'stadium',
+};
+
+/** The last seconds of a round that tick. */
+const LAST_SECONDS = 10;
+
+const fresh = (list: Array<{ at: number }>, before: Array<{ at: number }>) => {
+  const last = before.reduce((m, e) => Math.max(m, e.at), 0);
+  return list.some((e) => e.at > last);
+};
+
+/** What just happened between two views of the same round. */
+export function miniCues(prev: PublicMiniState, cur: PublicMiniState): EffectName[] {
+  const out: EffectName[] = [];
+  if (prev.phase !== cur.phase) {
+    if (cur.phase === 'play')
+      out.push('go', ...(cur.kind === 'soccer' ? ['whistle' as const] : []));
+    if (cur.phase === 'over') out.push(cur.kind === 'soccer' ? 'whistle' : 'final', 'cheer');
+  }
+  if (!prev.world || !cur.world || cur.phase !== 'play') return out;
+
+  if (cur.kind === 'snake') {
+    const a = prev.world as PublicSnakeWorld;
+    const b = cur.world as PublicSnakeWorld;
+    const len = new Map(a.snakes.map((s) => [s.id, s]));
+    if (fresh(b.events, a.events)) out.push('ko');
+    if (b.final && !a.final) out.push('final');
+    if (b.snakes.some((s) => s.alive && len.get(s.id)?.alive && s.len > len.get(s.id)!.len))
+      out.push('eat');
+  } else if (cur.kind === 'shooter') {
+    const a = prev.world as PublicShooterWorld;
+    const b = cur.world as PublicShooterWorld;
+    const was = new Map(a.players.map((p) => [p.id, p]));
+    const any = (f: (now: (typeof b.players)[0], then: (typeof b.players)[0]) => boolean) =>
+      b.players.some((p) => {
+        const w = was.get(p.id);
+        return !!w && f(p, w);
+      });
+    if (fresh(b.blasts, a.blasts)) out.push('blast');
+    if (fresh(b.events, a.events)) out.push('ko');
+    else if (any((p, w) => p.alive && p.hp < w.hp)) out.push('hit');
+    if (any((p, w) => p.alive && w.alive && p.ammo < w.ammo)) out.push('shot');
+    if (any((p, w) => !!p.ability && !w.ability)) out.push('powerup');
+    if (b.missiles.length > a.missiles.length) out.push('dash');
+  } else if (cur.kind === 'soccer') {
+    const a = prev.world as PublicSoccerWorld;
+    const b = cur.world as PublicSoccerWorld;
+    if (fresh(b.events, a.events)) out.push('goal');
+    else if (b.kickAt > a.kickAt) out.push('kick');
+    if (fresh(b.bumps, a.bumps)) out.push('tackle');
+    if (a.moment !== 'kickoff' && b.moment === 'kickoff') out.push('whistle');
+    const dash = new Map(a.players.map((p) => [p.id, p.dashUntil]));
+    if (b.players.some((p) => p.dashUntil > (dash.get(p.id) ?? Infinity))) out.push('dash');
+  }
+  return out;
+}
+
+/** The clock's own sounds: 3-2-1 before the round, and its last seconds. */
+export function clockCue(view: PublicMiniState, now: number): 'count' | number | null {
+  if (view.phase === 'countdown') {
+    const left = Math.ceil((view.countdownEnds - now) / 1000);
+    return left >= 1 && left <= 3 ? 'count' : null;
+  }
+  if (view.phase === 'play') {
+    const left = Math.ceil((view.endsAt - now) / 1000);
+    return left >= 1 && left <= LAST_SECONDS ? 1 - left / (LAST_SECONDS + 1) : null;
+  }
+  return null;
+}
+
+/** The same sound no more often than this (many snakes eat at once). */
+const GAP_MS: Partial<Record<EffectName, number>> = { eat: 110, shot: 60, hit: 80, dash: 150 };
+
+/** Plays the round while the TV draws it: call once a frame. */
+export class MiniSound {
+  private last: PublicMiniState | null = null;
+  private at: Partial<Record<EffectName, number>> = {};
+  private second = '';
+  private ambientAt = 0;
+
+  constructor(private readonly out: { effect(n: EffectName): void; tick(urgency: number): void }) {}
+
+  frame(view: PublicMiniState, now: number) {
+    const prev = this.last;
+    if (view !== prev) {
+      this.last = view;
+      if (prev && prev.kind === view.kind)
+        for (const cue of miniCues(prev, view)) {
+          if (now - (this.at[cue] ?? 0) < (GAP_MS[cue] ?? 0)) continue;
+          this.at[cue] = now;
+          this.out.effect(cue);
+        }
+    }
+    const cue = clockCue(view, now);
+    const end = view.phase === 'countdown' ? view.countdownEnds : view.endsAt;
+    const second = cue === null ? '' : `${view.phase}:${Math.ceil((end - now) / 1000)}`;
+    if (second && second !== this.second) {
+      if (cue === 'count') this.out.effect('count');
+      else if (cue !== null) this.out.tick(cue);
+    }
+    this.second = second;
+    if (view.phase !== 'play' || now < this.ambientAt) return;
+    if (view.kind === 'soccer') {
+      // The stand never stops talking.
+      this.ambientAt = now + 4000;
+      this.out.effect('murmur');
+    } else if (view.kind === 'shooter') {
+      this.ambientAt = now + 500;
+      if ((view.world as PublicShooterWorld | undefined)?.bombs.length) this.out.effect('bombtick');
+    }
+  }
+}

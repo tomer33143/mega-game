@@ -70,7 +70,10 @@ import {
 import styles from './TvLobby.module.css';
 
 const SAFE_FRAME_KEY = 'mega_game_tv_safe_v1';
+import { WorldBackdrop } from '@/components/world/WorldBackdrop';
+import { worldOfEvening } from '@/components/world/worlds';
 import { useEveningHost } from './useEveningHost';
+import { useShowSound } from './useShowSound';
 import { useBotRunner } from './useBotRunner';
 import { addBot, removeBot as removeBotFromRoom } from '@/lib/bots/roster';
 import type { BotLevel } from '@/lib/bots/brain';
@@ -119,6 +122,7 @@ export function TvLobby() {
     roomCode: room?.code ?? '',
   });
   const { evening } = eveningHost;
+  useShowSound(evening);
   // Stage 10: the bots play from here (the TV), through the same door as phones.
   const botWhys = useBotRunner(
     evening,
@@ -868,8 +872,15 @@ export function TvLobby() {
           )}
         </div>
       )}
-      {/* Stage 11: a mini game needs the whole GPU: the backdrop is destroyed (not hidden). */}
-      {!(evening.phase === 'playing' && isRealtimeGame(evening.currentGame)) && (
+      {/* The place everything happens in: a city at night, and each game's own world. */}
+      <WorldBackdrop
+        world={worldOfEvening(evening)}
+        calm={!eveningActive || evening.phase === 'choosing' || evening.phase === 'results'}
+        still={evening.phase === 'playing' && isRealtimeGame(evening.currentGame)}
+        low={lowQuality}
+      />
+      {/* Only the lobby: a game (and its own 3D) needs the whole GPU, so it is destroyed. */}
+      {evening.phase === 'lobby' && (
         <PixiBackdrop lowQuality={lowQuality} onQualityDrop={() => setLowQuality(true)} />
       )}
 

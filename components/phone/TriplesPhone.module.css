@@ -124,7 +124,7 @@
   font-size: 1.6rem;
   font-weight: 900;
   color: rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--slab);
   transition:
     background 0.2s,
     box-shadow 0.2s,

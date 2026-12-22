@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { EveningPhaseName, PublicPlayer } from '@/lib/protocol';
+import { PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { useCountUp } from './BetReveal';
 import styles from './StageFx.module.css';
@@ -12,40 +12,6 @@ const chips = (n: number) => n.toLocaleString('he-IL');
 
 /** How long the "all or nothing" intro covers the start of the last betting round. */
 export const FINAL_INTRO_MS = 3600;
-
-/**
- * Moving stage lights and drifting sparks behind every evening screen. Pure CSS
- * (transforms and opacity only), so it costs almost nothing. The colors follow
- * the phase; the last game turns everything red.
- */
-export function StageLights({ phase, final }: { phase: EveningPhaseName; final: boolean }) {
-  return (
-    <div
-      className={styles.lights}
-      data-phase={phase}
-      data-final={final ? '' : undefined}
-      aria-hidden
-    >
-      <i className={styles.beam} />
-      <i className={styles.beam} />
-      <i className={styles.beam} />
-      <i className={styles.beam} />
-      <div className={styles.floor} />
-      {Array.from({ length: 16 }, (_, i) => (
-        <span
-          key={i}
-          className={styles.spark}
-          style={{
-            left: `${(i * 61) % 100}%`,
-            animationDelay: `${-((i * 1.7) % 11)}s`,
-            animationDuration: `${9 + ((i * 3) % 6)}s`,
-            scale: `${0.6 + ((i * 7) % 5) / 5}`,
-          }}
-        />
-      ))}
-    </div>
-  );
-}
 
 /** Full-screen "all or nothing" opener for the last game: shake, flames, big title. */
 export function FinalIntro() {
@@ -125,7 +91,10 @@ export function FinalPodium({ standings }: { standings: PodiumEntry[] }) {
   // Visual order: 2nd, 1st, 3rd (the winner stands in the middle).
   const order = [1, 0, 2].filter((i) => i < standings.length);
   useEffect(() => {
-    soundManager.effect('win');
+    // The blocks rise under a drum roll, and the winner lands on the hit.
+    soundManager.effect('drumroll');
+    const t = setTimeout(() => soundManager.effect('jackpot'), 1650);
+    return () => clearTimeout(t);
   }, []);
   return (
     <div className={styles.podiumRoot}>

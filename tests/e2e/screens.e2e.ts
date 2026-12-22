@@ -15,6 +15,9 @@
  * that blanks the TV), and on a game screen with nothing drawn in it.
  * E2E_SIZES=all checks more kinds of TV (720p, 4K, 4:3, ultrawide, a tall screen);
  * E2E_SIZES=hd only 1920×1080 (quick shots).
+ * E2E_PHONES=1 checks a phone instead of the TV: the first player that is in the game joins
+ * the restored room from a second page, upright (375×812) and on its side (812×375),
+ * and nothing may overflow or be cut there either.
  * E2E_ONLY=roulette,grab restricts to the screens whose name contains one of them.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -27,7 +30,8 @@ import { playEvening, registerBot } from '@/lib/evening/simulate';
 import { legalActions, type PokerState } from '@/lib/games/poker/engine';
 import { pokerBotMove } from '@/lib/games/poker/bot';
 import type { HostPlayer, HostRoomState } from '@/lib/host';
-import { HOST_BACKUP_KEY } from '@/lib/storage';
+import { HOST_BACKUP_KEY, PLAYER_SESSION_KEY } from '@/lib/storage';
+import { ROOM_CODE_ALPHABET } from '@/lib/host/room';
 
 const BASE = process.env.E2E_URL ?? 'http://localhost:3000';
 const CHANNEL = process.env.E2E_CHANNEL ?? 'msedge';
@@ -53,6 +57,16 @@ const SIZES =
       : BASE_SIZES;
 const ONLY = (process.env.E2E_ONLY ?? '').split(',').filter(Boolean);
 
+const PHONES = !!process.env.E2E_PHONES;
+/** With phones the room really talks, so parallel runs need rooms of their own. */
+const ROOM_CODE = PHONES
+  ? `ZZ${Array.from({ length: 4 }, () => ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)]).join('')}`
+  : 'QA55QA';
+const PHONE_SIZES: ReadonlyArray<readonly [number, number]> = [
+  [375, 812],
+  [812, 375],
+];
+
 const NAMES = [
   'אלכסנדרה-מרגריטה',
   'Tom 🎉 טום',
@@ -71,7 +85,10 @@ const NAMES = [
 function room(ids: string[], now: number): HostRoomState {
   const players: HostPlayer[] = ids.map((id, i) => ({
     id,
-    name: NAMES[i % NAMES.length],
+    // A phone only joins with a name it could have typed (12 characters).
+    name: PHONES
+      ? [...NAMES[i % NAMES.length]].slice(0, 12).join('').trim()
+      : NAMES[i % NAMES.length],
     color: PLAYER_PALETTE[i % PLAYER_PALETTE.length].color,
     avatar: ['🦊', '🐼', '🦁', '🐸', '🐙', '🦄', '👾', '🤖', '🐉', '🦈', '🦉', '🐧'][i % 12],
     connected: true,
@@ -81,7 +98,7 @@ function room(ids: string[], now: number): HostRoomState {
     lastSeenAt: now,
   }));
   return {
-    code: 'QA55QA',
+    code: ROOM_CODE,
     phase: ids.length ? 'playing' : 'lobby',
     createdAt: now,
     minPlayers: 2,
@@ -337,6 +354,7 @@ function snapshots(): Shot[] {
 
 let browser: Browser;
 let page: Page;
+let phone: Page | null = null;
 /** Page errors and console errors since the last open() (stage 6.5). */
 let errors: string[] = [];
 
@@ -345,12 +363,20 @@ const IGNORED = [/Download the React DevTools/, /favicon/, /WebSocket/, /supabas
 
 beforeAll(async () => {
   browser = await chromium.launch({ channel: CHANNEL, headless: true });
-  page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  page.on('console', (m) => {
-    if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text())))
-      errors.push(`console: ${m.text()}`);
-  });
+  const listen = (p: Page) => {
+    p.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    p.on('console', (m) => {
+      if (m.type() === 'error' && !IGNORED.some((r) => r.test(m.text())))
+        errors.push(`console: ${m.text()}`);
+    });
+  };
+  page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+  listen(page);
+  if (PHONES) {
+    // The same browser context as the TV: without Supabase they talk over BroadcastChannel.
+    phone = await page.context().newPage();
+    listen(phone);
+  }
 }, 60_000);
 
 afterAll(async () => {
@@ -434,8 +460,80 @@ async function measure() {
   });
 }
 
-describe('TV screens never scroll (stage 5.5)', () => {
-  const all = snapshots();
+/** Puts the phone in the restored room as one of its players (as if it reconnected). */
+async function openPhone(shot: Shot) {
+  const p = phone!;
+  await p.bringToFront();
+  const game = shot.evening?.game as { toAct?: number; seats?: Array<{ id: string }> } | null;
+  const turn = game?.seats?.[game.toAct ?? -1]?.id;
+  // Its own origin would be a second phone; here it shares the TV's storage under its own key.
+  const id = turn ?? shot.evening?.gamePlayers?.[0] ?? shot.ids[0];
+  const me = room(shot.ids, Date.now()).players.find((x) => x.id === id)!;
+  await p.setViewportSize({ width: 375, height: 812 });
+  await p.goto(`${BASE}/`);
+  await p.evaluate(
+    ([k, v]) => localStorage.setItem(k, v),
+    [
+      PLAYER_SESSION_KEY,
+      JSON.stringify({
+        code: ROOM_CODE,
+        name: me.name,
+        playerId: me.id,
+        secret: me.secret,
+        avatar: me.avatar,
+        color: me.color,
+        updatedAt: Date.now(),
+      }),
+    ],
+  );
+  await p.goto(`${BASE}/play`);
+  await p.waitForSelector(shot.evening ? '[data-evening]' : '[data-screen="lobby"]', {
+    timeout: 25_000,
+  });
+  await p.waitForTimeout(1600);
+  errors = [];
+}
+
+describe.runIf(PHONES)('phone screens never scroll', () => {
+  const all = PHONES ? snapshots() : [];
+  const shots = ONLY.length ? all.filter((s) => ONLY.some((o) => s.name.includes(o))) : all;
+  for (const shot of shots) {
+    it(
+      shot.name,
+      async () => {
+        await open(shot);
+        await openPhone(shot);
+        for (const [width, height] of PHONE_SIZES) {
+          await phone!.setViewportSize({ width, height });
+          await phone!.waitForTimeout(700);
+          const where = `${shot.name} @ phone ${width}×${height}`;
+          if (process.env.E2E_SHOTS)
+            await phone!.screenshot({
+              path: `${process.env.E2E_SHOTS}/phone-${shot.name.replace(':', '-')}-${width}.png`,
+            });
+          const r = await phone!.evaluate(() => {
+            const doc = document.documentElement;
+            const inner = document.querySelector('[data-fitbox-inner]') as HTMLElement | null;
+            const box = inner?.getBoundingClientRect();
+            return {
+              scroll: doc.scrollHeight - doc.clientHeight,
+              wide: doc.scrollWidth - doc.clientWidth,
+              below: box ? box.bottom - window.innerHeight : 0,
+            };
+          });
+          expect(errors, `errors: ${where}`).toEqual([]);
+          expect(r.scroll, `page scrolls: ${where}`).toBeLessThanOrEqual(1);
+          expect(r.wide, `page scrolls sideways: ${where}`).toBeLessThanOrEqual(1);
+          expect(r.below, `content below the screen: ${where}`).toBeLessThanOrEqual(2);
+        }
+      },
+      90_000,
+    );
+  }
+});
+
+describe.runIf(!PHONES)('TV screens never scroll (stage 5.5)', () => {
+  const all = PHONES ? [] : snapshots();
   const shots = ONLY.length ? all.filter((s) => ONLY.some((o) => s.name.includes(o))) : all;
   for (const shot of shots) {
     it(

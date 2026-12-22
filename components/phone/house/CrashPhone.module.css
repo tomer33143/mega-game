@@ -39,10 +39,11 @@
   padding: 6px 10px;
   border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--slab);
   color: var(--text-primary);
   font: inherit;
   font-weight: 800;
+  box-shadow: var(--bevel), var(--edge-sm);
 }
 
 .autoChip[data-on] {

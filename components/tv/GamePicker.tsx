@@ -5,6 +5,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CATEGORY_ORDER, CategoryId } from '@/lib/evening/categories';
 import { PublicEveningState, PublicGameOption } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
+import { useWorldPicture } from '@/components/world/WorldBackdrop';
+import { CATEGORY_WORLD, worldOf } from '@/components/world/worlds';
 import styles from './GamePicker.module.css';
 import { GameIcon } from '@/components/games/GameIcon';
 
@@ -64,6 +66,18 @@ const KIND_LABEL: Record<PublicGameOption['kind'], string> = {
 
 /** How many can play a game at once (the rest watch). */
 const seatsOf = (id: string) => getGameModule(id)?.maxPlayers ?? Infinity;
+
+/** The world a category plays in, as a small picture behind its card. */
+function CategoryPicture({ id }: { id: CategoryId }) {
+  const pic = useWorldPicture(CATEGORY_WORLD[id], 0.4, true);
+  return (
+    <span
+      className={styles.catWorld}
+      style={pic ? { ['--pic' as string]: pic } : undefined}
+      aria-hidden
+    />
+  );
+}
 
 /**
  * Stage 5: the host picks the next game on the TV in two steps. First a big
@@ -253,6 +267,7 @@ export function GamePicker({
                 onFocus={() => setFocusCat(cat.id)}
                 onClick={() => enter(cat.id)}
               >
+                <CategoryPicture id={cat.id} />
                 <span className={styles.catGlow} aria-hidden />
                 <span className={styles.catEmoji}>{cat.emoji}</span>
                 <span className={styles.catName}>{cat.name}</span>
@@ -331,8 +346,14 @@ function GamePreview({ id, live }: { id: string; live: boolean }) {
     ({ coin_flip: 'coin', roulette: 'spin', crash: 'rocket' } as Record<string, string>)[id] ??
     (id.startsWith('trivia') ? 'quiz' : 'bounce');
   const icon = <GameIcon id={id} size="3.6rem" className={styles.big} />;
+  const pic = useWorldPicture(worldOf(id), 0.4, true);
   return (
-    <span className={styles.preview} data-anim={kind} data-live={live ? '' : undefined}>
+    <span
+      className={styles.preview}
+      data-anim={kind}
+      data-live={live ? '' : undefined}
+      style={pic ? { ['--pic' as string]: pic } : undefined}
+    >
       {kind === 'quiz' ? (
         <>
           <span className={styles.q}>?</span>

@@ -43,7 +43,15 @@
   padding: 8px 16px;
   border-radius: 18px;
   border: 2px solid color-mix(in srgb, var(--c) 45%, transparent);
-  background: color-mix(in srgb, var(--c) 12%, rgba(0, 0, 0, 0.35));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c) 46%, #1a1240),
+    color-mix(in srgb, var(--c) 16%, #0b0722)
+  );
+  box-shadow:
+    var(--bevel),
+    0 6px 0 color-mix(in srgb, var(--c) 30%, #000),
+    var(--lift-sm);
   transition:
     box-shadow 0.3s,
     transform 0.3s;
@@ -64,7 +72,7 @@
   font-family: var(--font-display);
   font-size: clamp(2rem, 3vw, 3.2rem);
   font-weight: 900;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 35%, #fff);
   line-height: 1;
 }
 
@@ -111,7 +119,15 @@
   padding: 6px 18px;
   border-radius: 18px;
   border: 2px solid var(--tc);
-  background: color-mix(in srgb, var(--tc) 16%, rgba(0, 0, 0, 0.4));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tc) 40%, #1a1240),
+    color-mix(in srgb, var(--tc) 14%, #0b0722)
+  );
+  box-shadow:
+    var(--bevel),
+    0 6px 0 color-mix(in srgb, var(--tc) 30%, #000),
+    var(--lift-sm);
 }
 
 .statusText {
@@ -163,7 +179,8 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-template-rows: repeat(5, minmax(0, 1fr));
-  gap: clamp(8px, 0.9vw, 16px);
+  gap: clamp(16px, 2vh, 24px) clamp(8px, 0.9vw, 16px);
+  padding-bottom: 12px;
   perspective: 1600px;
 }
 
@@ -199,10 +216,14 @@
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.6), transparent 40%),
     linear-gradient(180deg, #f8f0dc, #e2d3ac);
+  /* A thick ivory tile. */
   box-shadow:
-    0 8px 18px rgba(0, 0, 0, 0.45),
-    inset 0 -4px 0 rgba(0, 0, 0, 0.12);
-  border: 2px solid #c9b78a;
+    inset 0 2px 0 #fff,
+    inset 0 -4px 0 rgba(0, 0, 0, 0.12),
+    0 5px 0 #a48c55,
+    0 10px 0 #6e5a30,
+    0 18px 18px rgba(0, 0, 0, 0.55);
+  border: 2px solid #d9c899;
 }
 
 .face::before {
@@ -235,14 +256,24 @@
 
 .card[data-cell='red'] .back {
   background: radial-gradient(circle at 30% 20%, #ff7b93, var(--red) 60%, #a3122c);
-  box-shadow: 0 0 26px rgba(255, 59, 92, 0.55);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 9px 0 #7a0a20,
+    0 16px 16px rgba(0, 0, 0, 0.5);
 }
 .card[data-cell='blue'] .back {
   background: radial-gradient(circle at 30% 20%, #7cc6ff, var(--blue) 60%, #0e4f9c);
-  box-shadow: 0 0 26px rgba(46, 155, 255, 0.55);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 9px 0 #0a3a78,
+    0 16px 16px rgba(0, 0, 0, 0.5);
 }
 .card[data-cell='neutral'] .back {
   background: linear-gradient(180deg, #b9a77d, #8a7a52);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.4),
+    0 9px 0 #4e4326,
+    0 16px 16px rgba(0, 0, 0, 0.5);
 }
 .card[data-cell='bomb'] .back {
   background: repeating-linear-gradient(45deg, #0b0b0b 0 14px, #1d1d1d 14px 28px);
@@ -322,8 +353,9 @@
   min-height: 0;
   padding: 14px;
   border-radius: 20px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(180, 160, 255, 0.35);
+  background: var(--slab-dark);
+  box-shadow: var(--bevel), var(--edge), var(--lift);
 }
 
 .sideTitle {

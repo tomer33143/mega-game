@@ -53,8 +53,9 @@
 .tag {
   padding: 4px 12px;
   border-radius: var(--radius-pill, 999px);
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--slab);
   font-weight: 800;
+  box-shadow: var(--bevel);
 }
 
 .tag[data-hot] {
@@ -186,8 +187,9 @@
   gap: 6px;
   padding: 4px 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--slab);
   font-weight: 800;
+  box-shadow: var(--bevel);
 }
 
 .counter b {
@@ -312,8 +314,9 @@
   box-shadow: 0 0 40px #ff2d55;
 }
 .banner[data-kind='info'] {
-  background: rgba(20, 24, 50, 0.95);
+  background: var(--slab);
   border: 2px solid var(--neon-cyan);
+  box-shadow: var(--bevel);
 }
 
 @keyframes countPop {

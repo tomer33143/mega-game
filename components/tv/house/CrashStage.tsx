@@ -179,13 +179,17 @@ export function CrashStage({ view, players }: { view: PublicCrashState; players:
       }
       ctx.globalAlpha = 1;
 
-      // Clouds stream down faster as the rocket speeds up.
       const speed = v.stage === 'flying' ? 0.04 + Math.min(0.5, (m - 1) * 0.05) : 0.01;
       scroll += speed * dt * 10;
-      ctx.globalAlpha = Math.max(0, 0.85 - alt * 1.1);
+      // The world falls away under the rocket: planets come in, the ground goes out.
+      drawPlanets(ctx, W, H, alt, t);
+      drawGround(ctx, W, H, alt);
+
+      // Clouds in two depths, streaming down faster as the rocket speeds up.
+      ctx.globalAlpha = Math.max(0, 0.95 - alt * 1.1);
       for (const c of clouds) {
-        const y = ((c.y + scroll * (0.15 + c.s * 0.1)) % 1.3) - 0.15;
-        drawCloud(ctx, c.x * W, y * H, 70 * c.s);
+        const y = ((c.y + scroll * (0.08 + c.s * 0.16)) % 1.3) - 0.15;
+        drawCloud(ctx, ((c.x + t * 0.000004 * c.s) % 1.2) * W - W * 0.1, y * H, 74 * c.s);
       }
       ctx.globalAlpha = 1;
 
@@ -256,12 +260,9 @@ export function CrashStage({ view, players }: { view: PublicCrashState; players:
               size: 4 + Math.random() * 6,
             });
           ctx.save();
-          ctx.translate(tx, ty);
-          ctx.rotate(ang + Math.PI / 4);
-          ctx.font = '64px system-ui, "Apple Color Emoji", "Segoe UI Emoji"';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('🚀', 0, 0);
+          ctx.translate(tx, ty + Math.sin(t / 60) * 1.5);
+          ctx.rotate(ang);
+          drawRocket(ctx, 46 + Math.min(16, (m - 1) * 3), t);
           ctx.restore();
         } else if (exploded !== `${v.round}`) {
           exploded = `${v.round}`;
@@ -440,12 +441,142 @@ function niceStep(range: number): number {
   return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * pow;
 }
 
+/** A cloud with volume: a shaded belly, a white body and a lit crown. */
 function drawCloud(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  const puffs = [
+    [0, 0, 1],
+    [0.95, 0.16, 0.74],
+    [-0.95, 0.2, 0.7],
+    [0.35, -0.48, 0.72],
+    [-0.42, -0.32, 0.62],
+  ];
+  const layer = (dy: number, k: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const [px, py, pr] of puffs) {
+      ctx.moveTo(x + px * r + pr * r * k, y + py * r + dy);
+      ctx.arc(x + px * r, y + py * r + dy, pr * r * k, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  };
+  layer(r * 0.16, 1, '#8fa9d8');
+  layer(0, 0.98, '#dfeaff');
+  layer(-r * 0.14, 0.8, '#ffffff');
+}
+
+/** A planet with a ring and a moon, low on the side, once the sky turns black. */
+function drawPlanets(ctx: CanvasRenderingContext2D, W: number, H: number, alt: number, t: number) {
+  const a = Math.max(0, Math.min(1, (alt - 0.3) * 2.2));
+  if (a <= 0) return;
+  ctx.globalAlpha = a;
+  const ball = (x: number, y: number, r: number, c: string[]) => {
+    const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.1, x, y, r);
+    c.forEach((col, i) => g.addColorStop(i / (c.length - 1), col));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  const r = H * 0.13;
+  const x = W * 0.2;
+  const y = H * (0.02 + 0.3 * alt) + Math.sin(t / 2600) * 5;
+  const ring = (from: number, to: number) => {
+    ctx.strokeStyle = 'rgba(255,214,150,0.75)';
+    ctx.lineWidth = r * 0.16;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * 1.75, r * 0.42, -0.35, from, to);
+    ctx.stroke();
+  };
+  ring(Math.PI, Math.PI * 2);
+  ball(x, y, r, ['#ffd9a0', '#e8804a', '#8a2a6a', '#2a0a3c']);
+  ring(0, Math.PI);
+  ball(W * 0.62, H * (-0.08 + 0.24 * alt), H * 0.05, ['#f2f6ff', '#a8b4d8', '#3a4470']);
+  ctx.globalAlpha = 1;
+}
+
+/** Mountains, hills and the launch tower: closest falls fastest. */
+function drawGround(ctx: CanvasRenderingContext2D, W: number, H: number, alt: number) {
+  if (alt > 0.75) return;
+  const ridge = (base: number, amp: number, step: number, fall: number, c0: string, c1: string) => {
+    const y0 = H * base + alt * H * fall;
+    const g = ctx.createLinearGradient(0, y0 - amp, 0, y0 + amp * 1.4);
+    g.addColorStop(0, c0);
+    g.addColorStop(1, c1);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, H + 10);
+    for (let x = 0; x <= W + step; x += step)
+      ctx.lineTo(
+        x,
+        y0 - amp * (0.5 + 0.5 * Math.sin(x * 0.0071 + base * 40) * Math.cos(x * 0.0173)),
+      );
+    ctx.lineTo(W, H + 10);
+    ctx.fill();
+  };
+  ridge(0.74, H * 0.24, 46, 0.55, '#a9c6f0', '#6f94d0');
+  ridge(0.84, H * 0.16, 38, 0.9, '#6d8fc8', '#3f62a4');
+  ridge(0.94, H * 0.12, 14, 1.5, '#4fae74', '#1f6a48');
+}
+
+/** The rocket, nose toward +x, `s` long to each side: a shaded body, fins, a window. */
+function drawRocket(ctx: CanvasRenderingContext2D, s: number, t: number) {
+  // Flame.
+  const f = 1 + 0.25 * Math.sin(t / 28);
+  for (const [k, c] of [
+    [1, 'rgba(255,90,20,0.75)'],
+    [0.7, 'rgba(255,190,50,0.9)'],
+    [0.4, '#fffbe0'],
+  ] as const) {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.78, -s * 0.24 * k);
+    ctx.quadraticCurveTo(-s * (1 + 1.1 * k * f), 0, -s * 0.78, s * 0.24 * k);
+    ctx.fill();
+  }
+  const fin = (d: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.25, d * s * 0.28);
+    ctx.quadraticCurveTo(-s * 0.7, d * s * 0.42, -s * 1.02, d * s * 0.72);
+    ctx.lineTo(-s * 0.76, d * s * 0.2);
+    ctx.fill();
+  };
+  fin(-1, '#ff6a7c');
+  fin(1, '#a8122e');
+  const body = ctx.createLinearGradient(0, -s * 0.34, 0, s * 0.34);
+  body.addColorStop(0, '#ffffff');
+  body.addColorStop(0.45, '#dfe6f6');
+  body.addColorStop(1, '#6f7fa8');
+  ctx.fillStyle = body;
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.arc(x + r * 0.9, y + r * 0.15, r * 0.75, 0, Math.PI * 2);
-  ctx.arc(x - r * 0.9, y + r * 0.2, r * 0.7, 0, Math.PI * 2);
-  ctx.arc(x + r * 0.3, y - r * 0.45, r * 0.7, 0, Math.PI * 2);
+  ctx.moveTo(s, 0);
+  ctx.quadraticCurveTo(s * 0.45, -s * 0.4, -s * 0.8, -s * 0.25);
+  ctx.lineTo(-s * 0.8, s * 0.25);
+  ctx.quadraticCurveTo(s * 0.45, s * 0.4, s, 0);
   ctx.fill();
+  const nose = ctx.createLinearGradient(0, -s * 0.25, 0, s * 0.25);
+  nose.addColorStop(0, '#ff8090');
+  nose.addColorStop(1, '#a8122e');
+  ctx.fillStyle = nose;
+  ctx.beginPath();
+  ctx.moveTo(s, 0);
+  ctx.quadraticCurveTo(s * 0.72, -s * 0.2, s * 0.5, -s * 0.255);
+  ctx.quadraticCurveTo(s * 0.58, 0, s * 0.5, s * 0.255);
+  ctx.quadraticCurveTo(s * 0.72, s * 0.2, s, 0);
+  ctx.fill();
+  ctx.fillStyle = '#c81e44';
+  ctx.beginPath();
+  ctx.ellipse(-s * 0.5, s * 0.05, s * 0.42, s * 0.06, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const win = ctx.createRadialGradient(s * 0.11, -s * 0.07, 1, s * 0.16, 0, s * 0.16);
+  win.addColorStop(0, '#e8fbff');
+  win.addColorStop(0.5, '#4ac8ff');
+  win.addColorStop(1, '#0c4a8a');
+  ctx.fillStyle = win;
+  ctx.strokeStyle = '#f2c14e';
+  ctx.lineWidth = s * 0.06;
+  ctx.beginPath();
+  ctx.arc(s * 0.16, 0, s * 0.145, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 }
