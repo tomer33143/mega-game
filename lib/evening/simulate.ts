@@ -166,7 +166,7 @@ registerBot('impostor', (game, rng, isConnected) => {
   if (g.stage === 'setup') {
     const options = impostorOptions(g.playerIds.length);
     const count = options[Math.floor(rng() * options.length)];
-    return [{ playerId: HOST_ID, action: { type: 'deal', count } }];
+    return [{ playerId: HOST_ID, action: { type: 'deal', count, rounds: 1 } }];
   }
   if (g.stage === 'turn' && g.order[g.index] && isConnected(g.order[g.index]))
     return [{ playerId: g.order[g.index], action: { type: 'word', word: nonsense(rng) } }];
@@ -175,6 +175,7 @@ registerBot('impostor', (game, rng, isConnected) => {
 
 registerBot('impostor_questions', (game, rng, isConnected) => {
   const g = game as QuestionsState;
+  if (g.stage === 'setup') return [{ playerId: HOST_ID, action: { type: 'deal', rounds: 1 } }];
   if (g.stage === 'answering') {
     const id = g.playerIds.find((p) => isConnected(p) && !(p in g.answers));
     const value = {
@@ -185,8 +186,6 @@ registerBot('impostor_questions', (game, rng, isConnected) => {
     }[g.pair.answerKind];
     return id ? [{ playerId: id, action: { type: 'answer', value } }] : [];
   }
-  if (g.stage === 'explain')
-    return [{ playerId: HOST_ID, action: { type: 'next', index: g.index } }];
   return g.vote ? randomVotes(g.vote, rng, isConnected) : [];
 });
 

@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { useHostClock } from '@/components/ui/useHostClock';
-import type { Ballots, PublicPlayer, PublicVote } from '@/lib/protocol';
+import { IMPOSTOR_MAX_ROUNDS } from '@/lib/economy/config';
+import type { Ballots, PublicMatch, PublicPlayer, PublicVote } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import styles from './Detective.module.css';
 
@@ -27,8 +28,97 @@ export function Person({ id, byId, className }: { id: string; byId: ById; classN
   );
 }
 
+/** Before the first card: how many rounds, and in the word game how many impostors. */
+export function SetupTv({
+  title,
+  note,
+  counts,
+  onStart,
+}: {
+  title: string;
+  note: string;
+  counts?: { options: number[]; label: (n: number) => string };
+  onStart: (rounds: number, count: number) => void;
+}) {
+  const [rounds, setRounds] = useState(1);
+  const [count, setCount] = useState(1);
+  const pick = (on: boolean, set: () => void, big: React.ReactNode, small?: string) => (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => {
+        soundManager.effect('pop');
+        set();
+      }}
+    >
+      <b>{big}</b>
+      {small && <em>{small}</em>}
+    </button>
+  );
+  return (
+    <div className={styles.full}>
+      <h2 className={styles.title}>{title}</h2>
+      {counts && counts.options.length > 1 && (
+        <div className={styles.setting}>
+          <p className={styles.lead}>כמה אימפוסטרים?</p>
+          <div className={styles.options}>
+            {counts.options.map((n) => (
+              <React.Fragment key={n}>
+                {pick(count === n, () => setCount(n), n, counts.label(n))}
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className={styles.setting}>
+        <p className={styles.lead}>כמה סבבים?</p>
+        <div className={styles.options}>
+          {Array.from({ length: IMPOSTOR_MAX_ROUNDS }, (_, i) => i + 1).map((n) => (
+            <React.Fragment key={n}>{pick(rounds === n, () => setRounds(n), n)}</React.Fragment>
+          ))}
+        </div>
+        <p className={styles.sub}>{note}</p>
+      </div>
+      <button
+        type="button"
+        autoFocus
+        className={styles.go}
+        onClick={() => onStart(rounds, counts ? count : 1)}
+      >
+        ▶ מתחילים
+      </button>
+    </div>
+  );
+}
+
+/** In a game of several rounds: which one this is, and who won how many so far. */
+export function MatchLine({ match, byId }: { match: PublicMatch; byId: ById }) {
+  if (match.of < 2) return null;
+  const wins = Object.entries(match.wins)
+    .filter(([, n]) => n > 0)
+    .sort((a, b) => b[1] - a[1]);
+  return (
+    <span className={styles.match}>
+      <b>
+        סבב {match.no} מתוך {match.of}
+      </b>
+      {wins.length > 0 && (
+        <span>🏆 {wins.map(([id, n]) => `${nameOf(byId, id)} ${n}`).join(' · ')}</span>
+      )}
+    </span>
+  );
+}
+
 /** Full screen 3-2-1: at zero every phone gets its card in the same moment. */
-export function CountdownTv({ now, endsAt }: { now: number; endsAt: number | null }) {
+export function CountdownTv({
+  now,
+  endsAt,
+  match,
+}: {
+  now: number;
+  endsAt: number | null;
+  match: PublicMatch;
+}) {
   const t = useHostClock(now, true, 100);
   const left = endsAt ? Math.min(3, Math.max(1, Math.ceil((endsAt - t) / 1000))) : 1;
   useEffect(() => {
@@ -36,6 +126,12 @@ export function CountdownTv({ now, endsAt }: { now: number; endsAt: number | nul
   }, [left]);
   return (
     <div className={styles.full}>
+      {match.of > 1 && (
+        <p className={styles.lead}>
+          סבב {match.no} מתוך {match.of}
+          {match.no > 1 && ': הכל מחדש, גם האימפוסטר'}
+        </p>
+      )}
       <p className={styles.lead}>📱 כולם מסתכלים בטלפון</p>
       <b className={styles.count} key={left}>
         {left}

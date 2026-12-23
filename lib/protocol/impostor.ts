@@ -2,6 +2,13 @@
 
 export type DetectiveSide = 'citizens' | 'impostors';
 
+/** Up to 5 rounds in one game, and how many each player won so far. */
+export interface PublicMatch {
+  no: number;
+  of: number;
+  wins: Record<string, number>;
+}
+
 /** A vote in progress: who already voted, never for whom. */
 export interface PublicVote {
   candidates: string[];
@@ -16,6 +23,7 @@ export type Ballots = Record<string, string>;
 export interface PublicImpostorState {
   stage: 'setup' | 'dealing' | 'turn' | 'voting' | 'runoff' | 'reveal' | 'skip' | 'over';
   now: number;
+  match: PublicMatch;
   playerIds: string[];
   /** How many impostors may be picked (setup). */
   options: number[];
@@ -72,26 +80,25 @@ export interface PrivateImpostorState {
 export type QuestionAnswerKind = 'number' | 'text' | 'person' | 'scale';
 
 export interface PublicQuestionsState {
-  stage:
-    'countdown' | 'answering' | 'answers' | 'explain' | 'voting' | 'runoff' | 'reveal' | 'over';
+  stage: 'setup' | 'countdown' | 'answering' | 'talk' | 'voting' | 'runoff' | 'reveal' | 'over';
   now: number;
+  match: PublicMatch;
   playerIds: string[];
   answerKind: QuestionAnswerKind;
   /** Who already answered (never what). */
   answered: string[];
-  /** Every answer at once, from the `answers` stage to the end. `person` answers are ids. */
+  /** Everyone's question (all but one had it): on the screen from the `talk` stage on. */
+  main: string | null;
+  /** Every answer at once, from the `talk` stage to the end. `person` answers are ids. */
   answers: Record<string, string | null> | null;
-  order: string[];
-  index: number;
   endsAt: number | null;
   vote: PublicVote | null;
   reveal: {
     ballots: Ballots;
     /** null: tied twice, no one is out. */
     out: string | null;
-    /** 0 the votes, 1 who is out, 2 everyone's question, 3 the other question and whose it was. */
+    /** 0 the votes, 1 who is out, 2 the other question and whose it was. */
     step: number;
-    main: string | null;
     other: string | null;
     impostor: string | null;
   } | null;

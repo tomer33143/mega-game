@@ -28,6 +28,8 @@ export interface PokerConfig {
   runoutSeconds: number;
   /** Showdown result on screen. */
   showdownSeconds: number;
+  /** Too few players have chips: how long the table waits for someone to buy in again. */
+  rebuySeconds: number;
   /** Everyone folded: the winner may show their cards meanwhile. */
   foldWinSeconds: number;
 }
@@ -47,6 +49,7 @@ export const DEFAULT_POKER_CONFIG: PokerConfig = {
   streetPauseSeconds: 1.6,
   runoutSeconds: 2.8,
   showdownSeconds: 7,
+  rebuySeconds: 20,
   foldWinSeconds: 4.5,
 };
 

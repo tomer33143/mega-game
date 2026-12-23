@@ -195,6 +195,12 @@ describe('the deal and the order', () => {
     const counts: Record<string, number> = {};
     for (let i = 0; i < n; i++) {
       let s = mod.start({ playerIds: ids(5), now: T0, rng, finalGame: false });
+      s = mod.onAction(
+        s,
+        HOST_ID,
+        { type: 'deal', count: 1, rounds: 1 },
+        { now: T0, rng, isConnected: awake },
+      );
       counts[s.impostors[0]] = (counts[s.impostors[0]] ?? 0) + 1;
       s = mod.onTick(s, { now: T0 + 5000, rng, isConnected: awake });
       s = mod.onTick(s, { now: T0 + 60_000, rng, isConnected: awake });
@@ -380,5 +386,43 @@ describe('scripts, from the deal to a legal end', () => {
     t.s = mod.requestStop!(t.s, t.now);
     t.allVote(t.s.impostors[0]);
     expect(finish(t).result.winner).toBeNull();
+  });
+});
+
+describe('up to five rounds', () => {
+  it('a new word every round, same number of impostors, one prize for the game', () => {
+    const rng = seededRng(77);
+    let now = T0;
+    const ctx = () => ({ now, rng, isConnected: awake });
+    let s = mod.start({ playerIds: ids(7), now, rng, finalGame: false });
+    s = mod.onAction(s, HOST_ID, { type: 'deal', count: 2, rounds: 3 }, ctx());
+    const words = new Set<string>();
+    for (let i = 0; i < 3; i++) {
+      expect(mod.publicView(s, now).match).toMatchObject({ no: i + 1, of: 3 });
+      expect(s.impostors).toHaveLength(2);
+      words.add(s.word);
+      for (let guard = 0; s.stage !== 'over' && guard < 200; guard++) {
+        if (s.vote) {
+          // Everyone votes for a citizen: the impostors win at once.
+          const [a, b] = s.vote.candidates.filter((id) => !s.impostors.includes(id));
+          for (const id of s.vote.voters)
+            s = mod.onAction(s, id, { type: 'vote', target: id === a ? b : a }, ctx());
+        } else {
+          now = Math.max(now, mod.nextDeadline(s) ?? now);
+          s = mod.onTick(s, ctx());
+        }
+      }
+      expect(s.winner).toBe('impostors');
+      if (i < 2) s = mod.onAction(s, HOST_ID, { type: 'next' }, ctx());
+    }
+    expect(words.size).toBe(3);
+    now = mod.nextDeadline(s)!;
+    s = mod.onTick(s, ctx());
+    expect(s.done).toBe(true);
+    const o = mod.outcome(s);
+    if (o.kind !== 'prize') throw new Error('prize');
+    const paid = Object.values(o.amounts!).reduce((a, b) => a + b, 0);
+    expect(paid).toBeGreaterThan(550);
+    expect(paid).toBeLessThanOrEqual(560);
   });
 });

@@ -3,6 +3,7 @@ import { GameModule } from '../types';
 import { blindsForHand, PokerConfig } from './config';
 import {
   legalActions,
+  mayRebuy,
   pokerAction,
   PokerAction,
   pokerDeadline,
@@ -85,6 +86,11 @@ export function toPublicPoker(state: PokerState, now: number): PublicPokerState 
       : null,
     event: { ...state.event },
     done: state.done,
+    waitingRebuy: state.rebuyEndsAt
+      ? state.seats
+          .filter((s) => mayRebuy(state, s.id) && !state.satOut?.includes(s.id))
+          .map((s) => s.id)
+      : null,
   };
 }
 
@@ -117,6 +123,11 @@ export function toPrivatePoker(
     inHand: seat.inHand,
     folded: seat.folded,
     out: seat.out,
+    rebuy: !mayRebuy(state, playerId)
+      ? null
+      : state.satOut?.includes(playerId)
+        ? 'declined'
+        : 'offer',
   };
 }
 
@@ -140,9 +151,10 @@ export function makePokerModule(
     maxPlayers: 10,
     start: ({ playerIds, now, rng, stacks }) =>
       startPoker(playerIds, stacks ?? {}, now, rng, config),
-    onAction: (state, playerId, action, { now }) =>
-      pokerAction(state, playerId, action as PokerAction, now),
-    onTick: (state, { now, rng, isConnected }) => tickPoker(state, now, rng, isConnected),
+    onAction: (state, playerId, action, { now, wallets }) =>
+      pokerAction(state, playerId, action as PokerAction, now, wallets?.[playerId] ?? 0),
+    onTick: (state, { now, rng, isConnected, wallets }) =>
+      tickPoker(state, now, rng, isConnected, (id) => isConnected(id) && (wallets?.[id] ?? 0) > 0),
     isDone: (state) => state.done,
     outcome: (state) => ({ kind: 'pure', stacks: finalStacks(state), stats: pokerStats(state) }),
     nextDeadline: (state) => pokerDeadline(state),

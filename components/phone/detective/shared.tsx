@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { useHostClock } from '@/components/ui/useHostClock';
-import type { PublicPlayer, PublicVote } from '@/lib/protocol';
+import type { PublicMatch, PublicPlayer, PublicVote } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
 import styles from './Detective.module.css';
 
@@ -118,3 +118,10 @@ export function VotePick({
 export const Center = ({ children }: { children: React.ReactNode }) => (
   <div className={styles.center}>{children}</div>
 );
+
+export const NextRound = ({ match, stopping }: { match: PublicMatch; stopping?: boolean }) =>
+  match.no < match.of && !stopping ? (
+    <p>
+      סבב {match.no} מתוך {match.of} נגמר. מיד הבא, עם אימפוסטר חדש
+    </p>
+  ) : null;

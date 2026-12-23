@@ -1,7 +1,9 @@
+import { BUY_IN_MAX, BUY_IN_MIN } from '@/lib/economy/config';
 import { Rng } from '@/lib/random';
 import { Card, shuffleDeck } from './cards';
 import { blindsForHand, DEFAULT_POKER_CONFIG, PokerConfig } from './config';
 import { compareHands, evaluateHand, HandCategory, HandValue } from './evaluate';
+import type { HouseEffect } from '../types';
 import { buildPots, splitPot } from './pots';
 
 /**
@@ -10,7 +12,7 @@ import { buildPots, splitPot } from './pots';
  * the state (the TV backs it up), so a TV refresh continues the very same hand.
  *
  * A session is a fixed number of hands; the blinds rise by level; a player who
- * runs out of chips watches; at the end every stack goes back to the wallet.
+ * runs out of chips may buy in again from the wallet, or watches; at the end every stack goes back to the wallet.
  */
 
 export type Street = 'preflop' | 'flop' | 'turn' | 'river';
@@ -117,6 +119,12 @@ export interface PokerState {
   stats: Record<string, PokerStats>;
   event: PokerEvent;
   done: boolean;
+  /** Fewer than two players have chips: waiting until then for someone to buy in again. */
+  rebuyEndsAt?: number | null;
+  /** Busted players who said "no thanks" (they may still change their mind). */
+  satOut?: string[];
+  /** Chips a rebuy asks the evening to move from the wallet (applied and emptied there). */
+  effects?: HouseEffect[];
 }
 
 export class PokerError extends Error {
@@ -139,7 +147,11 @@ export type PokerAction =
   /** Pre-action while it is not my turn (null clears it). */
   | { type: 'pre'; pre: PreAction | null }
   /** Winner without a showdown turns the cards up. */
-  | { type: 'show' };
+  | { type: 'show' }
+  /** Out of chips: more from the wallet, in from the next hand. */
+  | { type: 'rebuy'; amount: number }
+  /** Out of chips and staying out: nobody waits. */
+  | { type: 'sit_out' };
 
 const ms = (s: number) => Math.round(s * 1000);
 
@@ -187,6 +199,46 @@ export function potTotal(state: PokerState): number {
 
 export function isLastHand(state: PokerState): boolean {
   return state.handNo >= state.config.handsPerSession;
+}
+
+/** Out of chips, with nothing left in the hand. */
+const isBusted = (state: PokerState, s: PokerSeat): boolean =>
+  s.stack === 0 && s.total === 0 && (s.out || state.step === 'showdown');
+
+/** May this player buy in again? Only while another hand can still be dealt. */
+export function mayRebuy(state: PokerState, playerId: string): boolean {
+  const seat = state.seats[seatIndex(state, playerId)];
+  return (
+    !!seat && isBusted(state, seat) && !state.done && !state.stopAfterRound && !isLastHand(state)
+  );
+}
+
+/** The same limits as the buy-in, or the whole wallet when it holds less. */
+export function rebuyLimits(wallet: number): { min: number; max: number } {
+  return { min: Math.min(BUY_IN_MIN, wallet), max: Math.min(BUY_IN_MAX, wallet) };
+}
+
+function rebuy(
+  state: PokerState,
+  idx: number,
+  amount: unknown,
+  wallet: number,
+  now: number,
+): PokerState {
+  const id = state.seats[idx].id;
+  if (!mayRebuy(state, id)) throw new PokerError('ILLEGAL');
+  const { min, max } = rebuyLimits(wallet);
+  if (!Number.isInteger(amount) || (amount as number) <= 0) throw new PokerError('BAD_AMOUNT');
+  const chips = amount as number;
+  if (chips < min || chips > max) throw new PokerError('BAD_AMOUNT');
+  const next = withSeat(state, idx, { stack: chips, out: false, allIn: false });
+  return {
+    ...next,
+    satOut: (state.satOut ?? []).filter((x) => x !== id),
+    effects: [...(state.effects ?? []), { op: 'buy_in', round: '', playerId: id, amount: chips }],
+    // The table was waiting for this: deal in a moment.
+    stepEndsAt: state.rebuyEndsAt ? now + 1200 : state.stepEndsAt,
+  };
 }
 
 // --- session ----------------------------------------------------------------------
@@ -265,6 +317,7 @@ export function startHand(
   now: number,
   rng: Rng,
   isConnected: (playerId: string) => boolean = () => true,
+  canRebuy: (playerId: string) => boolean = () => false,
 ): PokerState {
   const withChips = prev.seats.filter((s) => s.stack > 0);
   // Stage 6.5: a player whose phone is asleep sits this hand out (no cards, no blinds).
@@ -280,6 +333,22 @@ export function startHand(
   ) {
     return { ...prev, step: 'showdown', stepEndsAt: now + 2000, toAct: null, turnEndsAt: null };
   }
+  // Someone just lost everything and no hand can be dealt: a chance to buy in again.
+  if (
+    withChips.length < 2 &&
+    (prev.rebuyEndsAt == null || now < prev.rebuyEndsAt) &&
+    prev.seats.some((s) => mayRebuy(prev, s.id) && canRebuy(s.id) && !prev.satOut?.includes(s.id))
+  ) {
+    const rebuyEndsAt = prev.rebuyEndsAt ?? now + ms(prev.config.rebuySeconds);
+    return {
+      ...prev,
+      step: 'showdown',
+      rebuyEndsAt,
+      stepEndsAt: rebuyEndsAt,
+      toAct: null,
+      turnEndsAt: null,
+    };
+  }
   if (prev.handNo >= prev.config.handsPerSession || withChips.length < 2 || prev.stopAfterRound) {
     return {
       ...prev,
@@ -293,6 +362,7 @@ export function startHand(
       })),
       step: 'done',
       stepEndsAt: null,
+      rebuyEndsAt: null,
       toAct: null,
       turnStartedAt: null,
       turnEndsAt: null,
@@ -326,6 +396,7 @@ export function startHand(
     toAct: null,
     turnStartedAt: null,
     turnEndsAt: null,
+    rebuyEndsAt: null,
   };
   const button = nextSeat(state, prev.button, (s) => s.inHand);
   state = { ...state, button };
@@ -651,6 +722,7 @@ export function pokerAction(
   playerId: string,
   action: PokerAction,
   now: number,
+  wallet = 0,
 ): PokerState {
   const idx = seatIndex(state, playerId);
   if (idx < 0) throw new PokerError('NOT_SEATED');
@@ -663,6 +735,17 @@ export function pokerAction(
     if (action.pre === 'check_fold' || action.pre === 'call_any') preActions[playerId] = action.pre;
     else delete preActions[playerId];
     return { ...state, preActions };
+  }
+  if (action.type === 'rebuy') return rebuy(state, idx, action.amount, wallet, now);
+  if (action.type === 'sit_out') {
+    if (!mayRebuy(state, playerId)) throw new PokerError('ILLEGAL');
+    if (state.satOut?.includes(playerId)) return state;
+    // Asks again at once whether anyone is left to wait for.
+    return {
+      ...state,
+      satOut: [...(state.satOut ?? []), playerId],
+      stepEndsAt: state.rebuyEndsAt ? now : state.stepEndsAt,
+    };
   }
   if (action.type === 'show') {
     const lh = state.lastHand;
@@ -692,8 +775,11 @@ export function tickPoker(
   now: number,
   rng: Rng,
   isConnected: (playerId: string) => boolean,
+  canRebuy: (playerId: string) => boolean = () => false,
 ): PokerState {
   if (state.done) return state;
+  // "Exit the game" while waiting for a rebuy: nothing to wait for any more.
+  if (state.rebuyEndsAt && state.stopAfterRound) return startHand(state, now, rng, isConnected);
   if (state.step === 'betting' && state.toAct !== null) {
     const seat = state.seats[state.toAct];
     const graceOver =
@@ -719,7 +805,7 @@ export function tickPoker(
         : { ...dealt, stepEndsAt: now + ms(state.config.runoutSeconds) };
     }
     case 'showdown':
-      return startHand(state, now, rng, isConnected);
+      return startHand(state, now, rng, isConnected, canRebuy);
     default:
       return state;
   }

@@ -162,7 +162,7 @@ describe('the colours', () => {
     expect(cellDistance(cellOf(5, 5), cellOf(8, 4))).toBe(3);
     expect(cellDistance(cellOf(0, 3), cellOf(29, 3))).toBe(1);
     expect(cellDistance(cellOf(0, 0), cellOf(0, 15))).toBe(15);
-    expect(cellName(cellOf(16, 6))).toBe('ט-17');
+    expect(cellName(cellOf(16, 6))).toBe('ז-17');
   });
 });
 

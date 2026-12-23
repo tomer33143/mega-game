@@ -699,6 +699,7 @@ function PureGamePanel({
     return (
       <PokerPhone
         meId={meId}
+        wallet={evening.wallets[meId] ?? 0}
         table={evening.game.view as PublicPokerState}
         me={gamePrivate?.kind === 'poker' ? (gamePrivate.view as PrivatePokerState) : null}
         players={players}

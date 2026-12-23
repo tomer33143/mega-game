@@ -24,7 +24,8 @@ export type GameKindName = 'ranked' | 'pure' | 'house' | 'prize';
  * (0 = lost, the stake = push, more = won).
  */
 export interface HouseEffect {
-  op: 'bet' | 'settle';
+  /** 'buy_in' (pure games): more chips from the wallet to the table, no `round`. */
+  op: 'bet' | 'settle' | 'buy_in';
   round: string;
   playerId: string;
   amount: number;
@@ -76,6 +77,8 @@ export type GameOutcome =
        * participants first; the rest goes by score. Default 0.
        */
       floorShare?: number;
+      /** Exact chips per participant, instead of splitting by score. */
+      amounts?: Record<string, number>;
       /** Stage 15: 'rank' pays by place, 1 weight less per place (default: by score). */
       split?: 'score' | 'rank';
       stats?: Record<string, Record<string, number>>;

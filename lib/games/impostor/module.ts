@@ -4,7 +4,6 @@ import {
   IMPOSTOR_COUNT_LIMITS,
   IMPOSTOR_DRAW_OFFER_SECONDS,
   IMPOSTOR_LOOK_SECONDS,
-  IMPOSTOR_OVER_SECONDS,
   IMPOSTOR_PRIZE_PER_PLAYER,
   IMPOSTOR_REVEAL_SECONDS,
   IMPOSTOR_REVEAL_STEPS_SECONDS,
@@ -24,7 +23,18 @@ import type {
 } from '@/lib/protocol/impostor';
 import type { Rng } from '@/lib/random';
 import { drawRoles, isOwnSecret, turnOrder } from '../roles/secret';
-import { HOST_ID, RolesError, sec, sideOutcome } from '../roles/stage';
+import {
+  HOST_ID,
+  moreRounds,
+  overMs,
+  publicMatch,
+  RolesError,
+  Rounds,
+  roundsOutcome,
+  roundsPicked,
+  sec,
+  sideOutcome,
+} from '../roles/stage';
 import {
   castVote,
   countVote,
@@ -44,9 +54,12 @@ import { drawUnused, WORDS } from './bank';
  * once, the last impostor out wins it. The screen runs the ceremony and keeps the
  * secrets; it never judges a word.
  *
- *   setup → dealing → turn → voting → runoff? → reveal | skip → turn … → over
+ *   setup → [dealing → turn → voting → runoff? → reveal | skip → turn … → over] × rounds
+ *
+ * `round` is a round of words inside one deal; `match` counts the deals (a new word and
+ * new impostors), as many as the host picked.
  */
-export interface ImpostorState extends Stoppable {
+export interface ImpostorState extends Stoppable, Rounds {
   kind: 'impostor';
   stage: PublicImpostorState['stage'];
   playerIds: string[];
@@ -133,8 +146,61 @@ const finish = (s: ImpostorState, winner: DetectiveSide | null, now: number): Im
   stage: 'over',
   winner,
   vote: null,
-  endsAt: now + sec(IMPOSTOR_OVER_SECONDS),
+  results: [
+    ...(s.results ?? []),
+    {
+      winner,
+      impostors: s.impostors,
+      stats: detectiveStats(s.playerIds, s.impostors, s.out, s.votes),
+    },
+  ],
+  endsAt: now + overMs(s),
 });
+
+/** A new word, before anyone is dealt a card. */
+function blank(playerIds: string[], rounds: Rounds, now: number, rng: Rng): ImpostorState {
+  const { word, hint, topic } = drawUnused(WORDS, rng);
+  return {
+    ...rounds,
+    kind: 'impostor',
+    stage: 'setup',
+    playerIds: [...playerIds],
+    word,
+    hint,
+    topic,
+    impostors: [],
+    dealt: false,
+    seen: [],
+    round: 0,
+    roundsSinceVote: 0,
+    order: [],
+    index: 0,
+    turnAt: now,
+    endsAt: null,
+    said: {},
+    out: [],
+    vote: null,
+    closed: null,
+    votes: [],
+    skips: 0,
+    winner: null,
+    done: false,
+  };
+}
+
+/** The next deal: another word, other impostors, as many of them as before. */
+const nextMatch = (s: ImpostorState, now: number, rng: Rng): ImpostorState =>
+  deal(
+    blank(
+      s.playerIds,
+      { rounds: s.rounds, match: (s.match ?? 1) + 1, results: s.results },
+      now,
+      rng,
+    ),
+    s.impostors.length,
+    now,
+    rng,
+  );
 
 function closeVote(s: ImpostorState, now: number): ImpostorState {
   const vote = s.vote!;
@@ -181,36 +247,8 @@ export const impostorModule: GameModule<ImpostorState, PublicImpostorState, Priv
     minPlayers: 4,
     maxPlayers: 12,
 
-    start({ playerIds, now, rng }) {
-      const { word, hint, topic } = drawUnused(WORDS, rng);
-      const s: ImpostorState = {
-        kind: 'impostor',
-        stage: 'setup',
-        playerIds: [...playerIds],
-        word,
-        hint,
-        topic,
-        impostors: [],
-        dealt: false,
-        seen: [],
-        round: 0,
-        roundsSinceVote: 0,
-        order: [],
-        index: 0,
-        turnAt: now,
-        endsAt: null,
-        said: {},
-        out: [],
-        vote: null,
-        closed: null,
-        votes: [],
-        skips: 0,
-        winner: null,
-        done: false,
-      };
-      // Nothing to pick with one option: straight to the countdown.
-      return impostorOptions(playerIds.length).length === 1 ? deal(s, 1, now, rng) : s;
-    },
+    start: ({ playerIds, now, rng }) =>
+      blank(playerIds, { rounds: 1, match: 1, results: [] }, now, rng),
 
     onAction(s, playerId, action, { now, rng, isConnected }) {
       const a = (action ?? {}) as { type?: string; [k: string]: unknown };
@@ -218,8 +256,9 @@ export const impostorModule: GameModule<ImpostorState, PublicImpostorState, Priv
         if (a.type === 'deal' && s.stage === 'setup') {
           if (!impostorOptions(s.playerIds.length).includes(a.count as number))
             throw new RolesError('BAD_COUNT');
-          return deal(s, a.count as number, now, rng);
+          return deal({ ...s, rounds: roundsPicked(a.rounds) }, a.count as number, now, rng);
         }
+        if (a.type === 'next' && s.stage === 'over' && moreRounds(s)) return nextMatch(s, now, rng);
         if (s.stage === 'skip' && s.skips >= IMPOSTOR_SKIPS_TO_DRAW) {
           if (a.type === 'draw') return finish(s, null, now);
           if (a.type === 'continue') return afterReveal(s, now, rng);
@@ -299,7 +338,8 @@ export const impostorModule: GameModule<ImpostorState, PublicImpostorState, Priv
         case 'skip':
           return due ? afterReveal(s, now, rng) : s;
         case 'over':
-          return due && !s.done ? { ...s, done: true } : s;
+          if (!due || s.done) return s;
+          return moreRounds(s) ? nextMatch(s, now, rng) : { ...s, done: true };
         default:
           return s;
       }
@@ -308,14 +348,22 @@ export const impostorModule: GameModule<ImpostorState, PublicImpostorState, Priv
     isDone: (s) => s.done,
 
     outcome: (s) =>
-      sideOutcome({
-        playerIds: s.playerIds,
-        impostors: s.impostors,
-        winner: s.winner,
-        prizePerPlayer: IMPOSTOR_PRIZE_PER_PLAYER,
-        impostorShare: IMPOSTOR_WORD_SHARE,
-        stats: detectiveStats(s.playerIds, s.impostors, s.out, s.votes),
-      }),
+      (s.rounds ?? 1) > 1
+        ? roundsOutcome({
+            playerIds: s.playerIds,
+            rounds: s.rounds!,
+            results: s.results ?? [],
+            prizePerPlayer: IMPOSTOR_PRIZE_PER_PLAYER,
+            impostorShare: IMPOSTOR_WORD_SHARE,
+          })
+        : sideOutcome({
+            playerIds: s.playerIds,
+            impostors: s.impostors,
+            winner: s.winner,
+            prizePerPlayer: IMPOSTOR_PRIZE_PER_PLAYER,
+            impostorShare: IMPOSTOR_WORD_SHARE,
+            stats: detectiveStats(s.playerIds, s.impostors, s.out, s.votes),
+          }),
 
     nextDeadline: (s) => (s.done ? null : s.endsAt),
 
@@ -328,6 +376,7 @@ export const impostorModule: GameModule<ImpostorState, PublicImpostorState, Priv
       return {
         stage: s.stage,
         now,
+        match: publicMatch(s),
         playerIds: s.playerIds,
         options: impostorOptions(s.playerIds.length),
         total: s.stage === 'setup' ? null : s.impostors.length,
@@ -385,7 +434,8 @@ export const impostorModule: GameModule<ImpostorState, PublicImpostorState, Priv
     },
 
     requestStop(s) {
-      // Nothing was said yet, or everything is over: leave now. Else after this vote.
+      // Nothing was said yet (rounds already played count), or everything is over: leave now.
+      // Else after this vote.
       if (s.stage === 'setup' || s.stage === 'dealing' || s.stage === 'over')
         return { ...s, done: true };
       return { ...s, stopAfterRound: true };

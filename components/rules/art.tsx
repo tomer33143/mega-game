@@ -303,11 +303,11 @@ export const Art = {
       </div>
     );
   },
-  explainIt() {
+  talkItOver() {
     return (
       <div className={`${styles.artCenter} ${styles.liftArt}`}>
-        <span className={styles.bubble}>אמון</span>
-        <span className={styles.caption}>&quot;עניתי ככה כי...&quot;</span>
+        <span className={styles.bubble}>💬 30</span>
+        <span className={styles.caption}>&quot;רגע, למה ענית ככה?&quot;</span>
       </div>
     );
   },

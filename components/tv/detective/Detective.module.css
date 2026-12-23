@@ -78,34 +78,50 @@
   opacity: 0.45;
 }
 
-/* --- how many impostors --- */
+/* --- the setup: impostors, rounds, go --- */
+.setting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4vh;
+}
 .options {
   display: flex;
-  gap: 2vw;
+  justify-content: center;
+  gap: 1.2vw;
 }
 .options button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.6vh;
-  width: clamp(200px, 17vw, 340px);
-  padding: 3vh 1vw;
-  border: 3px solid color-mix(in srgb, var(--hot) 55%, transparent);
-  border-radius: 28px;
+  justify-content: center;
+  gap: 0.4vh;
+  min-width: clamp(90px, 8vw, 160px);
+  padding: 1.6vh 1.2vw;
+  border: 3px solid color-mix(in srgb, var(--hot) 45%, transparent);
+  border-radius: 24px;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--hot) 52%, #1c2236),
-    color-mix(in srgb, var(--hot) 16%, #0a1020)
+    color-mix(in srgb, var(--hot) 22%, #1c2236),
+    color-mix(in srgb, var(--hot) 8%, #0a1020)
   );
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.4),
-    0 12px 0 color-mix(in srgb, var(--hot) 35%, #000),
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    0 8px 0 color-mix(in srgb, var(--hot) 25%, #000),
     var(--lift);
   color: inherit;
   font: inherit;
-  font-size: clamp(1.3rem, 1.8vw, 2.2rem);
+  font-size: clamp(1rem, 1.3vw, 1.6rem);
   cursor: pointer;
   transition: transform 0.15s;
+}
+.options button[aria-pressed='true'] {
+  border-color: #fff;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--hot) 85%, #1c2236),
+    color-mix(in srgb, var(--hot) 50%, #0a1020)
+  );
 }
 .options button:hover,
 .options button:focus-visible {
@@ -115,12 +131,43 @@
 }
 .options b {
   font-family: var(--font-display);
-  font-size: clamp(4rem, 6.5vw, 8rem);
+  font-size: clamp(2.4rem, 3.8vw, 4.6rem);
   line-height: 1;
 }
 .options em {
   font-style: normal;
   font-weight: 900;
+}
+.go {
+  align-self: center;
+  padding: 0.5em 1.6em;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #5df0ae, #1fae6d);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 8px 0 #0e6b41,
+    var(--lift);
+  color: #06281a;
+  font: inherit;
+  font-size: clamp(1.4rem, 2vw, 2.4rem);
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.go:hover,
+.go:focus-visible {
+  transform: scale(1.05);
+  outline: 4px solid #fff;
+}
+.match {
+  display: inline-flex;
+  gap: 1.2vw;
+  min-width: 0;
+}
+.match > b {
+  color: #fff;
+  white-space: nowrap;
 }
 .dealt {
   display: flex;
@@ -740,39 +787,45 @@
 .split[data-side='reveal'] .answers[data-many] .answer > b[data-long] {
   font-size: 1em;
 }
-.answer[data-turn] {
-  border-color: #fff;
-  background: color-mix(in srgb, var(--c) 40%, rgba(0, 0, 0, 0.4));
-}
-.answer[data-dim] {
-  opacity: 0.62;
-}
 .answer[data-red] {
   border-color: var(--hot);
   background: color-mix(in srgb, var(--hot) 35%, rgba(0, 0, 0, 0.4));
 }
 .speaker {
   align-items: center;
-  border: 3px solid var(--c);
+  border: 3px solid var(--hot);
   font-size: clamp(1.1rem, 1.5vw, 1.8rem);
 }
-.speakerFace {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 100%;
-  font-size: clamp(5rem, 9vw, 10rem);
-  line-height: 1.1;
-  animation: count 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
-}
-.speakerFace b {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.talkClock {
   font-family: var(--font-display);
-  font-size: 0.36em;
-  color: var(--c);
+  font-size: clamp(6rem, 13vw, 15rem);
+  font-weight: 900;
+  line-height: 1;
+}
+.talkClock[data-low] {
+  color: var(--hot);
+}
+.stage .mainQ {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2vw;
+  padding: 0.9vh 1.6vw;
+  border-radius: 20px;
+  background: #fdfdff;
+  color: #14182c;
+  text-align: center;
+}
+.mainQ small {
+  flex: 0 0 auto;
+  font-size: clamp(0.95rem, 1.2vw, 1.4rem);
+  font-weight: 800;
+  color: #4a5170;
+}
+.mainQ b {
+  font-size: clamp(1.4rem, 2.2vw, 2.7rem);
+  font-weight: 900;
+  line-height: 1.15;
 }
 .questions {
   flex: 1;
@@ -792,14 +845,6 @@
 }
 .qCard[data-red] {
   border: 5px solid var(--hot);
-}
-.qCard[data-wait] {
-  background: linear-gradient(160deg, #33407f, #1a2250);
-  border-color: #e8ecff;
-}
-.qCard[data-wait] small,
-.qCard[data-wait] b {
-  color: #fff;
 }
 .questions h2 {
   text-align: center;

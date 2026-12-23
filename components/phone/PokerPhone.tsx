@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { PlayingCard } from '@/components/poker/PlayingCard';
+import { rebuyLimits } from '@/lib/games/poker/engine';
 import { PrivatePokerState, PublicPlayer, PublicPokerState } from '@/lib/protocol';
 import { soundManager, vibrate } from '@/lib/sound';
 import { BetTower } from './BetTower';
@@ -13,6 +14,8 @@ const chips = (n: number) => n.toLocaleString('he-IL');
 type Action =
   | { type: 'fold' | 'check' | 'call' | 'allin' | 'show' }
   | { type: 'raise'; amount: number }
+  | { type: 'rebuy'; amount: number }
+  | { type: 'sit_out' }
   | { type: 'pre'; pre: 'check_fold' | 'call_any' | null };
 
 const ACTION_TEXT: Record<string, string> = {
@@ -95,20 +98,84 @@ function HoleCards({ hole, handName }: { hole: string[]; handName: string | null
   );
 }
 
+/** Out of chips: bring more from the wallet, in from the next hand. */
+function Rebuy({
+  meId,
+  wallet,
+  id,
+  onBuy,
+  onSkip,
+}: {
+  meId: string;
+  wallet: number;
+  id: string;
+  onBuy: (amount: number) => void;
+  onSkip: () => void;
+}) {
+  const { min, max } = rebuyLimits(wallet);
+  return (
+    <div className={styles.raisePanel}>
+      <p className={styles.title}>💸 נגמרו הצ׳יפים. להוסיף מהארנק?</p>
+      <p className={styles.sub}>בארנק {chips(wallet)} 🪙. נכנסים שוב ביד הבאה</p>
+      <BetTower
+        roundId={id}
+        wallet={{
+          v: 1,
+          type: 'WALLET_STATE',
+          playerId: meId,
+          balance: wallet,
+          roundId: null,
+          betBase: wallet,
+          minBet: min,
+          maxBet: max,
+          lockedBet: null,
+          draft: null,
+          buyIn: null,
+        }}
+        deadline={null}
+        totalSeconds={20}
+        lastAck={null}
+        isFinalGame={false}
+        sendDrafts={false}
+        tapBelowMax
+        skip={{ label: 'לא תודה' }}
+        labels={{ cap: 'מקסימום', lock: '✅ להוסיף', unit: 'מהארנק' }}
+        quick={[...new Set([min, Math.round((min + max) / 2), max])].map((value) => ({
+          label: chips(value),
+          value,
+        }))}
+        onBet={(_, amount, confirm) => {
+          if (!confirm) return;
+          if (amount > 0) onBuy(amount);
+          else onSkip();
+        }}
+      />
+    </div>
+  );
+}
+
 export function PokerPhone({
   meId,
   table,
   me,
+  wallet,
   players,
   onAction,
 }: {
   meId: string;
+  /** Chips left outside the table: what a rebuy can take from. */
+  wallet: number;
   table: PublicPokerState;
   me: PrivatePokerState | null;
   players: PublicPlayer[];
   onAction: (action: Action) => void;
 }) {
   const [raising, setRaising] = useState(false);
+  const [changedMind, setChangedMind] = useState(false);
+  useEffect(() => {
+    if (!me?.rebuy) setChangedMind(false);
+    if (me?.rebuy === 'offer') vibrate([40, 60, 40]);
+  }, [me?.rebuy]);
   const turnKey = `${table.handNo}:${table.street}:${table.event.seq}:${me?.myTurn}`;
   const msLeft = useCountdown(me?.myTurn ? me.turnRemainingMs : null, turnKey);
   const secondsLeft = msLeft === null ? null : Math.ceil(msLeft / 1000);
@@ -167,9 +234,11 @@ export function PokerPhone({
   const clampRaise = (v: number) =>
     legal ? Math.min(legal.maxRaiseTo, Math.max(legal.minRaiseTo, v)) : v;
 
+  const rebuy = wallet > 0 ? (me?.rebuy ?? null) : null;
+  const offering = rebuy === 'offer' || (rebuy === 'declined' && changedMind);
   const playing = !table.done && !mySeat.out;
   return (
-    <div className={styles.root} data-raising={raising ? '' : undefined}>
+    <div className={styles.root} data-raising={raising || offering ? '' : undefined}>
       <div className={styles.tableSide}>
         <div className={styles.header}>
           <span>
@@ -195,6 +264,24 @@ export function PokerPhone({
       <div className={styles.controlSide}>
         {table.done ? (
           <p className={styles.title}>🏁 המושב נגמר! הצ׳יפים חוזרים לארנק</p>
+        ) : offering ? (
+          <Rebuy
+            meId={meId}
+            wallet={wallet}
+            id={`rebuy:${table.handNo}`}
+            onBuy={(amount) => onAction({ type: 'rebuy', amount })}
+            onSkip={() => {
+              setChangedMind(false);
+              if (rebuy === 'offer') onAction({ type: 'sit_out' });
+            }}
+          />
+        ) : rebuy === 'declined' ? (
+          <>
+            <p className={styles.title}>👀 צופים עד סוף המושב</p>
+            <button type="button" className={styles.showBtn} onClick={() => setChangedMind(true)}>
+              🪙 בעצם כן, להוסיף צ׳יפים
+            </button>
+          </>
         ) : mySeat.out ? (
           <p className={styles.title}>💸 נגמרו הצ׳יפים, צופים עד סוף המושב</p>
         ) : (

@@ -11,8 +11,8 @@ import { cueScore } from './score';
  */
 export const COLS = 30;
 export const ROWS = 16;
-/** Rows by letter. Only letters that do not look alike from the couch. */
-export const ROW_LETTERS = 'אבגדזחטלמסעפצקשת'.split('');
+/** Rows by letter, in the order of the alphabet with none skipped, so a row is easy to find. */
+export const ROW_LETTERS = 'אבגדהוזחטיכלמנסע'.split('');
 /** `#rrggbb` per cell, row after row. */
 export const GRID = gridFile.cells as string[];
 

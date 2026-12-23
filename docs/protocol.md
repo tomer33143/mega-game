@@ -210,8 +210,9 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 
 הכל עובר ב-`GAME_ACTION`, `GAME_PRIVATE` ו-`EVENING_STATE` הרגילים. הטיפוסים ב-`lib/protocol/impostor.ts`.
 
-- **אימפוסטר מילה, שחקן:** `{type:'seen'}`, `{type:'word', word}`, `{type:'vote', target}`. **מארח (`HOST_ID`):** `{type:'deal', count}`, `{type:'draw'}`, `{type:'continue'}`.
-- **אימפוסטר שאלות, שחקן:** `{type:'answer', value}` (שחקן = מזהה), `{type:'vote', target}`, ו-`{type:'next', index}` מהמסביר/ה או מהמארח.
+- **אימפוסטר מילה, שחקן:** `{type:'seen'}`, `{type:'word', word}`, `{type:'vote', target}`. **מארח (`HOST_ID`):** `{type:'deal', count, rounds}`, `{type:'draw'}`, `{type:'continue'}`, ו-`{type:'next'}` לסבב הבא.
+- **אימפוסטר שאלות, שחקן:** `{type:'answer', value}` (שחקן = מזהה), `{type:'vote', target}`. **מארח:** `{type:'deal', rounds}`, ו-`{type:'next'}` (לפתוח את ההצבעה מוקדם, או לסבב הבא). `main` (השאלה של כולם) ציבורי משלב `talk`.
+- **בשניהם:** `match: {no, of, wins}` במצב הציבורי.
 - **פרטי:** `PrivateImpostorState` (`card`: תפקיד ומילה או רמז, `myVote`) ו-`PrivateQuestionsState` (`question`, `answerKind`, `myAnswer`, `myVote`). השאלה נשלחת בלי שום סימן שהיא שונה.
 - **ציבורי:** מי הצביע ומי ענה, לא מה. הקולות, התפקידים והשאלות מופיעים רק בשלבי החשיפה.
 

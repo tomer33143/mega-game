@@ -131,10 +131,13 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
     return () => clearTimeout(t);
   }, [line]);
 
-  const showdown = view.step === 'showdown' && view.lastHand;
+  // Too few players with chips: the table waits for someone to buy in again.
+  const waiting = !view.done && view.waitingRebuy?.length ? view.waitingRebuy : null;
+  const showdown = !waiting && view.step === 'showdown' && view.lastHand;
   // Everyone's cards in a bar at the bottom: all-in run-out and real showdowns.
   const barSeats = view.seats.filter((s) => s.cards && s.cards.length === 2 && !s.folded);
-  const showBar = barSeats.length >= 2 && (view.runout || (!!showdown && view.lastHand!.showdown));
+  const showBar =
+    !waiting && barSeats.length >= 2 && (view.runout || (!!showdown && view.lastHand!.showdown));
   const bubbleFor = (id: string) =>
     view.event.type === 'action' && view.event.seatId === id ? view.event : null;
 
@@ -244,7 +247,7 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
         );
       })}
 
-      {view.runout && <div className={styles.runout}>🔥 ALL-IN! 🔥</div>}
+      {view.runout && !waiting && <div className={styles.runout}>🔥 ALL-IN! 🔥</div>}
 
       {showdown && view.lastHand!.showdown && view.lastHand!.pots[0] && (
         <div className={styles.showdown} key={view.lastHand!.handNo}>
@@ -277,7 +280,14 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
         />
       )}
 
-      {line && !showBar && (
+      {waiting && (
+        <div className={styles.waiting}>
+          <b>💸 {waiting.map(nameOf).join(', ')}</b>
+          <span>{waiting.length > 1 ? 'יכולים' : 'יכול/ה'} להוסיף צ׳יפים בטלפון. מחכים רגע...</span>
+        </div>
+      )}
+
+      {line && !showBar && !waiting && (
         <div className={styles.subtitle} key={line.seq}>
           {view.dealer === 'female' ? '👩‍💼' : '🤵'} {line.text}
         </div>

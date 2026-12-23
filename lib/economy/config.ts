@@ -553,6 +553,8 @@ export const IMPOSTOR_COUNT_LIMITS = [
 ] as const;
 /** Rounds of words before every vote. */
 export const IMPOSTOR_WORD_ROUNDS = 1;
+/** How many rounds (a new word or question each) the host may pick for one game. */
+export const IMPOSTOR_MAX_ROUNDS = 5;
 export const IMPOSTOR_WORD_MAX_CHARS = 20;
 export const IMPOSTOR_TURN_SECONDS = 45;
 /** The last word stays on its own before the next timer starts. */
@@ -574,14 +576,14 @@ export const IMPOSTOR_SKIPS_TO_DRAW = 2;
 export const IMPOSTOR_DRAW_OFFER_SECONDS = 25;
 /** The end screen with every role. */
 export const IMPOSTOR_OVER_SECONDS = 20;
-/** אימפוסטר שאלות: the answers land together before the explaining starts. */
-export const QUESTIONS_ANSWERS_SECONDS = 4;
+/** The same screen when another round follows. */
+export const IMPOSTOR_NEXT_ROUND_SECONDS = 14;
+/** Everyone's question is on the TV beside the answers: talk this long, then vote. */
+export const QUESTIONS_TALK_SECONDS = 30;
 export const QUESTIONS_ANSWER_MAX_CHARS = 40;
-/** A sleeping phone may still be a person talking, so its explaining turn waits longer. */
-export const QUESTIONS_ASLEEP_EXPLAIN_SECONDS = 30;
 /** Votes → who is out → everyone's question → (two seconds) → the impostor's question. */
-export const QUESTIONS_REVEAL_STEPS_SECONDS = [3, 5.5, 8.5] as const;
-export const QUESTIONS_REVEAL_SECONDS = 13;
+export const QUESTIONS_REVEAL_STEPS_SECONDS = [3, 5.5] as const;
+export const QUESTIONS_REVEAL_SECONDS = 10.5;
 
 // --- Stage 15: the aim games (אורך גל, רמז הצבע): one clue, everyone guesses -------------
 /** Prize per participant, split by place (`splitPrizeByRank`). */

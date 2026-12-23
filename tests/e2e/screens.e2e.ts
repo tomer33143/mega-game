@@ -266,21 +266,24 @@ function snapshots(): Shot[] {
     ['president', 'president:final', (g) => g.stage === 'threes' && g.round === g.rounds],
     ['president', 'president:over', (g) => g.stage === 'over'],
     // Stage 13, the detective games: every kind of screen.
+    ['impostor', 'impostor:setup', (g) => g.stage === 'setup'],
     ['impostor', 'impostor:look', (g) => g.stage === 'dealing' && !!g.dealt],
     ['impostor', 'impostor:turn', (g) => g.stage === 'turn' && g.index === 3],
     ['impostor', 'impostor:vote', (g) => g.stage === 'voting'],
     ['impostor', 'impostor:lines', (g) => g.stage === 'reveal'],
     ['impostor', 'impostor:flip', (g) => (g.closed as { step?: number } | null)?.step === 2],
     ['impostor', 'impostor:over', (g) => g.stage === 'over'],
+    ['impostor_questions', 'questions:setup', (g) => g.stage === 'setup'],
     ['impostor_questions', 'questions:write', (g) => g.stage === 'answering'],
-    ['impostor_questions', 'questions:explain', (g) => g.stage === 'explain'],
+    ['impostor_questions', 'questions:talk', (g) => g.stage === 'talk'],
     ['impostor_questions', 'questions:vote', (g) => g.stage === 'voting'],
     ['impostor_questions', 'questions:lines', (g) => g.stage === 'reveal'],
     [
       'impostor_questions',
       'questions:both',
-      (g) => (g.closed as { step?: number } | null)?.step === 3,
+      (g) => (g.closed as { step?: number } | null)?.step === 2,
     ],
+    ['impostor_questions', 'questions:over', (g) => g.stage === 'over'],
     // Stage 15, the aim games: a screen per state.
     ...(['wavelength', 'colour_cue'] as GameId[]).flatMap((id) => {
       const step = (n: number) => (g: Record<string, unknown>) =>
@@ -319,12 +322,47 @@ function snapshots(): Shot[] {
     // A short moment (a sign, a reveal) stays on screen for the shot.
     const g = at.game as { kind?: string; stageEndsAt?: number | null; endsAt?: number } | null;
     const key = g && 'endsAt' in g ? 'endsAt' : 'stageEndsAt';
+    // The impostor games are shown as one round of several.
+    const rounds = name.startsWith('impostor') || name.startsWith('questions') ? { rounds: 5 } : {};
     const hold =
       g && typeof g[key] === 'number'
-        ? { ...at, game: { ...g, [key]: g[key]! + 120_000 } as unknown as typeof at.game }
+        ? {
+            ...at,
+            game: { ...g, ...rounds, [key]: g[key]! + 120_000 } as unknown as typeof at.game,
+          }
         : at;
     shots.push({ name, evening: hold, ids: ids.slice(0, 6) });
   });
+  // Poker with one player holding everything: the table waits for the others to buy in again.
+  const table = playEvening(ids.slice(0, 4), 1, 404, {
+    config: { chooser: 'host', gamePool: ['poker', 'coin_flip', 'crash'] },
+    vote: () => 'poker',
+  }).history.find((s) => s.phase === 'playing' && s.game?.kind === 'poker');
+  if (table) {
+    const g = table.game as unknown as { stepEndsAt: number; seats: Array<{ id: string }> };
+    const until = g.stepEndsAt + 120_000;
+    const waiting = {
+      ...g,
+      step: 'showdown',
+      stepEndsAt: until,
+      rebuyEndsAt: until,
+      toAct: null,
+      turnEndsAt: null,
+      seats: g.seats.map((x) => ({
+        ...x,
+        bet: 0,
+        total: 0,
+        allIn: false,
+        out: x.id !== 'p2',
+        stack: x.id === 'p2' ? 900 : 0,
+      })),
+    };
+    shots.push({
+      name: 'poker:rebuy',
+      evening: { ...table, game: waiting as unknown as typeof table.game },
+      ids: ids.slice(0, 4),
+    });
+  }
   // Trivia pictures (stage 5.5): a flag and a country shape on screen, mid-question.
   const geo = playEvening(ids, 1, 303, {
     config: { chooser: 'host', gamePool: ['trivia_geography', 'coin_flip', 'crash'] },

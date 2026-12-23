@@ -8,7 +8,17 @@ import type { PublicImpostorState, PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
 import styles from './Detective.module.css';
-import { ById, CountdownTv, nameOf, Person, useRevealSounds, VotePanel, VoteRing } from './shared';
+import {
+  ById,
+  CountdownTv,
+  MatchLine,
+  nameOf,
+  Person,
+  SetupTv,
+  useRevealSounds,
+  VotePanel,
+  VoteRing,
+} from './shared';
 
 const HARD = ['מאוזן', 'קשה', 'אכזרי'];
 const impostorsText = (n: number) => (n === 1 ? 'אימפוסטר אחד/ת' : `${n} אימפוסטרים`);
@@ -53,26 +63,12 @@ export function ImpostorStage({
 
   if (view.stage === 'setup')
     return (
-      <div className={styles.full}>
-        <h2 className={styles.title}>🎭 כמה אימפוסטרים הפעם?</h2>
-        <div className={styles.options}>
-          {view.options.map((n) => (
-            <button
-              key={n}
-              type="button"
-              autoFocus={n === 1}
-              onClick={() => onHostAction?.({ type: 'deal', count: n })}
-            >
-              <b>{n}</b>
-              <span>{'🎭'.repeat(n)}</span>
-              <em>{HARD[n - 1]}</em>
-            </button>
-          ))}
-        </div>
-        <p className={styles.sub}>
-          טעות אחת בהצבעה והאימפוסטרים מנצחים. כל אימפוסטר נוסף מכפיל את הקושי
-        </p>
-      </div>
+      <SetupTv
+        title="🎭 אימפוסטר מילה"
+        note="בכל סבב מילה חדשה ואימפוסטר חדש. הפרס מתחלק בין הסבבים"
+        counts={{ options: view.options, label: (n) => HARD[n - 1] }}
+        onStart={(rounds, count) => onHostAction?.({ type: 'deal', count, rounds })}
+      />
     );
 
   if (view.stage === 'dealing')
@@ -94,7 +90,7 @@ export function ImpostorStage({
         </p>
       </div>
     ) : (
-      <CountdownTv now={view.now} endsAt={view.endsAt} />
+      <CountdownTv now={view.now} endsAt={view.endsAt} match={view.match} />
     );
 
   const side = view.vote
@@ -204,10 +200,21 @@ export function ImpostorStage({
                 </li>
               ))}
             </ul>
+            {view.match.no < view.match.of && !view.stopAfterRound && (
+              <button
+                type="button"
+                autoFocus
+                className={styles.go}
+                onClick={() => onHostAction?.({ type: 'next' })}
+              >
+                לסבב הבא ←
+              </button>
+            )}
           </div>
         )}
       </div>
       <footer className={styles.foot}>
+        <MatchLine match={view.match} byId={byId} />
         <span>👥 {alive} במשחק</span>
         {view.stage !== 'over' && (
           <span>
@@ -271,7 +278,7 @@ function WordTable({ view, byId }: { view: PublicImpostorState; byId: ById }) {
       <div className={styles.tHead}>
         <span />
         {cols.map((r) => (
-          <span key={r}>סבב {r + 1}</span>
+          <span key={r}>מילה {r + 1}</span>
         ))}
       </div>
       {view.playerIds.map((id) => {

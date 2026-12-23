@@ -8,7 +8,7 @@ import { isOwnSecret } from '@/lib/games/roles/secret';
 import type { PrivateImpostorState, PublicImpostorState, PublicPlayer } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
 import styles from './Detective.module.css';
-import { Center, Countdown, Shell, VotePick } from './shared';
+import { Center, Countdown, NextRound, Shell, VotePick } from './shared';
 
 /**
  * Stage 13, "אימפוסטר מילה" on the phone: my card (big right after the deal, then small in
@@ -52,7 +52,7 @@ export function ImpostorPhone({
       <Center>
         <span className={styles.emoji}>🎭</span>
         <h2>אימפוסטר מילה</h2>
-        <p>בוחרים בטלוויזיה כמה אימפוסטרים יהיו</p>
+        <p>בוחרים בטלוויזיה כמה אימפוסטרים וכמה סבבים יהיו</p>
       </Center>
     );
 
@@ -87,6 +87,7 @@ export function ImpostorPhone({
         <p className={styles.big}>
           המילה: <b>{word}</b> · הרמז: <b>{hint}</b>
         </p>
+        <NextRound match={view.match} stopping={view.stopAfterRound} />
       </Center>
     );
   }

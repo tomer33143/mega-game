@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { SecretCard } from '@/components/detective/SecretCard';
+import { useHostClock } from '@/components/ui/useHostClock';
 import { QUESTIONS_ANSWER_MAX_CHARS } from '@/lib/economy/config';
 import type {
   PrivateQuestionsState,
@@ -12,12 +13,12 @@ import type {
 } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
 import styles from './Detective.module.css';
-import { Center, Countdown, Shell, VotePick } from './shared';
+import { Center, Countdown, NextRound, Shell, VotePick } from './shared';
 
 /**
  * Stage 13, "אימפוסטר שאלות" on the phone: my question on the face-down card, a field that
- * fits its kind of answer, "your turn to explain", and the vote. The odd one out has
- * exactly the same screen as everyone, and learns it from the TV.
+ * fits its kind of answer, everyone's question while they talk, and the vote. The odd one
+ * out has exactly the same screen as everyone, and understands from the question alone.
  */
 export function QuestionsPhone({
   meId,
@@ -34,13 +35,21 @@ export function QuestionsPhone({
 }) {
   const byId = new Map(players.map((p) => [p.id, p]));
   const name = (id: string | null | undefined) => (id ? (byId.get(id)?.name ?? '?') : '?');
-  const speaking = view.stage === 'explain' && view.order[view.index] === meId;
+  const talking = view.stage === 'talk';
   useEffect(() => {
-    if (!speaking) return;
+    if (!talking) return;
     vibrate([40, 50, 40]);
     soundManager.effect('turn');
-  }, [speaking]);
+  }, [talking]);
 
+  if (view.stage === 'setup')
+    return (
+      <Center>
+        <span className={styles.emoji}>❓</span>
+        <h2>אימפוסטר שאלות</h2>
+        <p>בוחרים בטלוויזיה כמה סבבים יהיו</p>
+      </Center>
+    );
   if (view.stage === 'countdown' || !me?.question)
     return <Countdown now={view.now} endsAt={view.endsAt} />;
 
@@ -68,7 +77,7 @@ export function QuestionsPhone({
       <Shell
         card={small}
         title={view.vote.runoff ? '⚖️ תיקו! מצביעים שוב' : '🗳️ מי קיבל/ה שאלה אחרת?'}
-        sub={view.vote.runoff ? 'רק בין מי שקיבל הכי הרבה קולות' : 'אולי זה בכלל את/ה'}
+        sub={view.vote.runoff ? 'רק בין מי שקיבל הכי הרבה קולות' : `השאלה של כולם: ${view.main}`}
       >
         <VotePick
           vote={view.vote}
@@ -80,43 +89,16 @@ export function QuestionsPhone({
       </Shell>
     );
 
-  if (view.stage === 'explain') {
-    const now = view.order[view.index];
-    const mine = me.myAnswer;
-    if (speaking)
-      return (
-        <Shell card={small} title="🎤 תורך להסביר" sub="למה ענית ככה? בלי להקריא את השאלה!">
-          <Center>
-            <p>התשובה שלך</p>
-            <p className={styles.answer}>
-              {mine === null ? 'לא ענית' : view.answerKind === 'person' ? name(mine) : mine}
-            </p>
-          </Center>
-          <button
-            type="button"
-            className={styles.main}
-            onClick={() => {
-              triggerSuccessHaptic();
-              onAction({ type: 'next', index: view.index });
-            }}
-          >
-            סיימתי, הבא/ה בתור
-          </button>
-        </Shell>
-      );
-    const place = view.order.indexOf(meId) - view.index;
+  if (talking)
     return (
-      <Shell
-        card={small}
-        title={`עכשיו מסביר/ה: ${name(now)}`}
-        sub={place === 1 ? 'התור הבא שלך' : 'מקשיבים: מה לא מסתדר?'}
-      >
+      <Shell card={small} title="💬 מדברים!" sub="מי ענה על שאלה אחרת? עוד רגע מצביעים">
         <Center>
-          <span className={styles.emoji}>👂</span>
+          <TalkClock now={view.now} endsAt={view.endsAt} />
+          <p>השאלה של כולם</p>
+          <p className={styles.answer}>{view.main}</p>
         </Center>
       </Shell>
     );
-  }
 
   const known = view.reveal?.impostor ?? null;
   if (known)
@@ -129,16 +111,24 @@ export function QuestionsPhone({
         <p className={styles.big}>
           {(view.winner === 'impostors') === (known === meId) ? 'ניצחת!' : 'הפעם לא ניצחת'}
         </p>
+        <NextRound match={view.match} stopping={view.stopAfterRound} />
       </Center>
     );
 
   return (
     <Shell card={small} title="📺 מסתכלים בטלוויזיה">
       <Center>
-        <span className={styles.emoji}>{view.stage === 'answers' ? '👀' : '🥁'}</span>
-        <p>{view.stage === 'answers' ? 'כל התשובות על המסך' : 'ההצבעות נחשפות'}</p>
+        <span className={styles.emoji}>🥁</span>
+        <p>ההצבעות נחשפות</p>
       </Center>
     </Shell>
+  );
+}
+
+function TalkClock({ now, endsAt }: { now: number; endsAt: number | null }) {
+  const clock = useHostClock(now, true, 200);
+  return (
+    <b className={styles.talkClock}>{Math.max(0, Math.ceil(((endsAt ?? clock) - clock) / 1000))}</b>
   );
 }
 

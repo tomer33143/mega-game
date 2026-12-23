@@ -150,16 +150,6 @@ export function LiarPhone({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.stage, playing]);
 
-  // The reveal, for me.
-  const r = view.reveal;
-  const rKey = r ? `${r.by}:${r.at}` : '';
-  useEffect(() => {
-    if (!r) return;
-    if (r.loser === meId) vibrate([200, 80, 200]);
-    else if (r.by === meId) triggerSuccessHaptic();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rKey]);
-
   if (view.stage === 'intro')
     return (
       <div className={styles.root}>
@@ -193,6 +183,19 @@ export function LiarPhone({
     );
   }
 
+  // The cups open on the TV, slowly. Nothing here may say how it ended before that: not
+  // the count, not who lost, not even my own dice (the lost ones are already gone).
+  if (view.stage === 'reveal')
+    return (
+      <div className={styles.root}>
+        <h2 className={styles.title}>📺 מסתכלים בטלוויזיה!</h2>
+        <p className={styles.rule}>
+          {view.reveal?.kind === 'calza' ? '🎯 בול!' : '🚨 צ׳יט!'} {name(view.reveal?.by)} קרא/ה,
+          והכוסות נפתחות...
+        </p>
+      </div>
+    );
+
   if (!playing)
     return (
       <div className={styles.root}>
@@ -218,22 +221,7 @@ export function LiarPhone({
         {view.palifico && (
           <span className={styles.tag}>🙈 סיבוב עיוור: בלי ג׳וקרים, ו-1 לא נספר</span>
         )}
-        {r ? (
-          <p
-            className={styles.bidLine}
-            data-kind={
-              r.loser === meId ? 'bad' : r.kind === 'calza' && r.by === meId ? 'good' : undefined
-            }
-          >
-            {r.loser === meId
-              ? (r.lost ?? 1) > 1
-                ? `💔 בול מדויק! איבדת ${r.lost} קוביות`
-                : '💔 איבדת קובייה'
-              : r.kind === 'calza' && r.by === meId
-                ? `🎯 בול! ${name(r.loser)} מאבד/ת ${r.lost ?? 1} קוביות`
-                : `${r.kind === 'calza' ? '🎯 בול' : "🚨 צ'יט"} של ${name(r.by)}: נמצאו ${r.actual}`}
-          </p>
-        ) : rollStage ? (
+        {rollStage ? (
           <p className={styles.bidLine}>🥤 מנערים! סיבוב {view.round}</p>
         ) : view.bid ? (
           <p className={styles.bidLine}>
@@ -339,9 +327,9 @@ export function LiarPhone({
         </div>
       )}
 
-      {!myTurn && !r && !rollStage && <p className={styles.wait}>תורו/ה של {name(view.turn)}...</p>}
+      {!myTurn && !rollStage && <p className={styles.wait}>תורו/ה של {name(view.turn)}...</p>}
 
-      {(canDudo || canCalza) && !r && (
+      {(canDudo || canCalza) && (
         <div className={styles.calls}>
           {canDudo && (
             <button type="button" className={styles.cheat} onClick={dudo}>

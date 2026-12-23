@@ -755,6 +755,14 @@ function withGame(state: EveningState, game: AnyGameState, now: number): Evening
     let economy = state.economy;
     const gameId = state.currentGame;
     for (const e of effects) {
+      if (e.op === 'buy_in') {
+        const table = next.table;
+        if (!table || !(e.playerId in table.buyIns)) throw new EveningError('NOT_SEATED');
+        economy = buyIn(economy, table.id, e.playerId, e.amount, now);
+        const buyIns = { ...table.buyIns, [e.playerId]: table.buyIns[e.playerId] + e.amount };
+        next = { ...next, table: { ...table, buyIns } };
+        continue;
+      }
       const roundId = houseRoundId(state.gameNumber, e.round);
       const meta = { gameId, gameNumber: state.gameNumber, ...e.meta };
       economy =
@@ -762,7 +770,7 @@ function withGame(state: EveningState, game: AnyGameState, now: number): Evening
           ? houseBet(economy, roundId, e.playerId, e.amount, now, meta)
           : houseSettle(economy, roundId, e.playerId, e.amount, now, meta);
     }
-    next = { ...state, economy };
+    next = { ...next, economy };
     game = { ...game, effects: [] } as unknown as AnyGameState;
   }
   next = { ...next, game };
@@ -899,8 +907,9 @@ function finishDirectGame(
         ? outcome.prizePerPlayer * participants.length
         : triviaPrizeTotal(participants.length);
     const prize = Math.floor(total * share);
-    payouts =
-      outcome.split === 'rank'
+    payouts = outcome.amounts
+      ? { ...outcome.amounts }
+      : outcome.split === 'rank'
         ? splitPrizeByRank(scores, prize)
         : splitPrizeWithFloor(scores, prize, outcome.floorShare ?? 0);
     economy = awardTriviaPrize(economy, payouts, now, {

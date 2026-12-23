@@ -73,6 +73,8 @@ export interface PublicPokerState {
     amount?: number;
   };
   done: boolean;
+  /** No hand can be dealt until one of these buys in again; null = not waiting. */
+  waitingRebuy?: string[] | null;
 }
 
 export interface PrivatePokerState {
@@ -101,4 +103,6 @@ export interface PrivatePokerState {
   inHand: boolean;
   folded: boolean;
   out: boolean;
+  /** Out of chips and another hand is coming: may bring more from the wallet. */
+  rebuy?: 'offer' | 'declined' | null;
 }

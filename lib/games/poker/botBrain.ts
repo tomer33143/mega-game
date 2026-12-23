@@ -1,6 +1,6 @@
 import type { BotContext, BotModule, Scored } from '@/lib/bots/brain';
 import { decideScored, thinkDelay } from '@/lib/bots/select';
-import { BOT_POKER_ROLLOUTS } from '@/lib/economy/config';
+import { BOT_POKER_ROLLOUTS, BUY_IN_MAX, BUY_IN_MIN } from '@/lib/economy/config';
 import type { PrivatePokerState, PublicPokerState } from '@/lib/protocol/poker';
 import type { Rng } from '@/lib/random';
 import { newDeck, rankValue, suitOf, type Card } from './cards';
@@ -118,7 +118,9 @@ type PokerMove =
   | { type: 'check' }
   | { type: 'call' }
   | { type: 'raise'; amount: number }
-  | { type: 'allin' };
+  | { type: 'allin' }
+  | { type: 'rebuy'; amount: number }
+  | { type: 'sit_out' };
 
 /** Late position = fewer players still to act after the bot preflop. */
 function lateness(pub: PublicPokerState, id: string): number {
@@ -134,6 +136,18 @@ export const pokerBot: BotModule<PublicPokerState, PrivatePokerState, PokerMove>
   gameId: 'poker',
   decide(ctx: BotContext, view, id) {
     const { pub, me } = view;
+    // Out of chips: back in while the wallet can take it, else watch.
+    if (me?.rebuy === 'offer') {
+      const have = view.evening.wallets[id] ?? 0;
+      if (have <= 0) return null;
+      const amount = Math.min(BUY_IN_MAX, have, Math.max(BUY_IN_MIN, Math.round(have * 0.4)));
+      const back = have >= BUY_IN_MIN * 2;
+      return {
+        action: (back ? { type: 'rebuy', amount } : { type: 'sit_out' }) as PokerMove,
+        delayMs: thinkDelay(ctx, 2000, 0.5, 1500, 5000),
+        why: back ? `קנייה נוספת ${amount}` : 'נשאר/ת בחוץ',
+      };
+    }
     if (!me || !me.myTurn || !me.legal || pub.step !== 'betting' || me.hole.length < 2) return null;
     const L = me.legal;
     const opponents = Math.max(

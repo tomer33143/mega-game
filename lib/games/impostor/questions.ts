@@ -1,21 +1,31 @@
 import {
   IMPOSTOR_COUNTDOWN_SECONDS,
-  IMPOSTOR_OVER_SECONDS,
   IMPOSTOR_PRIZE_PER_PLAYER,
   IMPOSTOR_QUESTIONS_SHARE,
-  QUESTIONS_ANSWERS_SECONDS,
   QUESTIONS_ANSWER_MAX_CHARS,
-  QUESTIONS_ASLEEP_EXPLAIN_SECONDS,
   QUESTIONS_REVEAL_SECONDS,
   QUESTIONS_REVEAL_STEPS_SECONDS,
+  QUESTIONS_TALK_SECONDS,
 } from '@/lib/economy/config';
 import type {
   DetectiveSide,
   PrivateQuestionsState,
   PublicQuestionsState,
 } from '@/lib/protocol/impostor';
-import { drawRoles, turnOrder } from '../roles/secret';
-import { HOST_ID, RolesError, sec, sideOutcome } from '../roles/stage';
+import type { Rng } from '@/lib/random';
+import { drawRoles } from '../roles/secret';
+import {
+  HOST_ID,
+  moreRounds,
+  overMs,
+  publicMatch,
+  RolesError,
+  Rounds,
+  roundsOutcome,
+  roundsPicked,
+  sec,
+  sideOutcome,
+} from '../roles/stage';
 import {
   castVote,
   countVote,
@@ -31,21 +41,19 @@ import { AnswerKind, drawUnused, QuestionPair, QUESTIONS } from './bank';
 
 /**
  * Stage 13, "אימפוסטר שאלות". Everyone answers the same question except one, who does not
- * know it: nothing on that phone may say so. All answers land on the TV together,
- * everyone explains aloud, one vote. The odd one out → the citizens win.
+ * know it: nothing on that phone may say so. All answers land on the TV together with
+ * everyone's question, and now the odd one out understands. Half a minute of talking, one
+ * vote. The odd one out → the citizens win. Then the next round, if the host picked more.
  *
- *   countdown → answering → answers → explain → voting → runoff? → reveal → over
+ *   setup → [countdown → answering → talk → voting → runoff? → reveal → over] × rounds
  */
-export interface QuestionsState extends Stoppable {
+export interface QuestionsState extends Stoppable, Rounds {
   kind: 'impostor_questions';
   stage: PublicQuestionsState['stage'];
   playerIds: string[];
   pair: QuestionPair;
   impostor: string;
   answers: Record<string, string>;
-  order: string[];
-  index: number;
-  turnAt: number;
   endsAt: number | null;
   vote: Vote | null;
   closed: { ballots: Record<string, string>; out: string | null; at: number; step: number } | null;
@@ -69,18 +77,53 @@ export function cleanAnswer(kind: AnswerKind, raw: unknown, playerIds: string[])
   }
 }
 
-const showAnswers = (s: QuestionsState, now: number): QuestionsState => ({
+const startTalk = (s: QuestionsState, now: number): QuestionsState => ({
   ...s,
-  stage: 'answers',
-  endsAt: now + sec(QUESTIONS_ANSWERS_SECONDS),
+  stage: 'talk',
+  endsAt: now + sec(QUESTIONS_TALK_SECONDS),
 });
 
-function nextSpeaker(s: QuestionsState, now: number): QuestionsState {
-  const index = s.index + 1;
-  return index < s.order.length
-    ? { ...s, index, turnAt: now }
-    : { ...s, index, stage: 'voting', vote: openVote(s.playerIds) };
-}
+const startVote = (s: QuestionsState): QuestionsState => ({
+  ...s,
+  stage: 'voting',
+  vote: openVote(s.playerIds),
+  endsAt: null,
+});
+
+/** A new question and a new odd one out. */
+const newRound = (
+  playerIds: string[],
+  match: number,
+  rounds: Rounds,
+  now: number,
+  rng: Rng,
+): QuestionsState => ({
+  ...rounds,
+  match,
+  kind: 'impostor_questions',
+  stage: 'countdown',
+  playerIds: [...playerIds],
+  pair: drawUnused(QUESTIONS, rng),
+  impostor: drawRoles(playerIds, 1, rng)[0],
+  answers: {},
+  endsAt: now + sec(IMPOSTOR_COUNTDOWN_SECONDS),
+  vote: null,
+  closed: null,
+  votes: [],
+  winner: null,
+  done: false,
+});
+
+const nextRound = (s: QuestionsState, now: number, rng: Rng) =>
+  newRound(s.playerIds, (s.match ?? 1) + 1, { rounds: s.rounds, results: s.results }, now, rng);
+
+const statsOf = (s: QuestionsState) =>
+  detectiveStats(s.playerIds, [s.impostor], s.closed?.out ? [s.closed.out] : [], s.votes);
+const resultOf = (s: QuestionsState) => ({
+  winner: s.winner,
+  impostors: [s.impostor],
+  stats: statsOf(s),
+});
 
 function closeVote(s: QuestionsState, now: number): QuestionsState {
   const vote = s.vote!;
@@ -113,41 +156,33 @@ export const impostorQuestionsModule: GameModule<
   maxPlayers: 12,
 
   start: ({ playerIds, now, rng }) => ({
-    kind: 'impostor_questions',
-    stage: 'countdown',
-    playerIds: [...playerIds],
-    pair: drawUnused(QUESTIONS, rng),
-    impostor: drawRoles(playerIds, 1, rng)[0],
-    answers: {},
-    order: turnOrder(playerIds, rng),
-    index: 0,
-    turnAt: now,
-    endsAt: now + sec(IMPOSTOR_COUNTDOWN_SECONDS),
-    vote: null,
-    closed: null,
-    votes: [],
-    winner: null,
-    done: false,
+    ...newRound(playerIds, 1, { rounds: 1, results: [] }, now, rng),
+    stage: 'setup',
+    endsAt: null,
   }),
 
-  onAction(s, playerId, action, { now, isConnected }) {
+  onAction(s, playerId, action, { now, rng, isConnected }) {
     const a = (action ?? {}) as { type?: string; [k: string]: unknown };
-    if (a.type === 'next' && s.stage === 'explain') {
-      // The speaker's phone or the TV.
-      if (playerId !== HOST_ID && playerId !== s.order[s.index])
-        throw new RolesError('NOT_YOUR_TURN');
-      // A double tap must not skip the next one: the button names the turn it ends.
-      if (a.index !== s.index) throw new RolesError('STALE');
-      return nextSpeaker(s, now);
+    if (playerId === HOST_ID) {
+      if (a.type === 'deal' && s.stage === 'setup')
+        return {
+          ...s,
+          rounds: roundsPicked(a.rounds),
+          stage: 'countdown',
+          endsAt: now + sec(IMPOSTOR_COUNTDOWN_SECONDS),
+        };
+      // Enough talking, or on to the next round.
+      if (a.type === 'next' && s.stage === 'talk') return startVote(s);
+      if (a.type === 'next' && s.stage === 'over' && moreRounds(s)) return nextRound(s, now, rng);
+      throw new RolesError('BAD_ACTION');
     }
-    if (playerId === HOST_ID) throw new RolesError('BAD_ACTION');
     if (!s.playerIds.includes(playerId)) throw new RolesError('NOT_PLAYING');
     if (a.type === 'answer') {
       if (s.stage !== 'answering') throw new RolesError('WRONG_STAGE');
       const value = cleanAnswer(s.pair.answerKind, a.value, s.playerIds);
       if (value === null) throw new RolesError('BAD_ANSWER');
       const next = { ...s, answers: { ...s.answers, [playerId]: value } };
-      return allAnswered(next, isConnected) ? showAnswers(next, now) : next;
+      return allAnswered(next, isConnected) ? startTalk(next, now) : next;
     }
     if (a.type === 'vote') {
       if (!s.vote) throw new RolesError('WRONG_STAGE');
@@ -159,20 +194,15 @@ export const impostorQuestionsModule: GameModule<
     throw new RolesError('BAD_ACTION');
   },
 
-  onTick(s, { now, isConnected }) {
+  onTick(s, { now, rng, isConnected }) {
     const due = s.endsAt !== null && now >= s.endsAt;
     switch (s.stage) {
       case 'countdown':
         return due ? { ...s, stage: 'answering', endsAt: null } : s;
       case 'answering':
-        return allAnswered(s, isConnected) ? showAnswers(s, now) : s;
-      case 'answers':
-        return due ? { ...s, stage: 'explain', index: 0, turnAt: now, endsAt: null } : s;
-      case 'explain':
-        return !isConnected(s.order[s.index]) &&
-          now >= s.turnAt + sec(QUESTIONS_ASLEEP_EXPLAIN_SECONDS)
-          ? nextSpeaker(s, now)
-          : s;
+        return allAnswered(s, isConnected) ? startTalk(s, now) : s;
+      case 'talk':
+        return due ? startVote(s) : s;
       case 'voting':
       case 'runoff':
         return voteClosed(s.vote!, isConnected) ? closeVote(s, now) : s;
@@ -180,49 +210,65 @@ export const impostorQuestionsModule: GameModule<
         if (!due) return s;
         const c = s.closed!;
         if (c.step >= QUESTIONS_REVEAL_STEPS_SECONDS.length)
-          return { ...s, stage: 'over', endsAt: now + sec(IMPOSTOR_OVER_SECONDS) };
+          return {
+            ...s,
+            stage: 'over',
+            results: [...(s.results ?? []), resultOf(s)],
+            endsAt: now + overMs(s),
+          };
         const step = c.step + 1;
         const next = QUESTIONS_REVEAL_STEPS_SECONDS[step] ?? QUESTIONS_REVEAL_SECONDS;
         return { ...s, closed: { ...c, step }, endsAt: c.at + sec(next) };
       }
       case 'over':
-        return due && !s.done ? { ...s, done: true } : s;
+        if (!due || s.done) return s;
+        return moreRounds(s) ? nextRound(s, now, rng) : { ...s, done: true };
+      case 'setup':
+        return s;
+      default:
+        // A backup from before the talk stage (every player explaining in turn).
+        return startTalk(s, now);
     }
   },
 
   isDone: (s) => s.done,
 
-  outcome: (s) =>
-    sideOutcome({
+  outcome: (s) => {
+    if ((s.rounds ?? 1) > 1)
+      return roundsOutcome({
+        playerIds: s.playerIds,
+        rounds: s.rounds!,
+        // Ended during a reveal: that round was decided too.
+        results: [...(s.results ?? []), ...(s.stage === 'reveal' ? [resultOf(s)] : [])],
+        prizePerPlayer: IMPOSTOR_PRIZE_PER_PLAYER,
+        impostorShare: IMPOSTOR_QUESTIONS_SHARE,
+      });
+    return sideOutcome({
       playerIds: s.playerIds,
       impostors: [s.impostor],
       winner: s.winner,
       prizePerPlayer: IMPOSTOR_PRIZE_PER_PLAYER,
       impostorShare: IMPOSTOR_QUESTIONS_SHARE,
-      stats: detectiveStats(
-        s.playerIds,
-        [s.impostor],
-        s.closed?.out ? [s.closed.out] : [],
-        s.votes,
-      ),
-    }),
+      stats: statsOf(s),
+    });
+  },
 
   nextDeadline: (s) => (s.done ? null : s.endsAt),
 
   publicView(s, now) {
-    const shown = !['countdown', 'answering'].includes(s.stage);
+    const shown = !['setup', 'countdown', 'answering'].includes(s.stage);
     const c = s.closed;
     return {
       stage: s.stage,
       now,
+      match: publicMatch(s),
       playerIds: s.playerIds,
       answerKind: s.pair.answerKind,
       answered: s.playerIds.filter((id) => id in s.answers),
+      main: shown ? s.pair.main : null,
       answers: shown
         ? Object.fromEntries(s.playerIds.map((id) => [id, s.answers[id] ?? null]))
         : null,
-      order: s.order,
-      index: s.index,
       endsAt: s.endsAt,
       vote: s.vote && {
         candidates: s.vote.candidates,
@@ -234,11 +280,10 @@ export const impostorQuestionsModule: GameModule<
         ballots: c.ballots,
         out: c.step >= 1 ? c.out : null,
         step: c.step,
-        main: c.step >= 2 ? s.pair.main : null,
-        other: c.step >= 3 ? s.pair.impostor : null,
-        impostor: c.step >= 3 ? s.impostor : null,
+        other: c.step >= 2 ? s.pair.impostor : null,
+        impostor: c.step >= 2 ? s.impostor : null,
       },
-      winner: c && c.step >= 3 ? s.winner : null,
+      winner: c && c.step >= 2 ? s.winner : null,
       stopAfterRound: !!s.stopAfterRound,
     };
   },
@@ -247,7 +292,11 @@ export const impostorQuestionsModule: GameModule<
     if (!s.playerIds.includes(playerId)) return null;
     return {
       question:
-        s.stage === 'countdown' ? null : playerId === s.impostor ? s.pair.impostor : s.pair.main,
+        s.stage === 'setup' || s.stage === 'countdown'
+          ? null
+          : playerId === s.impostor
+            ? s.pair.impostor
+            : s.pair.main,
       answerKind: s.pair.answerKind,
       myAnswer: s.answers[playerId] ?? null,
       myVote: s.vote?.ballots[playerId] ?? null,
@@ -255,8 +304,11 @@ export const impostorQuestionsModule: GameModule<
   },
 
   requestStop(s) {
-    // The game is one round: before the vote there is nothing to finish.
-    return s.stage === 'countdown' || s.stage === 'answering' || s.stage === 'over'
+    // Before the answers are up there is nothing to finish (rounds already played count).
+    return s.stage === 'setup' ||
+      s.stage === 'countdown' ||
+      s.stage === 'answering' ||
+      s.stage === 'over'
       ? { ...s, done: true }
       : { ...s, stopAfterRound: true };
   },
