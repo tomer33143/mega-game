@@ -1,0 +1,426 @@
+/* Stage 15, the aim games on the TV: the band on top never changes its height, so the board
+   under it never moves. */
+.stage,
+.full {
+  width: 100%;
+  height: calc(min(100vh - 200px, 960px) - var(--tv-safe-y, 0vh));
+}
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(170px, 15vw, 320px);
+  gap: 1.4vw;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6vh;
+  min-width: 0;
+  min-height: 0;
+}
+.main p,
+.side p,
+.full p,
+.full h2 {
+  margin: 0;
+}
+
+.band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1vw;
+  flex: 0 0 auto;
+  height: clamp(84px, 13vh, 150px);
+  padding: 0 1.4vw;
+  border: 2px solid color-mix(in srgb, var(--c, #888) 60%, transparent);
+  border-radius: 24px;
+  background: var(--slab);
+  box-shadow: var(--bevel), var(--edge), var(--lift-sm);
+}
+.giver {
+  display: flex;
+  align-items: center;
+  gap: 0.8vw;
+  min-width: 0;
+  font-size: clamp(2rem, 3vw, 3.6rem);
+}
+.giver span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.giver small,
+.clue small {
+  color: var(--text-secondary);
+  font-size: clamp(0.9rem, 1.15vw, 1.5rem);
+  font-weight: 800;
+}
+.giver b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(1.2rem, 1.7vw, 2.2rem);
+  font-weight: 900;
+}
+.clue {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+  animation: rise 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.clue b {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 3.8vw, 4.8rem);
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.clue b[data-long] {
+  font-size: clamp(1.7rem, 2.9vw, 3.7rem);
+}
+.clue b[data-soft] {
+  color: var(--text-secondary);
+  font-size: clamp(1.5rem, 2.3vw, 2.9rem);
+}
+@keyframes rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+.clockBox {
+  display: flex;
+  justify-content: flex-end;
+}
+.clock {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 4vw, 5rem);
+  font-weight: 900;
+  line-height: 1;
+}
+.clock small {
+  color: var(--text-secondary);
+  font-family: var(--font-body, inherit);
+  font-size: 1.4rem;
+}
+.clock[data-low] {
+  color: #ff6b6b;
+}
+.full .clock {
+  font-size: 1.6rem;
+}
+.next {
+  padding: 0.7em 1.3em;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #4d8dff, #2a55d8);
+  color: #fff;
+  font: inherit;
+  font-size: clamp(1.1rem, 1.4vw, 1.8rem);
+  font-weight: 900;
+  cursor: pointer;
+}
+
+/* --- the narrow table --- */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 1vh;
+  min-height: 0;
+}
+.side ol {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8vh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.side li {
+  display: flex;
+  align-items: center;
+  gap: 0.5vw;
+  flex: 0 1 8.4vh;
+  min-height: 0;
+  padding: 0 0.7vw;
+  border-radius: 14px;
+  border-inline-start: 5px solid var(--c, #888);
+  background: var(--slab);
+  box-shadow: var(--bevel);
+  font-size: clamp(1.1rem, 1.5vw, 1.9rem);
+}
+.side [data-many] li {
+  font-size: clamp(1rem, 1.25vw, 1.6rem);
+}
+.side li[data-giver] {
+  outline: 2px solid var(--c, #888);
+}
+.side li[data-off] {
+  opacity: 0.5;
+}
+.side li b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8em;
+}
+.side li i {
+  direction: ltr;
+  color: #ffd257;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 0.85em;
+}
+.side li em {
+  min-width: 1.6em;
+  text-align: center;
+  font-style: normal;
+  font-weight: 900;
+}
+.side p {
+  color: var(--text-secondary);
+  font-size: clamp(0.9rem, 1.1vw, 1.4rem);
+  font-weight: 800;
+  text-align: center;
+}
+
+/* --- the colour board --- */
+.board {
+  --axis: clamp(24px, 2.2vw, 46px);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: 3.2vh minmax(0, 1fr) 3.2vh / var(--axis) minmax(0, 1fr) var(--axis);
+  padding: 0.4vh 0.2vw;
+  border-radius: 18px;
+  background: #0a0d18;
+  box-shadow: var(--edge), var(--lift-sm);
+}
+.axis {
+  display: grid;
+  color: #fff;
+}
+.axis b {
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  line-height: 1;
+}
+.axis[data-side='numbers'] {
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  font-size: clamp(0.8rem, 1.15vw, 1.6rem);
+}
+.axis[data-side='letters'] {
+  grid-template-rows: repeat(16, minmax(0, 1fr));
+  font-size: clamp(1rem, 1.6vw, 2.2rem);
+}
+.cells {
+  display: grid;
+  grid-template: repeat(16, minmax(0, 1fr)) / repeat(30, minmax(0, 1fr));
+  gap: 2px;
+}
+.over {
+  position: absolute;
+  inset: calc(3.2vh + 0.4vh) calc(var(--axis) + 0.2vw);
+}
+.rings {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.rings i {
+  position: absolute;
+  border: 3px solid rgba(255, 255, 255, 0.5);
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
+  animation: ring 0.45s ease-out backwards;
+}
+.rings i[data-reach='1'] {
+  border-color: rgba(255, 255, 255, 0.95);
+}
+@keyframes ring {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+.targetCell {
+  position: absolute;
+  z-index: 2;
+  border: 5px solid #fff;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 3px #000,
+    0 0 34px 8px rgba(255, 255, 255, 0.9);
+  animation: ring 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.mark {
+  --size: clamp(26px, 2.7vw, 58px);
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: #10152a;
+  box-shadow: 0 0 0 2px #000;
+  font-size: calc(var(--size) * 0.5);
+  animation: rise 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.mark b {
+  position: absolute;
+  z-index: 3;
+  bottom: 78%;
+  left: 60%;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: #ffc53d;
+  color: #241600;
+  font-size: 0.72em;
+  font-weight: 900;
+}
+.mark b[data-zero] {
+  background: #37405f;
+  color: #c4cbe6;
+}
+
+/* --- before the start, and the table --- */
+.full {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+  text-align: center;
+}
+.full h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4vw, 5rem);
+  font-weight: 900;
+}
+.order,
+.table {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.order {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.4vh 1vw;
+  max-width: 88%;
+}
+.order li,
+.table li {
+  display: flex;
+  align-items: center;
+  gap: 0.6vw;
+  min-width: 0;
+  padding: 1vh 1.1vw;
+  border: 2px solid color-mix(in srgb, var(--c, #888) 60%, transparent);
+  border-radius: 18px;
+  background: var(--slab);
+  box-shadow: var(--bevel), var(--edge-sm);
+  font-size: clamp(1.3rem, 1.8vw, 2.3rem);
+}
+.order i,
+.table i {
+  color: var(--text-secondary);
+  font-style: normal;
+  font-weight: 900;
+}
+.rounds {
+  display: flex;
+  align-items: center;
+  gap: 1vw;
+  font-size: clamp(1.2rem, 1.6vw, 2rem);
+  font-weight: 800;
+}
+.rounds button {
+  width: 2.4em;
+  height: 2.4em;
+  border: 2px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--slab);
+  color: inherit;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+.rounds button[data-on] {
+  border-color: #fff;
+  background: linear-gradient(180deg, #4d8dff, #2a55d8);
+}
+.dim {
+  color: var(--text-secondary);
+}
+.goal {
+  font-size: clamp(1.4rem, 2vw, 2.5rem);
+  font-weight: 900;
+}
+.table {
+  display: grid;
+  gap: 1.2vh 1.2vw;
+  width: min(62%, 900px);
+}
+.table[data-two] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 84%;
+}
+.table li {
+  animation: rise 0.4s ease-out backwards;
+}
+.table li[data-first] {
+  border-color: #ffc53d;
+}
+.table b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table em {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 900;
+}
+
+.clue[data-line] small {
+  color: var(--text-primary);
+  font-size: clamp(1.4rem, 2vw, 2.5rem);
+}
+.big.big {
+  max-width: 96%;
+  padding: 0.12em 0.5em;
+  border-radius: 0.4em;
+  background: #fff;
+  box-shadow:
+    0 10px 0 #b9c2ea,
+    var(--lift);
+  color: #1a2250;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 6.4vw, 8rem);
+  font-weight: 900;
+  line-height: 1.25;
+  text-align: center;
+  animation: rise 0.4s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.big[data-soft] {
+  background: none;
+  box-shadow: none;
+  color: var(--text-primary);
+  font-size: clamp(2rem, 3.6vw, 4.6rem);
+}

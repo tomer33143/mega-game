@@ -1,0 +1,159 @@
+/* Stage 15: the scale of אורך גל. */
+.dial {
+  --track: 54px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+.dial[data-tv] {
+  --track: clamp(64px, 9vh, 120px);
+  flex: 1;
+  min-height: 0;
+  padding: 0 3%;
+}
+.track {
+  position: relative;
+  height: var(--track);
+  flex: 0 0 auto;
+  touch-action: none;
+}
+.track[data-drag] {
+  cursor: grab;
+  /* A finger does not have to hit the track exactly. */
+  margin: 12px 0;
+}
+.track[data-drag]::before {
+  content: '';
+  position: absolute;
+  inset: -22px -12px;
+}
+.rail {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.3), transparent 42%, rgba(0, 0, 0, 0.32)),
+    linear-gradient(90deg, #5b4bff, #3ea1ff 26%, #33416f 50%, #ff8a4d 74%, #ff3d81);
+  box-shadow:
+    0 6px 0 rgba(0, 0, 0, 0.45),
+    var(--lift);
+}
+.band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #2f6b57;
+  animation: open 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.band[data-points='4'] {
+  background: #1fa06e;
+}
+.band[data-points='7'] {
+  background: #ffc53d;
+}
+.band[data-points='10'] {
+  background: #fff;
+  box-shadow: 0 0 24px #fff;
+}
+@keyframes open {
+  from {
+    transform: scaleX(0);
+  }
+}
+.pin {
+  position: absolute;
+  top: -8%;
+  bottom: -8%;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 6px;
+  background: var(--c, #fff);
+  outline: 2px solid rgba(5, 8, 20, 0.85);
+}
+.knob {
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  height: calc(var(--track) + 26px);
+  margin: calc((var(--track) + 26px) / -2) 0 0 -17px;
+  border-radius: 17px;
+  border: 3px solid #1a2250;
+  background: linear-gradient(90deg, #cfd6f5, #fff 45%, #b9c2ea);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 14px;
+}
+.ends b {
+  max-width: 48%;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+.ends b:last-child {
+  text-align: right;
+}
+.ends b:first-child {
+  text-align: left;
+}
+.dial[data-tv] .ends {
+  margin-top: 2.4vh;
+}
+.dial[data-tv] .ends b {
+  font-size: clamp(2rem, 3.6vw, 4.6rem);
+}
+.faces {
+  --face: min(4.4vw, 9vh);
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: var(--face) 0 1vh;
+}
+.face {
+  position: absolute;
+  /* Close to the scale; squeezed only when many aimed at the same place. */
+  bottom: calc(min(var(--face) * 1.3, 100% / var(--rows)) * var(--lane));
+  display: grid;
+  place-items: center;
+  width: var(--face);
+  height: var(--face);
+  margin-left: calc(var(--face) / -2);
+  font-size: calc(var(--face) * 0.62);
+  animation: drop 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.face b {
+  position: absolute;
+  bottom: 74%;
+  left: 62%;
+  padding: 0 0.4em;
+  border-radius: 999px;
+  background: #ffc53d;
+  color: #241600;
+  font-size: 0.5em;
+  font-weight: 900;
+  line-height: 1.5;
+}
+.face b[data-zero] {
+  background: #37405f;
+  color: #c4cbe6;
+}
+.over {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+@keyframes drop {
+  from {
+    transform: translateY(-60px);
+    opacity: 0;
+  }
+}

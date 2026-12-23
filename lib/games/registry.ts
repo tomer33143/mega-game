@@ -35,6 +35,8 @@ import { soccerModule } from './soccer/module';
 import { soccerBot } from './soccer/bot';
 import { impostorModule } from './impostor/module';
 import { impostorQuestionsModule } from './impostor/questions';
+import { wavelengthModule } from './aim/wavelength';
+import { colourCueModule } from './aim/colour';
 
 /**
  * Stage 10: a game and its bot are registered together, and the record is keyed
@@ -46,8 +48,11 @@ import { impostorQuestionsModule } from './impostor/questions';
  */
 export type RunnableGameId = Exclude<GameId, 'dummy' | 'mafia'>;
 
-/** 'social_deduction': the game is looking people in the eye; a bot would be noise. */
-export type NoBotReason = 'social_deduction';
+/**
+ * 'social_deduction': the game is looking people in the eye; a bot would be noise.
+ * 'knowing_people' (stage 15): the game is guessing how a friend thinks.
+ */
+export type NoBotReason = 'social_deduction' | 'knowing_people';
 
 export type GameEntry = {
   game: GameModule<any, any, any>;
@@ -100,6 +105,8 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   soccer: registerGame({ game: soccerModule, bot: soccerBot }),
   impostor: registerGame({ game: impostorModule, noBot: 'social_deduction' }),
   impostor_questions: registerGame({ game: impostorQuestionsModule, noBot: 'social_deduction' }),
+  wavelength: registerGame({ game: wavelengthModule, noBot: 'knowing_people' }),
+  colour_cue: registerGame({ game: colourCueModule, noBot: 'knowing_people' }),
 };
 
 export function getGameEntry(id: string): GameEntry | null {

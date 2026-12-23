@@ -304,8 +304,6 @@ export interface PublicChallenge {
 }
 
 export interface PublicEveningExtras {
-  /** Consecutive profitable games per player (2+ = on fire). */
-  streaks: Record<string, number>;
   /** Head-to-head challenges of the current game (public, like the bets after the reveal). */
   challenges: PublicChallenge[];
   /** Audience bets of the current game; open while `remainingMs` > 0. */
@@ -645,3 +643,4 @@ export * from './liar';
 export * from './cards';
 export * from './minigames';
 export * from './impostor';
+export * from './aim';

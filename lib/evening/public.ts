@@ -234,7 +234,6 @@ function toPublicExtras(state: EveningState, now: number): PublicEveningState['e
     x.audienceClosesAt !== null &&
     now < x.audienceClosesAt;
   return {
-    streaks: { ...x.streaks },
     challenges: inGame ? x.challenges.map((c) => ({ ...c })) : [],
     audience: {
       open,

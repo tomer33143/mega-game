@@ -146,29 +146,12 @@
   color: var(--text-secondary);
 }
 
-.streak {
-  margin-inline-start: 6px;
-  padding: 1px 8px;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, #ff4d2e, #ffb800);
-  color: #2a0c00;
-  font-weight: 900;
-  font-size: 0.85rem;
-  animation: flick 0.5s ease-in-out infinite alternate;
-}
-
 @keyframes shake {
   25% {
     transform: translateX(4px);
   }
   75% {
     transform: translateX(-4px);
-  }
-}
-
-@keyframes flick {
-  to {
-    filter: brightness(1.3);
   }
 }
 

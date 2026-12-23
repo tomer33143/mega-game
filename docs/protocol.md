@@ -121,7 +121,7 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 
 ## 6. תוספות ממכרות (שלב 2, M6)
 
-- `PublicEveningState.extras`: `streaks`, `challenges` של המשחק הנוכחי (גלויים לכולם), `audience` (האם פתוח, כמה זמן נשאר, מי הימר על מי, מינימום ומקסימום), ו-`challengeAmounts`.
+- `PublicEveningState.extras`: `challenges` של המשחק הנוכחי (גלויים לכולם), `audience` (האם פתוח, כמה זמן נשאר, מי הימר על מי, מינימום ומקסימום), ו-`challengeAmounts`.
 - `result.extras`: `nearMiss`, תוצאות קופת הקהל, ותוצאות הדו-קרבות.
 - הודעות שחקן → מארח (`room:{CODE}:actions`, כולן עם `playerId` ו-`token`):
   - `CHALLENGE_SEND { toId, amount }`
@@ -206,7 +206,7 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **כדורגל (שלב 12):** בזמן `ready`: `{type: 'team', team: 'red'|'blue'}` מהטלפון, ו-`{type: 'split'}` מהטלפון או מהטלוויזיה (`HOST_ID`). בתצוגה הציבורית (גם בשידור לטלפונים): `teams` (מי באיזו קבוצה), `teamsProblem` (למה עוד לא מתחילים, או `null`) ו-`score`. בעולם (רק בטלוויזיה) `log`: כל הגולים של המשחק לסיכום. בעולם גם `ball.holder` (מי מחזיק בכדור) ולכל שחקן `dashUntil` ו-`dizzyUntil`. `GAME_PRIVATE` בכדורגל: קבוצה, גולים, בישולים, מונים של לחיצות A (בעיטה/חטיפה) ודאש (`shots`, `uses`), `hasBall`, `dizzyUntil`, `dashReadyAt`. בערוץ ה-WebRTC הטלוויזיה שולחת לטלפון `['b', 1]` / `['b', 0]` (הכדור אצלך או לא) ברגע שזה משתנה ושוב פעם בשנייה, כדי שהכפתור יתחלף מיד.
 - פירוט ב-[`docs/minigames.md`](minigames.md).
 
-## 8.8 שלב 13: משחקי בלשים
+## 8.8 שלב 13: משחקי האימפוסטר
 
 הכל עובר ב-`GAME_ACTION`, `GAME_PRIVATE` ו-`EVENING_STATE` הרגילים. הטיפוסים ב-`lib/protocol/impostor.ts`.
 
@@ -214,6 +214,15 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **אימפוסטר שאלות, שחקן:** `{type:'answer', value}` (שחקן = מזהה), `{type:'vote', target}`, ו-`{type:'next', index}` מהמסביר/ה או מהמארח.
 - **פרטי:** `PrivateImpostorState` (`card`: תפקיד ומילה או רמז, `myVote`) ו-`PrivateQuestionsState` (`question`, `answerKind`, `myAnswer`, `myVote`). השאלה נשלחת בלי שום סימן שהיא שונה.
 - **ציבורי:** מי הצביע ומי ענה, לא מה. הקולות, התפקידים והשאלות מופיעים רק בשלבי החשיפה.
+
+## 8.9 שלב 15: אורך גל ורמז הצבע
+
+הכל עובר ב-`GAME_ACTION`, `GAME_PRIVATE` ו-`EVENING_STATE` הרגילים. הטיפוסים ב-`lib/protocol/aim.ts`, זהים לשני המשחקים.
+
+- **שחקן:** `{type:'clue', turn, text}` (רק נותן/ת הרמז, פעם אחת), `{type:'guess', turn, guess}` (פעם אחת). `guess` הוא 0–100 באורך גל, ומספר משבצת 0–479 (`שורה × 30 + עמודה`) ברמז הצבע. `turn` שלא תואם לתור הנוכחי נדחה.
+- **מארח (`HOST_ID`):** `{type:'rounds', turn, rounds}` בפתיחה, `{type:'next', turn}` להתחלה, אחרי הנקודות ומהטבלה.
+- **פרטי** (`PrivateAimState`): `target` רק לנותן/ת הרמז, `myGuess`.
+- **ציבורי** (`PublicAimState`): מי נעל, לא איפה. `reveal.guesses` רק מהחשיפה, `reveal.target` משלב 1, והנקודות (גם ב-`scores`) משלב 2.
 
 ## 9. מראה השחקן
 

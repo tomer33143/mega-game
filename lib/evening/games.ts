@@ -1,6 +1,6 @@
 import { GameKind } from '@/lib/economy';
 import { Rng, shuffle } from '@/lib/random';
-import { CategoryId } from './categories';
+import { CATEGORIES, CategoryId } from './categories';
 
 export type GameId =
   | 'dummy'
@@ -31,6 +31,8 @@ export type GameId =
   | 'soccer'
   | 'impostor'
   | 'impostor_questions'
+  | 'wavelength'
+  | 'colour_cue'
   | 'poker'
   | 'mafia';
 
@@ -165,6 +167,27 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     minPlayers: 4,
     blurb: 'אחד/ת מכם קיבל/ה שאלה אחרת, ולא יודע/ת את זה',
     botsSupported: false,
+  },
+  // Stage 15: one gives a clue, everyone aims at what they meant (lib/games/aim/).
+  wavelength: {
+    id: 'wavelength',
+    name: 'אורך גל',
+    emoji: '📻',
+    kind: 'prize',
+    category: 'detective',
+    available: true,
+    minPlayers: 4,
+    blurb: 'רמז אחד בין שני קצוות. איפה הוא נמצא על הסקאלה?',
+  },
+  colour_cue: {
+    id: 'colour_cue',
+    name: 'רמז הצבע',
+    emoji: '🎨',
+    kind: 'prize',
+    category: 'detective',
+    available: true,
+    minPlayers: 4,
+    blurb: '480 גוונים ורמז אחד במילים. משחק של צבעים',
   },
   mafia: {
     id: 'mafia',
@@ -346,6 +369,12 @@ export function getPlayableGames(catalog = GAME_CATALOG): GameId[] {
     .map((g) => g.id);
 }
 
+/** Stage 15: do the bots sit this game out (its own flag, or its category's)? */
+export function peopleOnly(id: GameId): boolean {
+  const g = GAME_CATALOG[id];
+  return g.botsSupported === false || (g.noBots ?? CATEGORIES[g.category].noBots ?? false);
+}
+
 /** Why a game cannot be picked right now, or null when it can. */
 export function unavailableReason(
   gameId: GameId,
@@ -364,7 +393,7 @@ export function unavailableReason(
   // picker only tags the last one ("האחרון").
   const g = GAME_CATALOG[gameId];
   if (g.botsSupported === false && ctx.bots) return 'להסיר את הבוטים כדי לשחק';
-  if (g.noBots && ctx.people !== undefined && ctx.people < g.minPlayers)
+  if (peopleOnly(gameId) && ctx.people !== undefined && ctx.people < g.minPlayers)
     return `בלי בוטים: צריך לפחות ${g.minPlayers} אנשים`;
   if ((g.kind === 'pure' || g.kind === 'house') && ctx.withChips < g.minPlayers)
     return g.minPlayers === 1

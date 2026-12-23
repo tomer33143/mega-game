@@ -163,6 +163,8 @@ function snapshots(): Shot[] {
     'soccer',
     'impostor',
     'impostor_questions',
+    'wavelength',
+    'colour_cue',
   ];
   games.forEach((game, gi) => {
     const { history } = playEvening(ids, 1, 101 + gi, {
@@ -279,6 +281,32 @@ function snapshots(): Shot[] {
       'questions:both',
       (g) => (g.closed as { step?: number } | null)?.step === 3,
     ],
+    // Stage 15, the aim games: a screen per state.
+    ...(['wavelength', 'colour_cue'] as GameId[]).flatMap((id) => {
+      const step = (n: number) => (g: Record<string, unknown>) =>
+        (g.closed as { step?: number } | null)?.step === n;
+      const giver = (g: Record<string, unknown>) =>
+        (g.order as string[])[(g.turn as number) % (g.order as string[]).length];
+      return [
+        [id, `${id}:setup`, (g) => g.stage === 'setup'],
+        [id, `${id}:clue`, (g) => g.stage === 'clue' && giver(g) !== 'p1'],
+        // p1 is the phone of the phone check: its turn to give the clue, and to guess.
+        [id, `${id}:mine`, (g) => g.stage === 'clue' && giver(g) === 'p1'],
+        [id, `${id}:sent`, (g) => g.stage === 'guess' && giver(g) === 'p1'],
+        [
+          id,
+          `${id}:guess`,
+          (g) => {
+            const guesses = Object.keys(g.guesses ?? {});
+            return guesses.length > 1 && giver(g) !== 'p1' && !guesses.includes('p1');
+          },
+        ],
+        [id, `${id}:open`, step(1)],
+        [id, `${id}:points`, step(2)],
+        [id, `${id}:table`, (g) => g.stage === 'table'],
+        [id, `${id}:over`, (g) => g.stage === 'over'],
+      ] as Array<[GameId, string, (g: Record<string, unknown>) => boolean]>;
+    }),
   ];
   moments.forEach(([game, name, test], i) => {
     const at = playEvening(ids.slice(0, 6), 1, 808 + i, {
@@ -290,7 +318,7 @@ function snapshots(): Shot[] {
     if (!at) return;
     // A short moment (a sign, a reveal) stays on screen for the shot.
     const g = at.game as { kind?: string; stageEndsAt?: number | null; endsAt?: number } | null;
-    const key = g?.kind?.startsWith('impostor') ? 'endsAt' : 'stageEndsAt';
+    const key = g && 'endsAt' in g ? 'endsAt' : 'stageEndsAt';
     const hold =
       g && typeof g[key] === 'number'
         ? { ...at, game: { ...g, [key]: g[key]! + 120_000 } as unknown as typeof at.game }

@@ -41,6 +41,8 @@ import { handTotal, legalMoves } from '@/lib/games/blackjack/rules';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { impostorOptions, type ImpostorState } from '@/lib/games/impostor/module';
 import type { QuestionsState } from '@/lib/games/impostor/questions';
+import type { AimState } from '@/lib/games/aim/round';
+import { COLS, ROWS } from '@/lib/games/aim/colour';
 import { HOST_ID } from '@/lib/games/roles/stage';
 import { checkBalance } from '@/lib/economy';
 import { YANIV_CALL_MAX } from '@/lib/economy/config';
@@ -187,6 +189,37 @@ registerBot('impostor_questions', (game, rng, isConnected) => {
     return [{ playerId: HOST_ID, action: { type: 'next', index: g.index } }];
   return g.vote ? randomVotes(g.vote, rng, isConnected) : [];
 });
+
+// Stage 15: the same for the aim games: a word that means nothing, guesses near the target
+// (so a test evening sees every kind of score).
+for (const id of ['wavelength', 'colour_cue'])
+  registerBot(id, (game, rng, isConnected) => {
+    const g = game as AimState;
+    const giver = g.order[g.turn % g.order.length];
+    if (g.stage === 'setup' || g.stage === 'table')
+      return [{ playerId: HOST_ID, action: { type: 'next', turn: g.turn } }];
+    if (g.stage === 'clue')
+      return isConnected(giver)
+        ? [{ playerId: giver, action: { type: 'clue', turn: g.turn, text: nonsense(rng) } }]
+        : [];
+    if (g.stage !== 'guess') return [];
+    const near = (spread: number) => Math.round((rng() - 0.5) * 2 * spread);
+    const clamp = (v: number, max: number) => Math.min(max, Math.max(0, v));
+    return g.playerIds
+      .filter((p) => p !== giver && isConnected(p) && !(p in g.guesses) && rng() < 0.7)
+      .map((playerId) => ({
+        playerId,
+        action: {
+          type: 'guess',
+          turn: g.turn,
+          guess:
+            id === 'wavelength'
+              ? clamp(g.target + near(35), 100)
+              : clamp(Math.floor(g.target / COLS) + near(4), ROWS - 1) * COLS +
+                clamp((g.target % COLS) + near(4), COLS - 1),
+        },
+      }));
+  });
 
 registerBot('clue', (game, rng, isConnected) => {
   const g = game as ClueState;

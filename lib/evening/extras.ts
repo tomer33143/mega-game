@@ -1,7 +1,7 @@
 import { paidPlaces } from '@/lib/economy';
 
 /**
- * Milestone 6 "addictive extras": near misses, win streaks, audience bets and
+ * Milestone 6 "addictive extras": near misses, audience bets and
  * head-to-head challenges. Types and pure helpers only; the state machine in
  * evening.ts drives them.
  */
@@ -29,8 +29,6 @@ export interface AudienceBet {
 }
 
 export interface EveningExtras {
-  /** Consecutive games each player finished with a profit. */
-  streaks: Record<string, number>;
   /** Challenges of the current game. */
   challenges: Challenge[];
   /** Audience bets of the current game (players who did not bet on it). */
@@ -51,7 +49,7 @@ export interface ExtrasResult {
 }
 
 export function emptyExtras(): EveningExtras {
-  return { streaks: {}, challenges: [], audience: {}, audienceClosesAt: null };
+  return { challenges: [], audience: {}, audienceClosesAt: null };
 }
 
 export const challengePoolId = (gameNumber: number, c: Pick<Challenge, 'id'>) =>
@@ -91,17 +89,3 @@ export function computeNearMiss(
   }
   return [];
 }
-
-/** Profit this game → streak + 1; anything else (loss, no bet) → back to 0. */
-export function updateStreaks(
-  streaks: Readonly<Record<string, number>>,
-  playerIds: ReadonlyArray<string>,
-  net: Readonly<Record<string, number>>,
-): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const id of playerIds) out[id] = (net[id] ?? 0) > 0 ? (streaks[id] ?? 0) + 1 : 0;
-  return out;
-}
-
-/** A streak of 2+ wins sets the avatar on fire. */
-export const STREAK_ON_FIRE = 2;

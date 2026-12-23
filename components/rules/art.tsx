@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
+import { Dial } from '@/components/aim/Dial';
 import { GameIcon } from '@/components/games/GameIcon';
 import { GrabCardFace } from '@/components/grab/GrabCard';
 import { DieFace } from '@/components/liar/dice';
+import { cellName, cellOf, GRID } from '@/lib/games/aim/colour';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { TriplesCard } from '@/components/triples/TriplesCard';
 import styles from './Rules.module.css';
@@ -318,6 +320,80 @@ export const Art = {
           <i>🦁</i>
         </span>
         <span className={styles.caption}>🗳️ כולם מצביעים ביחד, בסתר</span>
+      </div>
+    );
+  },
+  // --- the aim games (stage 15) ---------------------------------------------------------
+  scaleTarget() {
+    return (
+      <div className={styles.scaleArt}>
+        <Dial scale={{ left: 'קר', right: 'לוהט', flip: false }} target={72} />
+      </div>
+    );
+  },
+  scaleGuesses() {
+    return (
+      <div className={styles.scaleArt}>
+        <Dial
+          scale={{ left: 'קר', right: 'לוהט', flip: false }}
+          target={72}
+          marks={[
+            { id: 'a', value: 70, color: '#ff5470', avatar: '🦊', points: 10 },
+            { id: 'b', value: 41, color: '#35c26b', avatar: '🐼', points: 0 },
+            { id: 'c', value: 80, color: '#4d8dff', avatar: '🦁', points: 7 },
+          ]}
+        />
+      </div>
+    );
+  },
+  clueWord(text: string, under: string) {
+    return function ClueWordArt() {
+      return (
+        <div className={`${styles.artCenter} ${styles.liftArt}`}>
+          <span className={styles.bubble}>{text}</span>
+          <span className={styles.caption}>{under}</span>
+        </div>
+      );
+    };
+  },
+  understood(all: boolean) {
+    return function UnderstoodArt() {
+      return (
+        <div className={`${styles.artCenter} ${styles.liftArt}`}>
+          <span className={styles.suspects}>
+            <i>🦊</i>
+            <i>🐼</i>
+            <i data-hit={all ? undefined : ''}>🦁</i>
+          </span>
+          <span className={styles.caption}>{all ? 'כולם הבינו = הכי טוב' : 'כולם חוץ מאחד'}</span>
+        </div>
+      );
+    };
+  },
+  colourCell() {
+    return (
+      <div className={styles.artCenter}>
+        <span className={styles.swatch} style={{ background: GRID[cellOf(4, 6)] }}>
+          {cellName(cellOf(4, 6))}
+        </span>
+      </div>
+    );
+  },
+  colourPatch() {
+    return (
+      <div className={styles.artCenter}>
+        <div className={styles.patch} dir="ltr">
+          {[4, 5, 6, 7, 8].flatMap((row) =>
+            [1, 2, 3, 4, 5, 6, 7].map((col) => {
+              const far = Math.max(Math.abs(col - 4), Math.abs(row - 6));
+              return (
+                <i key={`${row}:${col}`} style={{ background: GRID[cellOf(col, row)] }}>
+                  {[10, 7, 4, 2][far]}
+                </i>
+              );
+            }),
+          )}
+        </div>
       </div>
     );
   },

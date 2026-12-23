@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_CATALOG, type GameId } from '@/lib/evening/games';
+import { GAME_CATALOG, peopleOnly, type GameId } from '@/lib/evening/games';
 import { getBotModule, getGameEntry, getGameModule } from '@/lib/games/registry';
 import { driveBotsOnly } from './drive';
 import { hostPickGame, hostStartGame, startEvening, createEvening } from '@/lib/evening/evening';
@@ -13,8 +13,10 @@ describe('every game has a bot, or says why not', () => {
   it.each(PLAYABLE)('%s', (id) => {
     const reason = getGameEntry(id)!.noBot;
     expect(!!getBotModule(id)).toBe(!reason);
-    // The catalog says the same thing as the registry.
-    expect(GAME_CATALOG[id].botsSupported === false).toBe(!!reason);
+    // The catalog says the same thing as the registry: a game with no bot never seats one.
+    if (reason) expect(peopleOnly(id)).toBe(true);
+    // Social deduction is closed while a bot is in the room; elsewhere the bots just watch.
+    expect(GAME_CATALOG[id].botsSupported === false).toBe(reason === 'social_deduction');
   });
 });
 

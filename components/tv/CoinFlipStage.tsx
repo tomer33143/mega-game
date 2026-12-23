@@ -7,7 +7,7 @@ import { PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { PotPlaque } from './PotPile';
 import styles from './CoinFlipStage.module.css';
-import { FireAvatar } from './ExtrasTv';
+import { Avatar } from '@/components/avatar';
 
 // Three.js only on the client.
 const CoinScene = dynamic(() => import('./CoinScene').then((m) => m.CoinScene), { ssr: false });
@@ -17,7 +17,6 @@ interface CoinFlipStageProps {
   players: PublicPlayer[];
   pot: number;
   bets: Record<string, number>;
-  streaks?: Record<string, number>;
 }
 
 function useNow(ms = 200) {
@@ -59,7 +58,7 @@ function Confetti() {
   );
 }
 
-export function CoinFlipStage({ game, players, pot, bets, streaks = {} }: CoinFlipStageProps) {
+export function CoinFlipStage({ game, players, pot, bets }: CoinFlipStageProps) {
   const now = useNow();
   const [lowQuality, setLowQuality] = useState(false);
   const result = game.results[game.flip - 1] ?? null;
@@ -142,7 +141,7 @@ export function CoinFlipStage({ game, players, pot, bets, streaks = {} }: CoinFl
             >
               {isCorrect && <Confetti />}
               <div className={styles.avatar}>
-                <FireAvatar avatar={p.avatar} color={p.color} streak={streaks[p.id] ?? 0} />
+                <Avatar value={p.avatar} color={p.color} />
               </div>
               <div className={styles.name}>{p.name}</div>
               <div className={styles.score}>

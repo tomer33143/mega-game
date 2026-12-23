@@ -25,6 +25,7 @@ import { TriviaStage } from './trivia/TriviaStage';
 import { ClueStage } from './clue/ClueStage';
 import { ImpostorStage } from './detective/ImpostorStage';
 import { QuestionsStage } from './detective/QuestionsStage';
+import { AimStage } from './aim/AimStage';
 import { TriplesStage } from './triples/TriplesStage';
 import { GrabStage } from './grab/GrabStage';
 import { MiniStage } from './minigames/MiniStage';
@@ -38,6 +39,7 @@ import type {
   PublicClueState,
   PublicImpostorState,
   PublicQuestionsState,
+  PublicAimState,
   PublicGrabState,
   PublicLiarState,
   PublicYanivState,
@@ -53,7 +55,7 @@ import { PotPile, payoutLandAt } from './PotPile';
 import { useCountUp } from './BetReveal';
 import { FinalPodium } from './StageFx';
 import { CoinFlipStage } from './CoinFlipStage';
-import { AudienceStrip, ExtrasResults, FireAvatar } from './ExtrasTv';
+import { AudienceStrip, ExtrasResults } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
 import { ReactionLayer, TvFilm, WalletRace, WinBanner } from './ShowFx';
 import type { TvReaction } from './useEveningHost';
@@ -229,7 +231,6 @@ export function EveningStage({
   useEffect(() => {
     if (!canCancel) setConfirmExit(false);
   }, [canCancel]);
-  const streaks = pub.extras.streaks;
   const back = useWelcomeBack(players, pub.phase !== 'lobby' && pub.phase !== 'finished');
   const allAsleep = useAllAsleep(
     players.length > 0 &&
@@ -251,7 +252,7 @@ export function EveningStage({
           </span>
         )}
         <span className={styles.chipAvatar}>
-          <FireAvatar avatar={p?.avatar ?? '❔'} color={p?.color} streak={streaks[id] ?? 0} />
+          <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
         </span>
         <span className={styles.chipName}>{p?.name ?? id}</span>
         {children}
@@ -418,7 +419,6 @@ export function EveningStage({
                       joinUrl={joinUrl}
                       players={players}
                       wallets={pub.wallets}
-                      streaks={streaks}
                       onAddBot={onAddBot}
                       onRemoveBot={onRemoveBot}
                     />
@@ -468,7 +468,6 @@ export function EveningStage({
                     player={byId.get(id)}
                     mode={pub.table?.locked[id] ? 'locked' : 'choosing'}
                     wallet={pub.wallets[id]}
-                    streak={streaks[id] ?? 0}
                   />
                 ))}
               </div>
@@ -494,7 +493,6 @@ export function EveningStage({
                     player={byId.get(id)}
                     mode={pub.betting?.status[id] === 'locked' ? 'locked' : 'choosing'}
                     wallet={pub.wallets[id]}
-                    streak={streaks[id] ?? 0}
                   />
                 ))}
               </div>
@@ -512,7 +510,6 @@ export function EveningStage({
                     mode="revealed"
                     amount={pub.betting!.amounts![id]}
                     maxAmount={Math.max(1, ...Object.values(pub.betting!.amounts!))}
-                    streak={streaks[id] ?? 0}
                   />
                 ))}
               </div>
@@ -551,7 +548,6 @@ export function EveningStage({
                 }
                 pot={pub.betting?.pot ?? 0}
                 bets={pub.betting?.amounts ?? {}}
-                streaks={streaks}
               />
             )}
 
@@ -607,6 +603,17 @@ export function EveningStage({
                 onHostAction={onHostGameAction}
               />
             )}
+
+            {pub.phase === 'playing' &&
+              (pub.game?.kind === 'wavelength' || pub.game?.kind === 'colour_cue') && (
+                <AimStage
+                  key={pub.gameNumber}
+                  kind={pub.game.kind}
+                  view={pub.game.view as PublicAimState}
+                  players={players}
+                  onHostAction={onHostGameAction}
+                />
+              )}
 
             {pub.phase === 'playing' && pub.game?.kind === 'triples' && (
               <TriplesStage
@@ -771,10 +778,9 @@ export function EveningStage({
                                   {group.length > 1 ? ' (תיקו)' : ''}
                                 </td>
                                 <td>
-                                  <FireAvatar
-                                    avatar={byId.get(id)?.avatar ?? '❔'}
+                                  <Avatar
+                                    value={byId.get(id)?.avatar ?? '❔'}
                                     color={byId.get(id)?.color}
-                                    streak={streaks[id] ?? 0}
                                   />{' '}
                                   {nameOf(id)}
                                   {result.potWinnerId === id ? ' 👑' : ''}

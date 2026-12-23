@@ -14,6 +14,11 @@ export interface CategoryDefinition {
   betting: boolean;
   /** One line under the row title on the TV picker. */
   tagline: string;
+  /**
+   * Stage 15: reading people is the whole game, so bots never play in this category:
+   * they sit and watch (a game may say so for itself too, `GameDefinition.noBots`).
+   */
+  noBots?: boolean;
 }
 
 export const CATEGORIES: Readonly<Record<CategoryId, CategoryDefinition>> = {
@@ -60,14 +65,16 @@ export const CATEGORIES: Readonly<Record<CategoryId, CategoryDefinition>> = {
     betting: false,
     tagline: 'ג׳ויסטיק בטלפון, זירה בטלוויזיה',
   },
-  // Stage 13: secret roles, talking and voting. People only, no bots.
+  // Stage 13: secret roles, talking and voting. Stage 15: and guessing how a friend thinks.
+  // The id is historic (backups and worlds use it); on the screens it is "משחקי חברה".
   detective: {
     id: 'detective',
-    name: 'משחקי בלשים',
-    emoji: '🔎',
+    name: 'משחקי חברה',
+    emoji: '💬',
     color: '#ff4d6d',
     betting: false,
-    tagline: 'מישהו כאן לא כמו כולם. מי?',
+    tagline: 'כמה טוב אתם קוראים אחד את השני?',
+    noBots: true,
   },
 };
 

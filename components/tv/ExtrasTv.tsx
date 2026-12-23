@@ -8,34 +8,6 @@ import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
 const chips = (n: number) => n.toLocaleString('he-IL');
 type ById = Map<string, PublicPlayer>;
 
-/** Avatar that bursts into flames on a 2+ win streak. */
-export function FireAvatar({
-  avatar,
-  color,
-  streak,
-  className,
-}: {
-  avatar: string;
-  color?: string;
-  streak: number;
-  className?: string;
-}) {
-  const onFire = streak >= 2;
-  return (
-    <span
-      className={`${styles.fireAvatar} ${className ?? ''}`}
-      data-fire={onFire ? '' : undefined}
-      title={onFire ? `${streak} ניצחונות ברצף` : undefined}
-    >
-      {onFire && <span className={styles.flames} aria-hidden />}
-      <span className={styles.face}>
-        <Avatar value={avatar} color={color} />
-      </span>
-      {onFire && <span className={styles.streakTag}>🔥×{streak}</span>}
-    </span>
-  );
-}
-
 const name = (byId: ById, id: string) => <PlayerTag player={byId.get(id)} />;
 
 /** Audience bets of the current game (who bet on whom). */

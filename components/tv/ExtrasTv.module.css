@@ -1,50 +1,3 @@
-/* --- burning avatar (win streak) ---------------------------------------- */
-
-.fireAvatar {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-}
-
-.face {
-  position: relative;
-  z-index: 1;
-}
-
-.fireAvatar[data-fire] .face {
-  filter: drop-shadow(0 0 10px #ff8a1f) drop-shadow(0 0 22px #ff3b1f);
-  animation: heat 0.4s ease-in-out infinite alternate;
-}
-
-.flames {
-  position: absolute;
-  inset: -45% -30% -10%;
-  border-radius: 50% 50% 40% 40%;
-  background:
-    radial-gradient(ellipse at 50% 90%, rgba(255, 240, 160, 0.9) 0%, transparent 35%),
-    radial-gradient(ellipse at 30% 75%, #ff8a1f 0%, transparent 45%),
-    radial-gradient(ellipse at 70% 70%, #ff3b1f 0%, transparent 45%),
-    radial-gradient(ellipse at 50% 40%, rgba(255, 46, 46, 0.7) 0%, transparent 60%);
-  filter: blur(4px);
-  mix-blend-mode: screen;
-  animation: burn 0.35s ease-in-out infinite alternate;
-  transform-origin: 50% 100%;
-}
-
-.streakTag {
-  position: absolute;
-  bottom: -0.55em;
-  inset-inline-end: -0.9em;
-  z-index: 2;
-  font-size: 0.32em;
-  font-weight: 900;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ff4d2e, #ffb800);
-  color: #2a0c00;
-  white-space: nowrap;
-}
-
 /* --- duels / audience strips --------------------------------------------- */
 
 .strip {
@@ -153,23 +106,6 @@
 
 .duelResult {
   font-size: 1.15rem;
-}
-
-@keyframes heat {
-  to {
-    transform: translateY(-2px) scale(1.04);
-  }
-}
-
-@keyframes burn {
-  from {
-    transform: scaleY(0.9) skewX(-3deg);
-    opacity: 0.85;
-  }
-  to {
-    transform: scaleY(1.12) skewX(3deg);
-    opacity: 1;
-  }
 }
 
 @keyframes clash {

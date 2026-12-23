@@ -53,6 +53,7 @@ import {
   GameId,
   getPlayableGames,
   isBotId,
+  peopleOnly,
   unavailableReason,
   wheelPick,
 } from './games';
@@ -65,7 +66,6 @@ import {
   emptyExtras,
   ExtrasResult,
   isInChallenge,
-  updateStreaks,
 } from './extras';
 import { isWheelEligible, pickWheelPrize } from './wheel';
 
@@ -715,11 +715,9 @@ function enterDirectGame(
   // Stage 9: a phone asleep at the start only watches. If that leaves too few for the
   // game (someone dozed off on the rules screen), everyone plays as before.
   // Stage 10: a game for people only (Black Queen): the bots watch.
-  const { noBots, botsSupported } = GAME_CATALOG[gameId];
-  const allowed =
-    noBots || botsSupported === false
-      ? state.playerIds.filter((id) => !isBotId(id))
-      : state.playerIds;
+  const allowed = peopleOnly(gameId)
+    ? state.playerIds.filter((id) => !isBotId(id))
+    : state.playerIds;
   const awake = allowed.filter((id) => isConnected(id));
   const seats = awake.length > 0 && awake.length >= (mod?.minPlayers ?? 1) ? awake : allowed;
   const base: EveningState = {
@@ -825,6 +823,34 @@ export function splitPrize(
 }
 
 /**
+ * Stage 15: `total` by place, not by score. First of n gets weight n, last gets 1, and
+ * players who tie share the average of their places. What the rounding leaves goes one
+ * chip each to the largest fractions, so nothing is lost.
+ */
+export function splitPrizeByRank(
+  scores: Readonly<Record<string, number>>,
+  total: number,
+): Record<string, number> {
+  const ids = Object.keys(scores);
+  const n = ids.length;
+  if (!n || total <= 0) return Object.fromEntries(ids.map((id) => [id, 0]));
+  const sum = (n * (n + 1)) / 2;
+  const exact = ids.map((id) => {
+    const above = ids.filter((x) => scores[x] > scores[id]).length;
+    const tied = ids.filter((x) => scores[x] === scores[id]).length;
+    return (total * (n - above - (tied - 1) / 2)) / sum;
+  });
+  const out = exact.map(Math.floor);
+  const left = total - out.reduce((a, b) => a + b, 0);
+  ids
+    .map((_, i) => i)
+    .sort((a, b) => exact[b] - out[b] - (exact[a] - out[a]) || exact[b] - exact[a])
+    .slice(0, left)
+    .forEach((i) => out[i]++);
+  return Object.fromEntries(ids.map((id, i) => [id, out[i]]));
+}
+
+/**
  * Stage 11: `floorShare` of the prize is split equally among everyone first (rounded
  * down), and the rest by score (`splitPrize`).
  */
@@ -872,7 +898,11 @@ function finishDirectGame(
       outcome.prizePerPlayer !== undefined
         ? outcome.prizePerPlayer * participants.length
         : triviaPrizeTotal(participants.length);
-    payouts = splitPrizeWithFloor(scores, Math.floor(total * share), outcome.floorShare ?? 0);
+    const prize = Math.floor(total * share);
+    payouts =
+      outcome.split === 'rank'
+        ? splitPrizeByRank(scores, prize)
+        : splitPrizeWithFloor(scores, prize, outcome.floorShare ?? 0);
     economy = awardTriviaPrize(economy, payouts, now, {
       gameId: state.currentGame,
       gameNumber: state.gameNumber,
@@ -902,7 +932,6 @@ function finishDirectGame(
     economy,
     extras: {
       ...extras,
-      streaks: updateStreaks(extras.streaks, state.playerIds, net),
       audienceClosesAt: null,
     },
     phase: 'results',
@@ -1398,7 +1427,6 @@ export function finishGame(state: EveningState, ranking: Ranking, now: number): 
     round: settled.round,
     extras: {
       ...extras,
-      streaks: updateStreaks(extras.streaks, state.playerIds, settled.result.net),
       challenges: side.challenges,
       audienceClosesAt: null,
     },
@@ -1434,7 +1462,7 @@ export function rankByNet(net: Readonly<Record<string, number>>): string[][] {
 /**
  * A pure gambling game ended: each seated player's final stack goes back to the
  * wallet through cashOutTable (which throws if the chips do not add up).
- * Audience bets and duels are decided by profit; streaks count profit too.
+ * Audience bets and duels are decided by profit.
  */
 export function finishPureGame(
   state: EveningState,
@@ -1471,7 +1499,6 @@ export function finishPureGame(
     economy: side.economy,
     extras: {
       ...extras,
-      streaks: updateStreaks(extras.streaks, state.playerIds, net),
       challenges: side.challenges,
       audienceClosesAt: null,
     },

@@ -24,7 +24,6 @@ import {
   startEvening,
   tick,
   toWalletState,
-  updateStreaks,
 } from './index';
 
 const T0 = 1_700_000_000_000;
@@ -102,12 +101,6 @@ describe('M6 pure helpers', () => {
     // non-bettors do not count
     expect(computeNearMiss({ a: 10, c: 10 }, [['x'], ['a'], ['y'], ['c']])).toEqual(['c']);
     expect(computeNearMiss({ a: 10 }, [['a']])).toEqual([]);
-  });
-
-  it('streaks grow on profit and reset otherwise', () => {
-    const s1 = updateStreaks({}, ['a', 'b', 'c'], { a: 5, b: -5 });
-    expect(s1).toEqual({ a: 1, b: 0, c: 0 });
-    expect(updateStreaks(s1, ['a', 'b', 'c'], { a: 1, c: 3 })).toEqual({ a: 2, b: 0, c: 1 });
   });
 });
 

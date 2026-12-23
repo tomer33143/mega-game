@@ -875,6 +875,66 @@ function TwoQuestions() {
   );
 }
 
+/** אורך גל: a dial between two ends, open on its target. */
+function WaveDial() {
+  const slice = (from: number, to: number, r: number) => {
+    const p = (deg: number) => {
+      const a = ((180 - deg) * Math.PI) / 180;
+      return `${32 + Math.cos(a) * r} ${46 - Math.sin(a) * r}`;
+    };
+    return `M 32 46 L ${p(from)} A ${r} ${r} 0 0 1 ${p(to)} Z`;
+  };
+  return (
+    <>
+      <path d="M4 46 a28 28 0 0 1 56 0 z" fill="#1d2a63" stroke="#fff" strokeWidth="2" />
+      <path d={slice(88, 152, 26)} fill="#1fa06e" />
+      <path d={slice(100, 140, 26)} fill="#ffc53d" />
+      <path d={slice(112, 128, 26)} fill="#fff" />
+      <path d="M32 46 L20 23" stroke="#ff3d6e" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="32" cy="46" r="7" fill="#ff3d6e" stroke="#fff" strokeWidth="2" />
+      <path d="M4 54 h20 M40 54 h20" stroke="#8fd0ff" strokeWidth="4" strokeLinecap="round" />
+    </>
+  );
+}
+
+/** רמז הצבע: a corner of the board, one square framed. */
+function ColourSquares() {
+  const colours = [
+    ['#ff8fa3', '#ffb04d', '#d8d84a', '#7ddc7a'],
+    ['#f2456a', '#f08000', '#a9ad00', '#22b04a'],
+    ['#b8286a', '#b05a00', '#6d7a00', '#00804f'],
+    ['#6b2f8f', '#3b4fc0', '#0077b0', '#006a6a'],
+  ];
+  return (
+    <>
+      <rect x="4" y="4" width="56" height="56" rx="9" fill="#0a0d18" />
+      {colours.flatMap((row, y) =>
+        row.map((c, x) => (
+          <rect
+            key={c}
+            x={7 + x * 12.7}
+            y={7 + y * 12.7}
+            width="11.7"
+            height="11.7"
+            rx="2"
+            fill={c}
+          />
+        )),
+      )}
+      <rect
+        x="18.5"
+        y="18.5"
+        width="14"
+        height="14"
+        rx="3"
+        fill="#f08000"
+        stroke="#fff"
+        strokeWidth="3.5"
+      />
+    </>
+  );
+}
+
 type Icon = { svg: () => React.ReactElement } | { emoji: string };
 
 export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
@@ -896,6 +956,8 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   trivia_mix: { emoji: '🔀' },
   impostor: { svg: ImpostorCards },
   impostor_questions: { svg: TwoQuestions },
+  wavelength: { svg: WaveDial },
+  colour_cue: { svg: ColourSquares },
   mafia: { emoji: '🔪' },
   clue: { svg: ClueBoard },
   triples: { svg: Triples },

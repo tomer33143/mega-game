@@ -64,7 +64,9 @@ export function TvBotAdd({
           🤖 + הוסף בוט
         </button>
       )}
-      {open && <p className={styles.note}>במשחקי בלשים אין בוטים: מסירים אותם כדי לשחק</p>}
+      {open && (
+        <p className={styles.note}>במשחקי חברה הבוטים רק צופים, ולאימפוסטר צריך להסיר אותם</p>
+      )}
     </div>
   );
 }

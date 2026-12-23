@@ -25,7 +25,7 @@ import { isRealtimeGame } from '@/lib/evening/games';
 import { triggerSuccessHaptic } from '@/lib/sound';
 import { BetTower, LockedTower } from './BetTower';
 import { CoinGuess } from './CoinGuess';
-import { AudienceBox, ExtrasResultLines, StreakBadge } from './ExtrasPhone';
+import { AudienceBox, ExtrasResultLines } from './ExtrasPhone';
 import { WheelPull, isPhonePrizeHidden } from './WheelPull';
 import { WalletCounter } from './WalletCounter';
 import { PokerPhone } from './PokerPhone';
@@ -34,6 +34,7 @@ import { CluePhone } from './CluePhone';
 import { TriplesPhone } from './TriplesPhone';
 import { ImpostorPhone } from './detective/ImpostorPhone';
 import { QuestionsPhone } from './detective/QuestionsPhone';
+import { AimPhone } from './aim/AimPhone';
 import { GrabPhone } from './GrabPhone';
 import { LiarPhone } from './LiarPhone';
 import { CheatPhone } from './cards/CheatPhone';
@@ -51,6 +52,8 @@ import type {
   PrivateTriplesState,
   PrivateImpostorState,
   PrivateQuestionsState,
+  PrivateAimState,
+  PublicAimState,
   PublicImpostorState,
   PublicQuestionsState,
   PublicClueState,
@@ -179,7 +182,6 @@ export function EveningPanel({
         <div className={styles.walletBar} style={{ borderColor: me.color }}>
           <span className={styles.who}>
             <PlayerTag player={me} />
-            <StreakBadge streak={evening.extras?.streaks[me.id] ?? 0} />
           </span>
           <WalletCounter balance={balance} />
         </div>
@@ -598,6 +600,19 @@ function PureGamePanel({
             ? (gamePrivate.view as PrivateQuestionsState)
             : null
         }
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'wavelength' || evening.game?.kind === 'colour_cue') {
+    const { kind } = evening.game;
+    return (
+      <AimPhone
+        kind={kind}
+        meId={meId}
+        view={evening.game.view as PublicAimState}
+        me={gamePrivate?.kind === kind ? (gamePrivate.view as PrivateAimState) : null}
         players={players}
         onAction={onAction}
       />

@@ -208,9 +208,3 @@ export function ExtrasResultLines({
     </div>
   );
 }
-
-/** "🔥×3" next to my name while I'm on a winning streak. */
-export function StreakBadge({ streak }: { streak: number }) {
-  if (streak < 2) return null;
-  return <span className={styles.streak}>🔥×{streak}</span>;
-}

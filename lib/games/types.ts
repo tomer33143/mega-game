@@ -76,6 +76,8 @@ export type GameOutcome =
        * participants first; the rest goes by score. Default 0.
        */
       floorShare?: number;
+      /** Stage 15: 'rank' pays by place, 1 weight less per place (default: by score). */
+      split?: 'score' | 'rank';
       stats?: Record<string, Record<string, number>>;
     };
 

@@ -582,3 +582,52 @@ export const QUESTIONS_ASLEEP_EXPLAIN_SECONDS = 30;
 /** Votes → who is out → everyone's question → (two seconds) → the impostor's question. */
 export const QUESTIONS_REVEAL_STEPS_SECONDS = [3, 5.5, 8.5] as const;
 export const QUESTIONS_REVEAL_SECONDS = 13;
+
+// --- Stage 15: the aim games (אורך גל, רמז הצבע): one clue, everyone guesses -------------
+/** Prize per participant, split by place (`splitPrizeByRank`). */
+export const AIM_PRIZE_PER_PLAYER = 200;
+/** Rounds (everyone gives one clue in each): 12 turns in all, at least one round. */
+export const AIM_TOTAL_TURNS = 12;
+export const AIM_MAX_ROUNDS = 3;
+/** The opening screen: the order of turns, and the host may change the rounds. */
+export const AIM_SETUP_SECONDS = 15;
+export const AIM_CLUE_SECONDS = 45;
+export const AIM_GUESS_SECONDS = 30;
+export const AIM_CLUE_MAX_WORDS = 3;
+export const AIM_CLUE_MAX_CHARS = 24;
+/** The clue giver's phone fell asleep: the turn passes after this. */
+export const AIM_ASLEEP_SECONDS = 8;
+/** "No clue, next one": how long it shows. */
+export const AIM_SKIP_SECONDS = 4;
+/** The reveal: every guess together, then the target, then the points; and when it ends. */
+export const AIM_REVEAL_STEPS_SECONDS = [1.1, 2.6] as const;
+export const AIM_REVEAL_SECONDS = 10;
+/** The full table between rounds, and at the end. */
+export const AIM_TABLE_SECONDS = 7;
+export const AIM_OVER_SECONDS = 12;
+/** A guess of this many points or more counts as a hit for the clue giver. */
+export const AIM_HIT_POINTS = 7;
+/** The most a clue giver gets in a turn. */
+export const AIM_CLUE_POINTS = 15;
+/** אורך גל, the distance on a scale of 0–100 → points. */
+export const WAVE_BANDS = [
+  { within: 4, points: 10 },
+  { within: 10, points: 7 },
+  { within: 18, points: 4 },
+  { within: 28, points: 2 },
+] as const;
+/** The target never sits right at an end. */
+export const WAVE_TARGET_MIN = 8;
+export const WAVE_TARGET_MAX = 92;
+/**
+ * אורך גל: a clue everyone gets is too easy and pays 0. 'hit' (strict): everyone got
+ * AIM_HIT_POINTS or more. 'bullseye' (soft): only when everyone got the full points.
+ */
+export const WAVE_TOO_EASY: 'hit' | 'bullseye' = 'hit';
+/** רמז הצבע, squares away (the larger of columns and rows) → points. */
+export const COLOUR_BANDS = [
+  { within: 0, points: 10 },
+  { within: 1, points: 7 },
+  { within: 2, points: 4 },
+  { within: 3, points: 2 },
+] as const;
