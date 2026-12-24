@@ -5,6 +5,14 @@
  * that stands gets a lit top, a darker front and a shadow on the floor below it.
  */
 
+let family = '';
+/** The page's own font (next/font gives it a made-up name, so "Heebo" is unknown to a canvas). */
+export function uiFont(): string {
+  if (!family && typeof document !== 'undefined')
+    family = getComputedStyle(document.body).fontFamily;
+  return family || 'system-ui, sans-serif';
+}
+
 const mixCache = new Map<string, string>();
 
 /** `amount` -1..1: toward black or toward white. Accepts #rgb / #rrggbb. */

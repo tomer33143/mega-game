@@ -8,7 +8,7 @@ import {
   SHOOTER_RELOAD_MS,
 } from '@/lib/economy/config';
 import type { DrawCtx } from './MiniStage';
-import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow } from './fx2d';
+import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont } from './fx2d';
 
 /**
  * Stage 11: the rooftop arena on a 2D canvas, the whole map on screen (no camera).
@@ -30,7 +30,7 @@ export const ABILITY_ICON: Record<ShooterAbility, string> = {
 
 const EMOJI = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
 /** Room left around the roof for the city, in arena units. */
-const PAD = { x: 34, top: 44, bottom: 66 };
+const PAD = { x: 34, top: 62, bottom: 58 };
 /** How high the bullets fly over the floor. */
 const GUN_Z = 21;
 
@@ -47,11 +47,16 @@ const bits = new Bits();
 const shake = new Shake();
 const falls = new Seen();
 const booms = new Seen();
+const strikes = new Seen();
+/** "+1" rising from whoever was hit, in the colour of the one who scored it. */
+let plus: Array<{ x: number; y: number; at: number; color: string }> = [];
 
 export function resetShooterFx() {
   bits.clear();
   falls.reset();
   booms.reset();
+  strikes.reset();
+  plus = [];
 }
 
 /** A box seen from the front and above: its front face, then its lit top. */
@@ -413,6 +418,16 @@ export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
     });
     shake.hit(6, now);
   });
+  strikes.each(cur.hits, now, (h) => {
+    plus.push({ x: h.x + (plus.length % 3) * 12 - 12, y: h.y, at: now, color: colorOf(h.by) });
+    bits.burst(now, h.x, h.y - 14, 12, ['#ffffff', '#ffe066', colorOf(h.by)], {
+      speed: 190,
+      up: 200,
+      size: 5,
+      life: 450,
+    });
+  });
+  plus = plus.filter((p) => now - p.at < 800);
   booms.each(cur.blasts, now, (b) => {
     const big = b.r > 60;
     bits.burst(now, b.x, b.y, big ? 40 : 8, ['#ffd34d', '#ff8a1f', '#ffffff'], {
@@ -522,8 +537,31 @@ export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = urgent ? '#ff6a6a' : '#ffe066';
-    g.font = '900 27px Heebo, system-ui, sans-serif';
+    g.font = `900 27px ${uiFont()}`;
     g.fillText(String(Math.ceil(leftS)), b.x, by + 2);
+  }
+
+  // --- whom a tap would shoot at: a dotted line on the floor, in the shooter's colour ------------
+  const spot = new Map(cur.players.map((p) => [p.id, p]));
+  for (const p of cur.players) {
+    const e = p.alive && p.aimId ? spot.get(p.aimId) : null;
+    if (!e || p.reloadUntil !== null) continue;
+    const a = Math.atan2(e.y - p.y, e.x - p.x);
+    const len = Math.min(150, Math.hypot(e.x - p.x, e.y - p.y) - 34);
+    if (len < 40) continue;
+    g.strokeStyle = colorOf(p.id);
+    g.globalAlpha = 0.75;
+    g.lineWidth = 4;
+    g.setLineDash([3, 13]);
+    g.lineCap = 'round';
+    g.lineDashOffset = -now / 28;
+    g.beginPath();
+    g.moveTo(p.x + Math.cos(a) * 32, p.y + 3 + Math.sin(a) * 26);
+    g.lineTo(p.x + Math.cos(a) * len, p.y + 3 + Math.sin(a) * len);
+    g.stroke();
+    g.setLineDash([]);
+    g.lineCap = 'butt';
+    g.globalAlpha = 1;
   }
 
   // --- cover and people, from back to front -------------------------------------------------------
@@ -553,7 +591,7 @@ export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
         // A little bigger than the engine's circle, so they read from the couch.
         g.save();
         g.translate(x, y);
-        g.scale(1.25, 1.25);
+        g.scale(1.55, 1.55);
         drawPerson(g, p, 0, 0, moving, color, now);
         g.restore();
         g.globalAlpha = 1;
@@ -577,7 +615,7 @@ export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
 
   // The magazine under each character (always on top): pips, or the reload arc.
   for (const { x, y, p } of labels) {
-    const ry = y + PLAYER_R + 16;
+    const ry = y + PLAYER_R + 21;
     if (p.reloadUntil !== null) {
       const prog = 1 - Math.max(0, Math.min(1, (p.reloadUntil - now) / SHOOTER_RELOAD_MS));
       g.lineWidth = 6;
@@ -687,6 +725,22 @@ export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
     if (age < 220) stampGlow(g, '#ffe6b0', b.x, b.y, b.r * 1.8, 1 - age / 220);
   }
   bits.draw(g, now);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.direction = 'ltr';
+  g.font = `900 40px ${uiFont()}`;
+  g.lineJoin = 'round';
+  for (const p of plus) {
+    const k = (now - p.at) / 800;
+    g.globalAlpha = Math.min(1, (1 - k) * 2);
+    g.lineWidth = 9;
+    g.strokeStyle = 'rgba(30,5,30,0.9)';
+    g.strokeText('+1', p.x, p.y - 62 - k * 46);
+    g.fillStyle = shade(p.color, 0.35);
+    g.fillText('+1', p.x, p.y - 62 - k * 46);
+  }
+  g.globalAlpha = 1;
+  g.direction = 'inherit';
 
   // The front parapet, nearest to us.
   g.fillStyle = '#ffd0a4';
@@ -704,8 +758,9 @@ export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
   const fs = Math.max(13, Math.min(24, ch / 42));
   for (const { x, y, p } of labels) {
     const sx = ox + x * z;
-    const sy = oy + (y - PLAYER_R - 48) * z;
-    g.font = `800 ${fs}px Heebo, Assistant, system-ui, sans-serif`;
+    // Over the head, and never above the top of the screen.
+    const sy = Math.max(fs * 1.7, oy + (y - PLAYER_R - 58) * z);
+    g.font = `800 ${fs}px ${uiFont()}`;
     const text =
       (p.asleep ? '💤 ' : '') + nameOf(p.id) + (p.ability ? ` ${ABILITY_ICON[p.ability]}` : '');
     g.lineWidth = 4;

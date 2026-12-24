@@ -128,7 +128,7 @@ export const shooterBot: BotModule<
         Math.atan2(ty - self.y, tx - self.x) + deg((rng() * 2 - 1) * BOT_SHOOTER_AIM_NOISE[level]);
       ax = Math.round(Math.cos(a) * 100) / 100;
       ay = Math.round(Math.sin(a) * 100) / 100;
-      f = me.shots + (level === 'easy' ? 1 : 2);
+      f = me.shots + (level === 'shark' ? 2 : 1);
     }
     if (me.ability) {
       const use =

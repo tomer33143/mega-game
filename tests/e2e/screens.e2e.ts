@@ -161,6 +161,7 @@ function snapshots(): Shot[] {
     'snake',
     'shooter',
     'soccer',
+    'brawl',
     'impostor',
     'impostor_questions',
     'wavelength',

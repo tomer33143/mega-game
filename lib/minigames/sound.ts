@@ -1,9 +1,11 @@
 import type {
+  PublicBrawlWorld,
   PublicMiniState,
   PublicShooterWorld,
   PublicSnakeWorld,
   PublicSoccerWorld,
 } from '@/lib/protocol';
+import { BRAWL_PUNCH } from '@/lib/economy/config';
 import type { EffectName } from '@/lib/sound';
 import type { MusicFlavor } from '@/lib/sound/music';
 
@@ -15,7 +17,11 @@ export const MINI_SONG: Record<string, MusicFlavor> = {
   snake: 'arcade',
   shooter: 'rooftop',
   soccer: 'stadium',
+  brawl: 'ring',
 };
+
+/** A brawl punch that gets this far (the first tick of recovery) has missed. */
+const MISS_TICK = BRAWL_PUNCH.windup + BRAWL_PUNCH.active + 1;
 
 /** The last seconds of a round that tick. */
 const LAST_SECONDS = 10;
@@ -67,6 +73,25 @@ export function miniCues(prev: PublicMiniState, cur: PublicMiniState): EffectNam
     if (a.moment !== 'kickoff' && b.moment === 'kickoff') out.push('whistle');
     const dash = new Map(a.players.map((p) => [p.id, p.dashUntil]));
     if (b.players.some((p) => p.dashUntil > (dash.get(p.id) ?? Infinity))) out.push('dash');
+  } else if (cur.kind === 'brawl') {
+    const a = prev.world as PublicBrawlWorld;
+    const b = cur.world as PublicBrawlWorld;
+    if (a.moment !== b.moment) {
+      if (b.moment === 'fight') out.push('go', 'bell');
+      if (b.moment === 'table') out.push('bell', 'cheer');
+    }
+    if (b.moment !== 'fight' && b.moment !== 'table') return out;
+    const was = new Map(a.players.map((p) => [p.id, p]));
+    if (b.events.length && fresh(b.events, a.events)) out.push('ko');
+    if (fresh(b.hits, a.hits)) {
+      const top = b.hits.reduce((m, h) => Math.max(m, h.power), 0);
+      out.push('punch', ...(top > 26 ? ['blast' as const] : []));
+    } else if (
+      // The fist came out and met nobody.
+      b.players.some((p) => p.punch === MISS_TICK && (was.get(p.id)?.punch ?? 0) < MISS_TICK)
+    )
+      out.push('swing');
+    if (b.players.some((p) => p.dash > (was.get(p.id)?.dash ?? 0))) out.push('dash');
   }
   return out;
 }
@@ -77,6 +102,12 @@ export function clockCue(view: PublicMiniState, now: number): 'count' | number |
     const left = Math.ceil((view.countdownEnds - now) / 1000);
     return left >= 1 && left <= 3 ? 'count' : null;
   }
+  // Between brawl rounds: 3-2-1 again.
+  const w = view.kind === 'brawl' ? (view.world as PublicBrawlWorld | undefined) : undefined;
+  if (view.phase === 'play' && w) {
+    const left = Math.ceil((w.momentUntil - now) / 1000);
+    return w.moment === 'countdown' && left >= 1 && left <= 3 ? 'count' : null;
+  }
   if (view.phase === 'play') {
     const left = Math.ceil((view.endsAt - now) / 1000);
     return left >= 1 && left <= LAST_SECONDS ? 1 - left / (LAST_SECONDS + 1) : null;
@@ -85,7 +116,13 @@ export function clockCue(view: PublicMiniState, now: number): 'count' | number |
 }
 
 /** The same sound no more often than this (many snakes eat at once). */
-const GAP_MS: Partial<Record<EffectName, number>> = { eat: 110, shot: 60, hit: 80, dash: 150 };
+const GAP_MS: Partial<Record<EffectName, number>> = {
+  eat: 110,
+  shot: 60,
+  hit: 80,
+  dash: 150,
+  swing: 90,
+};
 
 /** Plays the round while the TV draws it: call once a frame. */
 export class MiniSound {
@@ -108,7 +145,9 @@ export class MiniSound {
         }
     }
     const cue = clockCue(view, now);
-    const end = view.phase === 'countdown' ? view.countdownEnds : view.endsAt;
+    const ring = view.kind === 'brawl' ? (view.world as PublicBrawlWorld | undefined) : undefined;
+    const end =
+      view.phase === 'countdown' ? view.countdownEnds : (ring?.momentUntil ?? view.endsAt);
     const second = cue === null ? '' : `${view.phase}:${Math.ceil((end - now) / 1000)}`;
     if (second && second !== this.second) {
       if (cue === 'count') this.out.effect('count');
@@ -116,7 +155,7 @@ export class MiniSound {
     }
     this.second = second;
     if (view.phase !== 'play' || now < this.ambientAt) return;
-    if (view.kind === 'soccer') {
+    if (view.kind === 'soccer' || view.kind === 'brawl') {
       // The stand never stops talking.
       this.ambientAt = now + 4000;
       this.out.effect('murmur');

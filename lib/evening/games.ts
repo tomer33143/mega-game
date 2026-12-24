@@ -29,6 +29,7 @@ export type GameId =
   | 'snake'
   | 'shooter'
   | 'soccer'
+  | 'brawl'
   | 'impostor'
   | 'impostor_questions'
   | 'wavelength'
@@ -288,6 +289,18 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     realtime: true,
     minPlayers: 4,
     blurb: 'אדומים נגד כחולים: בועטים, מוסרים וחוטפים',
+  },
+  // Stage 16: a round arena in the air; the more percent, the farther you fly.
+  brawl: {
+    id: 'brawl',
+    name: 'זירת מכות',
+    emoji: '🥊',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    realtime: true,
+    minPlayers: 2,
+    blurb: 'מכה, דאש, ומעיפים את כולם מהזירה',
   },
   grab: {
     id: 'grab',

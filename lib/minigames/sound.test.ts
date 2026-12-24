@@ -39,6 +39,26 @@ describe('mini game sounds', () => {
     expect(miniCues(pit(3, false), pit(10))).toEqual([]);
   });
 
+  it('hears the brawl: the bell, a punch, a miss and a fall', () => {
+    const ring = (o: object, p: object = {}) =>
+      view({
+        kind: 'brawl',
+        world: {
+          moment: 'fight',
+          events: [],
+          hits: [],
+          players: [{ id: 'a', punch: 0, dash: 0, ...p }],
+          ...o,
+        },
+      });
+    expect(miniCues(ring({ moment: 'countdown' }), ring({}))).toEqual(['go', 'bell']);
+    expect(miniCues(ring({}), ring({ hits: [{ at: 5, power: 12 }] }))).toEqual(['punch']);
+    expect(miniCues(ring({}), ring({ hits: [{ at: 5, power: 40 }] }))).toEqual(['punch', 'blast']);
+    expect(miniCues(ring({}, { punch: 6 }), ring({}, { punch: 7 }))).toEqual(['swing']);
+    expect(miniCues(ring({}), ring({ events: [{ at: 9 }] }))).toEqual(['ko']);
+    expect(miniCues(ring({}), ring({}, { dash: 5 }))).toEqual(['dash']);
+  });
+
   it('counts each second once', () => {
     const heard: string[] = [];
     const s = new MiniSound({ effect: (n) => heard.push(n), tick: () => heard.push('tick') });

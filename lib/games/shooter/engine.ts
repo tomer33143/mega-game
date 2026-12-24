@@ -1,19 +1,27 @@
 import {
-  MINI_RESPAWN_SECONDS,
   SHOOTER_ABILITY_EVERY_S,
+  SHOOTER_AIM_BEHIND,
+  SHOOTER_AIM_LEAD,
+  SHOOTER_AIM_RANGE,
+  SHOOTER_AIM_SNAP_DEG,
   SHOOTER_ARENA,
   SHOOTER_BOMB_SECONDS,
   SHOOTER_BULLET_SPEED,
   SHOOTER_FIRE_GAP_MS,
+  SHOOTER_HIT_PAD,
   SHOOTER_HP,
   SHOOTER_IMMUNE_MS,
   SHOOTER_MAGAZINE,
+  SHOOTER_REFILL_MS,
   SHOOTER_RELOAD_MS,
+  SHOOTER_RESPAWN_SECONDS,
+  SHOOTER_REST_MS,
   SHOOTER_RICOCHET_SECONDS,
   SHOOTER_SPEED,
 } from '@/lib/economy/config';
 import { isBotId } from '@/lib/evening/games';
 import {
+  BTN_A,
   circleRect,
   dist2,
   isAsleepInput,
@@ -24,20 +32,23 @@ import {
   STEP_MS,
   StepRandom,
   sweepRect,
+  wrapAngle,
 } from '@/lib/minigames/core';
-import type { ShooterAbility } from '@/lib/protocol/minigames';
+import type { MiniHit, ShooterAbility } from '@/lib/protocol/minigames';
 import { shooterArena, shooterMap, ShooterMap } from './map';
 
 /**
  * Stage 11: the shooter's world, one fixed tick at a time (`stepShooter`).
  *
  * Top-down on one fixed map. Walking speed follows the joystick; the facing follows
- * the walk and stays when the stick is let go. A shot goes where the player aims
- * (dragging out of the fire button), or straight ahead. The host owns every bullet
- * (swept against walls and players, so a fast bullet never skips a thin wall).
- * Six in a magazine, 2 s to reload, 3 life points, 1.5 s blinking immunity after
- * coming back, at the spawn farthest from the living. An ability waits in the
- * centre every 12 s; one at a time, lost on death.
+ * the walk and stays when the stick is let go. A shot looks for somebody to hit by
+ * itself (`aimAt`): the nearest enemy in sight, or, when the player drags to aim, the
+ * one closest to that line; with nobody there it goes straight. Holding the button
+ * keeps firing. The host owns every bullet (swept against walls and players, so a fast
+ * bullet never skips a thin wall). Bullets come back while resting; an empty magazine
+ * reloads. Every hit on somebody else is a point (`hits`), every death costs one.
+ * Blinking immunity after coming back, at the spawn farthest from the living. An
+ * ability waits in the centre every 12 s; one at a time, lost on death.
  */
 
 export const PLAYER_R = 18;
@@ -64,6 +75,10 @@ export interface Shooter {
   ricochetUntil: number;
   kills: number;
   deaths: number;
+  /** Hits on others: a point each (missing in old backups). */
+  hits?: number;
+  /** The last bullet that came back while resting. */
+  refillAt?: number;
   /** Shots and ability uses handled (the input's counters are compared to these). */
   fDone: number;
   uDone: number;
@@ -112,6 +127,8 @@ export interface ShooterWorld {
   pickup: ShooterAbility | null;
   nextPickupAt: number;
   blasts: Array<{ x: number; y: number; at: number; r: number }>;
+  /** Hits of the last moment (missing in old backups). */
+  hits?: MiniHit[];
   events: Array<{ at: number; killer: string | null; victim: string; x: number; y: number }>;
 }
 
@@ -166,6 +183,7 @@ function born(
     respawnAt: null,
     ability: null,
     ricochetUntil: 0,
+    hits: prev?.hits ?? 0,
     kills: prev?.kills ?? 0,
     deaths: prev?.deaths ?? 0,
     fDone: prev?.fDone ?? 0,
@@ -221,6 +239,52 @@ export function lineOfSight(
   return !m.cover.some((c) => sweepRect(ax, ay, bx, by, c, 0) !== null);
 }
 
+/** Where a bullet from `p` should go to meet `e` (a little short of a perfect lead). */
+function leadOn(p: { x: number; y: number }, e: Aimable): number {
+  const t = (Math.hypot(e.x - p.x, e.y - p.y) / SHOOTER_BULLET_SPEED) * SHOOTER_AIM_LEAD;
+  return Math.atan2(e.y + (e.vy ?? 0) * t - p.y, e.x + (e.vx ?? 0) * t - p.x);
+}
+
+export interface Aimable {
+  id: string;
+  x: number;
+  y: number;
+  /** Walking speed, units per second. */
+  vx?: number;
+  vy?: number;
+}
+
+/**
+ * The aim help: whom a shot goes for, and in what direction. Without a drag (`aim` is
+ * null) the nearest in sight, one behind the back counts as farther; with a drag the
+ * one closest to the line, if it is close enough. Nobody: null.
+ */
+export function aimAt(
+  p: { x: number; y: number; dir: number },
+  enemies: Aimable[],
+  aim: number | null,
+  m: ShooterMap,
+): { id: string; dir: number } | null {
+  let best: { id: string; dir: number } | null = null;
+  let bestCost = Infinity;
+  for (const e of enemies) {
+    const d = Math.hypot(e.x - p.x, e.y - p.y);
+    if (d > SHOOTER_AIM_RANGE || d < 1) continue;
+    const straight = Math.atan2(e.y - p.y, e.x - p.x);
+    const off = Math.abs(wrapAngle(straight - (aim ?? p.dir)));
+    let cost: number;
+    if (aim === null) cost = d * (1 + (off / Math.PI) * (SHOOTER_AIM_BEHIND - 1));
+    else {
+      if (off > (SHOOTER_AIM_SNAP_DEG * Math.PI) / 180) continue;
+      cost = off;
+    }
+    if (cost >= bestCost || !lineOfSight(p.x, p.y, e.x, e.y, m)) continue;
+    bestCost = cost;
+    best = { id: e.id, dir: leadOn(p, e) };
+  }
+  return best;
+}
+
 export function stepShooter(
   world: ShooterWorld,
   inputs: Readonly<Record<string, RtInput>>,
@@ -236,6 +300,7 @@ export function stepShooter(
   const bombs: Bomb[] = [];
   const blasts = world.blasts.filter((b) => at - b.at < 900);
   const events = world.events.filter((e) => at - e.at < 4000);
+  const hits = (world.hits ?? []).filter((h) => at - h.at < 1200);
   let pickup = world.pickup;
   let nextPickupAt = world.nextPickupAt;
   const kill = new Map<string, string | null>();
@@ -244,6 +309,10 @@ export function stepShooter(
     if (!victim.alive || at < victim.immuneUntil || kill.has(victim.id)) return;
     victim.hp -= n;
     victim.hitAt = at;
+    if (by !== victim.id && players[by]) {
+      players[by].hits = (players[by].hits ?? 0) + 1;
+      hits.push({ at, by, to: victim.id, x: victim.x, y: victim.y, power: 1 });
+    }
     if (victim.hp <= 0) kill.set(victim.id, by);
   };
   const explode = (x: number, y: number, r: number, owner: string) => {
@@ -256,15 +325,37 @@ export function stepShooter(
     }
   };
 
+  // Who may be aimed at, and how fast they walk (from the last tick).
+  const targets: Aimable[] = Object.values(world.players)
+    .filter((e) => e.alive && at >= e.immuneUntil)
+    .map((e) => {
+      const i = inputs[e.id];
+      const walk = i && Math.hypot(i.x, i.y) > 0.08 ? SHOOTER_SPEED : 0;
+      const k = walk / Math.max(1, i ? Math.hypot(i.x, i.y) : 1);
+      return { id: e.id, x: e.x, y: e.y, vx: (i?.x ?? 0) * k, vy: (i?.y ?? 0) * k };
+    });
+
   // 1. Players: walk, face, shoot, use, pick up.
   for (const p of Object.values(players)) {
-    if (!p.alive) continue;
     const raw = inputs[p.id];
+    if (!p.alive) {
+      // Presses made while lying down do not become shots on the way back.
+      p.fDone = Math.max(p.fDone, raw?.f ?? 0);
+      p.uDone = Math.max(p.uDone, raw?.u ?? 0);
+      continue;
+    }
     const inp = isBotId(p.id) ? (raw ?? null) : liveInput(raw, at);
     p.asleep = !isBotId(p.id) && isAsleepInput(raw, at, Math.max(since, p.born));
     if (p.reloadUntil !== null && at >= p.reloadUntil) {
       p.ammo = SHOOTER_MAGAZINE;
       p.reloadUntil = null;
+    }
+    // Resting: bullets come back one by one.
+    if (p.reloadUntil === null && p.ammo < SHOOTER_MAGAZINE && at - p.lastShot > SHOOTER_REST_MS) {
+      if (at - (p.refillAt ?? 0) >= SHOOTER_REFILL_MS) {
+        p.ammo += 1;
+        p.refillAt = at;
+      }
     }
     if (inp) {
       const mag = Math.min(1, Math.hypot(inp.x, inp.y));
@@ -276,17 +367,24 @@ export function stepShooter(
         // One axis at a time: slide along walls.
         if (!blocked(M, nx, p.y, PLAYER_R)) p.x = nx;
         if (!blocked(M, p.x, ny, PLAYER_R)) p.y = ny;
-        p.dir = Math.atan2(inp.y, inp.x);
+        // Right after a shot they still look where they fired.
+        if (at - p.lastShot > 220) p.dir = Math.atan2(inp.y, inp.x);
       }
       const aiming = Math.hypot(inp.ax ?? 0, inp.ay ?? 0) > 0.3;
-      const aim = aiming ? Math.atan2(inp.ay ?? 0, inp.ax ?? 0) : p.dir;
+      const drag = aiming ? Math.atan2(inp.ay ?? 0, inp.ax ?? 0) : null;
+      // The bots aim for themselves (with their own mistakes); people get help.
+      const foes = targets.filter((e) => e.id !== p.id);
+      const helped = () => (isBotId(p.id) ? null : aimAt(p, foes, drag, M)?.dir) ?? drag ?? p.dir;
       // Shots: a counter, so a lost packet never loses one.
       const f = inp.f ?? p.fDone;
-      if (f > p.fDone) {
-        if (p.reloadUntil !== null || p.ammo <= 0) p.fDone = f;
+      // Held: keeps firing.
+      const held = (inp.b & BTN_A) !== 0;
+      if (f > p.fDone || held) {
+        if (p.reloadUntil !== null || p.ammo <= 0) p.fDone = Math.max(p.fDone, f);
         else if (at - p.lastShot < SHOOTER_FIRE_GAP_MS) p.fDone = Math.max(p.fDone, f - 2);
         else {
-          p.fDone += 1;
+          const aim = helped();
+          if (f > p.fDone) p.fDone += 1;
           p.dir = aim;
           p.lastShot = at;
           p.ammo -= 1;
@@ -313,7 +411,7 @@ export function stepShooter(
         if (a === 'heal') p.hp = SHOOTER_HP;
         else if (a === 'ricochet') p.ricochetUntil = at + SHOOTER_RICOCHET_SECONDS * 1000;
         else if (a === 'missile')
-          missiles.push({ x: p.x, y: p.y, dir: aim, owner: p.id, seat: p.seat, travelled: 0 });
+          missiles.push({ x: p.x, y: p.y, dir: helped(), owner: p.id, seat: p.seat, travelled: 0 });
         else if (a === 'bomb')
           bombs.push({
             x: r1(p.x),
@@ -384,7 +482,10 @@ export function stepShooter(
     let bestT = Infinity;
     for (const p of Object.values(players)) {
       if (!p.alive || p.id === b.owner || at < p.immuneUntil) continue;
-      if (pointSegDist2(p.x, p.y, b.x, b.y, ex, ey) < (PLAYER_R + BULLET_R) ** 2) {
+      if (
+        pointSegDist2(p.x, p.y, b.x, b.y, ex, ey) <
+        (PLAYER_R + BULLET_R + SHOOTER_HIT_PAD) ** 2
+      ) {
         const t = dist2(b.x, b.y, p.x, p.y);
         if (t < bestT) {
           bestT = t;
@@ -423,14 +524,14 @@ export function stepShooter(
     else bombs.push(b);
   }
 
-  // 5. The fallen: back in 3 s, their ability lost.
+  // 5. The fallen: back in 2 s, their ability lost.
   for (const [id, by] of kill) {
     const v = players[id];
     v.alive = false;
     v.hp = 0;
     v.ability = null;
     v.deaths += 1;
-    v.respawnAt = at + MINI_RESPAWN_SECONDS * 1000;
+    v.respawnAt = at + SHOOTER_RESPAWN_SECONDS * 1000;
     if (by && players[by] && by !== id) players[by].kills += 1;
     events.push({ at, killer: by, victim: id, x: v.x, y: v.y });
   }
@@ -454,6 +555,7 @@ export function stepShooter(
     pickup,
     nextPickupAt,
     blasts,
+    hits,
     events,
   };
 }

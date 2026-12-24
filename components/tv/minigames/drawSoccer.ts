@@ -1,7 +1,7 @@
 import type { PublicFootballer, PublicSoccerWorld, SoccerSide } from '@/lib/protocol';
 import { BALL_R, GOAL_DEPTH, PLAYER_R, POST_R } from '@/lib/games/soccer/engine';
 import type { DrawCtx } from './MiniStage';
-import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow } from './fx2d';
+import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont } from './fx2d';
 
 /**
  * Stage 12: the soccer pitch on a 2D canvas, the whole pitch on screen (no camera).
@@ -193,7 +193,7 @@ function drawPitch(
   g.fillRect(-MARGIN_X, by, W + MARGIN_X * 2, 26);
   g.fillStyle = 'rgba(255,255,255,0.5)';
   g.fillRect(-MARGIN_X, by, W + MARGIN_X * 2, 2.5);
-  g.font = '900 18px Heebo, system-ui, sans-serif';
+  g.font = `900 18px ${uiFont()}`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   const ads = ['מגה גיים', '⚽ גוֹל!', 'מגה גיים', '🔥 קדימה!'];
@@ -537,7 +537,7 @@ function drawPlayer(
 
   // Name under the player (a readable size on the TV, whatever the scale).
   const px = Math.max(18, 21 / Math.max(0.5, s));
-  g.font = `800 ${px}px Heebo, system-ui, sans-serif`;
+  g.font = `800 ${px}px ${uiFont()}`;
   g.textAlign = 'center';
   g.textBaseline = 'top';
   g.lineWidth = Math.max(3, px * 0.28);

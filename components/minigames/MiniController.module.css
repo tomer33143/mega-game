@@ -577,15 +577,21 @@
   pointer-events: none;
 }
 .kick::after,
-.dash::after {
+.dash::after,
+.punch::after,
+.fire::after,
+.ability::after {
   content: '';
   position: absolute;
   border-radius: 1.6rem;
 }
-.kick::after {
+.kick::after,
+.punch::after,
+.fire::after {
   inset: -1.8rem -1.2rem -1.2rem -1.3rem;
 }
-.dash::after {
+.dash::after,
+.ability::after {
   inset: -1.8rem -1.3rem -2rem -1.6rem;
 }
 /* Full screen was left in the middle of a round: back with one tap, the game goes on. */
@@ -602,4 +608,149 @@
   border-radius: 0.8rem;
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(0, 0, 0, 0.5);
+}
+
+/* Stage 16: brawl (a big punch, a dash above it) and what a hit feels like. */
+.punch {
+  position: relative;
+  width: 7.8rem;
+  height: 7.8rem;
+  font: inherit;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  direction: rtl;
+  background: radial-gradient(circle at 38% 24%, #fffb, transparent 42%), #ff3b4e;
+  box-shadow:
+    inset 0 -0.5rem 0.9rem rgba(110, 0, 30, 0.55),
+    0 0.55rem 0 #8a0f28,
+    0 1rem 1.6rem rgba(0, 0, 0, 0.55);
+  transition: scale 0.08s;
+}
+.punch span {
+  font-size: 2.8rem;
+  line-height: 1;
+}
+.punch small {
+  font-size: 0.95rem;
+  font-weight: 800;
+  margin-top: 0.15rem;
+}
+.punch[data-on],
+.fire[data-on] {
+  scale: 0.92;
+  filter: brightness(1.2);
+}
+/* The recovery: the ring fills again, and the next punch can come. */
+.punchArc {
+  fill: none;
+  stroke: #ffe066;
+  stroke-width: 5;
+  stroke-dasharray: 289 289;
+  transform: rotate(-90deg);
+  transform-origin: 50% 50%;
+  animation: punchBack linear both;
+}
+@keyframes punchBack {
+  from {
+    stroke-dashoffset: 289;
+    opacity: 0.45;
+  }
+  95% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+/* Out of the round, or its table: the controls step aside (they stay mounted). */
+.layer[data-idle] .stickZone,
+.layer[data-idle] .buttons {
+  opacity: 0;
+  pointer-events: none;
+}
+.outCover {
+  position: absolute;
+  inset: 20% 14% 14%;
+  direction: rtl;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  border-radius: 1.4rem;
+  background: rgba(20, 8, 44, 0.86);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.2),
+    0 0.5rem 0 #0a0418;
+  border: 2px solid var(--me);
+  text-align: center;
+  pointer-events: none;
+  z-index: 3;
+}
+.outCover[data-win] {
+  border-color: #ffd23f;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    0 0.5rem 0 #6b4a00,
+    0 0 2.4rem rgba(255, 210, 63, 0.45);
+}
+.outCover b {
+  font-size: 1.7rem;
+}
+.outCover small {
+  opacity: 0.75;
+}
+.outRow {
+  display: flex;
+  gap: 0.7rem;
+}
+.outRow i {
+  font-style: normal;
+  font-weight: 800;
+  padding: 0.35rem 0.9rem;
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.12);
+}
+.felt {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  animation: feltOut 0.45s ease-out both;
+}
+.felt[data-kind='hurt'] {
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(255, 30, 60, 0.75));
+}
+.felt b {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  translate: -50% 0;
+  font-size: 2.6rem;
+  color: #7cf2a8;
+  text-shadow: 0 0.15rem 0 rgba(0, 0, 0, 0.6);
+}
+@keyframes feltOut {
+  from {
+    opacity: 1;
+    transform: translateY(0.6rem);
+  }
+  to {
+    opacity: 0;
+    transform: none;
+  }
+}
+@media (max-height: 360px) {
+  .punch {
+    width: 6.6rem;
+    height: 6.6rem;
+  }
 }

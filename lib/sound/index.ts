@@ -73,6 +73,9 @@ export const EFFECT_NAMES = [
   'whistle',
   'goal',
   'murmur',
+  'punch',
+  'swing',
+  'bell',
 ] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
@@ -657,6 +660,23 @@ class SoundManager {
         // A boot on leather.
         this.blip({ freq: 210, endFreq: 62, duration: 0.13, gain: 0.5 });
         this.noise(0.05, 0.2, 1300, false, { band: 0.8 });
+        break;
+      case 'punch':
+        // A big glove: a thud with a slap on top.
+        this.blip({ freq: 190, endFreq: 48, duration: 0.17, gain: 0.6 });
+        this.noise(0.07, 0.4, 1500, false, { band: 0.8 });
+        this.blip({ freq: 520, endFreq: 140, duration: 0.06, gain: 0.16, type: 'square' });
+        break;
+      case 'swing':
+        this.noise(0.13, 0.17, 700, false, { band: 1.4, to: 2200, attack: 0.03 });
+        break;
+      case 'bell':
+        // The ringside bell, twice.
+        for (const d of [0, 0.2]) {
+          this.blip({ freq: 1244.5, duration: 0.7, gain: 0.13, delay: d });
+          this.blip({ freq: 3350, duration: 0.25, gain: 0.05, delay: d });
+          this.blip({ freq: 2090, duration: 0.4, gain: 0.05, type: 'triangle', delay: d });
+        }
         break;
       case 'tackle':
         this.noise(0.22, 0.32, 700, false, { band: 0.9, to: 260 });

@@ -17,6 +17,8 @@ import type { MiniPhase, PublicMiniState, MiniScoreRow } from '@/lib/protocol/mi
 /**
  * Stage 11: the round every realtime mini game shares, around its own world.
  *
+ * (Brawl plays its own rounds inside `play`: `playSeconds`, `isOver`, `share`.)
+ *
  *   ready (phones turn to landscape; everyone ready or 20 s)
  *   → countdown (3 s) → play (3 min of fixed ticks) → over (the final board, 4 s) → done
  *
@@ -55,6 +57,12 @@ export interface RealtimeSpec<W, WPub, Priv> {
   readySeconds?: number;
   /** How long the end screen stays (default `MINI_OVER_SECONDS`). */
   overSeconds?: number;
+  /** The longest play, seconds (default `MINI_ROUND_SECONDS`). */
+  playSeconds?: number;
+  /** The game ended by itself (brawl: the last round's table is over). */
+  isOver?(world: W): boolean;
+  /** The share of the prize an early exit pays (default: by time played). */
+  share?(world: W): number;
   /**
    * Other actions while waiting (soccer: pick a side, "split us"). `playerId` may be
    * the TV (`HOST_ID`). Returns the new world, or throws with a `code`.
@@ -143,7 +151,9 @@ export function makeRealtimeModule<W, WPub, Priv>(
     outcome(state): GameOutcome {
       const played =
         state.playedMs ?? (state.phase === 'over' || state.done ? MINI_ROUND_SECONDS * 1000 : 0);
-      const share = Math.min(1, played / (MINI_ROUND_SECONDS * 1000));
+      const share = spec.share
+        ? Math.max(0, Math.min(1, spec.share(state.world)))
+        : Math.min(1, played / (MINI_ROUND_SECONDS * 1000));
       return {
         kind: 'prize',
         scores: spec.prizeScores(state.world, state.playerIds),
@@ -224,7 +234,7 @@ export function tickRound<W, WPub, Priv>(
   if (s.phase === 'countdown') {
     if (now < s.countdownEnds) return s;
     const startedAt = s.countdownEnds;
-    const endsAt = startedAt + MINI_ROUND_SECONDS * 1000;
+    const endsAt = startedAt + (spec.playSeconds ?? MINI_ROUND_SECONDS) * 1000;
     s = {
       ...s,
       phase: 'play',
@@ -246,6 +256,7 @@ export function tickRound<W, WPub, Priv>(
     );
     if (r.world !== s.world || r.lastStepAt !== s.lastStepAt)
       s = { ...s, world: r.world, lastStepAt: r.lastStepAt };
+    if (spec.isOver?.(s.world) && s.endsAt > now) s = { ...s, endsAt: now };
     if (now >= s.endsAt)
       s = { ...s, phase: 'over', overUntil: now + (spec.overSeconds ?? MINI_OVER_SECONDS) * 1000 };
     else return s;

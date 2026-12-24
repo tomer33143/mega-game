@@ -43,7 +43,7 @@ import {
 import { isInputAction, STEP_MS, type InputAction } from '@/lib/minigames/core';
 import { HostLinks } from '@/lib/minigames/net/rtc';
 import { getGameModule } from '@/lib/games/registry';
-import { liteMiniView } from '@/lib/protocol/minigames';
+import { liteMiniView, type MiniHit } from '@/lib/protocol/minigames';
 import { pushFrame, resetFeed, setLinkInfo } from '@/components/minigames/feed';
 import { REACTION_SHOW_MS } from '@/lib/economy/config';
 import { HostRoomState } from '@/lib/host';
@@ -296,6 +296,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     // turns from "steal" into "kick"); everyone again once a second, in case one was lost.
     let holder: string | null = null;
     let hintAll = 0;
+    // Brawl and the roof: the phones feel each hit the moment it lands.
+    let hitAt = Date.now();
     const connectedOrGrace = (playerId: string) =>
       Date.now() - hostStartedAt.current < HOST_START_GRACE_MS || isConnected(playerId);
     const timer = setInterval(() => {
@@ -315,6 +317,17 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         const mod = getGameModule(game.kind!);
         if (mod) pushFrame(game, mod.publicView(game, now), game.lastStepAt ?? now);
         const links = linksRef.current;
+        const hits = (game as { world?: { hits?: MiniHit[] } }).world?.hits;
+        if (links && hits?.length) {
+          const top = hits[hits.length - 1].at;
+          if (top > hitAt)
+            for (const hit of hits)
+              if (hit.at > hitAt) {
+                links.sendTo(hit.by, ['h', 1]);
+                links.sendTo(hit.to, ['h', 2]);
+              }
+          hitAt = Math.max(hitAt, top);
+        }
         if (game.kind === 'soccer' && links) {
           const g = game as { world?: { ball?: { holder?: string | null } }; playerIds?: string[] };
           const h = g.world?.ball?.holder ?? null;

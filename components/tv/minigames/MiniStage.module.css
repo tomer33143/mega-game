@@ -44,6 +44,15 @@
 .hint {
   opacity: 0.7;
 }
+.shrink {
+  font-size: 1.15rem;
+  font-weight: 800;
+  opacity: 0.85;
+}
+.shrink[data-hot] {
+  color: #ff8a8f;
+  opacity: 1;
+}
 
 .main {
   flex: 1;
@@ -481,4 +490,9 @@
 .sumAssist {
   opacity: 0.8;
   font-size: 1rem;
+}
+
+/* Stage 16: the brawl arena uses the height of the pitch, with its cards beside it. */
+.stage[data-kind='brawl'] {
+  height: calc(min(100vh - 200px, 1000px) - var(--tv-safe-y, 0vh));
 }

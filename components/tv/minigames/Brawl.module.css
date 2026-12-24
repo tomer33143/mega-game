@@ -1,0 +1,161 @@
+/* Stage 16: the cards beside the brawl arena, the round's table and the final standings. */
+.cards {
+  margin: 0;
+  padding: 0.5rem;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 0;
+  border-radius: 1rem;
+  background: rgba(16, 10, 40, 0.82);
+  box-shadow: var(--bevel), var(--edge-sm);
+  overflow: clip;
+}
+.card {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.8rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c) 34%, #241748),
+    color-mix(in srgb, var(--c) 14%, #150c30)
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.2),
+    0 0.22rem 0 color-mix(in srgb, var(--c) 45%, #0a0518);
+  transition: opacity 0.3s;
+}
+.cards[data-many] {
+  gap: 0.35rem;
+}
+.cards[data-many] .card {
+  padding: 0.25rem 0.55rem;
+}
+.card[data-out] {
+  opacity: 0.55;
+}
+.face {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+.who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.who b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who small {
+  font-size: 0.85rem;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+.pct {
+  font-size: 1.65rem;
+  font-weight: 900;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+.outTag {
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.table {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 1rem 2rem;
+  background: rgba(6, 2, 20, 0.78);
+  text-align: center;
+  /* The winner stands alone in the light for a moment first. */
+  animation: fadeIn 0.4s 1.4s ease-out both;
+}
+.table[data-final] {
+  animation-delay: 0s;
+}
+.table h2 {
+  margin: 0;
+  font-size: 2.1rem;
+  font-weight: 900;
+}
+.table ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: min(100%, 46rem);
+}
+.table li {
+  display: grid;
+  grid-template-columns: 2.8rem auto minmax(0, 1fr) 4.5rem 4rem 4rem;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.45rem 1rem;
+  border-radius: 0.9rem;
+  font-size: 1.35rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c) 36%, #241748),
+    color-mix(in srgb, var(--c) 14%, #150c30)
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    0 0.3rem 0 color-mix(in srgb, var(--c) 45%, #0a0518);
+  animation: rowIn 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.table ol[data-many] {
+  gap: 0.35rem;
+}
+.table ol[data-many] li {
+  padding: 0.2rem 1rem;
+  font-size: 1.2rem;
+}
+.medal {
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.rowName {
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kos {
+  font-size: 1.1rem;
+  white-space: nowrap;
+}
+.gain {
+  color: #7cf2a8;
+}
+.total {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+.table small {
+  font-size: 1.05rem;
+  opacity: 0.8;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.95);
+  }
+}

@@ -1,6 +1,6 @@
 import type { PublicSnakeWorld } from '@/lib/protocol';
 import type { DrawCtx } from './MiniStage';
-import { Bits, Seen, Shake, canvasOf, disc, glow, shade, stampGlow } from './fx2d';
+import { Bits, Seen, Shake, canvasOf, disc, glow, shade, stampGlow, uiFont } from './fx2d';
 
 /**
  * Stage 11: the snake arena on a 2D canvas. The background (grid and glowing walls)
@@ -401,7 +401,7 @@ export function drawSnake(d: DrawCtx<PublicSnakeWorld>) {
   g.textAlign = 'center';
   g.textBaseline = 'bottom';
   const fs = Math.max(14, Math.min(26, ch / 38));
-  g.font = `800 ${fs}px Heebo, Assistant, system-ui, sans-serif`;
+  g.font = `800 ${fs}px ${uiFont()}`;
   for (const l of labels) {
     const sx = (l.x - cam.x) * cam.z + cw / 2;
     const sy = (l.y - cam.y) * cam.z + ch / 2 - (l.r + 8) * cam.z;

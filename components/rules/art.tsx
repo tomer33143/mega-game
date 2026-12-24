@@ -568,6 +568,89 @@ export const Art = {
       </div>
     );
   },
+  brawlPunch() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <path d="M10 34 V42 Q60 66 110 42 V34" fill="#3d2f78" />
+          <ellipse
+            cx="60"
+            cy="34"
+            rx="50"
+            ry="20"
+            fill="#7b69c8"
+            stroke="#7ae7ff"
+            strokeWidth="2"
+          />
+          <path d="M40 32 L66 20 A30 16 0 0 1 66 44 Z" fill="#fff" opacity="0.35" />
+          <circle cx="38" cy="30" r="9" fill="#ff8a1f" stroke="#1b1030" strokeWidth="1.5" />
+          <circle
+            className={styles.jab}
+            cx="48"
+            cy="31"
+            r="6"
+            fill="#ffd9a8"
+            stroke="#1b1030"
+            strokeWidth="1.5"
+          />
+          <g className={styles.knocked}>
+            <circle cx="70" cy="31" r="9" fill="#4da3ff" stroke="#1b1030" strokeWidth="1.5" />
+          </g>
+        </svg>
+      </div>
+    );
+  },
+  brawlPercent() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          {[
+            { y: 15, w: 26, p: '0%', c: '#ffffff' },
+            { y: 34, w: 52, p: '48%', c: '#ffe066' },
+            { y: 53, w: 84, p: '96%', c: '#ff5a5a' },
+          ].map((r, i) => (
+            <g key={r.p}>
+              <text x="2" y={r.y} direction="ltr" fontSize="11" fontWeight="900" fill={r.c}>
+                {r.p}
+              </text>
+              <path
+                className={styles.fly}
+                style={{ animationDelay: `${i * 0.25}s` }}
+                d={`M34 ${r.y - 4} h${r.w - 6}`}
+                stroke={r.c}
+                strokeWidth="3"
+                strokeDasharray="6 4"
+              />
+              <path d={`M${28 + r.w} ${r.y - 9} l8 5 l-8 5 z`} fill={r.c} />
+            </g>
+          ))}
+        </svg>
+      </div>
+    );
+  },
+  brawlShrink() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <ellipse cx="60" cy="30" rx="54" ry="24" fill="#4a3a92" />
+          <ellipse className={styles.warnRing} cx="60" cy="30" rx="54" ry="24" fill="#ff3b4e" />
+          <ellipse
+            cx="60"
+            cy="30"
+            rx="34"
+            ry="15"
+            fill="#7b69c8"
+            stroke="#ffe08a"
+            strokeWidth="2"
+            strokeDasharray="5 3"
+          />
+          <circle cx="50" cy="28" r="5" fill="#39d98a" stroke="#1b1030" />
+          <circle cx="70" cy="32" r="5" fill="#ffcc33" stroke="#1b1030" />
+        </svg>
+        <span className={styles.caption}>⚠️ אדום = נופל עוד רגע</span>
+      </div>
+    );
+  },
   shooterAbility() {
     return (
       <div className={styles.artCenter}>

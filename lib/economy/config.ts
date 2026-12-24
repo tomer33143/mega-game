@@ -457,20 +457,39 @@ export const SNAKE_FINAL_FOOD_MULT = 2;
 
 /**
  * Shooter: arena (a Tel Aviv rooftop), world units, up to 4 players; bigger with more
- * (`shooterArena`, up to ×1.35). Slowed down after the first test (it was only
- * shooting): slower walk and bullets you can dodge, fewer shots, one more life.
+ * (`shooterArena`, up to ×1.35). Stage 16: made easy to hit (the plan's first version
+ * was too hard): the shot finds the nearest enemy in sight by itself, bullets are
+ * bigger and faster, the button is held to keep firing, and every hit is a point.
  */
 export const SHOOTER_ARENA = { w: 1600, h: 900 } as const;
 /** Walking speed at a full joystick, units per second. */
-export const SHOOTER_SPEED = 165;
+export const SHOOTER_SPEED = 185;
 /** Bullets: speed, magazine, time between shots, reload. */
-export const SHOOTER_BULLET_SPEED = 600;
-export const SHOOTER_MAGAZINE = 5;
-export const SHOOTER_FIRE_GAP_MS = 380;
-export const SHOOTER_RELOAD_MS = 2400;
+export const SHOOTER_BULLET_SPEED = 760;
+export const SHOOTER_MAGAZINE = 8;
+export const SHOOTER_FIRE_GAP_MS = 260;
+export const SHOOTER_RELOAD_MS = 1400;
+/** Not shooting for this long, bullets come back one by one, this often. */
+export const SHOOTER_REST_MS = 900;
+export const SHOOTER_REFILL_MS = 260;
+/** How close to the middle of somebody a bullet already hits, beyond their body. */
+export const SHOOTER_HIT_PAD = 12;
+/**
+ * Aim help: a tap shoots at the nearest enemy in sight within this range (one behind the
+ * back counts as this much farther), a bit ahead of where they run; an aimed shot
+ * (dragged) bends to an enemy up to this many degrees off.
+ */
+export const SHOOTER_AIM_RANGE = 900;
+export const SHOOTER_AIM_BEHIND = 1.6;
+export const SHOOTER_AIM_LEAD = 0.85;
+export const SHOOTER_AIM_SNAP_DEG = 24;
+/** Points: a hit on somebody else (whoever takes the last life too), and a death. */
+export const SHOOTER_POINTS = { hit: 1, death: -1 } as const;
 /** Life points and the blinking immunity after coming back. */
-export const SHOOTER_HP = 4;
-export const SHOOTER_IMMUNE_MS = 1500;
+export const SHOOTER_HP = 5;
+export const SHOOTER_IMMUNE_MS = 1800;
+/** Back on the roof after dying, seconds (shorter than the snakes). */
+export const SHOOTER_RESPAWN_SECONDS = 2;
 /** A new ability appears in the centre this often (when the centre is empty). */
 export const SHOOTER_ABILITY_EVERY_S = 12;
 /** Bomb fuse and the ricochet's length, seconds. */
@@ -541,13 +560,65 @@ export const SOCCER_OVER_SECONDS = 12;
 /** Soccer bots decide more often than the other mini games (the ball is quick). */
 export const BOT_SOCCER_DECIDE_MS = 250;
 
+/**
+ * Brawl ("זירת מכות", stage 16). Units: a player's radius is 1; times in ticks are 1/30 s.
+ * Everything that sets the feel of a fight is here, in one place.
+ */
+export const BRAWL_ROUNDS = 5;
+/** Countdown before rounds 2–5, and the table after each round (seconds). */
+export const BRAWL_COUNTDOWN_SECONDS = 3;
+export const BRAWL_TABLE_SECONDS = 6.5;
+/** The final standings before the results (seconds). */
+export const BRAWL_OVER_SECONDS = 8;
+/** Walking speed (units per second), and the seconds to full speed and to a stop. */
+export const BRAWL_SPEED = 7;
+export const BRAWL_ACCEL_S = 0.15;
+export const BRAWL_BRAKE_S = 0.12;
+/** A punch: ticks of wind-up, of hitting and of recovery. */
+export const BRAWL_PUNCH = { windup: 4, active: 2, recovery: 7 } as const;
+/** Its reach from the middle of the puncher, half the arc (degrees), walking share meanwhile. */
+export const BRAWL_REACH = 2.2;
+export const BRAWL_ARC_DEG = 55;
+export const BRAWL_PUNCH_WALK = 0.35;
+/** Damage per hit (percent), its cap, and the push: base * (1 + percent / soft). */
+export const BRAWL_DAMAGE = 12;
+export const BRAWL_MAX_DAMAGE = 200;
+export const BRAWL_PUSH = 12;
+export const BRAWL_PUSH_SOFT = 50;
+/** How far a push carries: speed * this many seconds (it dies out exponentially). */
+export const BRAWL_PUSH_S = 0.35;
+/** No control after a hit: min(base + percent / per, max) ticks. */
+export const BRAWL_STUN = { base: 8, per: 8, max: 25 } as const;
+/** Both freeze for a moment on a hit: ticks at 0% and at 100% and more. */
+export const BRAWL_FREEZE = { min: 3, max: 5 } as const;
+/** Dash: units, ticks, cool down (ticks from its start), ticks after it without a punch. */
+export const BRAWL_DASH = { units: 5, ticks: 6, cooldown: 45, recovery: 3 } as const;
+/** A press this many ticks too early waits for its turn; an earlier one is dropped. */
+export const BRAWL_BUFFER_TICKS = 4;
+/** The arena's radius over the fight: [second, radius], straight lines between. */
+export const BRAWL_RADIUS: ReadonlyArray<readonly [number, number]> = [
+  [0, 14],
+  [25, 14],
+  [70, 6],
+  [90, 3],
+  [95, 0],
+];
+/** The edge that falls next blinks this long before (seconds). */
+export const BRAWL_WARN_SECONDS = 2;
+/** Whoever hit last gets the knockout if the fall comes within this (seconds). */
+export const BRAWL_CREDIT_SECONDS = 5;
+/** Points per knockout (on top of players − place). */
+export const BRAWL_KO_POINTS = 3;
+/** Brawl bots: a decision this often. */
+export const BOT_BRAWL_DECIDE_MS = 133;
+
 /** Mini-game bots: a decision this often (staggered between bots), and how late they see. */
 export const BOT_MINI_DECIDE_MS = 600;
 export const BOT_MINI_LAG_MS = 250;
 /** Snake bots look this many body lengths (segments) ahead, per level. */
 export const BOT_SNAKE_LOOKAHEAD = { easy: 8, normal: 15, shark: 15 } as const;
 /** Shooter bots: aim noise in degrees, per level. */
-export const BOT_SHOOTER_AIM_NOISE = { easy: 16, normal: 9, shark: 4.5 } as const;
+export const BOT_SHOOTER_AIM_NOISE = { easy: 24, normal: 15, shark: 8 } as const;
 
 // --- Stage 13: the detective games (אימפוסטר מילה, אימפוסטר שאלות) ---------------------
 /** Prize per participant. The winning side shares it. */

@@ -722,6 +722,58 @@ function Shooter() {
   );
 }
 
+/** Stage 16, זירת מכות: a red glove bursting out over a floating stone arena. */
+function Brawl() {
+  const star = (r1: number, r2: number) =>
+    Array.from({ length: 20 }, (_, i) => {
+      const a = (i * Math.PI) / 10;
+      const r = i % 2 ? r2 : r1;
+      return `${(33 + Math.cos(a) * r).toFixed(1)},${(25 + Math.sin(a) * r).toFixed(1)}`;
+    }).join(' ');
+  return (
+    <>
+      <defs>
+        <linearGradient id="gi-brawl-rock" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#6a57c0" />
+          <stop offset="1" stopColor="#2a1c5e" />
+        </linearGradient>
+        <radialGradient id="gi-brawl-glove" cx="0.35" cy="0.3" r="0.85">
+          <stop offset="0" stopColor="#ff9c96" />
+          <stop offset="0.4" stopColor="#ff3344" />
+          <stop offset="1" stopColor="#a30d26" />
+        </radialGradient>
+      </defs>
+      <path d="M4 45 L12 57 L24 55 L32 62 L42 55 L53 57 L60 45 Z" fill="url(#gi-brawl-rock)" />
+      <ellipse cx="32" cy="45" rx="28" ry="9" fill="#9583e6" stroke="#7ae7ff" strokeWidth="2" />
+      <polygon points={star(25, 16)} fill="#ffb300" />
+      <polygon points={star(20, 13)} fill="#fff3b0" />
+      {/* The glove: palm, thumb and cuff. */}
+      <path
+        d="M18 21 C18 9 29 5 38 8 C48 11 50 22 46 30 C43 36 36 38 28 36 L20 33 Z"
+        fill="url(#gi-brawl-glove)"
+        stroke="#5c0716"
+        strokeWidth="2"
+      />
+      <path
+        d="M22 25 C26 20 34 21 37 25 C38 29 32 31 27 30"
+        fill="#ff5263"
+        stroke="#5c0716"
+        strokeWidth="1.8"
+      />
+      <path d="M9 25 L20 20 L25 35 L14 40 Z" fill="#fff" stroke="#5c0716" strokeWidth="2" />
+      <path d="M12 32 L22 28" stroke="#ff3344" strokeWidth="2.4" />
+      <path
+        d="M27 12 C31 9 37 10 40 13"
+        stroke="#fff"
+        strokeOpacity="0.7"
+        strokeWidth="2.4"
+        fill="none"
+        strokeLinecap="round"
+      />
+    </>
+  );
+}
+
 function Soccer() {
   // A ball flying into a goal net over a striped pitch, a red and a blue player below.
   const pent = (cx: number, cy: number, r: number, rot: number) =>
@@ -970,6 +1022,7 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   snake: { svg: Snake },
   shooter: { svg: Shooter },
   soccer: { svg: Soccer },
+  brawl: { svg: Brawl },
 };
 
 /**

@@ -11,7 +11,7 @@ export type MiniPhase = 'ready' | 'countdown' | 'play' | 'over';
 
 export interface MiniScoreRow {
   id: string;
-  /** The game's score (snake: longest length; shooter: kills − deaths). */
+  /** The game's score (snake: longest length; shooter: hits − deaths; brawl: total points). */
   score: number;
   kills: number;
   deaths: number;
@@ -117,6 +117,8 @@ export interface PublicShooter {
   asleep: boolean;
   /** Host time of the last hit taken (a red flash). */
   hitAt: number;
+  /** Whom a tap would shoot at now (a small mark on the TV). */
+  aimId: string | null;
 }
 
 export interface PublicShooterWorld {
@@ -130,6 +132,7 @@ export interface PublicShooterWorld {
   pickup: ShooterAbility | null;
   nextPickupAt: number;
   blasts: Array<{ x: number; y: number; at: number; r: number }>;
+  hits: MiniHit[];
   events: Array<{ at: number; killer: string | null; victim: string; x: number; y: number }>;
   beat: number;
 }
@@ -144,6 +147,9 @@ export interface PrivateShooterState {
   ammo: number;
   reloadUntil: number | null;
   ability: ShooterAbility | null;
+  /** Hits on others, and the points: hits minus deaths. */
+  hits: number;
+  points: number;
   kills: number;
   deaths: number;
   /** Shots and ability uses the host has handled (the phone's counters start here). */
@@ -232,4 +238,93 @@ export interface PrivateSoccerState {
   now?: number;
 }
 
-export type PrivateMiniState = PrivateSnakeState | PrivateShooterState | PrivateSoccerState;
+// --- Brawl (stage 16) -------------------------------------------------------------------
+
+/** Between and inside its rounds: 3-2-1, the fight, the table of the round, all over. */
+export type BrawlMoment = 'countdown' | 'fight' | 'table' | 'done';
+
+export interface PublicBrawler {
+  id: string;
+  seat: number;
+  /** Plays this round (whoever fell asleep sits the next rounds out). */
+  inRound: boolean;
+  alive: boolean;
+  x: number;
+  y: number;
+  dir: number;
+  /** Speed of the push, units per second (spinning, how far they fall). */
+  kx: number;
+  ky: number;
+  moving: boolean;
+  /** Damage in percent: the higher, the farther the next hit sends them. */
+  pct: number;
+  /** Ticks into the punch (0: none): wind-up, hitting, recovery. */
+  punch: number;
+  /** Ticks left of the dash and when the next one is ready (host time). */
+  dash: number;
+  dashReadyAt: number;
+  stun: number;
+  freeze: number;
+  asleep: boolean;
+  /** When and where they fell this round. */
+  outAt: number | null;
+  place: number | null;
+  /** Knockouts this round, points this round (once out or the round is over), total. */
+  kos: number;
+  gained: number;
+  points: number;
+}
+
+export interface MiniHit {
+  at: number;
+  by: string;
+  to: string;
+  x: number;
+  y: number;
+  /** Brawl: the push; shooter: 1. */
+  power: number;
+}
+
+export interface PublicBrawlWorld {
+  round: number;
+  rounds: number;
+  moment: BrawlMoment;
+  momentUntil: number;
+  /** The arena now, and in `BRAWL_WARN_SECONDS` (the strip between them blinks). */
+  radius: number;
+  next: number;
+  /** Seconds into the fight. */
+  t: number;
+  players: PublicBrawler[];
+  hits: MiniHit[];
+  events: Array<{ at: number; killer: string | null; victim: string; x: number; y: number }>;
+  beat: number;
+}
+
+export interface PrivateBrawlState {
+  game: 'brawl';
+  phase: MiniPhase;
+  ready: boolean;
+  /** Standing in the arena. */
+  alive: boolean;
+  respawnAt: null;
+  inRound: boolean;
+  round: number;
+  rounds: number;
+  moment: BrawlMoment;
+  momentUntil: number;
+  pct: number;
+  dashReadyAt: number;
+  place: number | null;
+  kos: number;
+  gained: number;
+  points: number;
+  /** Presses of punch and dash the host has handled (the phone's counters start here). */
+  shots: number;
+  uses: number;
+  rank: number;
+  now?: number;
+}
+
+export type PrivateMiniState =
+  PrivateSnakeState | PrivateShooterState | PrivateSoccerState | PrivateBrawlState;

@@ -37,7 +37,14 @@ import {
   SNAKE_START_LEN,
   SNAKE_TURN_DEG,
 } from '@/lib/economy/config';
-import { newShooterWorld, PLAYER_R, ShooterWorld, stepShooter } from '@/lib/games/shooter/engine';
+import {
+  aimAt,
+  mapOf,
+  newShooterWorld,
+  PLAYER_R,
+  ShooterWorld,
+  stepShooter,
+} from '@/lib/games/shooter/engine';
 import { snakeModule } from '@/lib/games/snake/module';
 import { shooterModule } from '@/lib/games/shooter/module';
 import { shooterArena, shooterMap } from '@/lib/games/shooter/map';
@@ -326,6 +333,101 @@ describe('shooter', () => {
       if (w.bullets.some((b) => b.vx < 0)) bounced = true;
     }
     expect(bounced).toBe(true);
+  });
+  it('every hit is a point, also when somebody else finishes them; a death costs one', () => {
+    let w = arena([
+      { id: 'a', x: 300, y: 500 },
+      { id: 'b', x: 430, y: 500 },
+      { id: 'c', x: 430, y: 640 },
+    ]);
+    let at = T;
+    for (let i = 0; i < 400 && w.players.b.alive; i++) {
+      at += STEP_MS;
+      // a hits three times and stops; c finishes.
+      const f = Math.min(i, (w.players.a.hits ?? 0) >= 3 ? 0 : i);
+      w = stepShooter(
+        w,
+        live(
+          {
+            a: { seq: i, x: 0, y: 0, b: 0, f, ax: 1, ay: 0 },
+            c: { seq: i, x: 0, y: 0, b: 0, f: w.players.a.hits === 3 ? i : 0, ax: 0, ay: -1 },
+          },
+          at,
+        ),
+        at,
+        T,
+      );
+    }
+    expect(w.players.a.hits).toBe(3);
+    expect(w.players.a.kills).toBe(0);
+    expect(w.players.c.kills).toBe(1);
+    expect(w.players.c.hits).toBe(SHOOTER_HP - 3);
+    const s = shooterModule.start({
+      playerIds: ['a', 'b', 'c'],
+      now: T,
+      rng: seededRng(1),
+      finalGame: false,
+    });
+    const over = { ...s, phase: 'over' as const, world: w };
+    expect(shooterModule.outcome(over)).toMatchObject({
+      scores: { a: 3, b: 0, c: SHOOTER_HP - 3 },
+    });
+    const rows = (
+      shooterModule.publicView(over, at) as { board: Array<{ id: string; score: number }> }
+    ).board;
+    expect(rows.find((r) => r.id === 'b')!.score).toBe(-1);
+  });
+  it('a tap finds the nearest enemy in sight, even behind; a drag picks another', () => {
+    const w = arena([{ id: 'a', x: 300, y: 500 }]);
+    const M = mapOf(w);
+    const p = { x: 300, y: 500, dir: 0 };
+    const near = { id: 'near', x: 230, y: 500 };
+    const far = { id: 'far', x: 430, y: 500 };
+    expect(aimAt(p, [far, near], null, M)!.id).toBe('near');
+    expect(aimAt(p, [far, near], 0.3, M)!.id).toBe('far');
+    // Too far from the line, or behind a wall: no help.
+    expect(aimAt(p, [far, near], -Math.PI / 2, M)).toBeNull();
+    expect(aimAt({ x: 520, y: 540, dir: 0 }, [{ id: 'x', x: 640, y: 540 }], null, M)).toBeNull();
+    // Ahead of somebody who runs.
+    const run = aimAt(p, [{ ...far, vy: 185 }], null, M)!;
+    expect(run.dir).toBeGreaterThan(0.1);
+  });
+  it('holding the button keeps firing, and hits somebody who walks', () => {
+    let w = arena([
+      { id: 'a', x: 260, y: 640 },
+      { id: 'b', x: 480, y: 640, dir: 0 },
+    ]);
+    let at = T;
+    for (let i = 0; i < 75; i++) {
+      at += STEP_MS;
+      const y = i % 40 < 20 ? 1 : -1;
+      w = stepShooter(
+        w,
+        live({ a: { seq: i, x: 0, y: 0, b: BTN_A, f: 1 }, b: { seq: i, x: 0, y, b: 0 } }, at),
+        at,
+        T,
+      );
+    }
+    expect(w.players.a.hits).toBeGreaterThanOrEqual(3);
+  });
+  it('bullets come back while resting; presses while down are forgotten', () => {
+    let w = arena([{ id: 'a', x: 300, y: 500 }]);
+    w.players.a.ammo = 2;
+    w.players.a.lastShot = T;
+    let at = T;
+    for (let i = 0; i < 30 * 4; i++) {
+      at += STEP_MS;
+      w = stepShooter(w, live({ a: { seq: i, x: 0, y: 0, b: 0 } }, at), at, T);
+    }
+    expect(w.players.a.ammo).toBe(SHOOTER_MAGAZINE);
+    w.players.a.alive = false;
+    w.players.a.respawnAt = at + 500;
+    for (let i = 0; i < 30; i++) {
+      at += STEP_MS;
+      w = stepShooter(w, live({ a: { seq: 200 + i, x: 0, y: 0, b: 0, f: 5 } }, at), at, T);
+    }
+    expect(w.players.a.alive).toBe(true);
+    expect(w.players.a.ammo).toBe(SHOOTER_MAGAZINE);
   });
   it('heal brings back every life point; abilities are lost on death', () => {
     let w = arena([{ id: 'a', x: 300, y: 500 }]);

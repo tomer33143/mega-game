@@ -89,7 +89,10 @@ export interface PhoneLink {
 export async function openPhoneLink(opts: {
   sendOffer: (linkId: string, sdp: string) => void;
   onStatus: (s: LinkStatus) => void;
-  /** A hint from the TV on the link (soccer: `['b', 1]`, the ball is mine). */
+  /**
+   * A hint from the TV on the link: soccer `['b', 1]`, the ball is mine; the roof and
+   * brawl `['h', 1]`, I hit somebody, `['h', 2]`, somebody hit me.
+   */
   onHint?: (m: unknown[]) => void;
 }): Promise<PhoneLink | null> {
   if (!rtcSupported()) {
@@ -124,7 +127,7 @@ export async function openPhoneLink(opts: {
       const m = JSON.parse(String(e.data));
       if (Array.isArray(m) && m[0] === 'p' && dc.readyState === 'open')
         dc.send(JSON.stringify(['q', m[1]]));
-      else if (Array.isArray(m) && m[0] === 'b') opts.onHint?.(m);
+      else if (Array.isArray(m) && (m[0] === 'b' || m[0] === 'h')) opts.onHint?.(m);
     } catch {
       // Not ours.
     }

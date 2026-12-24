@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorldPicture } from '@/components/world/WorldBackdrop';
 import type {
+  PrivateBrawlState,
   PrivateMiniState,
   PrivateShooterState,
   PrivateSnakeState,
@@ -12,7 +13,7 @@ import type {
   RtcAnswerMessage,
   ShooterAbility,
 } from '@/lib/protocol';
-import { BTN_A } from '@/lib/minigames/core';
+import { BTN_A, STEP_MS } from '@/lib/minigames/core';
 import { aimOf, SOCCER_STICK, STICK_FEEL } from '@/lib/minigames/controls/joystick';
 import {
   LINK_OPEN_TIMEOUT_MS,
@@ -21,6 +22,9 @@ import {
   type PhoneLink,
 } from '@/lib/minigames/net/rtc';
 import {
+  BRAWL_BUFFER_TICKS,
+  BRAWL_DASH,
+  BRAWL_PUNCH,
   MINI_INPUT_FALLBACK_HZ,
   MINI_INPUT_GAP_MS,
   MINI_INPUT_HZ,
@@ -31,6 +35,7 @@ import {
   SOCCER_DASH_COOLDOWN_MS,
 } from '@/lib/economy/config';
 import { TEAM_COLOR } from '@/components/tv/minigames/drawSoccer';
+import { pctColor } from '@/components/tv/minigames/drawBrawl';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { useWakeLock } from '@/lib/wakeLock';
 import { Joystick } from './Joystick';
@@ -58,6 +63,13 @@ const ABILITY_NAME: Record<ShooterAbility, string> = {
   ricochet: 'קפיצות',
   heal: 'ריפוי',
 };
+
+const BRAWL_DASH_MS = Math.round(BRAWL_DASH.cooldown * STEP_MS);
+const BRAWL_PUNCH_MS = Math.round(
+  (BRAWL_PUNCH.windup + BRAWL_PUNCH.active + BRAWL_PUNCH.recovery) * STEP_MS,
+);
+/** Points may be halves (a shared place). */
+const pts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
 const buzz = (ms: number | number[] = 10) => {
   try {
@@ -164,7 +176,9 @@ function Controller({
   const snakeMe = me && me.game === 'snake' ? (me as PrivateSnakeState) : null;
   const shootMe = me && me.game === 'shooter' ? (me as PrivateShooterState) : null;
   const soccerMe = me && me.game === 'soccer' ? (me as PrivateSoccerState) : null;
+  const brawlMe = me && me.game === 'brawl' ? (me as PrivateBrawlState) : null;
   const soccer = view.kind === 'soccer';
+  const brawl = view.kind === 'brawl';
   const myTeam = soccer ? (view.teams?.[meId] ?? soccerMe?.team ?? null) : null;
 
   // While this layer is up the page under it never scrolls or bounces.
@@ -186,7 +200,19 @@ function Controller({
   // fallback, and is not trusted for a moment after the link said otherwise.
   const [hasBall, setHasBall] = useState(false);
   const hintAtRef = useRef(0);
+  // Brawl and the roof: I hit somebody ("+1"), or somebody hit me (a red flash).
+  const [felt, setFelt] = useState<{ kind: 'hit' | 'hurt'; n: number } | null>(null);
+  const feltAt = useRef(0);
+  const feel = useRef((kind: 'hit' | 'hurt') => {
+    feltAt.current = Date.now();
+    buzz(kind === 'hit' ? [12, 20, 24] : 75);
+    setFelt((f) => ({ kind, n: (f?.n ?? 0) + 1 }));
+  });
   const hintRef = useRef((m: unknown[]) => {
+    if (m[0] === 'h') {
+      feel.current(m[1] === 1 ? 'hit' : 'hurt');
+      return;
+    }
     hintAtRef.current = Date.now();
     setHasBall(m[1] === 1);
   });
@@ -194,6 +220,22 @@ function Controller({
   useEffect(() => {
     if (Date.now() - hintAtRef.current > 1500) setHasBall(privBall);
   }, [privBall, soccerMe]);
+  // Without the link the private view tells the same, a little later.
+  const tally = shootMe
+    ? { hit: shootMe.hits, hurt: shootMe.alive ? SHOOTER_HP - shootMe.hp : 0 }
+    : brawlMe
+      ? { hit: 0, hurt: brawlMe.pct }
+      : null;
+  const tallyHit = tally?.hit ?? 0;
+  const tallyHurt = tally?.hurt ?? 0;
+  const tallyRef = useRef({ hit: tallyHit, hurt: tallyHurt });
+  useEffect(() => {
+    const was = tallyRef.current;
+    tallyRef.current = { hit: tallyHit, hurt: tallyHurt };
+    if (Date.now() - feltAt.current < 1500) return;
+    if (tallyHit > was.hit) feel.current('hit');
+    else if (tallyHurt > was.hurt) feel.current('hurt');
+  }, [tallyHit, tallyHurt]);
   const hadBall = useRef(false);
   const pressedAAt = useRef(0);
   useEffect(() => {
@@ -264,9 +306,8 @@ function Controller({
   // before (the TV takes only newer messages).
   const inp = useRef({ x: 0, y: 0, b: 0, ax: 0, ay: 0, f: 0, u: 0, seq: 0 });
   if (!inp.current.seq) inp.current.seq = Math.floor(Date.now() / 10);
-  const aimHold = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The host's counters are the floor: a reloaded phone carries on from them.
-  const counters = shootMe ?? soccerMe;
+  const counters = shootMe ?? soccerMe ?? brawlMe;
   useEffect(() => {
     if (!counters) return;
     inp.current.f = Math.max(inp.current.f, counters.shots);
@@ -309,6 +350,9 @@ function Controller({
       if (document.visibilityState !== 'hidden') return;
       Object.assign(inp.current, { x: 0, y: 0, b: 0, ax: 0, ay: 0 });
       setBoosting(false);
+      fireStart.current = null;
+      setFiring(false);
+      setAim(null);
       sendInput(true);
     };
     document.addEventListener('visibilitychange', drop);
@@ -353,10 +397,17 @@ function Controller({
 
   const fireStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const [aim, setAim] = useState<{ ax: number; ay: number } | null>(null);
+  const [firing, setFiring] = useState(false);
+  // Fires the moment it is pressed, at the nearest enemy (the TV aims), and keeps firing
+  // while held; dragging meanwhile aims by hand.
   const fireDown = (e: React.PointerEvent) => {
-    (e.target as Element).setPointerCapture?.(e.pointerId);
+    capture(e);
     fireStart.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
     buzz();
+    inp.current.f += 1;
+    inp.current.b |= BTN_A;
+    sendInput(true);
+    setFiring(true);
   };
   const fireMove = (e: React.PointerEvent) => {
     const s = fireStart.current;
@@ -370,18 +421,16 @@ function Controller({
     const s = fireStart.current;
     if (!s || s.id !== e.pointerId) return;
     fireStart.current = null;
-    inp.current.f += 1;
+    inp.current.b &= ~BTN_A;
+    inp.current.ax = 0;
+    inp.current.ay = 0;
     sendInput(true);
     setAim(null);
-    // Keep the aim a moment, so the shot goes where it was dragged.
-    if (aimHold.current) clearTimeout(aimHold.current);
-    aimHold.current = setTimeout(() => {
-      inp.current.ax = 0;
-      inp.current.ay = 0;
-    }, 300);
+    setFiring(false);
   };
   const ability = shootMe?.ability ?? null;
-  const useAbility = () => {
+  const useAbility = (e: React.PointerEvent) => {
+    capture(e);
     if (!ability) return;
     buzz();
     inp.current.u += 1;
@@ -392,7 +441,9 @@ function Controller({
   // shown on the button; a tap while it cools does nothing).
   const [pressed, setPressed] = useState<'a' | 'dash' | null>(null);
   const [dashAt, setDashAt] = useState(0);
-  const dashCooling = soccer && Date.now() - dashAt < SOCCER_DASH_COOLDOWN_MS;
+  const dashMs = brawl ? BRAWL_DASH_MS : SOCCER_DASH_COOLDOWN_MS;
+  const dashEarly = brawl ? BRAWL_BUFFER_TICKS * STEP_MS : SOCCER_BUFFER_MS;
+  const dashCooling = (soccer || brawl) && Date.now() - dashAt < dashMs;
   const tapA = (e: React.PointerEvent) => {
     capture(e);
     buzz(hasBall ? 22 : 10);
@@ -404,8 +455,8 @@ function Controller({
   const tapDash = (e: React.PointerEvent) => {
     capture(e);
     // A tap just before the cool down ends counts (the TV holds it until then).
-    const readyAt = dashAt + SOCCER_DASH_COOLDOWN_MS;
-    if (readyAt - Date.now() > SOCCER_BUFFER_MS) return;
+    const readyAt = dashAt + dashMs;
+    if (readyAt - Date.now() > dashEarly) return;
     buzz(14);
     inp.current.u += 1;
     sendInput(true);
@@ -413,13 +464,30 @@ function Controller({
     setPressed('dash');
   };
   const untap = () => setPressed(null);
+  // Brawl: punch at once on the press; the ring shows when the next one can come.
+  const [punchAt, setPunchAt] = useState(0);
+  const tapPunch = (e: React.PointerEvent) => {
+    capture(e);
+    buzz(14);
+    inp.current.f += 1;
+    sendInput(true);
+    setPressed('a');
+    if (Date.now() - punchAt > BRAWL_PUNCH_MS - dashEarly) setPunchAt(Date.now());
+  };
+  // The TV refused the dash (dizzy just then): the button is ready again.
+  const dashReady = brawlMe?.dashReadyAt ?? 0;
+  const brawlUses = brawlMe?.uses ?? 0;
+  useEffect(() => {
+    if (!brawl) return;
+    if (dashReady === 0 && brawlUses >= inp.current.u && Date.now() - dashAt > 700) setDashAt(0);
+  }, [brawl, dashReady, brawlUses, brawlMe, dashAt]);
   // Redraw when the cool down ends.
   const [, redraw] = useState(0);
   useEffect(() => {
     if (!dashAt) return;
-    const t = setTimeout(() => redraw((n) => n + 1), SOCCER_DASH_COOLDOWN_MS + 20);
+    const t = setTimeout(() => redraw((n) => n + 1), dashMs + 20);
     return () => clearTimeout(t);
-  }, [dashAt]);
+  }, [dashAt, dashMs]);
   const teamPick = soccer && view.phase === 'ready' && (
     <TeamPick
       view={view}
@@ -466,14 +534,32 @@ function Controller({
     );
   }
   const left = view.phase === 'play' ? view.endsAt - hostNow : null;
-  const dead = me && !me.alive && view.phase === 'play';
+  const dead = me && !me.alive && view.phase === 'play' && !brawl;
+  const fighting = brawlMe?.moment === 'fight' && brawlMe.alive;
+  const between = brawl && view.phase === 'play' && brawlMe && !fighting ? brawlMe : null;
   const respawnIn = me?.respawnAt ? me.respawnAt - hostNow : 0;
   const readyCount = view.ready.length;
 
   return (
-    <div className={styles.layer} style={style} data-kind={view.kind}>
+    <div
+      className={styles.layer}
+      style={style}
+      data-kind={view.kind}
+      data-idle={between && between.moment !== 'countdown' ? '' : undefined}
+    >
+      {felt && (view.phase === 'play' || null) && (
+        <div key={felt.n} className={styles.felt} data-kind={felt.kind} aria-hidden>
+          {felt.kind === 'hit' && <b>{brawl ? '🥊' : '+1'}</b>}
+        </div>
+      )}
       <div className={styles.hud}>
-        <span className={styles.timer}>{left !== null ? `⏱ ${clock(left)}` : title}</span>
+        <span className={styles.timer}>
+          {brawlMe && view.phase !== 'ready'
+            ? `סיבוב ${brawlMe.round}/${brawlMe.rounds}`
+            : left !== null
+              ? `⏱ ${clock(left)}`
+              : title}
+        </span>
         {snakeMe && (
           <span className={styles.stats}>
             <b>📏 {snakeMe.len}</b>
@@ -488,8 +574,18 @@ function Controller({
                 <i key={i} data-on={i < shootMe.hp ? '' : undefined} />
               ))}
             </span>
-            <span>🎯 {shootMe.kills}</span>
+            <b dir="ltr">⭐ {shootMe.points < 0 ? `−${-shootMe.points}` : shootMe.points}</b>
+            <span>🎯 {shootMe.hits}</span>
             <span>💀 {shootMe.deaths}</span>
+          </span>
+        )}
+        {brawlMe && (
+          <span className={styles.stats}>
+            <b dir="ltr" style={{ color: pctColor(brawlMe.pct) }}>
+              {brawlMe.pct}%
+            </b>
+            <span>🥊 {brawlMe.kos}</span>
+            <span>⭐ {pts(brawlMe.points)}</span>
           </span>
         )}
         {soccerMe && (
@@ -509,7 +605,7 @@ function Controller({
         </span>
       </div>
 
-      <Joystick feel={soccer ? SOCCER_STICK : STICK_FEEL} onChange={onStick} />
+      <Joystick feel={view.kind === 'snake' ? STICK_FEEL : SOCCER_STICK} onChange={onStick} />
       {!fullscreen && fsSupported() && view.phase !== 'over' && (
         <button
           type="button"
@@ -574,6 +670,53 @@ function Controller({
             </button>
           </>
         )}
+        {brawl && (
+          <>
+            <button
+              type="button"
+              className={styles.dash}
+              data-on={pressed === 'dash' ? '' : undefined}
+              data-cool={dashCooling ? '' : undefined}
+              onPointerDown={tapDash}
+              onPointerUp={untap}
+              onPointerCancel={untap}
+            >
+              {dashCooling && (
+                <i className={styles.coolClip}>
+                  <i
+                    key={dashAt}
+                    className={styles.cool}
+                    style={{ animationDuration: `${BRAWL_DASH_MS}ms` }}
+                  />
+                </i>
+              )}
+              <span>💨</span>
+              <small>דאש</small>
+            </button>
+            <button
+              type="button"
+              className={styles.punch}
+              data-on={pressed === 'a' ? '' : undefined}
+              onPointerDown={tapPunch}
+              onPointerUp={untap}
+              onPointerCancel={untap}
+            >
+              {punchAt > 0 && (
+                <svg key={punchAt} viewBox="0 0 100 100" className={styles.ring} aria-hidden>
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="46"
+                    className={styles.punchArc}
+                    style={{ animationDuration: `${BRAWL_PUNCH_MS}ms` }}
+                  />
+                </svg>
+              )}
+              <span>🥊</span>
+              <small>מכה</small>
+            </button>
+          </>
+        )}
         {shooter && shootMe && (
           <>
             <button
@@ -589,6 +732,7 @@ function Controller({
               me={shootMe}
               hostNow={hostNow}
               aim={aim}
+              firing={firing}
               onDown={fireDown}
               onMove={fireMove}
               onUp={fireUp}
@@ -619,6 +763,34 @@ function Controller({
           <span>חוזר/ת בעוד {Math.max(0, Math.ceil(respawnIn / 1000))}</span>
         </div>
       )}
+      {between?.moment === 'countdown' && (
+        <div className={styles.countdown} key={Math.ceil((between.momentUntil - hostNow) / 1000)}>
+          {Math.max(1, Math.ceil((between.momentUntil - hostNow) / 1000))}
+        </div>
+      )}
+      {between && between.moment !== 'countdown' && (
+        <div className={styles.outCover} data-win={between.place === 1 ? '' : undefined}>
+          {!between.inRound ? (
+            <b>😴 נחים בסיבוב הזה</b>
+          ) : between.place === 1 ? (
+            <b>👑 ניצחת בסיבוב!</b>
+          ) : (
+            <b>💥 עפת מהזירה · מקום {pts(between.place ?? 0)}</b>
+          )}
+          <span className={styles.outRow}>
+            <i>🥊 {between.kos} נוקאאוט</i>
+            {between.moment === 'table' && <i dir="ltr">+{pts(between.gained)} ⭐</i>}
+            <i>סה״כ {pts(between.points)}</i>
+          </span>
+          <small>
+            {between.moment === 'table'
+              ? between.round < between.rounds
+                ? 'הסיבוב הבא מתחיל עוד רגע'
+                : 'זה היה הסיבוב האחרון'
+              : 'רואים על המסך הגדול מי נשאר/ת'}
+          </small>
+        </div>
+      )}
       {view.phase === 'over' && (
         <div className={styles.cover}>
           <b>🏁 הסיבוב נגמר!</b>
@@ -634,6 +806,7 @@ function FireButton({
   me,
   hostNow,
   aim,
+  firing,
   onDown,
   onMove,
   onUp,
@@ -641,6 +814,7 @@ function FireButton({
   me: PrivateShooterState;
   hostNow: number;
   aim: { ax: number; ay: number } | null;
+  firing: boolean;
   onDown: (e: React.PointerEvent) => void;
   onMove: (e: React.PointerEvent) => void;
   onUp: (e: React.PointerEvent) => void;
@@ -655,6 +829,7 @@ function FireButton({
       type="button"
       className={styles.fire}
       data-reload={reloading ? '' : undefined}
+      data-on={firing ? '' : undefined}
       onPointerDown={onDown}
       onPointerMove={onMove}
       onPointerUp={onUp}
@@ -686,7 +861,9 @@ function FireButton({
         )}
       </svg>
       <span>{reloading ? '⟳' : '🔥'}</span>
-      <small>{reloading ? 'טוען...' : `${me.ammo} / ${SHOOTER_MAGAZINE}`}</small>
+      <small dir={reloading ? undefined : 'ltr'}>
+        {reloading ? 'טוען...' : `${me.ammo} / ${SHOOTER_MAGAZINE}`}
+      </small>
       {aim && (
         <i
           className={styles.aim}

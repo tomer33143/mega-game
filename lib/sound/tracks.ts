@@ -27,6 +27,7 @@ export type MusicFlavor =
   | 'arcade'
   | 'rooftop'
   | 'stadium'
+  | 'ring'
   | 'tension';
 
 export type KeysVoice = 'epiano' | 'marimba' | 'organ' | 'pluck' | 'strings';
@@ -513,6 +514,32 @@ export const TRACKS: Record<MusicFlavor, Track> = {
       '76 . . 76 . . 73 . . . . . . . . .',
       '74 . . 74 . . 78 . . . 76 . 74 . . .',
       '76 . . 75 . . 76 . . . . . . . . .',
+    ],
+    leadVoice: 'brass',
+  },
+  // Brawl: a heavy stomp and a riff that will not back off.
+  ring: {
+    tempo: 134,
+    swing: 0,
+    bars: [
+      { chord: [50, 53, 57, 62], bass: 38 },
+      { chord: [50, 53, 57, 62], bass: 38 },
+      { chord: [53, 58, 62, 65], bass: 34 },
+      { chord: [52, 55, 60, 64], bass: 36 },
+    ],
+    keys: 'organ',
+    comp: 'x..x..x.....x...',
+    bass: '0 . 0 . 0 3 . 0 0 . 0 . 5 . 3 .',
+    bassVoice: 'saw',
+    kick: 'x..x..x.x..x..x.',
+    snare: '....x.......x..x',
+    hat: 'x.x.x.x.x.x.x.x.',
+    arp: '0.2.1.3.0.2.1.3.',
+    lead: [
+      '74 . . 74 . 72 74 . 77 . . . 74 . . .',
+      '74 . . 74 . 72 74 . 69 . . . . . . .',
+      '77 . . 77 . 74 77 . 82 . . . 77 . . .',
+      '76 . . 79 . . 76 . 72 . 74 . 76 . . .',
     ],
     leadVoice: 'brass',
   },
