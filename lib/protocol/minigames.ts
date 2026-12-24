@@ -415,7 +415,166 @@ export interface PrivateRaceState {
   now?: number;
 }
 
+// --- Pong (stage 18) --------------------------------------------------------------------
+
+/**
+ * The arrow before a serve, the rally, a miss, the arena closing up after somebody is
+ * out, the change into the final's square, the winner alone, all over.
+ */
+export type PongMoment = 'aim' | 'play' | 'miss' | 'morph' | 'final' | 'end' | 'done';
+
+/** Where everyone stands: a circle cut into equal arcs, or the square of two. */
+export interface PongLayout {
+  shape: 'circle' | 'square';
+  /** Clockwise from `rot` on the circle; right then left on the square. */
+  ring: string[];
+  rot: number;
+}
+
+export interface PublicPongPlayer {
+  id: string;
+  seat: number;
+  lives: number;
+  /** The paddle's place in its lane, −1..1 (+ is clockwise; in the square, down). */
+  u: number;
+  /** The phone is silent: the arc is a wall. */
+  wall: boolean;
+  place: number | null;
+  points: number;
+}
+
+export interface PublicPongWorld {
+  moment: PongMoment;
+  momentAt: number;
+  momentUntil: number;
+  layout: PongLayout;
+  /** The layout before the change being shown (`morph`, `final`). */
+  before: PongLayout | null;
+  ball: { x: number; y: number; vx: number; vy: number };
+  /** Speed now over the first speed. */
+  heat: number;
+  /** The way of the next serve. */
+  dir: number;
+  /** Counts serves and hits (one flight of the ball), and when this one began. */
+  flight: number;
+  flightAt: number;
+  players: PublicPongPlayer[];
+  /** Hits of paddles (`by`) and misses (`to`). */
+  hits: MiniHit[];
+  beat: number;
+}
+
+export interface PrivatePongState {
+  game: 'pong';
+  phase: MiniPhase;
+  ready: boolean;
+  /** Still in the game. */
+  alive: boolean;
+  respawnAt: null;
+  lives: number;
+  place: number | null;
+  of: number;
+  points: number;
+  moment: PongMoment;
+  momentUntil: number;
+  /** The final: which side of the TV is mine. */
+  side: 'right' | 'left' | null;
+  final: boolean;
+  /** My arc on the TV's circle: its middle and its size, radians. */
+  angle: number;
+  arc: number;
+  shots: number;
+  uses: number;
+  rank: number;
+  now?: number;
+}
+
+// --- Capture the flag (stage 18) -----------------------------------------------------------
+
+export interface PublicFlagPlayer {
+  id: string;
+  seat: number;
+  team: SoccerSide;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  dir: number;
+  /** Caught: back at this host time, at (`x`, `y`). */
+  outUntil: number | null;
+  dashUntil: number;
+  /** Missed a catch: the hand is busy until then. */
+  lockUntil: number;
+  /** In the enemy's home circle, protected until then (null: not inside). */
+  safeUntil: number | null;
+  asleep: boolean;
+  flags: number;
+  catches: number;
+}
+
+export type FlagEventKind = 'taken' | 'caught' | 'saved' | 'point' | 'miss';
+
+export interface FlagEvent {
+  at: number;
+  kind: FlagEventKind;
+  /** Who did it, and to whom (a catch). */
+  by: string;
+  to?: string;
+  /** The team that did it. */
+  team: SoccerSide;
+  x: number;
+  y: number;
+}
+
+export interface PublicFlagWorld {
+  pitch: { w: number; h: number };
+  bushes: Array<{ x: number; y: number; r: number; crate: boolean }>;
+  /** Each team's own flag: its home, and who is running with it. */
+  flags: Record<SoccerSide, { x: number; y: number; holder: string | null }>;
+  players: PublicFlagPlayer[];
+  score: Record<SoccerSide, number>;
+  /** The clock: when the match (or the extra time) ends. */
+  until: number;
+  golden: boolean;
+  winner: SoccerSide | null;
+  done: boolean;
+  events: FlagEvent[];
+  hits: MiniHit[];
+  beat: number;
+}
+
+export interface PrivateFlagState {
+  game: 'capture_flag';
+  phase: MiniPhase;
+  ready: boolean;
+  /** On the pitch. */
+  alive: boolean;
+  /** Caught: back at this host time. */
+  respawnAt: number | null;
+  team: SoccerSide;
+  /** In my own half: the button catches; else it takes the flag. */
+  home: boolean;
+  carrying: boolean;
+  /** A press now would work. */
+  inReach: boolean;
+  /** Our flag is on the run. */
+  robbed: boolean;
+  lockUntil: number;
+  dashReadyAt: number;
+  flags: number;
+  catches: number;
+  points: number;
+  until: number;
+  golden: boolean;
+  shots: number;
+  uses: number;
+  rank: number;
+  now?: number;
+}
+
 export type PrivateMiniState =
+  | PrivateFlagState
+  | PrivatePongState
   | PrivateSnakeState
   | PrivateShooterState
   | PrivateSoccerState

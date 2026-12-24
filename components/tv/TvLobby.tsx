@@ -560,6 +560,7 @@ export function TvLobby() {
       'REACTION',
       // Stage 11: a phone's WebRTC offer for the mini games' joystick link.
       'RTC_OFFER',
+      'CLOCK_PING',
     ] as const) {
       onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
         if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;
@@ -876,7 +877,11 @@ export function TvLobby() {
       <WorldBackdrop
         world={worldOfEvening(evening)}
         calm={!eveningActive || evening.phase === 'choosing' || evening.phase === 'results'}
-        still={evening.phase === 'playing' && isRealtimeGame(evening.currentGame)}
+        still={
+          evening.phase === 'playing' &&
+          // (The perfect stop: nothing that moves in a rhythm while people count.)
+          (isRealtimeGame(evening.currentGame) || evening.currentGame === 'perfect_stop')
+        }
         low={lowQuality}
       />
       {/* Only the lobby: a game (and its own 3D) needs the whole GPU, so it is destroyed. */}

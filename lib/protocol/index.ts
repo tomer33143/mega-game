@@ -100,6 +100,26 @@ export interface PingMessage {
   away?: boolean;
 }
 
+/** Stage 18, player → host: what time is it on the TV? (`lib/net/hostClock.ts`) */
+export interface ClockPingMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'CLOCK_PING';
+  playerId: string;
+  token: string;
+  /** The phone's clock when it asked; comes back as is. */
+  t: number;
+}
+
+/** Stage 18, host → everyone: the answers to all the phones that asked, together. */
+export interface ClockPongMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'CLOCK_PONG';
+  /** The TV's clock when this message left. */
+  at: number;
+  /** Per question: who asked, their `t`, and the TV's clock when it arrived. */
+  list: Array<{ id: string; t: number; heard: number }>;
+}
+
 export interface PongMessage {
   v: typeof PROTOCOL_VERSION;
   type: 'PONG';
@@ -564,10 +584,17 @@ export type ProtocolMessage =
   | ReactionMessage
   | GamePrivateMessage
   | RtcOfferMessage
-  | RtcAnswerMessage;
+  | RtcAnswerMessage
+  | ClockPingMessage
+  | ClockPongMessage;
 
 export type PublicChannelMessage =
-  PlayerListMessage | HostStateMessage | EveningStateMessage | PingMessage | PongMessage;
+  | PlayerListMessage
+  | HostStateMessage
+  | EveningStateMessage
+  | ClockPongMessage
+  | PingMessage
+  | PongMessage;
 
 export type ActionChannelMessage =
   | JoinRequestMessage
@@ -585,6 +612,7 @@ export type ActionChannelMessage =
   | ReadyNextMessage
   | ReactionMessage
   | RtcOfferMessage
+  | ClockPingMessage
   | PingMessage
   | PongMessage;
 
@@ -644,4 +672,6 @@ export * from './cards';
 export * from './minigames';
 export * from './impostor';
 export * from './memory';
+export * from './stop';
+export * from './sketch';
 export * from './aim';

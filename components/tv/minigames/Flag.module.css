@@ -1,0 +1,135 @@
+/* Stage 18: over the capture the flag pitch. */
+.alarm {
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 0.6rem var(--team),
+    inset 0 0 5rem var(--team);
+  animation: alarm 0.45s ease-in-out infinite alternate;
+}
+.alarm[data-both='red'] {
+  clip-path: inset(0 50% 0 0);
+}
+.alarm[data-both='blue'] {
+  clip-path: inset(0 0 0 50%);
+}
+@keyframes alarm {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+.news {
+  position: absolute;
+  top: 0.7rem;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  pointer-events: none;
+}
+.news span {
+  padding: 0.3rem 1.2rem;
+  border-radius: 999px;
+  font-size: 1.35rem;
+  font-weight: 900;
+  background: rgba(10, 10, 20, 0.85);
+  box-shadow: 0 0 0 3px var(--team);
+}
+.news i,
+.point i {
+  font-style: normal;
+}
+.point {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  pointer-events: none;
+  animation: pointIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.point b {
+  font-size: 5.6rem;
+  font-weight: 900;
+  color: #fff;
+  text-shadow:
+    0 0.3rem 0 rgba(0, 0, 0, 0.45),
+    0 0 2.4rem var(--team);
+}
+.point span {
+  font-size: 1.8rem;
+  font-weight: 800;
+  padding: 0.25rem 1.2rem;
+  border-radius: 0.8rem;
+  background: rgba(10, 10, 20, 0.8);
+}
+@keyframes pointIn {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-6deg);
+  }
+}
+.golden {
+  position: absolute;
+  bottom: 0.9rem;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.35rem 1.4rem;
+  border-radius: 999px;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #3a1d00;
+  background: linear-gradient(180deg, #ffe27a, #ffb21f);
+  box-shadow: 0 0.3rem 0 #8a5200;
+  animation: golden 0.7s ease-in-out infinite alternate;
+}
+@keyframes golden {
+  to {
+    transform: scale(1.07);
+  }
+}
+.dots {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.dots u {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+.dots u[data-on] {
+  background: #ffd34d;
+  box-shadow: 0 0 0.6rem #ffb21f;
+}
+.teamDot {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  margin-inline-end: 0.4em;
+}
+.win {
+  text-shadow:
+    0 0 1px #fff,
+    0 0 1.5rem rgba(255, 255, 255, 0.35);
+}
+.finalScore {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 900;
+}
+.finalScore b {
+  display: inline-block;
+  min-width: 3.4rem;
+  text-align: center;
+  border-radius: 0.8rem;
+  color: #fff;
+}

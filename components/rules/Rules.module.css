@@ -1217,6 +1217,207 @@
     transform: rotate(60deg);
   }
 }
+.sketchLines path {
+  stroke-dasharray: 100;
+  animation: sketchLine 4s linear infinite both;
+}
+.sketchLines path:nth-child(2) {
+  animation-delay: 0.7s;
+}
+.sketchLines path:nth-child(3) {
+  animation-delay: 1.4s;
+}
+@keyframes sketchLine {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  18%,
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  90%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.sketchWrong,
+.sketchRight {
+  animation: sketchSay 3s ease-in-out infinite both;
+}
+.sketchRight {
+  animation-delay: 0.9s;
+}
+@keyframes sketchSay {
+  0%,
+  8% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  20%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+.flagRun {
+  animation: flagRun 3s ease-in-out infinite;
+}
+@keyframes flagRun {
+  0%,
+  15% {
+    transform: none;
+  }
+  70%,
+  90% {
+    transform: translateX(-62px);
+  }
+  100% {
+    transform: translateX(-62px);
+    opacity: 0;
+  }
+}
+.flagCatcher {
+  animation: flagCatcher 3s ease-in-out infinite;
+}
+@keyframes flagCatcher {
+  0%,
+  20% {
+    transform: translateX(16px);
+  }
+  45%,
+  100% {
+    transform: translateX(3px);
+  }
+}
+.flagCaught {
+  transform-origin: 68px 35px;
+  animation: flagCaught 3s ease-in-out infinite;
+}
+@keyframes flagCaught {
+  0%,
+  45% {
+    transform: none;
+    opacity: 1;
+  }
+  58%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.flagBack {
+  animation: flagBack 3s linear infinite;
+}
+@keyframes flagBack {
+  0%,
+  55% {
+    opacity: 0;
+  }
+  62%,
+  95% {
+    opacity: 1;
+  }
+}
+.safeRing {
+  transform-origin: 54px 40px;
+  transform: rotate(-90deg);
+  animation: safeRing 3s linear infinite;
+}
+@keyframes safeRing {
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+.pongBall {
+  animation: pongBall 2.4s linear infinite;
+}
+@keyframes pongBall {
+  0%,
+  100% {
+    transform: translate(0, 24px);
+  }
+  33% {
+    transform: translate(-21px, -14px);
+  }
+  66% {
+    transform: translate(21px, -14px);
+  }
+}
+.pongAcross {
+  animation: pongAcross 1.8s linear infinite alternate;
+}
+@keyframes pongAcross {
+  from {
+    transform: translate(-21px, -8px);
+  }
+  to {
+    transform: translate(21px, 8px);
+  }
+}
+.padSlide {
+  animation: padSlide 1.8s ease-in-out infinite alternate;
+}
+@keyframes padSlide {
+  from {
+    transform: translateY(-10px);
+  }
+  to {
+    transform: translateY(14px);
+  }
+}
+.arrowPulse {
+  animation: arrowPulse 1.5s ease-in-out infinite;
+}
+@keyframes arrowPulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.fogIn {
+  animation: fogIn 3.4s ease-in-out infinite;
+}
+@keyframes fogIn {
+  0%,
+  30% {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  55%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.dropIn {
+  animation: dropIn 3s ease-out infinite backwards;
+}
+@keyframes dropIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+  14%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 .raceDash {
   animation: raceDash 1.6s ease-in infinite;
 }

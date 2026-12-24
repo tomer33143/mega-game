@@ -49,6 +49,7 @@ import {
 } from '@/lib/protocol';
 import { GAME_CATALOG, isRealtimeGame } from '@/lib/evening/games';
 import { MiniController } from '@/components/minigames/MiniController';
+import { hostClock } from '@/lib/net/hostClock';
 import {
   getPresenceEntries,
   isSupabaseConfigured,
@@ -240,6 +241,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       }
 
       const gen = ++connectGenRef.current;
+      hostClock.reset();
       await cleanupChannels();
       if (gen !== connectGenRef.current) return; // a newer connect started meanwhile
       debugLog(
@@ -381,6 +383,15 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         // Convert the host's "time left" to a local deadline (devices' clocks differ).
         const deadline = msg.state.remainingMs === null ? null : Date.now() + msg.state.remainingMs;
         setEvening({ state: msg.state, deadline });
+      });
+
+      // Stage 18: the TV's time, for a game that is decided by hundredths of a second.
+      onMessage<PublicChannelMessage>(pubCh, 'CLOCK_PONG', (msg) => {
+        if (!isValidProtocolMessage(msg) || msg.type !== 'CLOCK_PONG') return;
+        const got = Date.now();
+        for (const a of msg.list)
+          if (a.id === activeCredsRef.current?.playerId)
+            hostClock.answer({ sent: a.t, got, heard: a.heard, answered: msg.at });
       });
 
       onMessage<PublicChannelMessage>(pubCh, 'HOST_STATE', (msg) => {
@@ -627,6 +638,12 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     },
     [],
   );
+  useEffect(() => {
+    hostClock.connect((t) =>
+      sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'CLOCK_PING', ...c, t })),
+    );
+    return () => hostClock.connect(null);
+  }, [sendAction]);
 
   const handleBet = (roundId: string, amount: number, confirm: boolean) =>
     sendAction((c) => ({
@@ -904,6 +921,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
               <div className={styles.warningBox}>הטלוויזיה מנותקת, ממתינים לחזרת המארח...</div>
             )}
             <EveningPanel
+              rtc={{ onRtcOffer: handleRtcOffer, rtcAnswer }}
               evening={evening.state}
               deadline={evening.deadline}
               wallet={wallet}

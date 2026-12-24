@@ -42,14 +42,17 @@ import {
 } from '@/lib/evening';
 import { isInputAction, STEP_MS, type InputAction, type RtInput } from '@/lib/minigames/core';
 import { HostLinks } from '@/lib/minigames/net/rtc';
+import { flagBits } from '@/lib/games/flag/bits';
+import { flagHint, type FlagState } from '@/lib/games/flag/module';
 import { getGameModule } from '@/lib/games/registry';
 import { liteMiniView, type MiniHit } from '@/lib/protocol/minigames';
 import { pushFrame, resetFeed, setLinkInfo, setLiveInputs } from '@/components/minigames/feed';
-import { REACTION_SHOW_MS } from '@/lib/economy/config';
+import { CLOCK_PONG_MS, REACTION_SHOW_MS } from '@/lib/economy/config';
 import { HostRoomState } from '@/lib/host';
 import {
   ActionChannelMessage,
   BetAckMessage,
+  ClockPongMessage,
   EveningStateMessage,
   GamePrivateMessage,
   getPlayerPrivateChannel,
@@ -64,6 +67,8 @@ import { soundManager } from '@/lib/sound';
 import { setTriviaHistory } from '@/lib/games/trivia/module';
 import { HOST_ID, setClueHistory } from '@/lib/games/clue/module';
 
+import { setSketchBoard } from '@/components/sketch/feed';
+import type { SketchState } from '@/lib/games/sketch/module';
 import { setImpostorUsed } from '@/lib/games/impostor/bank';
 
 const CLUE_WORDS_KEY = 'mega_game_clue_words_v1';
@@ -277,9 +282,50 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     },
     [isConnected],
   );
+  // Stage 18, רמז הציור: strokes come 20 times a second. They go straight into the ref and
+  // to the board on the screen; React (and the backup) gets them once a second.
+  const drawFlush = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const applyDraw = useCallback(
+    (playerId: string, action: Record<string, unknown>) => {
+      try {
+        const next = gameAction(
+          eveningRef.current,
+          playerId,
+          action,
+          Date.now(),
+          cryptoRandom,
+          isConnected,
+        );
+        eveningRef.current = next;
+        const game = next.game as unknown as SketchState;
+        setSketchBoard(game.board);
+        linksRef.current?.sendTo(playerId, ['d', game.pen?.key, game.pen?.n]);
+      } catch {
+        // After the bell, or an old screen: not on the board.
+        return;
+      }
+      if (!drawFlush.current)
+        drawFlush.current = setTimeout(() => {
+          drawFlush.current = null;
+          setEvening(eveningRef.current);
+        }, 1000);
+    },
+    [isConnected],
+  );
+  const applyDrawRef = useRef(applyDraw);
+  applyDrawRef.current = applyDraw;
+  useEffect(
+    () => () => {
+      if (drawFlush.current) clearTimeout(drawFlush.current);
+    },
+    [],
+  );
   const linksRef = useRef<HostLinks | null>(null);
   if (!linksRef.current && typeof window !== 'undefined')
-    linksRef.current = new HostLinks((id, a) => applyInputRef.current(id, a));
+    linksRef.current = new HostLinks(
+      (id, a) => applyInputRef.current(id, a),
+      (id, [, turn, key, n, ops]) => applyDrawRef.current(id, { type: 'draw', turn, key, n, ops }),
+    );
   const applyInputRef = useRef(applyInput);
   applyInputRef.current = applyInput;
   useEffect(() => {
@@ -341,6 +387,18 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
             if (!all && stored.get(id) === c.charges) continue;
             stored.set(id, c.charges);
             links.sendTo(id, ['c', c.charges]);
+          }
+        }
+        if (game.kind === 'capture_flag' && links) {
+          // What the big button does, told the moment it changes (and once a second).
+          const fw = (game as unknown as FlagState).world;
+          const all = now - hintAll > 1000;
+          if (all) hintAll = now;
+          for (const id of Object.keys(fw.players)) {
+            const n = flagBits(flagHint(fw, id, now));
+            if (!all && stored.get(id) === n) continue;
+            stored.set(id, n);
+            links.sendTo(id, ['z', n]);
           }
         }
         if (game.kind === 'soccer' && links) {
@@ -510,9 +568,30 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     [roomRef],
   );
 
+  /** Stage 18: phones asking for the time are answered together (the channel's budget). */
+  const clockAsks = useRef<ClockPongMessage['list']>([]);
+  const answerClocks = useCallback(() => {
+    const list = clockAsks.current;
+    clockAsks.current = [];
+    const ch = publicChannelRef.current;
+    if (ch && list.length)
+      void send(ch, 'CLOCK_PONG', {
+        v: PROTOCOL_VERSION,
+        type: 'CLOCK_PONG',
+        list,
+        at: Date.now(),
+      } satisfies ClockPongMessage);
+  }, [publicChannelRef]);
+
   const handleAction = useCallback(
     (msg: ActionChannelMessage) => {
       const now = Date.now();
+      if (msg.type === 'CLOCK_PING') {
+        if (!authorized(msg.playerId, msg.token) || typeof msg.t !== 'number') return;
+        if (!clockAsks.current.length) setTimeout(answerClocks, CLOCK_PONG_MS);
+        clockAsks.current.push({ id: msg.playerId, t: msg.t, heard: now });
+        return;
+      }
       if (msg.type === 'BET_REQUEST') {
         if (!authorized(msg.playerId, msg.token)) return;
         const err =
@@ -577,6 +656,13 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           applyInput(msg.playerId, msg.action);
           return;
         }
+        if (
+          eveningRef.current.currentGame === 'sketch' &&
+          (msg.action as { type?: string } | null)?.type === 'draw'
+        ) {
+          applyDraw(msg.playerId, msg.action as Record<string, unknown>);
+          return;
+        }
         // Stage 5.5: a player's rating of a trivia question is a note for the bank, not a move.
         if (saveTriviaFeedback(eveningRef.current.game, msg.playerId, msg.action, now)) return;
         const err = commit((s) =>
@@ -621,7 +707,16 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         commit((s) => spinWheel(s, msg.playerId, now, cryptoRandom, Number(msg.power ?? 0.5)));
       }
     },
-    [applyInput, authorized, broadcastEvening, commit, isConnected, sendPrivate],
+    [
+      applyDraw,
+      answerClocks,
+      applyInput,
+      authorized,
+      broadcastEvening,
+      commit,
+      isConnected,
+      sendPrivate,
+    ],
   );
 
   // --- Host controls -----------------------------------------------------------

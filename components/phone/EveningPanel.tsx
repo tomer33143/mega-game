@@ -33,9 +33,11 @@ import { TriviaPhone } from './TriviaPhone';
 import { CluePhone } from './CluePhone';
 import { TriplesPhone } from './TriplesPhone';
 import { MemoryPhone } from './MemoryPhone';
+import { StopPhone } from './StopPhone';
 import { ImpostorPhone } from './detective/ImpostorPhone';
 import { QuestionsPhone } from './detective/QuestionsPhone';
 import { AimPhone } from './aim/AimPhone';
+import { SketchPhone } from './sketch/SketchPhone';
 import { GrabPhone } from './GrabPhone';
 import { LiarPhone } from './LiarPhone';
 import { CheatPhone } from './cards/CheatPhone';
@@ -44,6 +46,9 @@ import { QueenPhone } from './cards/QueenPhone';
 import { YanivPhone } from './cards/YanivPhone';
 import type {
   PrivateClueState,
+  PrivateSketchState,
+  PublicSketchState,
+  RtcAnswerMessage,
   PrivateGrabState,
   PrivateLiarState,
   PrivateYanivState,
@@ -56,7 +61,9 @@ import type {
   PrivateAimState,
   PublicAimState,
   PublicImpostorState,
+  PrivateStopState,
   PublicMemoryState,
+  PublicStopState,
   PublicQuestionsState,
   PublicClueState,
   PublicGrabState,
@@ -76,6 +83,11 @@ import { PlayerTag } from '@/components/avatar';
 import { RulesPhone } from '@/components/rules/GameRules';
 import { GameIcon } from '@/components/games/GameIcon';
 
+export interface PhoneRtc {
+  onRtcOffer: (linkId: string, sdp: string) => void;
+  rtcAnswer: RtcAnswerMessage | null;
+}
+
 interface EveningPanelProps {
   evening: PublicEveningState;
   /** Local-clock deadline of the current phase (null = untimed). */
@@ -89,6 +101,8 @@ interface EveningPanelProps {
   onBet: (roundId: string, amount: number, confirm: boolean) => void;
   onBuyIn: (tableId: string, amount: number, confirm: boolean) => void;
   onGameAction: (action: unknown) => void;
+  /** The direct link to the TV (the drawing). */
+  rtc: PhoneRtc;
   onChoose: (gameId: string) => void;
   onGuess: (flip: number, side: 'heads' | 'tails') => void;
   onSpin: (power: number) => void;
@@ -129,6 +143,7 @@ export function EveningPanel({
   gamePrivate,
   onBet,
   onBuyIn,
+  rtc,
   onGameAction,
   onChoose,
   onGuess,
@@ -235,6 +250,7 @@ export function EveningPanel({
               gamePrivate={gamePrivate}
               players={players}
               onAction={onGameAction}
+              rtc={rtc}
             />
           )}
 
@@ -505,12 +521,14 @@ function PureGamePanel({
   gamePrivate,
   players,
   onAction,
+  rtc,
 }: {
   evening: PublicEveningState;
   meId: string;
   gamePrivate: GamePrivateMessage | null;
   players: PublicPlayer[];
   onAction: (action: unknown) => void;
+  rtc: PhoneRtc;
 }) {
   if (evening.game && isRealtimeGame(evening.game.kind)) {
     // Stage 11: the gamepad is a full-screen layer of its own (MiniController); past
@@ -577,6 +595,28 @@ function PureGamePanel({
         view={evening.game.view as PublicClueState}
         me={gamePrivate?.kind === 'clue' ? (gamePrivate.view as PrivateClueState) : null}
         players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'sketch') {
+    return (
+      <SketchPhone
+        meId={meId}
+        view={evening.game.view as PublicSketchState}
+        me={gamePrivate?.kind === 'sketch' ? (gamePrivate.view as PrivateSketchState) : null}
+        players={players}
+        onAction={onAction}
+        rtc={rtc}
+      />
+    );
+  }
+  if (evening.game?.kind === 'perfect_stop') {
+    return (
+      <StopPhone
+        meId={meId}
+        view={evening.game.view as PublicStopState}
+        me={gamePrivate?.kind === 'perfect_stop' ? (gamePrivate.view as PrivateStopState) : null}
         onAction={onAction}
       />
     );

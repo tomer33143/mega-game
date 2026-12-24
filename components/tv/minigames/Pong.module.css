@@ -1,0 +1,127 @@
+/* Stage 18: over the pong table. */
+.tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.7rem 0.15rem 0.3rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  font-size: 1.15rem;
+  background: rgba(10, 5, 32, 0.82);
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 4px 0 1px rgba(0, 0, 0, 0.5);
+  direction: rtl;
+  transition: transform 1.2s cubic-bezier(0.6, 0, 0.3, 1);
+}
+.tag b {
+  max-width: 8.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tags[data-many] .tag {
+  font-size: 0.95rem;
+}
+.tags[data-many] .tag b {
+  max-width: 6rem;
+}
+.tag[data-wall] {
+  opacity: 0.75;
+}
+.face {
+  font-size: 1.6em;
+  line-height: 1;
+  display: inline-flex;
+}
+.hearts {
+  display: inline-flex;
+  gap: 0.1em;
+}
+.hearts i {
+  font-style: normal;
+  color: rgba(255, 255, 255, 0.18);
+  transition: scale 0.3s;
+}
+.hearts i[data-on] {
+  color: #ff4d6d;
+  scale: 1.15;
+}
+.out {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.out li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0.8rem 0.15rem 0.5rem;
+  border-radius: 0.7rem;
+  background: rgba(10, 5, 32, 0.7);
+  border-inline-start: 4px solid var(--c);
+  font-size: 1rem;
+  opacity: 0.85;
+}
+.out b {
+  min-width: 1.2em;
+}
+.banner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  pointer-events: none;
+  text-align: center;
+  animation: bannerIn 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.banner b {
+  font-size: 4.6rem;
+  font-weight: 900;
+  color: #ffd257;
+  text-shadow:
+    0 0.3rem 0 #7a3d00,
+    0 0 2rem rgba(255, 170, 40, 0.8);
+}
+.banner span {
+  font-size: 2rem;
+  font-weight: 900;
+  padding: 0.3rem 1.4rem;
+  border-radius: 1rem;
+  background: rgba(8, 4, 28, 0.82);
+}
+.banner i {
+  font-style: normal;
+}
+.banner em {
+  font-style: normal;
+  color: #fff;
+}
+.banner strong {
+  font-size: 5.5rem;
+  line-height: 1.1;
+  color: #fff;
+  animation: bannerIn 0.4s ease-out both;
+}
+@keyframes bannerIn {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}

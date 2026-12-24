@@ -168,6 +168,10 @@ function snapshots(): Shot[] {
     'impostor_questions',
     'wavelength',
     'colour_cue',
+    'sketch',
+    'perfect_stop',
+    'pong',
+    'capture_flag',
   ];
   games.forEach((game, gi) => {
     const { history } = playEvening(ids, 1, 101 + gi, {
@@ -308,6 +312,50 @@ function snapshots(): Shot[] {
       (g) => (g.closed as { step?: number } | null)?.step === 2,
     ],
     ['impostor_questions', 'questions:over', (g) => g.stage === 'over'],
+    // Stage 18: p1 is the phone of the phone check.
+    ['perfect_stop', 'stop:run', (g) => g.stage === 'lead'],
+    ['perfect_stop', 'stop:wait', (g) => g.stage === 'wait'],
+    ['perfect_stop', 'stop:reveal', (g) => g.stage === 'reveal'],
+    ['perfect_stop', 'stop:over', (g) => g.stage === 'over'],
+    ['pong', 'pong:ready', (g) => g.phase === 'ready'],
+    ['pong', 'pong:play', (g) => g.phase === 'play' && moment(g) === 'play'],
+    ['pong', 'pong:final', (g) => g.phase === 'play' && moment(g) === 'final'],
+    ['pong', 'pong:over', (g) => g.phase === 'over'],
+    ['capture_flag', 'flag:ready', (g) => g.phase === 'ready'],
+    ['capture_flag', 'flag:play', (g) => g.phase === 'play'],
+    [
+      'capture_flag',
+      'flag:taken',
+      (g) =>
+        g.phase === 'play' &&
+        Object.values((g.world as { flags: Record<string, { holder: unknown }> }).flags).some(
+          (f) => f.holder,
+        ),
+    ],
+    ['capture_flag', 'flag:over', (g) => g.phase === 'over'],
+    ...(() => {
+      const drawer = (g: Record<string, unknown>) =>
+        (g.order as string[])[(g.turn as number) % (g.order as string[]).length];
+      const many = (g: Record<string, unknown>) =>
+        (g.board as { strokes: unknown[] }).strokes.length > 5;
+      return [
+        ['sketch', 'sketch:setup', (g) => g.stage === 'setup'],
+        ['sketch', 'sketch:word', (g) => g.stage === 'word' && drawer(g) !== 'p1'],
+        ['sketch', 'sketch:mine', (g) => g.stage === 'word' && drawer(g) === 'p1'],
+        ['sketch', 'sketch:drawing', (g) => g.stage === 'draw' && drawer(g) === 'p1' && many(g)],
+        [
+          'sketch',
+          'sketch:guess',
+          (g) =>
+            g.stage === 'draw' &&
+            many(g) &&
+            drawer(g) !== 'p1' &&
+            !(g.got as Array<{ id: string }>).some((x) => x.id === 'p1'),
+        ],
+        ['sketch', 'sketch:reveal', (g) => g.stage === 'reveal'],
+        ['sketch', 'sketch:over', (g) => g.stage === 'over'],
+      ] as Array<[GameId, string, (g: Record<string, unknown>) => boolean]>;
+    })(),
     // Stage 15, the aim games: a screen per state.
     ...(['wavelength', 'colour_cue'] as GameId[]).flatMap((id) => {
       const step = (n: number) => (g: Record<string, unknown>) =>

@@ -21,6 +21,7 @@ const GAME_WORLD: Partial<Record<GameId, WorldId>> = {
   // Bright and quiet behind the scale; dark behind 480 colours.
   wavelength: 'studio',
   colour_cue: 'city',
+  sketch: 'studio',
 };
 
 /** The world of a game; null (lobby, podium…) is the city at night. */

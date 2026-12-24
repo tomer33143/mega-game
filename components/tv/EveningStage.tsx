@@ -24,6 +24,8 @@ import { PokerStage } from './poker/PokerStage';
 import { TriviaStage } from './trivia/TriviaStage';
 import { ClueStage } from './clue/ClueStage';
 import { MemoryStage } from './memory/MemoryStage';
+import { SketchStage } from './sketch/SketchStage';
+import { StopStage } from './stop/StopStage';
 import { ImpostorStage } from './detective/ImpostorStage';
 import { QuestionsStage } from './detective/QuestionsStage';
 import { AimStage } from './aim/AimStage';
@@ -37,9 +39,11 @@ import { QueenStage } from './cards/QueenStage';
 import { YanivStage } from './cards/YanivStage';
 import type {
   PublicMiniState,
+  PublicSketchState,
   PublicClueState,
   PublicImpostorState,
   PublicMemoryState,
+  PublicStopState,
   PublicQuestionsState,
   PublicAimState,
   PublicGrabState,
@@ -592,6 +596,24 @@ export function EveningStage({
               <MemoryStage
                 key={pub.gameNumber}
                 view={pub.game.view as PublicMemoryState}
+                players={players}
+                onHostAction={onHostGameAction}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'perfect_stop' && (
+              <StopStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicStopState}
+                players={players}
+                pausedAt={evening.paused?.at ?? null}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'sketch' && (
+              <SketchStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicSketchState}
                 players={players}
                 onHostAction={onHostGameAction}
               />

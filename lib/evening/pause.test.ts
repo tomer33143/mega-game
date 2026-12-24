@@ -117,10 +117,14 @@ const GAMES: GameId[] = [
   'liar',
   'memory',
   'race',
+  'perfect_stop',
+  'pong',
+  'capture_flag',
   'impostor',
   'impostor_questions',
   'wavelength',
   'colour_cue',
+  'sketch',
 ];
 
 function endNowAt(game: GameId, seed: number) {

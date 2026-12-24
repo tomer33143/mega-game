@@ -391,7 +391,7 @@ function drawGoal(
   g.lineCap = 'butt';
 }
 
-function drawPlayer(
+export function drawFootballer(
   g: CanvasRenderingContext2D,
   p: PublicFootballer,
   x: number,
@@ -736,7 +736,7 @@ export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
   for (const q of placed) {
     // The ball is behind whoever stands in front of it.
     if (!ballDrawn && by < q.y - 2) ball();
-    drawPlayer(
+    drawFootballer(
       g,
       q.p,
       q.x,

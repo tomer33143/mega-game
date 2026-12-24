@@ -15,6 +15,8 @@ import type { InputAction } from '../core';
  *   phone → TV  [seq, x, y, b, ax, ay, f, u]   the joystick (x, y, ax, ay ×100)
  *   TV → phone  ["p", t]                          ping (TV clock)
  *   phone → TV  ["q", t]                          pong
+ *   phone → TV  ["d", turn, key, n, ops]          a bundle of the drawing (stage 18), on a
+ *                                                reliable, ordered channel of its own
  *
  * A link can die without closing (the phone changed networks, the TV was refreshed):
  * the channel still says "open" and swallows every message. So the TV pings all the
@@ -91,9 +93,12 @@ export async function openPhoneLink(opts: {
   onStatus: (s: LinkStatus) => void;
   /**
    * A hint from the TV on the link: soccer `['b', 1]`, the ball is mine; the roof and
-   * brawl `['h', 1]`, I hit somebody, `['h', 2]`, somebody hit me.
+   * brawl `['h', 1]`, I hit somebody, `['h', 2]`, somebody hit me; the race `['c', n]`,
+   * boosts in store.
    */
   onHint?: (m: unknown[]) => void;
+  /** Stage 18, the drawing: every message arrives, in order. */
+  reliable?: boolean;
 }): Promise<PhoneLink | null> {
   if (!rtcSupported()) {
     opts.onStatus('failed');
@@ -101,7 +106,9 @@ export async function openPhoneLink(opts: {
   }
   const linkId = Math.random().toString(36).slice(2, 10);
   const pc = new RTCPeerConnection(RTC_CONFIG);
-  const dc = pc.createDataChannel('input', { ordered: false, maxRetransmits: 0 });
+  const dc = opts.reliable
+    ? pc.createDataChannel('draw', { ordered: true })
+    : pc.createDataChannel('input', { ordered: false, maxRetransmits: 0 });
   let status: LinkStatus = 'connecting';
   let heardAt = 0;
   const set = (s: LinkStatus) => {
@@ -127,7 +134,7 @@ export async function openPhoneLink(opts: {
       const m = JSON.parse(String(e.data));
       if (Array.isArray(m) && m[0] === 'p' && dc.readyState === 'open')
         dc.send(JSON.stringify(['q', m[1]]));
-      else if (Array.isArray(m) && (m[0] === 'b' || m[0] === 'h')) opts.onHint?.(m);
+      else if (Array.isArray(m) && m[0] !== 'p') opts.onHint?.(m);
     } catch {
       // Not ours.
     }
@@ -208,7 +215,10 @@ export class HostLinks {
   private rtcAt = new Map<string, number>();
   private pinger: ReturnType<typeof setInterval> | null = null;
 
-  constructor(private onInput: (playerId: string, a: InputAction) => void) {}
+  constructor(
+    private onInput: (playerId: string, a: InputAction) => void,
+    private onDraw?: (playerId: string, m: unknown[]) => void,
+  ) {}
 
   private note(playerId: string, mode: 'rtc' | 'room') {
     const now = Date.now();
@@ -272,6 +282,10 @@ export class HostLinks {
               ...prev,
               rttMs: prev.rttMs === null ? rtt : Math.round(prev.rttMs * 0.7 + rtt * 0.3),
             });
+          return;
+        }
+        if (Array.isArray(raw) && raw[0] === 'd') {
+          this.onDraw?.(playerId, raw);
           return;
         }
         const a = unpackInput(raw);

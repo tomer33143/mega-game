@@ -405,9 +405,13 @@
 }
 
 /* --- soccer: the pitch takes the whole stage (no scoreboard), and an end summary --- */
+.stage[data-kind='pong'],
+.stage[data-kind='capture_flag'],
 .stage[data-kind='soccer'] {
   height: calc(min(100vh - 200px, 1000px) - var(--tv-safe-y, 0vh));
 }
+.stage[data-kind='pong'] .main,
+.stage[data-kind='capture_flag'] .main,
 .stage[data-kind='soccer'] .main {
   grid-template-columns: minmax(0, 1fr);
 }

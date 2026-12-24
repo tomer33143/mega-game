@@ -41,9 +41,11 @@ import { handTotal, legalMoves } from '@/lib/games/blackjack/rules';
 import type { PokerState } from '@/lib/games/poker/engine';
 import { impostorOptions, type ImpostorState } from '@/lib/games/impostor/module';
 import type { QuestionsState } from '@/lib/games/impostor/questions';
+import type { SketchState } from '@/lib/games/sketch/module';
 import type { AimState } from '@/lib/games/aim/round';
 import { COLS, ROWS } from '@/lib/games/aim/colour';
 import type { MemoryState } from '@/lib/games/memory/module';
+import type { StopState } from '@/lib/games/stop/module';
 import { HOST_ID } from '@/lib/games/roles/stage';
 import { checkBalance } from '@/lib/economy';
 import { YANIV_CALL_MAX } from '@/lib/economy/config';
@@ -221,6 +223,38 @@ for (const id of ['wavelength', 'colour_cue'])
       }));
   });
 
+// Stage 18: scribbles, wrong guesses, and now and then the right word.
+registerBot('sketch', (game, rng, isConnected) => {
+  const g = game as SketchState;
+  const drawer = g.order[g.turn % g.order.length];
+  const act = (playerId: string, a: object) => ({ playerId, action: { turn: g.turn, ...a } });
+  if (g.stage === 'setup') return [act(HOST_ID, { type: 'next' })];
+  if (g.stage === 'word' && isConnected(drawer))
+    return [act(drawer, { type: 'hello', key: 'sim' }), act(drawer, { type: 'start' })];
+  if (g.stage !== 'draw') return [];
+  const n = (g.pen?.n ?? 0) + 1;
+  const line = Array.from({ length: 24 }, (_, i) => [
+    800 + Math.cos(n * 1.7 + i / 5) * (120 + n * 18),
+    600 + Math.sin(n * 1.7 + i / 5) * (90 + n * 14),
+  ]).flat();
+  return [
+    ...(isConnected(drawer) && g.pen && n <= 12
+      ? [
+          act(drawer, {
+            type: 'draw',
+            key: g.pen.key,
+            n,
+            ops: [['s', n % 10, n % 3, line[0], line[1]], ['p', ...line], ['e']],
+          }),
+        ]
+      : []),
+    ...g.playerIds
+      .filter((p) => p !== drawer && isConnected(p) && !g.tries[p])
+      .filter(() => rng() < 0.25)
+      .map((p) => act(p, { type: 'guess', text: rng() < 0.3 ? g.word!.word : nonsense(rng) })),
+  ];
+});
+
 registerBot('clue', (game, rng, isConnected) => {
   const g = game as ClueState;
   if (g.done || g.stage === 'over' || g.stage === 'board') return [];
@@ -339,6 +373,17 @@ registerBot('shooter', miniSimBot);
 registerBot('soccer', miniSimBot);
 registerBot('brawl', miniSimBot);
 registerBot('race', miniSimBot);
+registerBot('pong', miniSimBot);
+registerBot('capture_flag', miniSimBot);
+
+// עצירה מושלמת: everyone near the target, some never press.
+registerBot('perfect_stop', (game, rng, isConnected) => {
+  const g = game as StopState;
+  if (g.stage !== 'wait') return [];
+  const id = g.playerIds.find((p) => !(p in g.presses) && isConnected(p));
+  if (!id || rng() < 0.1) return [];
+  return [{ playerId: id, action: { type: 'stop', round: g.round, t: null } }];
+});
 
 // זיכרון: the host picks a small board; then random cards, sometimes nobody plays in time.
 registerBot('memory', (game, rng, isConnected) => {

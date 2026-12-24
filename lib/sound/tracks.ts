@@ -30,6 +30,9 @@ export type MusicFlavor =
   | 'ring'
   | 'memory'
   | 'race'
+  | 'pong'
+  | 'meadow'
+  | 'doodle'
   | 'tension';
 
 export type KeysVoice = 'epiano' | 'marimba' | 'organ' | 'pluck' | 'strings';
@@ -544,6 +547,82 @@ export const TRACKS: Record<MusicFlavor, Track> = {
       '79 . . . 77 . . . 74 . . . . . . .',
     ],
     leadVoice: 'bell',
+  },
+  // Capture the flag: a scouts' march at a run.
+  meadow: {
+    tempo: 138,
+    swing: 0.08,
+    bars: [
+      { chord: [55, 59, 62, 67], bass: 43 },
+      { chord: [55, 60, 64, 67], bass: 36 },
+      { chord: [57, 60, 64, 69], bass: 45 },
+      { chord: [54, 57, 62, 66], bass: 38 },
+    ],
+    keys: 'pluck',
+    comp: 'x..x..x.x..x..x.',
+    bass: '0 . . . 7 . . . 0 . . . 7 . 5 .',
+    bassVoice: 'round',
+    kick: 'x...x...x...x...',
+    snare: '..x...x...x..xxx',
+    hat: 'x.x.x.x.x.x.x.x.',
+    lead: [
+      '79 . 79 . 83 . 79 . 86 . . . 83 . . .',
+      '84 . 84 . 83 . 81 . 79 . . . . . . .',
+      '81 . 81 . 84 . 81 . 88 . . . 84 . . .',
+      '86 . 84 . 83 . 81 . 78 . . . . . . .',
+    ],
+    leadVoice: 'square',
+  },
+  // The drawing game: pencils on paper, a light step.
+  doodle: {
+    tempo: 104,
+    swing: 0.3,
+    bars: [
+      { chord: [60, 64, 67, 71], bass: 36 },
+      { chord: [57, 60, 64, 67], bass: 45 },
+      { chord: [53, 57, 60, 64], bass: 41 },
+      { chord: [55, 59, 62, 65], bass: 43 },
+    ],
+    keys: 'pluck',
+    comp: 'x...x..x..x.x...',
+    bass: '0 . . . . . 7 . 0 . . . . . 5 .',
+    bassVoice: 'round',
+    kick: 'x.......x.......',
+    snare: '....o.......o...',
+    hat: '..x...x...x...x.',
+    lead: [
+      '. . . . 76 . 79 . 83 . . . 79 . . .',
+      '. . . . 72 . 76 . 81 . . . . . . .',
+      '. . . . 72 . 77 . 81 . . . 79 . . .',
+      '. . . . 74 . 77 . 79 . . . . . . .',
+    ],
+    leadVoice: 'bell',
+  },
+  // Pong: glass arpeggios that never stand still, like the ball.
+  pong: {
+    tempo: 124,
+    swing: 0,
+    bars: [
+      { chord: [57, 60, 64, 69], bass: 45 },
+      { chord: [53, 57, 60, 65], bass: 41 },
+      { chord: [55, 60, 64, 67], bass: 36 },
+      { chord: [55, 59, 62, 67], bass: 43 },
+    ],
+    keys: 'pluck',
+    comp: 'x.....x.....x...',
+    bass: '0 . . 0 . . 0 . 0 . . 0 . 7 . 12',
+    bassVoice: 'saw',
+    kick: 'x...x...x...x...',
+    snare: '....x.......x...',
+    hat: '..x...x...x...xo',
+    arp: '0213021302130213',
+    lead: [
+      '81 . . . 76 . . . 79 . . 76 . . . .',
+      '81 . . . 77 . . . 84 . . 81 . . . .',
+      '79 . . . 76 . . . 84 . . 79 . . . .',
+      '79 . . . 74 . . . 83 . 81 . 79 . . .',
+    ],
+    leadVoice: 'square',
   },
   // The race: flat out, a bass that never lifts off the gas.
   race: {

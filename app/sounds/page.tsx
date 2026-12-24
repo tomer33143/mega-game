@@ -29,6 +29,9 @@ const SONGS: Array<[MusicFlavor, string]> = [
   ['stadium', '⚽ כדורגל'],
   ['ring', '🥊 זירת מכות'],
   ['race', '🏎️ מרוץ מכוניות'],
+  ['pong', '🏓 פונג זירה'],
+  ['meadow', '🚩 תפוס ת׳דגל'],
+  ['doodle', '✏️ רמז הציור'],
   ['memory', '🐘 זיכרון'],
 ];
 

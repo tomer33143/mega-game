@@ -32,10 +32,14 @@ export type GameId =
   | 'brawl'
   | 'memory'
   | 'race'
+  | 'perfect_stop'
+  | 'pong'
+  | 'capture_flag'
   | 'impostor'
   | 'impostor_questions'
   | 'wavelength'
   | 'colour_cue'
+  | 'sketch'
   | 'poker'
   | 'mafia';
 
@@ -204,6 +208,17 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     minPlayers: 4,
     blurb: '480 גוונים ורמז אחד במילים. משחק של צבעים',
   },
+  // Stage 18: one draws on the phone, everyone types what it is (lib/games/sketch/).
+  sketch: {
+    id: 'sketch',
+    name: 'רמז הציור',
+    emoji: '✏️',
+    kind: 'prize',
+    category: 'detective',
+    available: true,
+    minPlayers: 3,
+    blurb: 'אחד/ת מצייר/ת בטלפון, וכולם ממהרים לכתוב מה זה',
+  },
   mafia: {
     id: 'mafia',
     name: 'מאפיה',
@@ -314,6 +329,41 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     realtime: true,
     minPlayers: 4,
     blurb: 'אדומים נגד כחולים: בועטים, מוסרים וחוטפים',
+  },
+  // Stage 18: pong on a circle for the whole room.
+  pong: {
+    id: 'pong',
+    name: 'פונג זירה',
+    emoji: '🏓',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    minPlayers: 2,
+    blurb: 'שומרים על הקשת שלכם. 3 החמצות וחוץ',
+    realtime: true,
+  },
+  // Stage 18: two teams, two flags.
+  capture_flag: {
+    id: 'capture_flag',
+    name: 'תפוס ת׳דגל',
+    emoji: '🚩',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    minPlayers: 4,
+    blurb: 'שתי קבוצות. חוטפים דגל וחוזרים הביתה בלי שיתפסו',
+    realtime: true,
+  },
+  // Stage 18: a timer that hides, and one press.
+  perfect_stop: {
+    id: 'perfect_stop',
+    name: 'עצירה מושלמת',
+    emoji: '⏱️',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    minPlayers: 2,
+    blurb: 'השעון נעלם. מי יעצור הכי קרוב לזמן?',
   },
   // Stage 16: a round arena in the air; the more percent, the farther you fly.
   brawl: {

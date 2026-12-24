@@ -1,6 +1,8 @@
 import type {
   PublicBrawlWorld,
   PublicMiniState,
+  PublicFlagWorld,
+  PublicPongWorld,
   PublicRaceWorld,
   PublicShooterWorld,
   PublicSnakeWorld,
@@ -20,6 +22,8 @@ export const MINI_SONG: Record<string, MusicFlavor> = {
   soccer: 'stadium',
   brawl: 'ring',
   race: 'race',
+  pong: 'pong',
+  capture_flag: 'meadow',
 };
 
 /** A brawl punch that gets this far (the first tick of recovery) has missed. */
@@ -95,6 +99,32 @@ export function miniCues(prev: PublicMiniState, cur: PublicMiniState): EffectNam
     )
       out.push('swing');
     if (b.players.some((p) => p.dash > (was.get(p.id)?.dash ?? 0))) out.push('dash');
+  } else if (cur.kind === 'capture_flag') {
+    const a = prev.world as PublicFlagWorld;
+    const b = cur.world as PublicFlagWorld;
+    const last = a.events.reduce((m, e) => Math.max(m, e.at), 0);
+    for (const e of b.events) {
+      if (e.at <= last) continue;
+      if (e.kind === 'taken') out.push('siren');
+      if (e.kind === 'caught') out.push('grab', 'ko');
+      if (e.kind === 'saved') out.push('grab', 'cheer');
+      if (e.kind === 'point') out.push('goal');
+      if (e.kind === 'miss') out.push('swing');
+    }
+    if (b.golden && !a.golden) out.push('riser', 'bell');
+    const dash = new Map(a.players.map((p) => [p.id, p.dashUntil]));
+    if (b.players.some((p) => p.dashUntil > (dash.get(p.id) ?? Infinity))) out.push('dash');
+  } else if (cur.kind === 'pong') {
+    const a = prev.world as PublicPongWorld;
+    const b = cur.world as PublicPongWorld;
+    if (a.moment !== b.moment) {
+      if (b.moment === 'morph') out.push('blast', 'whoosh');
+      if (b.moment === 'final') out.push('blast', 'riser');
+      if (b.moment === 'aim' && a.moment === 'final') out.push('go');
+      if (b.moment === 'end') out.push('tada', 'cheer');
+    }
+    const last = a.hits.reduce((m, e) => Math.max(m, e.at), 0);
+    for (const e of b.hits) if (e.at > last) out.push(e.to ? 'boom' : e.by ? 'pop' : 'knock');
   } else if (cur.kind === 'race') {
     const a = prev.world as PublicRaceWorld;
     const b = cur.world as PublicRaceWorld;
@@ -130,6 +160,12 @@ export function clockCue(view: PublicMiniState, now: number): 'count' | number |
     const left = Math.ceil((view.countdownEnds - now) / 1000);
     return left >= 1 && left <= 3 ? 'count' : null;
   }
+  // Pong: 3-2-1 before the final; no clock of its own.
+  const pong = view.kind === 'pong' ? (view.world as PublicPongWorld | undefined) : undefined;
+  if (view.phase === 'play' && pong) {
+    const left = Math.ceil((pong.momentUntil - now) / 1000);
+    return pong.moment === 'final' && left >= 1 && left <= 3 ? 'count' : null;
+  }
   // Between brawl rounds: 3-2-1 again.
   const w = view.kind === 'brawl' ? (view.world as PublicBrawlWorld | undefined) : undefined;
   if (view.phase === 'play' && w) {
@@ -137,7 +173,11 @@ export function clockCue(view: PublicMiniState, now: number): 'count' | number |
     return w.moment === 'countdown' && left >= 1 && left <= 3 ? 'count' : null;
   }
   if (view.phase === 'play') {
-    const left = Math.ceil((view.endsAt - now) / 1000);
+    const end =
+      view.kind === 'capture_flag'
+        ? ((view.world as PublicFlagWorld | undefined)?.until ?? view.endsAt)
+        : view.endsAt;
+    const left = Math.ceil((end - now) / 1000);
     return left >= 1 && left <= LAST_SECONDS ? 1 - left / (LAST_SECONDS + 1) : null;
   }
   return null;
@@ -175,11 +215,15 @@ export class MiniSound {
     }
     const cue = clockCue(view, now);
     const ring =
-      view.kind === 'brawl' || view.kind === 'race'
-        ? (view.world as PublicBrawlWorld | PublicRaceWorld | undefined)
+      view.kind === 'brawl' || view.kind === 'race' || view.kind === 'pong'
+        ? (view.world as { momentUntil: number } | undefined)
         : undefined;
     const end =
-      view.phase === 'countdown' ? view.countdownEnds : (ring?.momentUntil ?? view.endsAt);
+      view.phase === 'countdown'
+        ? view.countdownEnds
+        : (ring?.momentUntil ??
+          (view.world as { until?: number } | undefined)?.until ??
+          view.endsAt);
     const second = cue === null ? '' : `${view.phase}:${Math.ceil((end - now) / 1000)}`;
     if (second && second !== this.second) {
       if (cue === 'count') this.out.effect('count');
@@ -187,7 +231,12 @@ export class MiniSound {
     }
     this.second = second;
     if (view.phase !== 'play' || now < this.ambientAt) return;
-    if (view.kind === 'soccer' || view.kind === 'brawl' || view.kind === 'race') {
+    if (
+      view.kind === 'soccer' ||
+      view.kind === 'capture_flag' ||
+      view.kind === 'brawl' ||
+      view.kind === 'race'
+    ) {
       // The stand never stops talking.
       this.ambientAt = now + 4000;
       this.out.effect('murmur');

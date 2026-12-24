@@ -39,8 +39,15 @@ import { memoryModule } from './memory/module';
 import { memoryBot } from './memory/bot';
 import { raceModule } from './race/module';
 import { raceBot } from './race/bot';
+import { flagModule } from './flag/module';
+import { flagBot } from './flag/bot';
+import { pongModule } from './pong/module';
+import { pongBot } from './pong/bot';
+import { stopModule } from './stop/module';
+import { stopBot } from './stop/bot';
 import { impostorModule } from './impostor/module';
 import { impostorQuestionsModule } from './impostor/questions';
+import { sketchModule } from './sketch/module';
 import { wavelengthModule } from './aim/wavelength';
 import { colourCueModule } from './aim/colour';
 
@@ -112,10 +119,14 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   brawl: registerGame({ game: brawlModule, bot: brawlBot }),
   memory: registerGame({ game: memoryModule, bot: memoryBot }),
   race: registerGame({ game: raceModule, bot: raceBot }),
+  capture_flag: registerGame({ game: flagModule, bot: flagBot }),
+  pong: registerGame({ game: pongModule, bot: pongBot }),
+  perfect_stop: registerGame({ game: stopModule, bot: stopBot }),
   impostor: registerGame({ game: impostorModule, noBot: 'social_deduction' }),
   impostor_questions: registerGame({ game: impostorQuestionsModule, noBot: 'social_deduction' }),
   wavelength: registerGame({ game: wavelengthModule, noBot: 'knowing_people' }),
   colour_cue: registerGame({ game: colourCueModule, noBot: 'knowing_people' }),
+  sketch: registerGame({ game: sketchModule, noBot: 'knowing_people' }),
 };
 
 export function getGameEntry(id: string): GameEntry | null {

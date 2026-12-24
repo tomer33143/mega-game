@@ -1,10 +1,15 @@
 'use client';
 
+import { fsSupported, goFullscreen, useFullscreen, useLandscape } from './fullscreen';
+import { usePhoneLink } from './usePhoneLink';
+import { flagBits } from '@/lib/games/flag/bits';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorldPicture } from '@/components/world/WorldBackdrop';
 import type {
   PrivateBrawlState,
+  PrivateFlagState,
+  PrivatePongState,
   PrivateRaceState,
   PrivateMiniState,
   PrivateShooterState,
@@ -24,6 +29,7 @@ import {
 } from '@/lib/minigames/net/rtc';
 import {
   BRAWL_BUFFER_TICKS,
+  FLAG_DASH,
   BRAWL_DASH,
   BRAWL_PUNCH,
   RACE_INPUT_GAP_MS,
@@ -32,6 +38,7 @@ import {
   MINI_INPUT_FALLBACK_HZ,
   MINI_INPUT_GAP_MS,
   MINI_INPUT_HZ,
+  PONG_LIVES,
   SHOOTER_HP,
   SHOOTER_MAGAZINE,
   SHOOTER_RELOAD_MS,
@@ -44,6 +51,7 @@ import { useHostClock } from '@/components/ui/useHostClock';
 import { useWakeLock } from '@/lib/wakeLock';
 import { Joystick } from './Joystick';
 import { Pedals } from './Pedals';
+import { PongMap, PongPad } from './PongPad';
 import { SteerWheel } from './SteerWheel';
 import styles from './MiniController.module.css';
 
@@ -94,51 +102,6 @@ const capture = (e: React.PointerEvent) => {
   }
 };
 
-const fsSupported = () =>
-  typeof document !== 'undefined' &&
-  typeof document.documentElement.requestFullscreen === 'function';
-
-async function goFullscreen() {
-  try {
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-  } catch {
-    // Refused (iPhone Safari has no full screen for pages): the CSS layer still fills.
-  }
-  try {
-    const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
-    await o.lock?.('landscape');
-  } catch {
-    // Most browsers only lock in full screen, some never: the rotate sign covers it.
-  }
-}
-
-function useLandscape(): boolean {
-  const [land, setLand] = useState(true);
-  useEffect(() => {
-    const mq = window.matchMedia('(orientation: landscape)');
-    const on = () => setLand(mq.matches);
-    on();
-    mq.addEventListener?.('change', on);
-    window.addEventListener('resize', on);
-    return () => {
-      mq.removeEventListener?.('change', on);
-      window.removeEventListener('resize', on);
-    };
-  }, []);
-  return land;
-}
-
-function useFullscreen(): boolean {
-  const [fs, setFs] = useState(false);
-  useEffect(() => {
-    const on = () => setFs(!!document.fullscreenElement);
-    on();
-    document.addEventListener('fullscreenchange', on);
-    return () => document.removeEventListener('fullscreenchange', on);
-  }, []);
-  return fs;
-}
-
 const clock = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -184,10 +147,15 @@ function Controller({
   const soccerMe = me && me.game === 'soccer' ? (me as PrivateSoccerState) : null;
   const brawlMe = me && me.game === 'brawl' ? (me as PrivateBrawlState) : null;
   const raceMe = me && me.game === 'race' ? (me as PrivateRaceState) : null;
+  const pongMe = me && me.game === 'pong' ? (me as PrivatePongState) : null;
+  const pong = view.kind === 'pong';
+  const flagMe = me && me.game === 'capture_flag' ? (me as PrivateFlagState) : null;
+  const flag = view.kind === 'capture_flag';
   const race = view.kind === 'race';
   const soccer = view.kind === 'soccer';
   const brawl = view.kind === 'brawl';
-  const myTeam = soccer ? (view.teams?.[meId] ?? soccerMe?.team ?? null) : null;
+  const sides = soccer || flag;
+  const myTeam = sides ? (view.teams?.[meId] ?? soccerMe?.team ?? flagMe?.team ?? null) : null;
 
   // While this layer is up the page under it never scrolls or bounces.
   useEffect(() => {
@@ -219,7 +187,15 @@ function Controller({
   // Race: the boosts in store (the TV says so the moment it changes).
   const [charges, setCharges] = useState(0);
   const chargesAt = useRef(0);
+  // Capture the flag: what the big button does here (bits, see `flagBits`).
+  const [spot, setSpot] = useState(1);
+  const spotAt = useRef(0);
   const hintRef = useRef((m: unknown[]) => {
+    if (m[0] === 'z') {
+      spotAt.current = Date.now();
+      setSpot(Number(m[1]) || 0);
+      return;
+    }
     if (m[0] === 'c') {
       chargesAt.current = Date.now();
       setCharges(Number(m[1]) || 0);
@@ -227,12 +203,28 @@ function Controller({
     }
     if (m[0] === 'h') {
       if (race) return buzz(45);
+      // Pong: my paddle met the ball, or I missed it.
+      if (pong && m[1] === 1) return buzz(16);
       feel.current(m[1] === 1 ? 'hit' : 'hurt');
       return;
     }
     hintAtRef.current = Date.now();
     setHasBall(m[1] === 1);
   });
+  const privSpot = flagMe ? flagBits(flagMe) : 1;
+  useEffect(() => {
+    if (Date.now() - spotAt.current > 1500) setSpot(privSpot);
+  }, [privSpot, flagMe]);
+  const atHome = !!(spot & 1);
+  const carrying = !!(spot & 2);
+  const inReach = !!(spot & 4);
+  const robbed = !!(spot & 8);
+  useEffect(() => {
+    if (robbed) buzz([70, 60, 70, 60, 70]);
+  }, [robbed]);
+  useEffect(() => {
+    if (carrying) buzz([20, 30, 40]);
+  }, [carrying]);
   const privCharges = raceMe?.charges ?? 0;
   useEffect(() => {
     if (Date.now() - chargesAt.current > 1500) setCharges(privCharges);
@@ -272,60 +264,11 @@ function Controller({
   }, [hasBall]);
 
   // --- the link ----------------------------------------------------------------------
-  const linkRef = useRef<PhoneLink | null>(null);
-  const [open, setOpen] = useState(false);
-  const [connecting, setConnecting] = useState(true);
-  const offerRef = useRef(onRtcOffer);
-  offerRef.current = onRtcOffer;
-  useEffect(() => {
-    let mounted = true;
-    let gen = 0;
-    let tries = 0;
-    let startedAt = 0;
-    let deadSince = 0;
-    const connect = async () => {
-      const mine = ++gen;
-      tries += 1;
-      startedAt = Date.now();
-      linkRef.current?.close();
-      linkRef.current = null;
-      const l = await openPhoneLink({
-        sendOffer: (id, sdp) => offerRef.current(id, sdp),
-        onHint: (m) => hintRef.current(m),
-        onStatus: (s) => {
-          if (mounted && mine === gen && s === 'open') tries = 0;
-        },
-      });
-      if (!mounted || mine !== gen) l?.close();
-      else linkRef.current = l;
-    };
-    void connect();
-    // Watch the link: dead or silent, the room channel carries the joystick (see
-    // `sendInput`) and a new link is opened.
-    const watch = setInterval(() => {
-      const now = Date.now();
-      const good = linkRef.current?.alive() ?? false;
-      setOpen(good);
-      setConnecting(now - startedAt < LINK_OPEN_TIMEOUT_MS);
-      if (good) {
-        deadSince = 0;
-        return;
-      }
-      if (!deadSince) deadSince = now;
-      if (now - startedAt > LINK_OPEN_TIMEOUT_MS + 1000 && now - deadSince > 2000 && tries < 6)
-        void connect();
-    }, 300);
-    return () => {
-      mounted = false;
-      clearInterval(watch);
-      linkRef.current?.close();
-      linkRef.current = null;
-    };
-  }, []);
-  useEffect(() => {
-    const l = linkRef.current;
-    if (rtcAnswer && l && rtcAnswer.linkId === l.linkId) void l.accept(rtcAnswer.sdp);
-  }, [rtcAnswer]);
+  const { linkRef, open, connecting } = usePhoneLink({
+    onRtcOffer,
+    rtcAnswer,
+    onHint: (m) => hintRef.current(m),
+  });
 
   // --- input state, sent on a fixed beat -----------------------------------------------
   // `seq` starts from the clock, so a phone that reloads mid-round is ahead of what it sent
@@ -333,7 +276,7 @@ function Controller({
   const inp = useRef({ x: 0, y: 0, b: 0, ax: 0, ay: 0, f: 0, u: 0, seq: 0 });
   if (!inp.current.seq) inp.current.seq = Math.floor(Date.now() / 10);
   // The host's counters are the floor: a reloaded phone carries on from them.
-  const counters = shootMe ?? soccerMe ?? brawlMe ?? raceMe;
+  const counters = shootMe ?? soccerMe ?? brawlMe ?? flagMe ?? raceMe;
   useEffect(() => {
     if (!counters) return;
     inp.current.f = Math.max(inp.current.f, counters.shots);
@@ -376,7 +319,7 @@ function Controller({
         actRef.current({ type: 'input', ...msg });
       }
     },
-    [race],
+    [linkRef, race],
   );
   useEffect(() => {
     if (!sending) return;
@@ -480,9 +423,9 @@ function Controller({
   // shown on the button; a tap while it cools does nothing).
   const [pressed, setPressed] = useState<'a' | 'dash' | null>(null);
   const [dashAt, setDashAt] = useState(0);
-  const dashMs = brawl ? BRAWL_DASH_MS : SOCCER_DASH_COOLDOWN_MS;
-  const dashEarly = brawl ? BRAWL_BUFFER_TICKS * STEP_MS : SOCCER_BUFFER_MS;
-  const dashCooling = (soccer || brawl) && Date.now() - dashAt < dashMs;
+  const dashMs = brawl ? BRAWL_DASH_MS : flag ? FLAG_DASH.cooldownMs : SOCCER_DASH_COOLDOWN_MS;
+  const dashEarly = brawl ? BRAWL_BUFFER_TICKS * STEP_MS : flag ? 0 : SOCCER_BUFFER_MS;
+  const dashCooling = (soccer || brawl || flag) && Date.now() - dashAt < dashMs;
   const tapA = (e: React.PointerEvent) => {
     capture(e);
     buzz(hasBall ? 22 : 10);
@@ -551,7 +494,7 @@ function Controller({
     const t = setTimeout(() => redraw((n) => n + 1), dashMs + 20);
     return () => clearTimeout(t);
   }, [dashAt, dashMs]);
-  const teamPick = soccer && view.phase === 'ready' && (
+  const teamPick = sides && view.phase === 'ready' && (
     <TeamPick
       view={view}
       meId={meId}
@@ -589,7 +532,12 @@ function Controller({
             ⛶ מסך מלא ומתחילים
           </button>
           <span className={styles.gateHint}>
-            {race ? 'הגה משמאל, גז וברקס מימין. ' : 'ג׳ויסטיק משמאל, כפתורים מימין. '}הטלפון לרוחב.
+            {race
+              ? 'הגה משמאל, גז וברקס מימין. '
+              : pong
+                ? 'שני כפתורים ענקיים, מחזיקים כדי לזוז. '
+                : 'ג׳ויסטיק משמאל, כפתורים מימין. '}
+            הטלפון לרוחב.
           </span>
           <button type="button" className={styles.skip} onClick={() => setSkipFs(true)}>
             להמשיך בלי מסך מלא
@@ -598,8 +546,9 @@ function Controller({
       </div>
     );
   }
-  const left = view.phase === 'play' && !race ? view.endsAt - hostNow : null;
-  const dead = me && !me.alive && view.phase === 'play' && !brawl && !race;
+  const left =
+    view.phase === 'play' && !race && !pong ? (flagMe?.until ?? view.endsAt) - hostNow : null;
+  const dead = me && !me.alive && view.phase === 'play' && !brawl && !race && !pong;
   const fighting = brawlMe?.moment === 'fight' && brawlMe.alive;
   const between = brawl && view.phase === 'play' && brawlMe && !fighting ? brawlMe : null;
   const respawnIn = me?.respawnAt ? me.respawnAt - hostNow : 0;
@@ -614,7 +563,7 @@ function Controller({
     >
       {felt && (view.phase === 'play' || null) && (
         <div key={felt.n} className={styles.felt} data-kind={felt.kind} aria-hidden>
-          {felt.kind === 'hit' && <b>{brawl ? '🥊' : '+1'}</b>}
+          {felt.kind === 'hit' && <b>{brawl ? '🥊' : flag ? '✋' : '+1'}</b>}
         </div>
       )}
       <div className={styles.hud}>
@@ -657,6 +606,27 @@ function Controller({
             <span>⭐ {pts(raceMe.points)}</span>
           </span>
         )}
+        {flagMe && (
+          <span className={styles.stats}>
+            <b dir="ltr" className={styles.soccerScore}>
+              <i style={{ color: TEAM_COLOR.red }}>{view.score?.red ?? 0}</i> :{' '}
+              <i style={{ color: TEAM_COLOR.blue }}>{view.score?.blue ?? 0}</i>
+            </b>
+            <span>🚩 {flagMe.flags}</span>
+            <span>✋ {flagMe.catches}</span>
+            {flagMe.golden && <b>⚡ הבא מנצח</b>}
+          </span>
+        )}
+        {pongMe && (
+          <span className={styles.stats}>
+            <span className={styles.hearts}>
+              {Array.from({ length: PONG_LIVES }, (_, i) => (
+                <i key={i} data-on={i < pongMe.lives ? '' : undefined} />
+              ))}
+            </span>
+            {pongMe.final && <b>🏆 גמר</b>}
+          </span>
+        )}
         {brawlMe && (
           <span className={styles.stats}>
             <b dir="ltr" style={{ color: pctColor(brawlMe.pct) }}>
@@ -683,7 +653,26 @@ function Controller({
         </span>
       </div>
 
-      {race ? (
+      {pong ? (
+        <>
+          <PongPad
+            square={pongMe?.side != null}
+            off={!!pongMe && !pongMe.alive}
+            onMove={(way) => onStick(way, 0, true)}
+          />
+          {pongMe?.alive && (
+            <div className={styles.pongMid}>
+              {pongMe.side ? (
+                <b className={styles.pongSide}>
+                  את/ה בצד {pongMe.side === 'right' ? 'ימין' : 'שמאל'}
+                </b>
+              ) : (
+                <PongMap angle={pongMe.angle} arc={pongMe.arc} />
+              )}
+            </div>
+          )}
+        </>
+      ) : race ? (
         <SteerWheel heading={raceMe?.heading ?? null} onChange={onStick} />
       ) : (
         <Joystick feel={view.kind === 'snake' ? STICK_FEEL : SOCCER_STICK} onChange={onStick} />
@@ -757,6 +746,47 @@ function Controller({
               <span>{hasBall ? '⚽' : '🦶'}</span>
               <small>{hasBall ? 'בעיטה' : 'חטיפה'}</small>
               <em>{hasBall ? 'הכדור אצלך!' : 'קרוב ליריב/ה עם הכדור'}</em>
+            </button>
+          </>
+        )}
+        {flag && (
+          <>
+            <button
+              type="button"
+              className={styles.dash}
+              data-on={pressed === 'dash' ? '' : undefined}
+              data-cool={dashCooling ? '' : undefined}
+              onPointerDown={tapDash}
+              onPointerUp={untap}
+              onPointerCancel={untap}
+            >
+              {dashCooling && (
+                <svg key={dashAt} viewBox="0 0 100 100" className={styles.ring} aria-hidden>
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="46"
+                    className={styles.punchArc}
+                    style={{ animationDuration: `${FLAG_DASH.cooldownMs}ms` }}
+                  />
+                </svg>
+              )}
+              <span>💨</span>
+              <small>דאש</small>
+            </button>
+            <button
+              type="button"
+              className={styles.grab}
+              data-home={atHome ? '' : undefined}
+              data-ball={inReach || carrying ? '' : undefined}
+              data-on={pressed === 'a' ? '' : undefined}
+              data-lock={flagMe && hostNow < flagMe.lockUntil ? '' : undefined}
+              onPointerDown={tapA}
+              onPointerUp={untap}
+              onPointerCancel={untap}
+            >
+              <span>{carrying ? '🏃' : atHome ? '✋' : '🚩'}</span>
+              <small>{carrying ? 'הביתה!' : atHome ? 'תפוס שחקן' : 'קח דגל'}</small>
             </button>
           </>
         )}
@@ -842,8 +872,32 @@ function Controller({
           <small>
             {race
               ? 'ההגה מצביע לאן נוסעים על המסך. מחזיקים גז, וברקס לפני פנייה חדה'
-              : 'אפשר כבר לנסות את הג׳ויסטיק'}
+              : pong
+                ? 'הכיוונים כמו שרואים בטלוויזיה. מחזיקים כדי לזוז'
+                : 'אפשר כבר לנסות את הג׳ויסטיק'}
           </small>
+        </div>
+      )}
+      {flagMe && view.phase === 'play' && flagMe.alive && (robbed || carrying) && (
+        <div className={styles.raceNote} data-bad={carrying ? undefined : ''}>
+          {carrying ? '🚩 הדגל אצלך! מעבר לקו האמצע' : '🚨 לקחו לנו את הדגל!'}
+        </div>
+      )}
+      {pongMe && view.phase === 'play' && pongMe.alive && pongMe.moment === 'final' && (
+        <div
+          className={styles.countdown}
+          key={`f${Math.ceil((pongMe.momentUntil - hostNow) / 1000)}`}
+        >
+          {Math.max(1, Math.ceil((pongMe.momentUntil - hostNow) / 1000))}
+        </div>
+      )}
+      {pongMe && view.phase === 'play' && !pongMe.alive && (
+        <div className={styles.outCover} data-win={pongMe.place === 1 ? '' : undefined}>
+          <b>{pongMe.place === 1 ? '🏆 ניצחת!' : `💥 יצאת · מקום ${pongMe.place}`}</b>
+          <span className={styles.outRow}>
+            <i dir="ltr">+{pongMe.points} ⭐</i>
+          </span>
+          <small>רואים על המסך הגדול מי נשאר/ת</small>
         </div>
       )}
       {race && view.phase === 'countdown' && (
@@ -891,7 +945,7 @@ function Controller({
       )}
       {dead && (
         <div className={styles.deadCover}>
-          <b>💥 נפסלת!</b>
+          <b>{flag ? '✋ תפסו אותך!' : '💥 נפסלת!'}</b>
           <span>חוזר/ת בעוד {Math.max(0, Math.ceil(respawnIn / 1000))}</span>
         </div>
       )}

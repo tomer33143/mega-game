@@ -831,3 +831,142 @@ export const RACE_ROOM_REPEAT_MS = 250;
 /** The TV draws a car this far ahead of the last step at most (a late step, a pause). */
 export const RACE_PREDICT_MAX_MS = 80;
 export const BOT_RACE_DECIDE_MS = 100;
+
+// --- Stage 18: עצירה מושלמת --------------------------------------------------------------
+export const STOP_PRIZE_PER_PLAYER = 200;
+export const STOP_ROUNDS = 8;
+/** Targets in hundredths of a second: the first is short, most are medium, two are long. */
+export const STOP_TARGETS = {
+  first: [400, 800],
+  medium: [400, 2000],
+  long: [2000, 4000],
+  longCount: 2,
+  /** Two targets of one game are at least this far apart. */
+  gap: 60,
+} as const;
+/** The target alone, then 3, 2, 1. */
+export const STOP_LEAD_SECONDS = 5.5;
+export const STOP_COUNT_SECONDS = 3;
+/** The timer is completely hidden this long after it started. */
+export const STOP_HIDE_SECONDS = [1.2, 1.9] as const;
+/** The hiding itself takes the last part of that. */
+export const STOP_HIDE_MS = 650;
+/** Nobody waits longer than this past the target. */
+export const STOP_LATE_SECONDS = 8;
+/** A press may claim to be this much older than its arrival; more, and the arrival counts. */
+export const STOP_TRUST_MS = 1500;
+/** Within this (hundredths): "בול!" and a bonus. */
+export const STOP_BULL = { within: 10, points: 2 } as const;
+/** The reveal: the axis, then one player at a time from far to near, then the points. */
+export const STOP_REVEAL = { start: 0.9, each: 0.42, after: 5 } as const;
+export const STOP_OVER_SECONDS = 9;
+/** Before every round a phone asks the TV for the time: how many times, how far apart. */
+export const CLOCK_PINGS = 5;
+export const CLOCK_PING_GAP_MS = 380;
+/** The TV answers all phones together, this often at most (the channel's budget). */
+export const CLOCK_PONG_MS = 120;
+/** How far a bot is usually off, as a share of the target. */
+export const BOT_STOP_ERROR = { easy: 0.08, normal: 0.055, shark: 0.03 } as const;
+
+// --- Stage 18: פונג זירה (docs/minigames.md) ---------------------------------------------
+
+export const PONG_MAX_PLAYERS = 12;
+export const PONG_LIVES = 3;
+/** Added to the winner's points (players − place). */
+export const PONG_WIN_BONUS = 2;
+/** The paddle's length as a share of the lane, the same for every number of players. */
+export const PADDLE_RATIO = 0.28;
+/** A paddle goes from one end of its lane to the other in this many seconds. */
+export const PADDLE_SECONDS = 0.9;
+/** The first ball crosses the arena in this many seconds; each paddle speeds it up. */
+export const PONG_CROSS_SECONDS = 2.2;
+export const PONG_SPEED_UP = 1.04;
+export const PONG_SPEED_MAX = 2;
+/** The widest angle off a paddle, degrees from the way to the centre. */
+export const PONG_ANGLE_DEG = 55;
+/** The arrow before a serve, the breath after a miss, the arena closing up, the final's 3-2-1. */
+export const PONG_AIM_SECONDS = 1.5;
+export const PONG_MISS_SECONDS = 0.9;
+export const PONG_MORPH_SECONDS = 1.5;
+export const PONG_FINAL_SECONDS = 3;
+/** A silent phone's arc is a wall after this long, and out of the game after this long more. */
+export const PONG_WALL_AFTER_SECONDS = 2;
+export const PONG_GONE_SECONDS = 20;
+/** The longest game (then the hearts decide), and the end screen. */
+export const PONG_PLAY_SECONDS = 420;
+export const PONG_OVER_SECONDS = 9;
+export const BOT_PONG_DECIDE_MS = 130;
+/** The bot looks up this long after each hit, ms: [least, most] by level. */
+export const BOT_PONG_REACT_MS = {
+  easy: [260, 350],
+  normal: [200, 300],
+  shark: [150, 220],
+} as const;
+/** How far off it reads the ball at the first speed with four players (1 = half a lane);
+ * grows with the speed, and in a narrow lane. */
+export const BOT_PONG_ERROR = { easy: 0.42, normal: 0.32, shark: 0.24 } as const;
+
+// --- Stage 18: תפוס ת׳דגל (docs/minigames.md) ---------------------------------------------
+// Lengths are in player radii: the same numbers for every size of pitch.
+
+export const FLAG_MIN_PLAYERS = 4;
+export const FLAG_MAX_PLAYERS = 12;
+export const FLAG_READY_SECONDS = 35;
+export const FLAG_OVER_SECONDS = 10;
+/** First to this many flags, or the most after the time; a tie plays on to the next flag. */
+export const FLAG_WIN_SCORE = 3;
+export const FLAG_SECONDS = 240;
+export const FLAG_GOLDEN_SECONDS = 90;
+/** The pitch for four players; the width grows with the square root of the players. */
+export const FLAG_PITCH_W = 40;
+export const FLAG_PITCH_RATIO = 0.4;
+/** From one end to the other, at every size. */
+export const FLAG_CROSS_SECONDS = 5;
+export const FLAG_CARRY_SPEED = 0.9;
+export const FLAG_DASH = { speed: 3, ms: 180, cooldownMs: 4000 } as const;
+/** How far a hand reaches (centre to centre), and how long a press keeps trying. */
+export const FLAG_REACH = 2.9;
+export const FLAG_PRESS_MS = 130;
+export const FLAG_MISS_LOCK_MS = 1000;
+/** The circle round a flag: its size, and how long it protects an attacker. */
+export const FLAG_HOME_R = 4;
+export const FLAG_SHELTER_MS = 3000;
+/** Caught: back after this long (up to six players, and above). */
+export const FLAG_OUT_SECONDS = { few: 10, many: 12 } as const;
+export const FLAG_POINTS = { flag: 5, catch: 1, win: 3 } as const;
+export const BOT_FLAG_DECIDE_MS = 160;
+/** How long the bot looks before it catches, ms: [least, most]. */
+export const BOT_FLAG_REACT_MS = {
+  easy: [320, 520],
+  normal: [200, 360],
+  shark: [120, 220],
+} as const;
+
+// --- Stage 18: רמז הציור (docs/aim-games.md) ----------------------------------------------
+/** Prize per participant, split by place (`splitPrizeByRank`). */
+export const SKETCH_PRIZE_PER_PLAYER = 200;
+export const SKETCH_MAX_ROUNDS = 3;
+export const SKETCH_SETUP_SECONDS = 20;
+/** To read the word, swap it once and turn the phone; then the drawing starts by itself. */
+export const SKETCH_WORD_SECONDS = 15;
+export const SKETCH_DRAW_SECONDS = 80;
+/** The word and everybody's points. */
+export const SKETCH_REVEAL_SECONDS = 4;
+/** The drawer's phone is gone this long: the turn is off, without points. */
+export const SKETCH_ASLEEP_SECONDS = 10;
+export const SKETCH_SKIP_SECONDS = 3;
+export const SKETCH_OVER_SECONDS = 12;
+/** A right guess: `base`, and up to `fast` more for the time left. Nobody guessed: `none`. */
+export const SKETCH_POINTS = { base: 50, fast: 150, none: 20 } as const;
+export const SKETCH_GUESS_MAX_CHARS = 20;
+export const SKETCH_GUESS_GAP_MS = 1500;
+export const SKETCH_BUBBLE_SECONDS = 3;
+/** How often strokes leave the drawer's phone, on the link and on the room channel. */
+export const SKETCH_SEND_MS = 50;
+export const SKETCH_SEND_ROOM_MS = 100;
+/** Strokes the TV did not confirm by then: the whole drawing is sent again. */
+export const SKETCH_RESEND_MS = 2500;
+/** Points kept in one drawing. */
+export const SKETCH_MAX_POINTS = 12_000;
+/** How often each level comes up. */
+export const SKETCH_LEVELS = { 1: 0.45, 2: 0.37, 3: 0.18 } as const;

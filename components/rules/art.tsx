@@ -753,6 +753,321 @@ export const Art = {
       </div>
     );
   },
+  sketchDraw() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 70" className={styles.miniSvg}>
+          <rect
+            x="22"
+            y="3"
+            width="76"
+            height="57"
+            rx="4"
+            fill="#fffdf4"
+            stroke="#a9773f"
+            strokeWidth="3"
+          />
+          <g
+            className={styles.sketchLines}
+            fill="none"
+            strokeWidth="3.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path pathLength="100" d="M42 34 L60 16 L78 34" stroke="#e5253a" />
+            <path pathLength="100" d="M46 33 V52 H74 V33" stroke="#2456e6" />
+            <path pathLength="100" d="M56 52 V41 H64 V52" stroke="#27a844" />
+          </g>
+        </svg>
+      </div>
+    );
+  },
+  sketchGuess() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 70" className={styles.miniSvg}>
+          {[
+            [26, 'אוהל?', '#ff8a1f'],
+            [94, 'בית', '#27a844'],
+          ].map(([x, text, c], i) => (
+            <g key={x}>
+              <circle cx={x} cy="56" r="10" fill={String(c)} />
+              <g className={i ? styles.sketchRight : styles.sketchWrong}>
+                <rect x={Number(x) - 24} y="12" width="48" height="24" rx="8" fill="#fff" />
+                <path d={`M${Number(x) - 5} 35 l5 8 l5 -8 z`} fill="#fff" />
+                <text
+                  x={x}
+                  y="29"
+                  textAnchor="middle"
+                  fontSize="13"
+                  fontWeight="900"
+                  fill={i ? '#0f8f45' : '#33303c'}
+                >
+                  {i ? '✔' : text}
+                </text>
+              </g>
+            </g>
+          ))}
+        </svg>
+      </div>
+    );
+  },
+  sketchPoints() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 70" className={styles.miniSvg}>
+          {[200, 140, 80].map((n, i) => (
+            <g key={n}>
+              <rect
+                x={20 + i * 30}
+                y={64 - n / 4}
+                width="22"
+                height={n / 4}
+                rx="4"
+                fill={['#27a844', '#ffb51f', '#ff8a1f'][i]}
+              />
+              <text
+                x={31 + i * 30}
+                y={60 - n / 4}
+                textAnchor="middle"
+                fontSize="11"
+                fontWeight="900"
+                fill="#fff"
+              >
+                {n}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
+    );
+  },
+  flagSteal() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 70" className={styles.miniSvg}>
+          <rect x="2" y="6" width="58" height="58" rx="4" fill="#7fb253" />
+          <rect x="60" y="6" width="58" height="58" rx="4" fill="#4f9a78" />
+          <path d="M60 6 V64" stroke="#fff" strokeWidth="2.5" strokeDasharray="5 4" />
+          <circle cx="102" cy="35" r="12" fill="#2f6bff44" stroke="#fff" strokeDasharray="4 3" />
+          <g className={styles.flagRun}>
+            <path d="M103 34 V14" stroke="#5b3a1c" strokeWidth="2.4" />
+            <path d="M104 14 L117 19 L104 24 Z" fill="#2f6bff" />
+            <circle cx="102" cy="36" r="6" fill="#e8323f" stroke="#fff" strokeWidth="1.6" />
+          </g>
+        </svg>
+      </div>
+    );
+  },
+  flagCatch() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 70" className={styles.miniSvg}>
+          <rect x="2" y="6" width="58" height="58" rx="4" fill="#7fb253" />
+          <rect x="60" y="6" width="58" height="58" rx="4" fill="#4f9a78" />
+          <path d="M60 6 V64" stroke="#fff" strokeWidth="2.5" strokeDasharray="5 4" />
+          <g className={styles.flagCatcher}>
+            <circle cx="88" cy="35" r="7" fill="#2f6bff" stroke="#fff" strokeWidth="1.6" />
+            <path d="M82 35 H74" stroke="#ffd9b5" strokeWidth="4" strokeLinecap="round" />
+          </g>
+          <circle
+            className={styles.flagCaught}
+            cx="68"
+            cy="35"
+            r="7"
+            fill="#e8323f"
+            stroke="#fff"
+            strokeWidth="1.6"
+          />
+          <text
+            x="14"
+            y="41"
+            fontSize="16"
+            fontWeight="900"
+            fill="#fff"
+            className={styles.flagBack}
+          >
+            10
+          </text>
+        </svg>
+      </div>
+    );
+  },
+  flagSafe() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 70" className={styles.miniSvg}>
+          <rect x="2" y="4" width="116" height="62" rx="5" fill="#4f9a78" />
+          <circle cx="60" cy="35" r="24" fill="#2f6bff55" stroke="#fff" strokeDasharray="6 4" />
+          <path d="M66 38 V14" stroke="#5b3a1c" strokeWidth="2.6" />
+          <path d="M67 14 L82 20 L67 26 Z" fill="#2f6bff" />
+          <circle cx="54" cy="40" r="7" fill="#e8323f" stroke="#fff" strokeWidth="1.6" />
+          <circle
+            className={styles.safeRing}
+            cx="54"
+            cy="40"
+            r="11"
+            fill="none"
+            stroke="#fff6b0"
+            strokeWidth="3"
+            pathLength="100"
+            strokeDasharray="100"
+          />
+          <circle cx="100" cy="35" r="7" fill="#2f6bff" stroke="#fff" strokeWidth="1.6" />
+        </svg>
+      </div>
+    );
+  },
+  pongRing() {
+    const cols = ['#2f8bff', '#ffb21f', '#31c96b', '#ff3b5c', '#b06bff'];
+    const p = (a: number, r: number) => `${60 + Math.cos(a) * r} ${40 + Math.sin(a) * r}`;
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 80" className={styles.miniSvg}>
+          <circle cx="60" cy="40" r="32" fill="#22165a" />
+          {cols.map((c, i) => {
+            const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+            const m = a + Math.PI / 5;
+            return (
+              <g key={c} fill="none">
+                <path
+                  d={`M${p(a + 0.07, 34)} A34 34 0 0 1 ${p(a + 1.18, 34)}`}
+                  stroke={c}
+                  strokeWidth="6"
+                />
+                <path
+                  d={`M${p(m - 0.17, 28)} A28 28 0 0 1 ${p(m + 0.17, 28)}`}
+                  stroke="#fff"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+              </g>
+            );
+          })}
+          <circle className={styles.pongBall} cx="60" cy="40" r="4" fill="#8ff0ff" />
+        </svg>
+      </div>
+    );
+  },
+  pongAngle() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 80" className={styles.miniSvg}>
+          <rect x="30" y="66" width="60" height="8" rx="4" fill="#ffb21f" />
+          {[
+            { x: 34, tx: 8, ty: 26 },
+            { x: 60, tx: 60, ty: 10 },
+            { x: 86, tx: 112, ty: 26 },
+          ].map((l, i) => (
+            <g key={l.x} className={styles.arrowPulse} style={{ animationDelay: `${i * 0.5}s` }}>
+              <path
+                d={`M${l.x} 58 L${l.tx} ${l.ty}`}
+                stroke="#8ff0ff"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                strokeDasharray="6 5"
+              />
+              <circle cx={l.tx} cy={l.ty} r="5" fill="#8ff0ff" />
+            </g>
+          ))}
+        </svg>
+      </div>
+    );
+  },
+  pongFinal() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 80" className={styles.miniSvg}>
+          <rect x="24" y="4" width="72" height="72" rx="3" fill="#22165a" />
+          <path d="M24 5 H96 M24 75 H96" stroke="#8f9bd6" strokeWidth="5" />
+          <path d="M97 4 V76" stroke="#2f8bff" strokeWidth="6" />
+          <path d="M23 4 V76" stroke="#ff3b5c" strokeWidth="6" />
+          <rect
+            className={styles.padSlide}
+            x="85"
+            y="26"
+            width="6"
+            height="22"
+            rx="3"
+            fill="#cfe3ff"
+          />
+          <rect
+            className={styles.padSlide}
+            style={{ animationDelay: '-0.9s' }}
+            x="29"
+            y="26"
+            width="6"
+            height="22"
+            rx="3"
+            fill="#ffd0d8"
+          />
+          <circle className={styles.pongAcross} cx="60" cy="40" r="4" fill="#ffb02e" />
+        </svg>
+      </div>
+    );
+  },
+  stopHide() {
+    // The timer runs, and fog closes over it.
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <rect x="8" y="8" width="104" height="44" rx="9" fill="#141b3d" stroke="#2b3358" />
+          <text
+            x="60"
+            y="40"
+            fontSize="28"
+            fontWeight="900"
+            textAnchor="middle"
+            fill="#ffd257"
+            direction="ltr"
+          >
+            1.47
+          </text>
+          <g className={styles.fogIn}>
+            {[22, 40, 58, 76, 96].map((x, i) => (
+              <circle key={x} cx={x} cy={26 + (i % 2) * 9} r="17" fill="#cfd8f7" opacity="0.92" />
+            ))}
+          </g>
+        </svg>
+      </div>
+    );
+  },
+  stopPress() {
+    return (
+      <div className={styles.artCenter}>
+        <b className={styles.bigButton} data-c="red">
+          עצור
+        </b>
+      </div>
+    );
+  },
+  stopAxis() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <path d="M6 44 H114" stroke="#8a93b5" strokeWidth="3" strokeLinecap="round" />
+          <path d="M60 8 V52" stroke="#ffd257" strokeWidth="3" />
+          {[
+            { x: 98, c: '#ff8a1f', d: 0 },
+            { x: 24, c: '#4da3ff', d: 0.35 },
+            { x: 66, c: '#39d98a', d: 0.7 },
+          ].map((p) => (
+            <circle
+              key={p.x}
+              className={styles.dropIn}
+              style={{ animationDelay: `${p.d}s` }}
+              cx={p.x}
+              cy="36"
+              r="7.5"
+              fill={p.c}
+              stroke="#fff"
+              strokeWidth="2"
+            />
+          ))}
+        </svg>
+      </div>
+    );
+  },
   shooterAbility() {
     return (
       <div className={styles.artCenter}>

@@ -1,0 +1,86 @@
+/* Stage 18: the closing table of a mini game (two columns past six players). */
+.table {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  padding: 1rem 2rem;
+  border-radius: inherit;
+  background: rgba(8, 6, 26, 0.86);
+  text-align: center;
+  animation: tableIn 0.4s ease-out both;
+}
+.table h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.2vw, 4rem);
+  font-weight: 900;
+}
+.table ol {
+  display: grid;
+  gap: 1vh 1.2vw;
+  width: min(100%, 46rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.table ol[data-two] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 78rem);
+}
+.table li {
+  display: grid;
+  grid-template-columns: 2em auto minmax(0, 1fr) auto minmax(2.4em, auto);
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  padding: 0.7vh 1rem;
+  border-radius: 0.9rem;
+  font-size: clamp(1.1rem, 1.45vw, 1.9rem);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c) 36%, #241748),
+    color-mix(in srgb, var(--c) 14%, #150c30)
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    0 0.3rem 0 color-mix(in srgb, var(--c) 45%, #0a0518);
+  animation: rowIn 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.medal {
+  font-weight: 900;
+}
+.face {
+  font-size: 1.3em;
+}
+.name {
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note {
+  font-size: 0.78em;
+  font-weight: 700;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.total {
+  font-size: 1.15em;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes tableIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.95);
+  }
+}

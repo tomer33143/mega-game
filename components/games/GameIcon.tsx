@@ -1092,6 +1092,131 @@ function Race() {
   );
 }
 
+/** Stage 18, רמז הציור: a sheet with a house on it, and the pencil that draws it. */
+function DrawnHouse() {
+  return (
+    <>
+      <rect x="6" y="9" width="46" height="46" rx="6" fill="#b9a98a" transform="rotate(-5 29 32)" />
+      <rect x="6" y="6" width="46" height="46" rx="6" fill="#fffdf4" transform="rotate(-5 29 29)" />
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="3.4">
+        <path d="M14 29 L27 17 L41 27" stroke="#e5253a" />
+        <path d="M17 28 L18.5 43 L39 41.4 L37.6 27" stroke="#2456e6" />
+        <path d="M26 42 L25.4 34 L31 33.6 L31.6 41.6" stroke="#27a844" />
+        <circle cx="42" cy="14" r="3.2" stroke="#ffb51f" />
+      </g>
+      <g transform="rotate(38 46 44)">
+        <path d="M41 20 h10 v28 l-5 9 l-5 -9 z" fill="#ffb51f" />
+        <path d="M41 20 h3.6 v28 h-3.6 z" fill="#ffd76a" />
+        <path d="M41 48 l5 9 l5 -9 z" fill="#ffe3bd" />
+        <path d="M44.2 53.8 l1.8 3.2 l1.8 -3.2 z" fill="#17161c" />
+        <rect x="41" y="15" width="10" height="6" rx="2" fill="#ff6fae" />
+        <rect x="41" y="20" width="10" height="3" fill="#c9ced9" />
+      </g>
+    </>
+  );
+}
+
+/** Stage 18, תפוס ת׳דגל: a torn flag on a hill, a hand reaching for it. */
+function StolenFlag() {
+  return (
+    <>
+      <ellipse cx="32" cy="56" rx="29" ry="8" fill="#1d5c2f" />
+      <ellipse cx="32" cy="53" rx="28" ry="8" fill="#4fae4a" />
+      <path d="M22 53 L22 7" stroke="#5b3a1c" strokeWidth="5" strokeLinecap="round" />
+      <path d="M21.4 52 L21.4 8" stroke="#e6b877" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="22" cy="6" r="4" fill="#ffd34d" />
+      <path
+        d="M24 9 Q34 4 43 9 T61 9 L55 19 L61 30 Q52 34 43 30 T24 31 Z"
+        fill="#8c1023"
+        transform="translate(0 2.5)"
+      />
+      <path d="M24 9 Q34 4 43 9 T61 9 L55 19 L61 30 Q52 34 43 30 T24 31 Z" fill="#ff3b4e" />
+      <path d="M27 12 Q35 8 42 12" stroke="#ff9aa5" strokeWidth="2.6" fill="none" />
+      <circle cx="46" cy="47" r="8" fill="#2f6bff" />
+      <circle cx="43.6" cy="44.8" r="2.6" fill="#a9c6ff" />
+      <path d="M39 44 L28 40" stroke="#2f6bff" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="26.5" cy="39.4" r="3.4" fill="#ffd9b5" />
+    </>
+  );
+}
+
+/** Stage 18, פונג זירה: a ring cut into players' arcs, a paddle and a hot ball. */
+function PongRing() {
+  const arc = (a0: number, a1: number, r: number) => {
+    const at = (a: number) =>
+      `${(32 + Math.cos((a * Math.PI) / 180) * r).toFixed(2)} ${(
+        31 +
+        Math.sin((a * Math.PI) / 180) * r
+      ).toFixed(2)}`;
+    return `M${at(a0)} A${r} ${r} 0 0 1 ${at(a1)}`;
+  };
+  const parts: Array<[number, number, string, string]> = [
+    [-84, 0, '#2f8bff', '#154a94'],
+    [6, 84, '#ffb21f', '#96600a'],
+    [96, 174, '#31c96b', '#13713a'],
+    [186, 264, '#ff3b5c', '#93142b'],
+  ];
+  return (
+    <>
+      <circle cx="32" cy="34" r="28" fill="#0c0628" />
+      <circle cx="32" cy="31" r="27" fill="#2b1c6e" />
+      {parts.map(([a, b, c, dark]) => (
+        <g key={a} fill="none" strokeWidth="5.5">
+          <path d={arc(a, b, 27)} stroke={dark} transform="translate(0 3)" />
+          <path d={arc(a, b, 27)} stroke={c} />
+        </g>
+      ))}
+      <g fill="none" strokeLinecap="round" strokeWidth="5">
+        <path d={arc(28, 62, 20)} stroke="#96600a" transform="translate(0 2)" />
+        <path d={arc(28, 62, 20)} stroke="#ffe08a" />
+      </g>
+      <path
+        d="M16 17 L31 32"
+        stroke="#8ff0ff"
+        strokeWidth="4"
+        strokeLinecap="round"
+        opacity="0.45"
+      />
+      <circle cx="33" cy="34" r="5.2" fill="#8ff0ff" />
+      <circle cx="31.6" cy="32.4" r="2.2" fill="#fff" />
+    </>
+  );
+}
+
+/** Stage 18, עצירה מושלמת: a stopwatch whose numbers are gone into the fog. */
+function PerfectStop() {
+  return (
+    <>
+      <defs>
+        <radialGradient id="gi-stop-glass" cx="0.4" cy="0.3" r="0.9">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#c9d6ff" />
+        </radialGradient>
+      </defs>
+      <rect x="27" y="2" width="10" height="9" rx="2.5" fill="#e0142f" />
+      <rect x="29" y="10" width="6" height="6" fill="#8a93b5" />
+      <rect x="49" y="11" width="8" height="7" rx="2" fill="#8a93b5" transform="rotate(42 53 14)" />
+      <circle cx="32" cy="38" r="24" fill="#3a4268" />
+      <circle cx="32" cy="36.5" r="24" fill="#aab4d8" />
+      <circle cx="32" cy="36.5" r="19.5" fill="url(#gi-stop-glass)" />
+      <path d="M32 36.5 L32 17 A19.5 19.5 0 0 1 50.6 42.5 Z" fill="#ff3b4e" />
+      <path d="M32 36.5 L47 30" stroke="#1b2140" strokeWidth="3.4" strokeLinecap="round" />
+      <circle cx="32" cy="36.5" r="3.4" fill="#1b2140" />
+      <text
+        x="24"
+        y="50"
+        fontSize="15"
+        fontWeight="900"
+        textAnchor="middle"
+        fill="#1b2140"
+        fontFamily="Arial"
+      >
+        ?
+      </text>
+    </>
+  );
+}
+
 type Icon = { svg: () => React.ReactElement } | { emoji: string };
 
 export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
@@ -1113,6 +1238,10 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   trivia_mix: { emoji: '🔀' },
   memory: { svg: Memory },
   race: { svg: Race },
+  capture_flag: { svg: StolenFlag },
+  sketch: { svg: DrawnHouse },
+  pong: { svg: PongRing },
+  perfect_stop: { svg: PerfectStop },
   impostor: { svg: ImpostorCards },
   impostor_questions: { svg: TwoQuestions },
   wavelength: { svg: WaveDial },
