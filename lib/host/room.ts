@@ -549,6 +549,17 @@ export function setRoomPhase(room: HostRoomState, phase: RoomPhase): HostRoomSta
   return { ...room, phase };
 }
 
+/** The one person whose phone may drive the TV (null: nobody). Never a bot. */
+export function setManager(room: HostRoomState, playerId: string | null): HostRoomState {
+  if (playerId && !room.players.some((p) => p.id === playerId && !p.isBot)) return room;
+  return {
+    ...room,
+    players: room.players.map((p) =>
+      !!p.isManager === (p.id === playerId) ? p : { ...p, isManager: p.id === playerId },
+    ),
+  };
+}
+
 export function toPublicRoomState(room: HostRoomState): PublicRoomState {
   return {
     code: room.code,
@@ -564,6 +575,7 @@ export function toPublicRoomState(room: HostRoomState): PublicRoomState {
       connected: p.connected,
       joinedAt: p.joinedAt,
       ...(p.isBot ? { isBot: true } : {}),
+      ...(p.isManager ? { isManager: true } : {}),
     })),
   };
 }

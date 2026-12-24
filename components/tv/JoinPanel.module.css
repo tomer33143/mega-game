@@ -132,6 +132,26 @@
   font-size: 0.55em;
 }
 
+.manager {
+  position: absolute;
+  top: -0.45em;
+  right: -0.45em;
+  font-size: 0.6em;
+  line-height: 1;
+}
+/* The whole circle is a button. */
+.profile {
+  position: absolute;
+  inset: -3px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.profile:hover {
+  box-shadow: 0 0 0 4px var(--c);
+}
 .removeBot {
   position: absolute;
   top: -0.35em;

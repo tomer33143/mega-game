@@ -98,6 +98,8 @@ interface EveningStageProps {
   onAddBot?: (level: BotLevel) => void;
   /** Stage 10: remove a bot from its circle beside the picker. */
   onRemoveBot?: (botId: string) => void;
+  /** A player's circle was pressed (name them manager). */
+  onProfile?: (playerId: string) => void;
 }
 
 function useNow(intervalMs = 200): number {
@@ -184,6 +186,7 @@ export function EveningStage({
   joinUrl,
   onAddBot,
   onRemoveBot,
+  onProfile,
 }: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
@@ -227,7 +230,8 @@ export function EveningStage({
   // Esc opens the exit confirmation (or cancels a pending exit); Esc again closes it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !canCancel || paused) return;
+      if (e.key !== 'Escape' || !canCancel) return;
+      if (paused) return setConfirmEndNow(false);
       if (pub.exitPending) exit();
       else setConfirmExit((c) => !c);
     };
@@ -427,6 +431,7 @@ export function EveningStage({
                       wallets={pub.wallets}
                       onAddBot={onAddBot}
                       onRemoveBot={onRemoveBot}
+                      onProfile={onProfile}
                     />
                   </div>
                 )}
@@ -988,7 +993,7 @@ function WaitBar({
         })}
       </div>
       {onAdvance && (
-        <Button variant="secondary" size="sm" onClick={onAdvance}>
+        <Button variant="secondary" size="sm" onClick={onAdvance} data-remote-main="">
           ⏭ להמשיך עכשיו
         </Button>
       )}

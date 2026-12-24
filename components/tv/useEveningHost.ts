@@ -69,6 +69,8 @@ import { HOST_ID, setClueHistory } from '@/lib/games/clue/module';
 
 import { setSketchBoard } from '@/components/sketch/feed';
 import type { SketchState } from '@/lib/games/sketch/module';
+import { cleanOps } from '@/lib/remote/ops';
+import type { RemoteOp } from '@/lib/protocol/remote';
 import { setImpostorUsed } from '@/lib/games/impostor/bank';
 
 const CLUE_WORDS_KEY = 'mega_game_clue_words_v1';
@@ -324,8 +326,35 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   if (!linksRef.current && typeof window !== 'undefined')
     linksRef.current = new HostLinks(
       (id, a) => applyInputRef.current(id, a),
-      (id, [, turn, key, n, ops]) => applyDrawRef.current(id, { type: 'draw', turn, key, n, ops }),
+      (id, [kind, turn, key, n, ops]) => {
+        if (kind === 'd') applyDrawRef.current(id, { type: 'draw', turn, key, n, ops });
+      },
     );
+  // The manager's remote: a link of its own, so it never closes the game's.
+  const remoteRunRef = useRef<((ops: RemoteOp[]) => void) | null>(null);
+  const remoteLinksRef = useRef<HostLinks | null>(null);
+  const isManager = useCallback(
+    (id: string) => roomRef.current?.players.some((p) => p.id === id && p.isManager) ?? false,
+    [roomRef],
+  );
+  const isManagerRef = useRef(isManager);
+  isManagerRef.current = isManager;
+  if (!remoteLinksRef.current && typeof window !== 'undefined')
+    remoteLinksRef.current = new HostLinks(
+      () => undefined,
+      (id, [kind, ...ops]) => {
+        if (kind === 'r' && isManagerRef.current(id)) remoteRunRef.current?.(cleanOps(ops));
+      },
+    );
+  /** The button the ring is on, for the manager's phone. */
+  const tellRemote = useCallback(
+    (label: string) => {
+      const manager = roomRef.current?.players.find((p) => p.isManager);
+      if (manager) remoteLinksRef.current?.sendTo(manager.id, ['t', label]);
+    },
+    [roomRef],
+  );
+  useEffect(() => () => remoteLinksRef.current?.closeAll(), []);
   const applyInputRef = useRef(applyInput);
   applyInputRef.current = applyInput;
   useEffect(() => {
@@ -592,6 +621,11 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         clockAsks.current.push({ id: msg.playerId, t: msg.t, heard: now });
         return;
       }
+      if (msg.type === 'REMOTE_CONTROL') {
+        if (authorized(msg.playerId, msg.token) && isManager(msg.playerId))
+          remoteRunRef.current?.(cleanOps(msg.ops));
+        return;
+      }
       if (msg.type === 'BET_REQUEST') {
         if (!authorized(msg.playerId, msg.token)) return;
         const err =
@@ -635,7 +669,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       } else if (msg.type === 'RTC_OFFER') {
         // Stage 11: a phone opens its joystick link; the answer goes back privately.
         if (!authorized(msg.playerId, msg.token)) return;
-        const links = linksRef.current;
+        if (msg.use === 'remote' && !isManager(msg.playerId)) return;
+        const links = msg.use === 'remote' ? remoteLinksRef.current : linksRef.current;
         if (!links || typeof msg.sdp !== 'string' || msg.sdp.length > 20000) return;
         void links.accept(msg.playerId, String(msg.linkId), msg.sdp).then((sdp) => {
           if (!sdp) return;
@@ -708,6 +743,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       }
     },
     [
+      isManager,
       applyDraw,
       answerClocks,
       applyInput,
@@ -790,6 +826,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   );
 
   return {
+    remoteRunRef,
+    tellRemote,
     evening,
     /** The live state (a mini game's world runs ahead of `evening` between renders). */
     eveningRef,

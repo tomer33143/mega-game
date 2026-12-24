@@ -25,6 +25,7 @@ export function JoinPanel({
   wallets,
   onAddBot,
   onRemoveBot,
+  onProfile,
 }: {
   code: string;
   joinUrl: string;
@@ -35,6 +36,8 @@ export function JoinPanel({
   onAddBot?: (level: BotLevel) => void;
   /** Stage 10: a bot's circle gets a small ✕ that removes it (between games). */
   onRemoveBot?: (botId: string) => void;
+  /** A person's circle opens their profile (name them manager). */
+  onProfile?: (playerId: string) => void;
 }) {
   const awake = players.filter((p) => p.connected).length;
   // The leader gets a 👑, only when there is exactly one (not at the start, all on 1,000).
@@ -69,6 +72,16 @@ export function JoinPanel({
             <span className={styles.circle}>
               <Avatar value={p.avatar} color={p.color} />
               {!p.connected && <span className={styles.off}>📵</span>}
+              {p.isManager && <span className={styles.manager}>🎛️</span>}
+              {!p.isBot && onProfile && (
+                <button
+                  type="button"
+                  className={styles.profile}
+                  title={`הפרופיל של ${p.name}`}
+                  aria-label={`הפרופיל של ${p.name}`}
+                  onClick={() => onProfile(p.id)}
+                />
+              )}
               {p.isBot && onRemoveBot && (
                 <button
                   type="button"

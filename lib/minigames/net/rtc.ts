@@ -17,6 +17,8 @@ import type { InputAction } from '../core';
  *   phone → TV  ["q", t]                          pong
  *   phone → TV  ["d", turn, key, n, ops]          a bundle of the drawing (stage 18), on a
  *                                                reliable, ordered channel of its own
+ *   phone → TV  ["r", op, ...]                    the manager's remote (lib/protocol/remote.ts),
+ *                                                on a connection of its own
  *
  * A link can die without closing (the phone changed networks, the TV was refreshed):
  * the channel still says "open" and swallows every message. So the TV pings all the
@@ -217,7 +219,8 @@ export class HostLinks {
 
   constructor(
     private onInput: (playerId: string, a: InputAction) => void,
-    private onDraw?: (playerId: string, m: unknown[]) => void,
+    /** The drawing's bundles and the remote's ops. */
+    private onOther?: (playerId: string, m: unknown[]) => void,
   ) {}
 
   private note(playerId: string, mode: 'rtc' | 'room') {
@@ -284,8 +287,8 @@ export class HostLinks {
             });
           return;
         }
-        if (Array.isArray(raw) && raw[0] === 'd') {
-          this.onDraw?.(playerId, raw);
+        if (Array.isArray(raw) && (raw[0] === 'd' || raw[0] === 'r')) {
+          this.onOther?.(playerId, raw);
           return;
         }
         const a = unpackInput(raw);

@@ -5,7 +5,7 @@ import styles from './MiniController.module.css';
 
 /**
  * Stage 18, pong: the whole phone is two buttons, held. On the circle they are clockwise
- * and counter-clockwise as seen on the TV, beside each other; in the final's square they
+ * (left) and counter-clockwise (right; asked for, do not swap back) as seen on the TV; in the final's square they
  * are up and down, one over the other. A finger may slide from one to the other.
  */
 export function PongPad({
@@ -48,8 +48,8 @@ export function PongPad({
         ? 1
         : -1
       : e.clientX > b.left + b.width / 2
-        ? 1
-        : -1;
+        ? -1
+        : 1;
   };
   const drop = (e: React.PointerEvent) => {
     fingers.current.delete(e.pointerId);
@@ -86,14 +86,14 @@ export function PongPad({
       onPointerCancel={drop}
       onLostPointerCapture={drop}
     >
-      <div className={styles.pongBtn} data-on={way === -1 ? '' : undefined}>
-        <span>{square ? '▲' : '↺'}</span>
-        <small>{square ? 'למעלה' : 'נגד כיוון השעון'}</small>
-      </div>
-      <div className={styles.pongBtn} data-on={way === 1 ? '' : undefined}>
-        <span>{square ? '▼' : '↻'}</span>
-        <small>{square ? 'למטה' : 'עם כיוון השעון'}</small>
-      </div>
+      {(square ? ([-1, 1] as const) : ([1, -1] as const)).map((w) => (
+        <div key={w} className={styles.pongBtn} data-on={way === w ? '' : undefined}>
+          <span>{square ? (w < 0 ? '▲' : '▼') : w < 0 ? '↺' : '↻'}</span>
+          <small>
+            {square ? (w < 0 ? 'למעלה' : 'למטה') : w < 0 ? 'נגד כיוון השעון' : 'עם כיוון השעון'}
+          </small>
+        </div>
+      ))}
     </div>
   );
 }

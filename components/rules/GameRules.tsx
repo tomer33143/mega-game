@@ -84,7 +84,7 @@ export function GameRules({
       {(onStart || onBack) && (
         <div className={styles.actions}>
           {onStart && (
-            <Button variant="primary" size="lg" onClick={onStart} autoFocus>
+            <Button variant="primary" size="lg" onClick={onStart} autoFocus data-remote-main="">
               ▶ התחל משחק
             </Button>
           )}

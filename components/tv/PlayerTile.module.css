@@ -120,57 +120,18 @@
   flex-shrink: 0;
 }
 
-.menuWrap {
-  position: relative;
-}
-
-.menuTrigger {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: rgba(11, 14, 30, 0.7);
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.1rem;
-}
-
-.menuTrigger:hover {
-  color: var(--text-primary);
-  border-color: var(--border-strong);
-}
-
-.dropdown {
+/* The whole tile is a button (the profile). */
+.open {
   position: absolute;
-  top: 40px;
-  left: 0;
-  z-index: 20;
-  min-width: 145px;
-  padding: 6px;
-  border-radius: var(--radius-md);
-  background: var(--bg-glass-strong);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-card);
-}
-
-.removeBtn {
-  width: 100%;
-  padding: 9px 12px;
-  border: none;
-  border-radius: 10px;
-  background: rgba(255, 77, 109, 0.16);
-  color: #ff8fa3;
-  font-weight: 700;
-  font-size: 0.9rem;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
   cursor: pointer;
-  text-align: right;
 }
-
-.removeBtn:hover {
-  background: rgba(255, 77, 109, 0.3);
+.open:hover {
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .emptyIcon {

@@ -43,6 +43,7 @@ import {
   PublicPlayer,
   PrivateMiniState,
   PublicMiniState,
+  PublicSketchState,
   RoomPhase,
   RtcAnswerMessage,
   WalletStateMessage,
@@ -68,6 +69,7 @@ import { CodeInputBoxes } from './CodeInputBoxes';
 import { PhoneSheet } from './PhoneSheet';
 import { EveningPanel } from './EveningPanel';
 import { ReactionButton } from './ReactionButton';
+import { RemoteControl } from './RemoteControl';
 import styles from './PhoneController.module.css';
 
 type PhoneStep = 'code' | 'name' | 'connecting' | 'pending_approval' | 'joined' | 'replaced';
@@ -761,6 +763,10 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   const liveMini =
     liveGame && isRealtimeGame(liveGame.kind) ? (liveGame.view as PublicMiniState) : null;
   const miniView = liveMini && me && liveMini.playerIds.includes(me.id) ? liveMini : null;
+  // The drawing board covers the phone too (רמז הציור, on my turn).
+  const sketch = liveGame?.kind === 'sketch' ? (liveGame.view as PublicSketchState) : null;
+  const drawing =
+    !!me && sketch?.drawer === me.id && (sketch.stage === 'word' || sketch.stage === 'draw');
   const lookColor = me?.color ?? selectedColor;
   // The phone sits in the same world as the TV.
   const world = worldOfEvening(inEvening ? evening!.state : null);
@@ -788,6 +794,25 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           <span className={styles.brandMega}>מגה</span>
           <span className={styles.brandGame}>גיים</span>
         </Link>
+        {step === 'joined' && me?.isManager && (
+          <RemoteControl
+            floating={!!miniView || drawing}
+            onRtcOffer={(linkId, sdp) =>
+              sendAction((c) => ({
+                v: PROTOCOL_VERSION,
+                type: 'RTC_OFFER',
+                ...c,
+                linkId,
+                sdp,
+                use: 'remote',
+              }))
+            }
+            rtcAnswer={rtcAnswer}
+            onSend={(ops) =>
+              sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'REMOTE_CONTROL', ...c, ops }))
+            }
+          />
+        )}
         {inEvening && (
           <ReactionButton
             onSend={(emoji) =>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { PublicPlayer } from '@/lib/protocol';
 import styles from './PlayerTile.module.css';
@@ -10,12 +10,12 @@ interface PlayerTileProps {
   player: PublicPlayer;
   /** A fun lobby nickname under the name. */
   nickname?: string;
-  onRemove: (playerId: string) => void;
+  /** The tile is a button: the profile (manager, remove). */
+  onOpen: (playerId: string) => void;
 }
 
-export function PlayerTile({ player, nickname, onRemove }: PlayerTileProps) {
+export function PlayerTile({ player, nickname, onOpen }: PlayerTileProps) {
   const tileRef = useRef<HTMLDivElement | null>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   // M2.2: GSAP entrance animation (pop + glow) on mount
   useEffect(() => {
@@ -78,33 +78,16 @@ export function PlayerTile({ player, nickname, onRemove }: PlayerTileProps) {
             }}
           />
           {player.connected ? 'מחובר' : 'מנותק (נרדם)'}
+          {player.isManager && ' · 🎛️ מנהל/ת'}
         </span>
       </div>
 
-      <div className={styles.menuWrap}>
-        <button
-          type="button"
-          className={styles.menuTrigger}
-          aria-label={`אפשרויות עבור ${player.name}`}
-          onClick={() => setMenuOpen((prev) => !prev)}
-        >
-          ⋮
-        </button>
-        {menuOpen && (
-          <div className={styles.dropdown}>
-            <button
-              type="button"
-              className={styles.removeBtn}
-              onClick={() => {
-                setMenuOpen(false);
-                onRemove(player.id);
-              }}
-            >
-              הסר שחקן
-            </button>
-          </div>
-        )}
-      </div>
+      <button
+        type="button"
+        className={styles.open}
+        aria-label={`הפרופיל של ${player.name}`}
+        onClick={() => onOpen(player.id)}
+      />
     </div>
   );
 }

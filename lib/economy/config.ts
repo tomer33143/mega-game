@@ -832,6 +832,13 @@ export const RACE_ROOM_REPEAT_MS = 250;
 export const RACE_PREDICT_MAX_MS = 80;
 export const BOT_RACE_DECIDE_MS = 100;
 
+// --- The manager's remote (docs/protocol.md 8.11) -----------------------------------------
+/** The ring and the pointer disappear from the TV this long after the last touch. */
+export const REMOTE_HIDE_SECONDS = 10;
+/** How often the mouse leaves the phone, on the link and on the room channel. */
+export const REMOTE_SEND_MS = 33;
+export const REMOTE_SEND_ROOM_MS = 100;
+
 // --- Stage 18: עצירה מושלמת --------------------------------------------------------------
 export const STOP_PRIZE_PER_PLAYER = 200;
 export const STOP_ROUNDS = 8;

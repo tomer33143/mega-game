@@ -1,0 +1,215 @@
+/* The manager's remote: over everything on the phone, the gamepads too. */
+.toggle {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  min-width: 38px;
+  justify-content: center;
+  margin-inline-start: auto;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: var(--slab);
+  box-shadow: var(--bevel);
+  color: #fff;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.toggle span {
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 31;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #ffd34d;
+  color: #2a1a00;
+  pointer-events: none;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.toggle[data-fresh] {
+  border-color: #ffd34d;
+  animation: fresh 1.1s ease-in-out infinite;
+}
+@keyframes fresh {
+  50% {
+    transform: scale(1.07);
+  }
+}
+.toggle[data-floating] {
+  position: fixed;
+  z-index: 1100;
+  top: calc(env(safe-area-inset-top) + 5px);
+  left: 22%;
+  height: 34px;
+  margin: 0;
+}
+
+.panel {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 16px)
+    calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 16px);
+  background: radial-gradient(circle at 50% 0%, #37306b, #120e28 75%);
+  color: #fff;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.panel button {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #4a4386, #2c2659);
+  box-shadow: 0 4px 0 #17122f;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+}
+.panel button:active {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 #17122f;
+  filter: brightness(1.3);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.15rem;
+}
+.net {
+  margin-inline-end: auto;
+}
+.head button {
+  width: 46px;
+  height: 42px;
+  font-size: 1.2rem;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tabs,
+.extra {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tabs button,
+.extra button {
+  height: 48px;
+  font-size: 1rem;
+}
+.tabs button[data-on] {
+  background: linear-gradient(180deg, #5cc8ff, #1f7fd6);
+  box-shadow: 0 4px 0 #0d4680;
+}
+.label {
+  margin: 0;
+  min-height: 1.5em;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.75);
+}
+.label b {
+  color: #ffe27a;
+}
+.keys {
+  flex: 1;
+  min-height: 0;
+  align-self: center;
+  width: min(100%, 420px);
+  display: grid;
+  direction: ltr;
+  grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  max-height: 420px;
+  margin: auto;
+}
+.keys button {
+  font-size: 2.2rem;
+}
+.keys [data-dir='up'] {
+  grid-area: 1 / 2;
+}
+.keys [data-dir='left'] {
+  grid-area: 2 / 1;
+}
+.keys [data-dir='right'] {
+  grid-area: 2 / 3;
+}
+.keys [data-dir='down'] {
+  grid-area: 3 / 2;
+}
+.keys .ok,
+.panel .click {
+  background: linear-gradient(180deg, #3fd47c, #1d9a50);
+  box-shadow: 0 4px 0 #0e6231;
+}
+.keys .ok {
+  grid-area: 2 / 2;
+  border-radius: 50%;
+  font-size: 1.25rem;
+}
+.mouse {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pad {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border: 2px dashed rgba(255, 255, 255, 0.35);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 3rem;
+  touch-action: none;
+}
+.panel .click {
+  height: 64px;
+  font-size: 1.3rem;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .panel {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr);
+    gap: 8px 20px;
+  }
+  .head {
+    grid-column: 1 / -1;
+  }
+  .side {
+    justify-content: center;
+  }
+  .keys {
+    height: 100%;
+    margin: 0 auto;
+  }
+  .mouse {
+    flex-direction: row;
+  }
+  .panel .click {
+    width: 96px;
+    height: auto;
+  }
+}

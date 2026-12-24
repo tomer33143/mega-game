@@ -1,3 +1,5 @@
+import type { RemoteControlMessage } from './remote';
+
 export const PROTOCOL_VERSION = 1 as const;
 
 export type RoomPhase = 'lobby' | 'playing';
@@ -20,6 +22,8 @@ export interface PublicPlayer {
   joinedAt: number;
   /** Stage 10: a bot (display only; no game logic reads it). */
   isBot?: boolean;
+  /** Named on the TV: this phone may drive the TV with the remote. */
+  isManager?: boolean;
 }
 
 export interface PublicRoomState {
@@ -453,6 +457,8 @@ export interface RtcOfferMessage {
   /** A new id per attempt, so an old answer never meets a new connection. */
   linkId: string;
   sdp: string;
+  /** The manager's remote has a link of its own, beside the game's. */
+  use?: 'remote';
 }
 
 /** Stage 11, host → one player (private channel): the answer to `RTC_OFFER`. */
@@ -585,6 +591,7 @@ export type ProtocolMessage =
   | GamePrivateMessage
   | RtcOfferMessage
   | RtcAnswerMessage
+  | RemoteControlMessage
   | ClockPingMessage
   | ClockPongMessage;
 
@@ -612,6 +619,7 @@ export type ActionChannelMessage =
   | ReadyNextMessage
   | ReactionMessage
   | RtcOfferMessage
+  | RemoteControlMessage
   | ClockPingMessage
   | PingMessage
   | PongMessage;
@@ -674,4 +682,5 @@ export * from './impostor';
 export * from './memory';
 export * from './stop';
 export * from './sketch';
+export * from './remote';
 export * from './aim';

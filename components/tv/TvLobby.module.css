@@ -491,3 +491,9 @@
   font-size: 1.5em;
   display: inline-flex;
 }
+
+.profileTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}

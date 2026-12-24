@@ -1,0 +1,37 @@
+/* Over everything on the TV, and never in the way of a click. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  direction: ltr;
+}
+.ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  border: 5px solid #fff;
+  border-radius: 20px;
+  box-shadow:
+    0 0 0 4px var(--c, #22e3ff),
+    0 0 34px 6px var(--c, #22e3ff);
+  transition: opacity 0.15s;
+}
+.pointer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.pointer svg {
+  display: block;
+  width: clamp(30px, 2.6vw, 60px);
+  margin: -3px 0 0 -3px;
+  fill: var(--c, #22e3ff);
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.7));
+}

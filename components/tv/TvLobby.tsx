@@ -17,6 +17,7 @@ import {
   removePlayer,
   colorOwner,
   setPlayerConnection,
+  setManager,
   setRoomPhase,
   toPublicRoomState,
   updatePlayerProfile,
@@ -78,6 +79,8 @@ import { useBotRunner } from './useBotRunner';
 import { addBot, removeBot as removeBotFromRoom } from '@/lib/bots/roster';
 import type { BotLevel } from '@/lib/bots/brain';
 import { TvBotAdd } from './TvBotAdd';
+import { TvDialog } from './TvDialog';
+import { TvRemote } from './TvRemote';
 import { cryptoRandom } from '@/lib/random';
 import { Avatar } from '@/components/avatar';
 
@@ -139,6 +142,20 @@ export function TvLobby() {
     return () => clearTimeout(t);
   }, [fullNotice]);
   const eveningActive = evening.phase !== 'lobby';
+  /** Whose profile is open on the TV, "end the evening?", and a line for the host. */
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const [askEnd, setAskEnd] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
+  const nameManager = (playerId: string | null) => {
+    soundManager.play('click');
+    setRoom((prev) => (prev ? setManager(prev, playerId) : prev));
+    setProfileId(null);
+  };
   // Handlers registered once per channel call through these refs.
   const eveningHostRef = useRef(eveningHost);
   eveningHostRef.current = eveningHost;
@@ -561,6 +578,7 @@ export function TvLobby() {
       // Stage 11: a phone's WebRTC offer for the mini games' joystick link.
       'RTC_OFFER',
       'CLOCK_PING',
+      'REMOTE_CONTROL',
     ] as const) {
       onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
         if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;
@@ -687,7 +705,8 @@ export function TvLobby() {
         await document.exitFullscreen();
       }
     } catch {
-      // Ignore browser blocks
+      // Browsers open it only for a real click or key on this computer.
+      setNotice('⛶ מסך מלא נפתח רק בלחיצה על המחשב עצמו (הדפדפן לא מרשה מרחוק)');
     }
   };
 
@@ -824,6 +843,7 @@ export function TvLobby() {
     : 6;
   const emptySlotsCount = room ? Math.max(0, visibleSlotsCount - room.players.length) : 0;
   const firstPendingTakeover = room?.pendingTakeovers[0] ?? null;
+  const profile = room?.players.find((p) => p.id === profileId) ?? null;
   const realtimeReady = channelReady && supabaseConfigured;
 
   return (
@@ -950,11 +970,8 @@ export function TvLobby() {
                 variant="danger"
                 size="sm"
                 onClick={() => {
-                  if (
-                    evening.phase === 'finished' ||
-                    window.confirm('לסיים את הערב? משחק שרץ מתבטל וההימורים חוזרים, ואז הפודיום')
-                  )
-                    handleEndEvening();
+                  if (evening.phase === 'finished') handleEndEvening();
+                  else setAskEnd(true);
                 }}
               >
                 {evening.phase === 'finished' ? 'ערב חדש' : '🏁 סיום ערב'}
@@ -1038,7 +1055,7 @@ export function TvLobby() {
                               ]
                             : nicknameFor(player.id)
                         }
-                        onRemove={handleRemovePlayer}
+                        onOpen={setProfileId}
                       />
                     ))}
                     {Array.from({ length: emptySlotsCount }).map((_, idx) => (
@@ -1071,6 +1088,7 @@ export function TvLobby() {
                         size="xl"
                         disabled={!canStartGame(room)}
                         onClick={handleStartEvening}
+                        data-remote-main=""
                         className={canStartGame(room) ? styles.startReady : undefined}
                       >
                         יאללה, מתחילים! 🚀
@@ -1097,6 +1115,7 @@ export function TvLobby() {
                   roomCode={room.code}
                   joinUrl={fullJoinUrl}
                   onRemoveBot={removeBotNow}
+                  onProfile={setProfileId}
                   onAddBot={
                     room.players.length < room.maxPlayers
                       ? (level) => addBotNow(level, 'TV')
@@ -1135,6 +1154,72 @@ export function TvLobby() {
           </Card>
         </div>
       )}
+
+      {notice && (
+        <div className={styles.fullNotice} role="status">
+          <span>{notice}</span>
+        </div>
+      )}
+      {profile && (
+        <TvDialog
+          title={
+            <span className={styles.profileTitle} style={{ color: profile.color }}>
+              <Avatar value={profile.avatar} color={profile.color} /> {profile.name}
+            </span>
+          }
+          onClose={() => setProfileId(null)}
+        >
+          {!profile.isBot && (
+            <>
+              <p className={styles.modalText}>
+                {profile.isManager
+                  ? 'מנהל/ת הערב: בטלפון שלו/ה יש שליטה מרחוק בטלוויזיה הזו.'
+                  : 'מנהל/ת יכול/ה לשלוט בטלוויזיה מהטלפון, עם חיצים או עכבר. יש מנהל/ת אחד/ת בכל רגע.'}
+              </p>
+              <Button
+                variant={profile.isManager ? 'ghost' : 'success'}
+                size="lg"
+                data-remote-main=""
+                onClick={() => nameManager(profile.isManager ? null : profile.id)}
+              >
+                {profile.isManager ? 'ביטול הניהול' : '🎛️ למנות למנהל/ת'}
+              </Button>
+            </>
+          )}
+          {!eveningActive && (
+            <Button
+              variant="danger"
+              size="lg"
+              onClick={() => {
+                setProfileId(null);
+                handleRemovePlayer(profile.id);
+              }}
+            >
+              להסיר מהחדר
+            </Button>
+          )}
+        </TvDialog>
+      )}
+      {askEnd && eveningActive && (
+        <TvDialog title="לסיים את הערב?" onClose={() => setAskEnd(false)}>
+          <p className={styles.modalText}>משחק שרץ מתבטל וההימורים חוזרים, ואז הפודיום.</p>
+          <Button
+            variant="danger"
+            size="lg"
+            onClick={() => {
+              setAskEnd(false);
+              handleEndEvening();
+            }}
+          >
+            🏁 כן, לסיים
+          </Button>
+        </TvDialog>
+      )}
+      <TvRemote
+        runRef={eveningHost.remoteRunRef}
+        color={room?.players.find((p) => p.isManager)?.color}
+        onTarget={eveningHost.tellRemote}
+      />
 
       {firstPendingTakeover && (
         <div className={styles.modalBackdrop} role="dialog" aria-modal="true">
