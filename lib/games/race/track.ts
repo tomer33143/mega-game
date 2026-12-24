@@ -111,6 +111,30 @@ export function buildTrack(def: TrackDef): Track {
     const b = tan[(i + 4 + n) % n];
     return Math.acos(Math.min(1, a.x * b.x + a.y * b.y));
   };
+  // Which side of the road is the outside of the whole loop: going round there is never a
+  // shortcut, so a car that was carried wide out of a bend must not lose its lap for it.
+  const area = pts.reduce((sum, p, i) => {
+    const q = pts[(i + 1) % n];
+    return sum + p.x * q.y - q.x * p.y;
+  }, 0);
+  const out = area > 0 ? -1 : 1;
+  /** How far a gate reaches outward: to the end of the world, or to another stretch. */
+  const reach = (i: number) => {
+    let lat = half;
+    for (; lat < 8; lat += 0.25) {
+      const x = pts[i].x - tan[i].y * out * lat;
+      const y = pts[i].y + tan[i].x * out * lat;
+      let best = 0;
+      let bd = Infinity;
+      pts.forEach((p, j) => {
+        const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+        if (d < bd) [bd, best] = [d, j];
+      });
+      const away = Math.abs(best - i);
+      if (Math.min(away, n - away) > n * 0.05) break;
+    }
+    return lat;
+  };
   const gates = Array.from({ length: RACE_GATES }, (_, k): Gate => {
     // Evenly spaced, but moved a little to where the road is straightest: in the middle of
     // a hairpin a gate would stick out past the centre of the bend.
@@ -121,9 +145,10 @@ export function buildTrack(def: TrackDef): Track {
     i = (i + n) % n;
     const p = pts[i];
     const t = tan[i];
+    const [ha, hb] = out < 0 ? [reach(i), half] : [half, reach(i)];
     return {
-      a: { x: p.x + t.y * half, y: p.y - t.x * half },
-      b: { x: p.x - t.y * half, y: p.y + t.x * half },
+      a: { x: p.x + t.y * ha, y: p.y - t.x * ha },
+      b: { x: p.x - t.y * hb, y: p.y + t.x * hb },
       tx: t.x,
       ty: t.y,
       s: i * step,
@@ -233,7 +258,11 @@ export function locate(
     return { best, d: Math.sqrt(bd) };
   };
   let hit = near === undefined ? search(0, n) : search(near - 20, 41);
-  if (near !== undefined && hit.d > t.def.width * 1.2) hit = search(0, n);
+  // Carried far off its own stretch: it is on another one only once it stands on that road.
+  if (near !== undefined && hit.d > t.def.width * 1.2) {
+    const other = search(0, n);
+    if (other.d < t.def.width / 2) hit = other;
+  }
   const p = t.pts[hit.best];
   const g = t.tan[hit.best];
   const dx = x - p.x;

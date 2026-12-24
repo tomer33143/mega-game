@@ -1,12 +1,14 @@
 import {
   MINI_TICK_HZ,
   RACE_ACCEL,
+  RACE_ASSIST,
   RACE_BOLT_REACH,
   RACE_BOLT_SECONDS,
   RACE_BOOST,
   RACE_BRAKE,
   RACE_BUMP_KEEP,
   RACE_CAR_RADIUS,
+  RACE_COAST,
   RACE_DEFAULT_COUNT,
   RACE_DISTANCE,
   RACE_GATES,
@@ -22,19 +24,27 @@ import {
   RACE_WIN_BONUS,
   RACE_WRONG_DEG,
 } from '@/lib/economy/config';
-import { isAsleepInput, liveInput, type RtInput } from '@/lib/minigames/core';
+import {
+  BTN_A,
+  BTN_B,
+  isAsleepInput,
+  liveInput,
+  wrapAngle,
+  type RtInput,
+} from '@/lib/minigames/core';
 import type { MiniHit, RaceMoment } from '@/lib/protocol/minigames';
 import { seededRng, shuffle } from '@/lib/random';
 import { crosses, getTrack, locate, pointAt, type Track } from './track';
 import { TRACKS } from './tracks';
 
 /**
- * Stage 17: the race. A car always goes where it points, and steering costs speed:
+ * Stage 17: the race. The wheel says where on the screen to go, not how much to turn: the car
+ * turns toward it by itself, faster when slow (`turnRate`). One pedal is gas, one is brake,
+ * and a boost pushes without the gas. A car turning hard loses a little speed, so gas all
+ * the way round still works; braking before a tight bend is what wins.
  *
- *     cap = TOP × (1 − |steer| × 0.55) × grass × boost
- *
- * With no brake and no gas, the wheel is the brake: a wide, soft line through a bend is
- * faster than a sharp one, and a boost inside a bend is mostly wasted.
+ * `drive` takes the time to move, so the TV can also run it for the few milliseconds since
+ * the last step and draw every car where it is right now (`predict`).
  *
  * Laps go through eight gates in order (`crosses`: the way of this step against the gate,
  * so nothing is jumped over). Driving back and forth over the finish gives nothing, and
@@ -51,7 +61,10 @@ export interface Car {
   y: number;
   dir: number;
   speed: number;
+  /** How hard it turns now, −1..1, and where the wheel points (null: nowhere yet). */
   steer: number;
+  aim: number | null;
+  brake: boolean;
   /** Ticks of boost left. */
   boost: number;
   charges: number;
@@ -131,6 +144,8 @@ export function newRaceWorld(ids: string[], seed: number): RaceWorld {
           dir: 0,
           speed: 0,
           steer: 0,
+          aim: null,
+          brake: false,
           boost: 0,
           charges: 0,
           fDone: 0,
@@ -172,6 +187,8 @@ function toGrid(w: RaceWorld, order: string[], at: number): RaceWorld {
       dir: p.dir,
       speed: 0,
       steer: 0,
+      aim: null,
+      brake: false,
       boost: 0,
       charges: 0,
       at: where.i,
@@ -201,30 +218,88 @@ function toGrid(w: RaceWorld, order: string[], at: number): RaceWorld {
 
 export const startRaceWorld = (w: RaceWorld, at: number): RaceWorld => toGrid(w, w.order, at);
 
-/** How fast this car may go now. Exported: the one rule the tests look at. */
-export function speedCap(steer: number, grass: boolean, boost: boolean): number {
+/** What a driver does: where the wheel points (null: straight on) and the two pedals. */
+export interface Controls {
+  aim: number | null;
+  gas: boolean;
+  brake: boolean;
+}
+
+export function controlsOf(input: RtInput | null): Controls {
+  if (!input) return { aim: null, gas: false, brake: false };
+  return {
+    aim: Math.hypot(input.x, input.y) > 0.2 ? Math.atan2(input.y, input.x) : null,
+    gas: !!(input.b & BTN_A),
+    brake: !!(input.b & BTN_B),
+  };
+}
+
+/** How fast this car may go now; `turning` is 0..1 of the hardest it can turn. */
+export function speedCap(turning: number, grass: boolean, boost: boolean): number {
   return (
     RACE_TOP *
-    (1 - Math.abs(steer) * RACE_GRIP_LOSS) *
+    (1 - Math.abs(turning) * RACE_GRIP_LOSS) *
     (grass ? RACE_GRASS : 1) *
     (boost ? RACE_BOOST.factor : 1)
   );
 }
 
-/** One step of a car alone on the track: turn, speed, move (gates and progress apart). */
-export function drive(c: Car, steer: number, lift: number, t: Track): void {
-  c.steer = steer;
-  c.dir += steer * RACE_TURN * DT;
-  const cap = speedCap(steer, c.grass, c.boost > 0) * (1 - 0.3 * lift);
-  c.speed =
-    c.speed < cap
-      ? Math.min(cap, c.speed + RACE_ACCEL * (c.boost > 0 ? RACE_BOOST.accel : 1) * DT)
-      : Math.max(cap, c.speed - RACE_BRAKE * DT);
+/** Radians per second a car turns at this speed. */
+export function turnRate(speed: number): number {
+  const k = Math.max(0, Math.min(1, (speed - RACE_TURN.from) / (RACE_TOP - RACE_TURN.from)));
+  return RACE_TURN.slow + (RACE_TURN.fast - RACE_TURN.slow) * k;
+}
+
+type Body = Pick<Car, 'x' | 'y' | 'dir' | 'speed' | 'steer' | 'boost' | 'grass'> & { at?: number };
+
+/** Where the car really heads: the wheel, pulled a little to the road when it is close. */
+function heading(c: Body, aim: number, t: Track): number {
+  const here = locate(t, c.x, c.y, c.at);
+  // A bit ahead, and a bit nearer the middle than now: off the edge before it is grass.
+  const goal = pointAt(t, here.s + RACE_ASSIST.look + c.speed * 0.12, here.lat * 0.7);
+  const off = wrapAngle(Math.atan2(goal.y - c.y, goal.x - c.x) - aim);
+  const far = Math.abs(off) / ((RACE_ASSIST.deg * Math.PI) / 180);
+  return far >= 1 ? aim : aim + off * RACE_ASSIST.pull * (1 - far * far);
+}
+
+/** Moves a car alone on the track for `dt` seconds: turn, speed, way (no gates or laps). */
+export function drive(c: Body, ctl: Controls, t: Track, dt = DT): void {
+  let turning = 0;
+  if (ctl.aim !== null && dt > 0) {
+    const most = turnRate(c.speed) * dt;
+    const want = wrapAngle(heading(c, ctl.aim, t) - c.dir) * (1 - Math.exp(-RACE_TURN.snap * dt));
+    const turn = Math.max(-most, Math.min(most, want));
+    c.dir = wrapAngle(c.dir + turn);
+    turning = turn / most;
+  }
+  c.steer = turning;
+  const boost = c.boost > 0;
+  const cap = speedCap(turning, c.grass, boost);
+  if (ctl.brake) c.speed = Math.max(0, c.speed - RACE_BRAKE * dt);
+  else if (c.speed > cap) c.speed = Math.max(cap, c.speed - RACE_BRAKE * dt);
+  else if (ctl.gas || boost)
+    c.speed = Math.min(cap, c.speed + RACE_ACCEL * (boost ? RACE_BOOST.accel : 1) * dt);
+  else c.speed = Math.max(0, c.speed - RACE_COAST * dt);
   const b = t.box;
   const r = RACE_CAR_RADIUS;
-  c.x = Math.min(b.x + b.w - r, Math.max(b.x + r, c.x + Math.cos(c.dir) * c.speed * DT));
-  c.y = Math.min(b.y + b.h - r, Math.max(b.y + r, c.y + Math.sin(c.dir) * c.speed * DT));
-  if (c.boost > 0) c.boost -= 1;
+  c.x = Math.min(b.x + b.w - r, Math.max(b.x + r, c.x + Math.cos(c.dir) * c.speed * dt));
+  c.y = Math.min(b.y + b.h - r, Math.max(b.y + r, c.y + Math.sin(c.dir) * c.speed * dt));
+}
+
+/**
+ * The car `dt` seconds after its last step, with the newest input: what the TV draws. The
+ * next step does the same with the same input, so nothing jumps.
+ */
+export function predict<C extends Body & { finished: number | null; asleep: boolean }>(
+  car: C,
+  input: RtInput | null,
+  t: Track,
+  dt: number,
+): C {
+  const c = { ...car };
+  if (c.finished !== null) drive(c, cruising(c, t), t, dt);
+  else if (!c.asleep) drive(c, controlsOf(input), t, dt);
+  return c;
 }
 
 /** Gates, laps, progress and the wrong way, after a car moved from (px, py). */
@@ -269,10 +344,10 @@ export function stepRace(
   const list = Object.values(cars);
 
   if (w.moment === 'grid') {
-    // The wheels already turn on the grid; presses of boost before green do nothing.
+    // The TV already shows where every wheel points; presses of boost before green do nothing.
     for (const c of list) {
       const input = liveInput(inputs[c.id], at);
-      c.steer = input?.x ?? 0;
+      c.aim = controlsOf(input).aim;
       c.fDone = Math.max(c.fDone, input?.f ?? 0);
     }
     if (w.tick >= ticks(RACE_GRID_SECONDS)) {
@@ -296,6 +371,7 @@ export function stepRace(
 
   // --- the race -------------------------------------------------------------------------
   const laps = lapsOf(t);
+  const from = new Map(list.map((c) => [c.id, { x: c.x, y: c.y }]));
   for (const c of list) {
     if (c.finished !== null) {
       cruise(c, t);
@@ -309,16 +385,22 @@ export function stepRace(
       c.charges -= use;
       c.boost += use * ticks(RACE_BOOST.seconds);
     }
+    const ctl = controlsOf(input);
+    c.aim = ctl.aim;
+    c.brake = ctl.brake;
     if (c.asleep) {
       c.speed = Math.max(0, c.speed - RACE_BRAKE * DT);
       continue;
     }
-    const px = c.x;
-    const py = c.y;
-    drive(c, input?.x ?? 0, Math.max(0, input?.y ?? 0), t);
-    track(c, px, py, t);
+    drive(c, ctl, t);
+    if (c.boost > 0) c.boost -= 1;
   }
   bump(w, list, at);
+  // After the bumps: a car pushed over a gate has crossed it like any other.
+  for (const c of list) {
+    const was = from.get(c.id)!;
+    if (c.finished === null) track(c, was.x, was.y, t);
+  }
 
   // Bolts: fixed places, back after a while; a full store leaves them for others.
   w.bolts = w.bolts.map((left, i) => {
@@ -371,17 +453,23 @@ export const racePoints = (place: number, players: number): number =>
   players - place + (place === 1 ? RACE_WIN_BONUS : 0);
 
 /** After the flag a car rolls on by itself along the middle, out of everybody's way. */
-function cruise(c: Car, t: Track): void {
+function cruising(c: Body, t: Track): Controls {
   const here = locate(t, c.x, c.y, c.at);
-  c.at = here.i;
   const goal = pointAt(t, here.s + 3.5, t.def.width * 0.3);
-  const want = Math.atan2(goal.y - c.y, goal.x - c.x) - c.dir;
-  const turn = Math.atan2(Math.sin(want), Math.cos(want));
+  return {
+    aim: Math.atan2(goal.y - c.y, goal.x - c.x),
+    gas: c.speed < RACE_TOP * 0.65,
+    brake: false,
+  };
+}
+function cruise(c: Car, t: Track): void {
+  c.at = locate(t, c.x, c.y, c.at).i;
   c.boost = 0;
+  c.brake = false;
   c.grass = false;
   c.wrongFor = 0;
   c.missed = false;
-  drive(c, Math.max(-1, Math.min(1, turn * 2)), 1, t);
+  drive(c, cruising(c, t), t);
 }
 
 /** Cars push each other apart and both lose a little speed. Nobody spins. */

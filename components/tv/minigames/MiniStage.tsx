@@ -11,9 +11,9 @@ import type {
   PublicSoccerWorld,
   SoccerSide,
 } from '@/lib/protocol';
-import { STEP_MS } from '@/lib/minigames/core';
+import { STEP_MS, type RtInput } from '@/lib/minigames/core';
 import { BRAWL_RADIUS, SNAKE_FINAL_SECONDS } from '@/lib/economy/config';
-import { frames, linkInfo } from '@/components/minigames/feed';
+import { frames, linkInfo, liveInputs } from '@/components/minigames/feed';
 import { Avatar } from '@/components/avatar';
 import { GameIcon } from '@/components/games/GameIcon';
 import { debugEnabled } from '@/lib/debug/log';
@@ -51,6 +51,8 @@ export interface DrawCtx<W> {
   renderAt: number;
   /** Host time now (for timers and blinking). */
   now: number;
+  /** The newest input of every phone (the race draws with it). */
+  live: Readonly<Record<string, RtInput>>;
   colorOf: (id: string) => string;
   nameOf: (id: string) => string;
 }
@@ -136,6 +138,7 @@ export function MiniStage({
         g,
         w,
         h,
+        live: liveInputs(),
         prev: (prev?.view.world ?? null) as never,
         t,
         curAt: cur?.at ?? now,
@@ -269,7 +272,7 @@ export function MiniStage({
           {soccer
             ? 'האדומים תוקפים ימינה ⬅ ➡ הכחולים שמאלה'
             : race
-              ? 'סיבוב חזק = איטי · ⚡ שומרים לישורת'
+              ? 'ההגה מצביע לאן נוסעים · ברקס לפני פנייה חדה · ⚡ לישורת'
               : brawl
                 ? 'יותר אחוזים = עפים רחוק יותר 🥊'
                 : shooter

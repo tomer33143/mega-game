@@ -1,7 +1,10 @@
 import type { PublicRaceCar, PublicRaceWorld } from '@/lib/protocol';
-import { RACE_BOLT_SECONDS, RACE_BOOST } from '@/lib/economy/config';
+import { RACE_BOLT_SECONDS, RACE_BOOST, RACE_PREDICT_MAX_MS } from '@/lib/economy/config';
 import { seededRng } from '@/lib/random';
-import { getTrack, onRoad, type Track } from '@/lib/games/race/track';
+import { controlsOf, predict } from '@/lib/games/race/engine';
+import { isBotId } from '@/lib/evening/games';
+import { liveInput } from '@/lib/minigames/core';
+import { getTrack, onRoad, pointAt, type Track } from '@/lib/games/race/track';
 import type { RaceTheme } from '@/lib/games/race/tracks';
 import type { DrawCtx } from './MiniStage';
 import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont } from './fx2d';
@@ -11,7 +14,8 @@ import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont 
  * slight angle (`TILT`), so nobody ever drives off the screen. The ground, the asphalt, the
  * curbs and the scenery are painted once per track and size; only cars, bolts, tyre marks
  * and dust are drawn every frame. A car is a stack of slices, which gives it height from
- * every direction. Positions and directions are the engine's.
+ * every direction. Positions and directions are the engine's, moved on from its last step to
+ * this very moment with the newest input (`predict`), so there is no delay to feel.
  */
 
 const TILT = 0.88;
@@ -458,10 +462,6 @@ function scenery(g: CanvasRenderingContext2D, s: Scene, w: number, h: number, rn
 
 // --- the moving things -----------------------------------------------------------------------
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const lerpAngle = (a: number, b: number, t: number) =>
-  a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
-
 /** The outline of a car, nose to the right, one unit long. */
 function hull(g: CanvasRenderingContext2D, l: number, w: number) {
   g.beginPath();
@@ -562,8 +562,17 @@ function drawCar(
       roundRect(g, -s * 0.24, -s * 0.18, s * (z > 0.4 ? 0.28 : 0.38), s * 0.36, s * 0.08);
       g.fill();
     });
+  if (c.brake)
+    stampGlow(
+      g,
+      '#ff2030',
+      x - Math.cos(dir) * s * 0.6,
+      y - Math.sin(dir) * s * 0.52,
+      s * 0.55,
+      0.9,
+    );
   slice(0.42, () => {
-    g.fillStyle = shade(color, -0.3);
+    g.fillStyle = c.brake ? '#ff3040' : shade(color, -0.3);
     g.fillRect(-s * 0.53, -s * 0.28, s * 0.11, s * 0.56);
   });
   g.globalAlpha = 1;
@@ -605,8 +614,8 @@ export function drawRace({
   w,
   h,
   cur,
-  prev,
-  t,
+  curAt,
+  live,
   now,
   colorOf,
   nameOf,
@@ -622,8 +631,6 @@ export function drawRace({
     bits.clear();
     marks = null;
   }
-  const same = prev && prev.track === cur.track && prev.moment === cur.moment;
-  const was = new Map(same ? prev.cars.map((c) => [c.id, c]) : []);
 
   g.save();
   const [sx, sy] = shake.offset(now);
@@ -642,20 +649,16 @@ export function drawRace({
     marks.g.fillRect(0, 0, w, h);
     marks.g.globalCompositeOperation = 'source-over';
   }
-  const cars = cur.cars.map((c) => {
-    const p = was.get(c.id);
-    // A jump (the next grid) is not a drive.
-    const near = p && Math.hypot(p.x - c.x, p.y - c.y) < 3;
-    return {
-      c,
-      x: X(near ? lerp(p.x, c.x, t) : c.x),
-      y: Y(near ? lerp(p.y, c.y, t) : c.y),
-      dir: near ? lerpAngle(p.dir, c.dir, t) : c.dir,
-      color: colorOf(c.id),
-    };
+  const moving = cur.moment === 'race' || cur.moment === 'table';
+  const ahead = moving ? Math.max(0, Math.min(RACE_PREDICT_MAX_MS, now - curAt)) / 1000 : 0;
+  const cars = cur.cars.map((car) => {
+    const input = liveInput(live[car.id], now);
+    const c = predict(car, input, track, ahead);
+    if (moving && input) c.aim = controlsOf(input).aim;
+    return { c, x: X(c.x), y: Y(c.y), dir: c.dir, color: colorOf(c.id) };
   });
   for (const { c, x, y, dir } of cars) {
-    const hard = Math.abs(c.steer) > 0.55 && c.speed > 4;
+    const hard = (Math.abs(c.steer) > 0.85 || c.brake) && c.speed > 5;
     if (!hard && !(c.grass && c.speed > 2)) continue;
     marks.g.fillStyle = c.grass ? shade(look.ground[1], -0.4) : '#14141b';
     marks.g.globalAlpha = 0.16;
@@ -742,6 +745,27 @@ export function drawRace({
       });
     }
   }
+  for (const { c, x, y, color } of cars) {
+    // Where a person's wheel points: the thumb and the screen tell the same.
+    if (c.aim === null || c.finished !== null || c.asleep || isBotId(c.id)) continue;
+    g.save();
+    g.translate(x, y);
+    g.scale(1.25, 1.25 * TILT);
+    g.rotate(c.aim);
+    g.beginPath();
+    g.moveTo(k * 1.95, 0);
+    g.lineTo(k * 1.3, -k * 0.4);
+    g.lineTo(k * 1.45, 0);
+    g.lineTo(k * 1.3, k * 0.4);
+    g.closePath();
+    g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(0,0,0,0.65)';
+    g.lineWidth = k * 0.16;
+    g.stroke();
+    g.fillStyle = shade(color, 0.45);
+    g.fill();
+    g.restore();
+  }
   for (const e of cars) drawCar(g, e.c, e.x, e.y, e.dir, k, e.color, now);
   bits.draw(g, now);
 
@@ -770,22 +794,38 @@ export function drawRace({
     }
     // Back to the gate, or turn around.
     if (cur.moment === 'race' && c.finished === null && (c.wrong || c.missed)) {
+      // A red arrow that points there, and the gate itself blinks.
+      const gate = track.gates[c.gate];
+      const back = c.missed
+        ? { x: (gate.a.x + gate.b.x) / 2 - gate.tx * 2, y: (gate.a.y + gate.b.y) / 2 - gate.ty * 2 }
+        : pointAt(track, c.at * track.step + 4);
+      if (c.missed && now % 500 < 320) {
+        const mid = pointAt(track, gate.s);
+        const [nx, ny] = [-gate.ty * track.def.width * 0.5, gate.tx * track.def.width * 0.5];
+        g.strokeStyle = '#ff2f45';
+        g.lineWidth = k * 0.4;
+        g.beginPath();
+        g.moveTo(X(mid.x - nx), Y(mid.y - ny));
+        g.lineTo(X(mid.x + nx), Y(mid.y + ny));
+        g.stroke();
+      }
       const pulse = 1 + Math.sin(now / 110) * 0.12;
       g.save();
-      g.translate(x, y - k * 1.35);
+      g.translate(x, y - k * 1.5);
       g.scale(pulse, pulse);
       g.fillStyle = '#ff2f45';
-      disc(g, 0, 0, k * 0.55);
-      g.strokeStyle = '#fff';
-      g.lineWidth = k * 0.13;
-      g.beginPath();
-      g.arc(0, k * 0.03, k * 0.24, -Math.PI * 0.9, Math.PI * 0.55);
-      g.stroke();
+      disc(g, 0, 0, k * 0.72);
+      g.rotate(Math.atan2(Y(back.y) - y, X(back.x) - x));
       g.fillStyle = '#fff';
       g.beginPath();
-      g.moveTo(-k * 0.42, -k * 0.02);
-      g.lineTo(-k * 0.08, -k * 0.02);
-      g.lineTo(-k * 0.25, k * 0.26);
+      g.moveTo(k * 0.52, 0);
+      g.lineTo(0, -k * 0.42);
+      g.lineTo(0, -k * 0.16);
+      g.lineTo(-k * 0.46, -k * 0.16);
+      g.lineTo(-k * 0.46, k * 0.16);
+      g.lineTo(0, k * 0.16);
+      g.lineTo(0, k * 0.42);
+      g.closePath();
       g.fill();
       g.restore();
     }

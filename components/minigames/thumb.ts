@@ -15,6 +15,8 @@ export function followThumb(
     move: (x: number, y: number) => void;
     letGo: () => void;
   },
+  /** `raw`: also between frames, where the browser can (Chrome): a few ms sooner. */
+  { raw = false }: { raw?: boolean } = {},
 ): () => void {
   /** The finger on the zone, and the last one that was (it may still be down). */
   let finger: number | null = null;
@@ -65,6 +67,7 @@ export function followThumb(
   };
   zone.addEventListener('pointerdown', down);
   window.addEventListener('pointermove', move);
+  if (raw) window.addEventListener('pointerrawupdate' as 'pointermove', move);
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', up);
   window.addEventListener('touchend', touches);
@@ -74,6 +77,7 @@ export function followThumb(
   return () => {
     zone.removeEventListener('pointerdown', down);
     window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerrawupdate' as 'pointermove', move);
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', up);
     window.removeEventListener('touchend', touches);

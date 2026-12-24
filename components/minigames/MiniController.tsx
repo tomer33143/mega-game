@@ -14,7 +14,7 @@ import type {
   RtcAnswerMessage,
   ShooterAbility,
 } from '@/lib/protocol';
-import { BTN_A, STEP_MS } from '@/lib/minigames/core';
+import { BTN_A, BTN_B, STEP_MS } from '@/lib/minigames/core';
 import { aimOf, SOCCER_STICK, STICK_FEEL } from '@/lib/minigames/controls/joystick';
 import {
   LINK_OPEN_TIMEOUT_MS,
@@ -26,7 +26,9 @@ import {
   BRAWL_BUFFER_TICKS,
   BRAWL_DASH,
   BRAWL_PUNCH,
-  RACE_BOOST,
+  RACE_INPUT_GAP_MS,
+  RACE_INPUT_HZ,
+  RACE_ROOM_REPEAT_MS,
   MINI_INPUT_FALLBACK_HZ,
   MINI_INPUT_GAP_MS,
   MINI_INPUT_HZ,
@@ -41,6 +43,7 @@ import { pctColor } from '@/components/tv/minigames/drawBrawl';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { useWakeLock } from '@/lib/wakeLock';
 import { Joystick } from './Joystick';
+import { Pedals } from './Pedals';
 import { SteerWheel } from './SteerWheel';
 import styles from './MiniController.module.css';
 
@@ -342,31 +345,44 @@ function Controller({
   const sending = view.phase === 'countdown' || view.phase === 'play';
   const sendingRef = useRef(sending);
   sendingRef.current = sending;
-  const sentAt = useRef({ link: 0, room: 0 });
+  const sentAt = useRef({ link: 0, room: 0, said: '' });
   /** Sends the joystick now. `urgent`: a press or a release, not just a small move. */
-  const sendInput = useCallback((urgent: boolean) => {
-    if (!sendingRef.current) return;
-    const now = Date.now();
-    const sent = sentAt.current;
-    const l = linkRef.current;
-    const alive = l?.alive() ?? false;
-    const viaRoom = !alive && now - sent.room >= (urgent ? 60 : 1000 / MINI_INPUT_FALLBACK_HZ);
-    const viaLink = !!l && (urgent || now - sent.link >= MINI_INPUT_GAP_MS);
-    if (!viaRoom && !viaLink) return;
-    const i = inp.current;
-    i.seq += 1;
-    const msg = { seq: i.seq, x: i.x, y: i.y, b: i.b, ax: i.ax, ay: i.ay, f: i.f, u: i.u };
-    if (viaLink && l.send(packInput(msg))) sent.link = now;
-    if (viaRoom) {
-      sent.room = now;
-      actRef.current({ type: 'input', ...msg });
-    }
-  }, []);
+  const sendInput = useCallback(
+    (urgent: boolean) => {
+      if (!sendingRef.current) return;
+      const now = Date.now();
+      const sent = sentAt.current;
+      const l = linkRef.current;
+      const alive = l?.alive() ?? false;
+      const i = inp.current;
+      // The race: far more often on the link; on the slow path only what changed, so the few
+      // messages it has are free the moment the thumb moves.
+      const said = race ? `${i.x.toFixed(1)}|${i.y.toFixed(1)}|${i.b}|${i.f}` : '';
+      const roomGap = urgent
+        ? 60
+        : race && said === sent.said
+          ? RACE_ROOM_REPEAT_MS
+          : 1000 / MINI_INPUT_FALLBACK_HZ;
+      const viaRoom = !alive && now - sent.room >= roomGap;
+      const viaLink =
+        !!l && (urgent || now - sent.link >= (race ? RACE_INPUT_GAP_MS : MINI_INPUT_GAP_MS));
+      if (!viaRoom && !viaLink) return;
+      i.seq += 1;
+      const msg = { seq: i.seq, x: i.x, y: i.y, b: i.b, ax: i.ax, ay: i.ay, f: i.f, u: i.u };
+      if (viaLink && l.send(packInput(msg))) sent.link = now;
+      if (viaRoom) {
+        sent.room = now;
+        sent.said = said;
+        actRef.current({ type: 'input', ...msg });
+      }
+    },
+    [race],
+  );
   useEffect(() => {
     if (!sending) return;
-    const t = setInterval(() => sendInput(false), 1000 / MINI_INPUT_HZ);
+    const t = setInterval(() => sendInput(false), 1000 / (race ? RACE_INPUT_HZ : MINI_INPUT_HZ));
     return () => clearInterval(t);
-  }, [sending, sendInput]);
+  }, [sending, sendInput, race]);
   // The page goes to the background: let go of everything, so nobody runs on alone.
   useEffect(() => {
     const drop = () => {
@@ -488,8 +504,7 @@ function Controller({
   };
   const untap = () => setPressed(null);
   const racing = !!raceMe && raceMe.moment === 'race' && raceMe.finished === null;
-  const tapBoost = (e: React.PointerEvent) => {
-    capture(e);
+  const tapBoost = () => {
     if (!racing || charges < 1) return;
     buzz(30);
     inp.current.f += 1;
@@ -498,8 +513,20 @@ function Controller({
     chargesAt.current = Date.now();
     hadCharges.current = charges - 1;
     setCharges(charges - 1);
-    setPressed('a');
   };
+  const [pedal, setPedal] = useState(false);
+  const onPedals = useCallback(
+    (gas: boolean, brake: boolean) => {
+      if (gas || brake) buzz(gas ? 8 : 14);
+      inp.current.b = (gas ? BTN_A : 0) | (brake ? BTN_B : 0);
+      sendInput(true);
+      setPedal(gas || brake);
+    },
+    [sendInput],
+  );
+  const boostRef = useRef(tapBoost);
+  boostRef.current = tapBoost;
+  const onBoost = useCallback(() => boostRef.current(), []);
   // Brawl: punch at once on the press; the ring shows when the next one can come.
   const [punchAt, setPunchAt] = useState(0);
   const tapPunch = (e: React.PointerEvent) => {
@@ -562,7 +589,7 @@ function Controller({
             ⛶ מסך מלא ומתחילים
           </button>
           <span className={styles.gateHint}>
-            {race ? 'הגה משמאל, בוסט מימין. ' : 'ג׳ויסטיק משמאל, כפתורים מימין. '}הטלפון לרוחב.
+            {race ? 'הגה משמאל, גז וברקס מימין. ' : 'ג׳ויסטיק משמאל, כפתורים מימין. '}הטלפון לרוחב.
           </span>
           <button type="button" className={styles.skip} onClick={() => setSkipFs(true)}>
             להמשיך בלי מסך מלא
@@ -657,7 +684,7 @@ function Controller({
       </div>
 
       {race ? (
-        <SteerWheel onChange={onStick} />
+        <SteerWheel heading={raceMe?.heading ?? null} onChange={onStick} />
       ) : (
         <Joystick feel={view.kind === 'snake' ? STICK_FEEL : SOCCER_STICK} onChange={onStick} />
       )}
@@ -672,6 +699,14 @@ function Controller({
         </button>
       )}
 
+      {race && (
+        <Pedals
+          charges={charges}
+          boosting={!!raceMe?.boosting}
+          onPedals={onPedals}
+          onBoost={onBoost}
+        />
+      )}
       <div className={styles.buttons}>
         {view.kind === 'snake' && (
           <button
@@ -685,25 +720,6 @@ function Controller({
           >
             <span>⚡</span>
             <small>{canBoost ? 'האצה' : 'קצר מדי'}</small>
-          </button>
-        )}
-        {race && (
-          <button
-            type="button"
-            className={styles.nitro}
-            data-off={charges > 0 ? undefined : ''}
-            data-on={raceMe?.boosting || pressed === 'a' ? '' : undefined}
-            onPointerDown={tapBoost}
-            onPointerUp={untap}
-            onPointerCancel={untap}
-          >
-            <span>⚡</span>
-            <small>{charges > 0 ? 'בוסט!' : 'אוספים ⚡'}</small>
-            <em dir="ltr">
-              {Array.from({ length: RACE_BOOST.max }, (_, i) => (
-                <i key={i} data-on={i < charges ? '' : undefined} />
-              ))}
-            </em>
           </button>
         )}
         {soccer && (
@@ -825,7 +841,7 @@ function Controller({
           </span>
           <small>
             {race
-              ? 'בטלוויזיה בוחרים כמה מרוצים. אפשר כבר לנסות את ההגה'
+              ? 'ההגה מצביע לאן נוסעים על המסך. מחזיקים גז, וברקס לפני פנייה חדה'
               : 'אפשר כבר לנסות את הג׳ויסטיק'}
           </small>
         </div>
@@ -835,11 +851,16 @@ function Controller({
       )}
       {raceMe && view.phase === 'play' && racing && (raceMe.wrong || raceMe.missed) && (
         <div className={styles.raceNote} data-bad="">
-          {raceMe.wrong ? '↩️ כיוון הפוך!' : '🚩 פספסת שער, חוזרים אליו!'}
+          {raceMe.wrong ? '↩️ כיוון הפוך!' : '🚩 פספסת שער, לכיוון החץ האדום!'}
         </div>
       )}
       {raceMe && view.phase === 'play' && raceMe.moment === 'grid' && (
-        <div className={styles.raceNote}>🚦 מתכוננים... מביטים באורות</div>
+        <div className={styles.raceNote}>🚦 אגודל על הגז, מביטים באורות</div>
+      )}
+      {racing && view.phase === 'play' && !pedal && !raceMe.wrong && !raceMe.missed && (
+        <div className={styles.raceNote} data-late="">
+          👉 מחזיקים גז!
+        </div>
       )}
       {raceMe && view.phase === 'play' && raceMe.moment !== 'grid' && !racing && (
         <div className={styles.outCover} data-win={raceMe.finished === 1 ? '' : undefined}>

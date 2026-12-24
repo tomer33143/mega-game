@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { RACE_BOOST, RACE_GATES, RACE_TOP } from '@/lib/economy/config';
-import { STEP_MS, type RtInput } from '@/lib/minigames/core';
+import { RACE_BOOST, RACE_COAST, RACE_GATES, RACE_GRIP_LOSS, RACE_TOP } from '@/lib/economy/config';
+import { BTN_A, BTN_B, STEP_MS, type RtInput } from '@/lib/minigames/core';
 import { seededRng } from '@/lib/random';
 import type { BotLevel } from '@/lib/bots/brain';
 import { raceBot } from './bot';
@@ -9,6 +9,7 @@ import {
   drive,
   lapsOf,
   newRaceWorld,
+  predict,
   racePoints,
   RaceWorld,
   speedCap,
@@ -73,12 +74,12 @@ function runBots(opts: {
           { pub, me: raceModule.privateView(state, id, at) } as never,
           id,
         );
-        const a = d?.action as { x: number; y: number; f: number } | undefined;
+        const a = d?.action as { x: number; y: number; b: number; f: number } | undefined;
         if (a && a.f > presses[id]) presses[id] = Math.max(presses[id] + 1, a.f);
         if (opts.loss && rng() < opts.loss) return void dropped++;
         inputs = {
           ...inputs,
-          [id]: { seq: tick, x: a?.x ?? 0, y: a?.y ?? 0, b: 0, f: presses[id], at },
+          [id]: { seq: tick, x: a?.x ?? 0, y: a?.y ?? 0, b: a?.b ?? 0, f: presses[id], at },
         };
       });
     }
@@ -120,20 +121,97 @@ describe('the ten tracks', () => {
 });
 
 describe('driving', () => {
-  it('steering costs speed, grass costs speed, a boost lifts only the ceiling', () => {
+  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const go = (
+    c: Car,
+    aim: number | null,
+    pedals: { gas?: boolean; brake?: boolean },
+    n: number,
+  ) => {
+    for (let i = 0; i < n; i++)
+      drive(c, { aim, gas: !!pedals.gas, brake: !!pedals.brake }, getTrack('ring'));
+  };
+
+  it('turning costs a little speed, grass a lot, a boost lifts the ceiling', () => {
     expect(speedCap(0, false, false)).toBe(RACE_TOP);
-    expect(speedCap(1, false, false)).toBeCloseTo(RACE_TOP * 0.45);
-    expect(speedCap(-1, false, false)).toBeCloseTo(RACE_TOP * 0.45);
+    expect(speedCap(1, false, false)).toBeCloseTo(RACE_TOP * (1 - RACE_GRIP_LOSS));
+    expect(speedCap(-1, false, false)).toBeCloseTo(RACE_TOP * (1 - RACE_GRIP_LOSS));
     expect(speedCap(0, true, false)).toBeCloseTo(RACE_TOP * 0.55);
-    // A boost at full lock is still slower than no boost on a straight.
-    expect(speedCap(1, false, true)).toBeLessThan(RACE_TOP);
+    expect(speedCap(0, false, true)).toBeCloseTo(RACE_TOP * 1.6);
   });
-  it('a car goes where it points and reaches full speed in 1.5 s', () => {
-    const t = getTrack('ring');
+
+  it('the car goes where the wheel points, whichever way it stood, by the short way', () => {
+    for (let k = 0; k < 16; k++) {
+      const c = carOn('ring', 0);
+      c.speed = 6;
+      // Away from the road, so nothing helps it there.
+      const aim = c.dir + Math.PI / 2 + (k / 15) * Math.PI;
+      const first = wrap(aim - c.dir);
+      const was = c.dir;
+      go(c, aim, {}, 1);
+      if (Math.abs(first) < 3) expect(Math.sign(wrap(c.dir - was))).toBe(Math.sign(first));
+      c.speed = 0;
+      go(c, aim, {}, 30);
+      expect(Math.abs(wrap(c.dir - aim))).toBeLessThan(0.05);
+    }
+  });
+
+  it('gas goes, brake stops, neither rolls out, and a boost needs no gas', () => {
     const c = carOn('ring', 0);
-    c.speed = 0;
-    for (let i = 0; i < 45; i++) drive(c, 0, 0, t);
+    go(c, null, { gas: true }, 40);
     expect(c.speed).toBeCloseTo(RACE_TOP, 1);
+    go(c, null, {}, 30);
+    expect(c.speed).toBeCloseTo(RACE_TOP - RACE_COAST, 1);
+    go(c, null, { gas: true, brake: true }, 15);
+    expect(c.speed).toBe(0);
+    c.boost = 30;
+    go(c, null, {}, 15);
+    expect(c.speed).toBeGreaterThan(10);
+  });
+
+  it('slower turns tighter', () => {
+    const turned = (speed: number) => {
+      const c = carOn('ring', 0);
+      c.speed = speed;
+      const was = c.dir;
+      go(c, was + Math.PI * 0.7, {}, 4);
+      return Math.abs(wrap(c.dir - was));
+    };
+    expect(turned(4)).toBeGreaterThan(turned(12) * 1.5);
+  });
+
+  it('pointing roughly along the road is pulled to it, pointing away is not', () => {
+    const c = carOn('ring', 5);
+    const road = c.dir;
+    go(c, road + 0.3, {}, 30);
+    const off = Math.abs(wrap(c.dir - road));
+    expect(off).toBeLessThan(0.27);
+    const d = carOn('ring', 5);
+    go(d, road + 1.6, {}, 30);
+    expect(Math.abs(wrap(d.dir - road - 1.6))).toBeLessThan(0.02);
+  });
+
+  it('what the TV draws between steps ends exactly on the next step', () => {
+    let w: RaceWorld = { ...startRaceWorld(newRaceWorld(['a'], 1), T0), moment: 'race' };
+    for (let i = 1; i < 60; i++) {
+      const at = T0 + i * STEP_MS;
+      const input = {
+        seq: i,
+        x: Math.cos(i / 9),
+        y: Math.sin(i / 9),
+        b: i % 7 ? BTN_A : BTN_B,
+        at,
+      };
+      const t = getTrack(w.tracks[0]);
+      const mid = predict(w.cars.a, input, t, 1 / 60);
+      const drawn = predict(w.cars.a, input, t, 1 / 30);
+      const before = w.cars.a;
+      w = stepRace(w, { a: input }, at, T0);
+      expect(drawn.x).toBeCloseTo(w.cars.a.x, 6);
+      expect(drawn.y).toBeCloseTo(w.cars.a.y, 6);
+      expect(drawn.dir).toBeCloseTo(w.cars.a.dir, 6);
+      expect(Math.hypot(mid.x - before.x, mid.y - before.y)).toBeLessThan(0.25);
+    }
   });
 });
 
@@ -181,6 +259,37 @@ describe('laps', () => {
       expect([k, c.laps, gates]).toEqual([k, 2, 2 * RACE_GATES]);
       expect(c.missed).toBe(false);
     }
+  });
+
+  it.each(TRACKS.map((t) => t.id))('%s: carried wide out of a bend, the lap still counts', (id) => {
+    const t = getTrack(id);
+    for (const g of t.gates) {
+      // The end of the gate outside the loop is well past the grass at its side.
+      const far = [g.a, g.b].map((e) =>
+        Math.hypot(e.x - pointAt(t, g.s).x, e.y - pointAt(t, g.s).y),
+      );
+      expect(Math.max(...far)).toBeGreaterThanOrEqual(t.def.width * 0.8 - 0.01);
+    }
+    const wide = t.gates.filter((g) =>
+      [g.a, g.b].some((e) => Math.hypot(e.x - pointAt(t, g.s).x, e.y - pointAt(t, g.s).y) > 5),
+    );
+    expect(wide.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('a car pushed over a gate by a bump has crossed it', () => {
+    const t = getTrack('ring');
+    const g = t.gates[2];
+    let w: RaceWorld = { ...startRaceWorld(newRaceWorld(['a', 'b'], 1), T0), moment: 'race' };
+    w = { ...w, tracks: ['ring', ...w.tracks.slice(1)], bolts: t.bolts.map(() => 0) };
+    const put = (id: string, s: number): Car => {
+      const p = pointAt(t, s);
+      const at = Math.round(s / t.step);
+      return { ...w.cars[id], x: p.x, y: p.y, dir: p.dir, at, nextGate: 2, speed: 0 };
+    };
+    w = { ...w, cars: { a: put('a', g.s - 0.8), b: put('b', g.s - 0.4) } };
+    for (let i = 1; i < 4; i++) w = stepRace(w, {}, T0 + i * STEP_MS, T0);
+    const past = (c: Car) => (c.x - pointAt(t, g.s).x) * g.tx + (c.y - pointAt(t, g.s).y) * g.ty;
+    for (const c of Object.values(w.cars)) expect(c.nextGate).toBe(past(c) > 0 ? 3 : 2);
   });
 
   it('a shortcut that skips a gate is not a lap, and gives no progress', () => {
@@ -289,6 +398,46 @@ describe('races of bots', () => {
     for (; i < 6000 && w.moment !== 'done'; i++) w = stepRace(w, {}, T0 + i * STEP_MS, T0);
     expect(w.moment).toBe('done');
     expect(i / 30).toBeLessThan(170);
+  });
+});
+
+describe('a person can drive it', () => {
+  /** Always on the gas, points a bit ahead along the road, 250 ms late and 10 degrees off. */
+  const person = (id: string, brakes: boolean) => {
+    const t = getTrack(id);
+    const rng = seededRng(7);
+    let w: RaceWorld = startRaceWorld({ ...newRaceWorld(['a'], 1), races: 1, tracks: [id] }, T0);
+    const late: Array<{ x: number; y: number; b: number }> = [];
+    let grass = 0;
+    let ticks = 0;
+    let wobble = 0;
+    for (let i = 1; i < 30 * 160 && w.moment !== 'table'; i++) {
+      const c = w.cars.a;
+      if (i % 8 === 0) wobble = (rng() * 2 - 1) * 0.18;
+      const s = c.progress + t.length;
+      const goal = pointAt(t, s + 2 + c.speed * 0.42);
+      const aim = Math.atan2(goal.y - c.y, goal.x - c.x) + wobble;
+      const sharp = Math.abs(Math.atan2(Math.sin(aim - c.dir), Math.cos(aim - c.dir)));
+      const b = brakes && sharp > 0.6 && c.speed > 9 ? BTN_B : BTN_A;
+      late.push({ x: Math.cos(aim), y: Math.sin(aim), b });
+      const at = T0 + i * STEP_MS;
+      const go = late.length > 8 ? late.shift()! : { x: 0, y: 0, b: 0 };
+      w = stepRace(w, { a: { seq: i, ...go, f: 0, at } }, at, T0);
+      if (w.moment !== 'race') continue;
+      ticks++;
+      if (w.cars.a.grass) grass++;
+    }
+    return { laps: w.cars.a.laps, seconds: ticks / 30, grass: grass / ticks };
+  };
+  it.each(TRACKS.map((t) => t.id))('%s: late and a little off, still home on the road', (id) => {
+    for (const brakes of [false, true]) {
+      const r = person(id, brakes);
+      if (process.env.RACE_REPORT)
+        console.log(id, brakes, r.seconds.toFixed(1), (r.grass * 100).toFixed(0) + '% grass');
+      expect(r.laps).toBe(lapsOf(getTrack(id)));
+      expect(r.seconds).toBeLessThan(100);
+      expect(r.grass).toBeLessThan(0.25);
+    }
   });
 });
 

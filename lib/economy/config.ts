@@ -770,7 +770,7 @@ export const RACE_READY_SECONDS = 45;
  * How far a race is; every track takes as many whole laps as come closest (4–6). The whole
  * track is on the screen, so a lap is short (8–13 seconds), and a race is about a minute.
  */
-export const RACE_DISTANCE = 560;
+export const RACE_DISTANCE = 600;
 /** Three lights a second apart, then a second of silence, then green. */
 export const RACE_GRID_SECONDS = 4;
 /** After the first car finishes, the others have this long; then their progress counts. */
@@ -781,14 +781,28 @@ export const RACE_TABLE_SECONDS = 8;
 /** No race is longer than this, even when every phone sleeps. */
 export const RACE_MAX_SECONDS = 150;
 export const RACE_OVER_SECONDS = 9;
-/** Top speed, and how fast it comes and goes (units per second, per second). */
-export const RACE_TOP = 12;
-export const RACE_ACCEL = 8;
+/**
+ * The driving: the wheel points where the car should go, one pedal is gas and one is
+ * brake. Top speed, what the gas adds, what the brake takes, what letting go costs
+ * (units per second, per second).
+ */
+export const RACE_TOP = 13;
+export const RACE_ACCEL = 11;
 export const RACE_BRAKE = 22;
-/** The one line that makes it driving: full lock leaves 1 − this of the top speed. */
-export const RACE_GRIP_LOSS = 0.55;
-/** Radians per second at full lock. */
-export const RACE_TURN = 2.8;
+export const RACE_COAST = 5;
+/** A car turning as hard as it can keeps 1 − this of the top speed. */
+export const RACE_GRIP_LOSS = 0.1;
+/**
+ * Radians per second the car turns toward the wheel: `slow` up to speed `from`, down to
+ * `fast` at the top speed (so braking before a bend turns tighter). `snap`: how eagerly it
+ * closes the last bit.
+ */
+export const RACE_TURN = { slow: 6.5, fast: 2.3, from: 4, snap: 14 } as const;
+/**
+ * A hand on the wheel: when it points about along the road (within `deg`), the car is
+ * pulled this share of the way to the road itself. Pointing elsewhere is never touched.
+ */
+export const RACE_ASSIST = { pull: 0.4, deg: 45, look: 2.2 } as const;
 /** The top speed on the grass (no damage). */
 export const RACE_GRASS = 0.55;
 /** A boost raises the ceiling, not the speed: in a bend the grip still eats it. */
@@ -806,7 +820,12 @@ export const RACE_WRONG_DEG = 120;
 /** Rows of the live table swap only when the gap is this big for this long. */
 export const RACE_SWAP = { gap: 0.3, seconds: 0.25 } as const;
 export const RACE_WIN_BONUS = 2;
-/** The phone's steering: full lock after this many pixels, and the dead zone (share of it). */
-export const RACE_STEER_PX = 110;
-export const RACE_STEER_DEAD = 0.06;
+/** The race's phones send faster than the other mini games: at most every this many ms... */
+export const RACE_INPUT_GAP_MS = 12;
+/** ...and this often even when nothing moved (a lost message is replaced within a frame). */
+export const RACE_INPUT_HZ = 60;
+/** On the slow path an unchanged wheel is only repeated this often, to leave room for changes. */
+export const RACE_ROOM_REPEAT_MS = 250;
+/** The TV draws a car this far ahead of the last step at most (a late step, a pause). */
+export const RACE_PREDICT_MAX_MS = 80;
 export const BOT_RACE_DECIDE_MS = 100;

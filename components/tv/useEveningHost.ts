@@ -40,11 +40,11 @@ import {
   isReactionEmoji,
   isRealtimeGame,
 } from '@/lib/evening';
-import { isInputAction, STEP_MS, type InputAction } from '@/lib/minigames/core';
+import { isInputAction, STEP_MS, type InputAction, type RtInput } from '@/lib/minigames/core';
 import { HostLinks } from '@/lib/minigames/net/rtc';
 import { getGameModule } from '@/lib/games/registry';
 import { liteMiniView, type MiniHit } from '@/lib/protocol/minigames';
-import { pushFrame, resetFeed, setLinkInfo } from '@/components/minigames/feed';
+import { pushFrame, resetFeed, setLinkInfo, setLiveInputs } from '@/components/minigames/feed';
 import { REACTION_SHOW_MS } from '@/lib/economy/config';
 import { HostRoomState } from '@/lib/host';
 import {
@@ -268,7 +268,9 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       const s = eveningRef.current;
       if (s.phase !== 'playing' || s.paused || !isRealtimeGame(s.currentGame)) return;
       try {
-        eveningRef.current = gameAction(s, playerId, action, Date.now(), cryptoRandom, isConnected);
+        const next = gameAction(s, playerId, action, Date.now(), cryptoRandom, isConnected);
+        eveningRef.current = next;
+        setLiveInputs((next.game as unknown as { inputs?: Record<string, RtInput> }).inputs ?? {});
       } catch {
         // Not in this game (a spectator's joystick): ignored.
       }

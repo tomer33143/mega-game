@@ -1,16 +1,18 @@
-import { BOT_RACE_DECIDE_MS, RACE_BOOST, RACE_TOP } from '@/lib/economy/config';
+import { BOT_RACE_DECIDE_MS, RACE_BOOST, RACE_BRAKE, RACE_TOP } from '@/lib/economy/config';
 import type { BotModule } from '@/lib/bots/brain';
-import type { InputAction } from '@/lib/minigames/core';
+import { BTN_A, BTN_B, type InputAction } from '@/lib/minigames/core';
 import type { PrivateRaceState, PublicMiniState, PublicRaceWorld } from '@/lib/protocol/minigames';
+import { turnRate } from './engine';
 import { getTrack, locate, pointAt } from './track';
 
 /**
  * Stage 17: the driver. It aims at a point on the racing line a bit ahead of the car, and
- * that is nearly all: more steering means less grip, so it slows down for a bend like
- * everyone else. On top: a bolt close to the line is worth a small detour, a car right in
+ * brakes when it comes to a bend faster than it can turn. On top: a bolt close to the line is worth a small detour, a car right in
  * front is passed on the free side, and a boost is kept for a straight.
  */
-const PACE = { easy: 0.9, normal: 0.96, shark: 1 } as const;
+const PACE = { easy: 0.82, normal: 0.92, shark: 1 } as const;
+/** How much of the bend's own speed it dares (above 1: too fast, it drifts wide). */
+const DARE = { easy: 0.85, normal: 0.95, shark: 1.05 } as const;
 /** Steering noise, radians of the aim. */
 const NOISE = { easy: 0.2, normal: 0.1, shark: 0.03 } as const;
 /** How straight the next stretch must be for a boost (bend of the line, 1/units). */
@@ -33,7 +35,7 @@ export const raceBot: BotModule<
     if (!car || car.finished !== null) return null;
     const { level, rng } = ctx;
     const t = getTrack(w.track);
-    const here = locate(t, car.x, car.y);
+    const here = locate(t, car.x, car.y, car.at);
     const lane = (s: number) => {
       const n = t.pts.length;
       return t.lane[((Math.round(s / t.step) % n) + n) % n];
@@ -70,33 +72,43 @@ export const raceBot: BotModule<
       why = 'עוקף';
     }
     lat = Math.max(-room, Math.min(room, lat));
-    const goal = pointAt(t, here.s + ahead, lat);
-    const off =
-      Math.atan2(goal.y - car.y, goal.x - car.x) - car.dir + (rng() * 2 - 1) * NOISE[level];
-    const turn = Math.atan2(Math.sin(off), Math.cos(off));
-    const steer = Math.max(-1, Math.min(1, turn * 1.7));
+    let goal = pointAt(t, here.s + ahead, lat);
+    if (car.missed) {
+      goal = pointAt(t, t.gates[car.gate].s - 3);
+      why = 'חוזר לשער';
+    }
+    const aim = Math.atan2(goal.y - car.y, goal.x - car.x) + (rng() * 2 - 1) * NOISE[level];
+    const off = Math.abs(Math.atan2(Math.sin(aim - car.dir), Math.cos(aim - car.dir)));
+
+    // The fastest it may go now and still make every bend of the next stretch.
+    const bendAt = (s: number) => t.bend[Math.round((here.s + s) / t.step) % t.bend.length];
+    let most = RACE_TOP * PACE[level];
+    for (let s = 0; s < 6; s += 0.5) {
+      let v = RACE_TOP;
+      while (v > 4 && turnRate(v) < bendAt(s) * v * 1.15) v -= 0.5;
+      v *= DARE[level];
+      most = Math.min(most, Math.sqrt(v * v + 2 * RACE_BRAKE * 0.6 * s));
+    }
 
     // A boost lasts about this far: is the line straight all the way?
     let bend = 0;
-    for (let s = 1; s < RACE_TOP * RACE_BOOST.seconds * 0.8; s += 1) {
-      const n = t.pts.length;
-      bend = Math.max(bend, t.bend[Math.round((here.s + s) / t.step) % n]);
-    }
+    for (let s = 1; s < RACE_TOP * RACE_BOOST.seconds * 0.8; s += 1)
+      bend = Math.max(bend, bendAt(s));
     const go =
       car.charges > 0 &&
       car.boost === 0 &&
       !front &&
-      Math.abs(steer) < (level === 'easy' ? 1 : 0.3) &&
+      !car.missed &&
+      off < (level === 'easy' ? 1 : 0.2) &&
       bend < STRAIGHT[level] &&
       (level !== 'easy' || rng() < 0.1);
     return {
       action: {
         type: 'input',
         seq: Math.floor(ctx.now),
-        x: Math.round(steer * 100) / 100,
-        // Easing off the gas: how the lower levels are simply a little slower.
-        y: Math.round(((1 - PACE[level]) / 0.3) * 100) / 100,
-        b: 0,
+        x: Math.round(Math.cos(aim) * 100) / 100,
+        y: Math.round(Math.sin(aim) * 100) / 100,
+        b: car.speed > most + 1.5 && !car.boost ? BTN_B : car.speed < most ? BTN_A : 0,
         f: me.shots + (go ? 1 : 0),
       },
       delayMs: Math.round(BOT_RACE_DECIDE_MS * (0.25 + rng() * 0.3)),

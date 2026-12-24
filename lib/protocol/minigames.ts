@@ -338,7 +338,10 @@ export interface PublicRaceCar {
   y: number;
   dir: number;
   speed: number;
+  /** How hard it turns, −1..1; where the wheel points (null: nowhere yet); braking. */
   steer: number;
+  aim: number | null;
+  brake: boolean;
   /** Seconds of boost left, and charges in store. */
   boost: number;
   charges: number;
@@ -346,6 +349,9 @@ export interface PublicRaceCar {
   /** Facing the wrong way; went past a gate without crossing it. */
   wrong: boolean;
   missed: boolean;
+  /** Its place on the line (index of the nearest point) and the gate it needs next. */
+  at: number;
+  gate: number;
   asleep: boolean;
   /** Laps done, and the place at the finish line (null: still driving). */
   lap: number;
@@ -401,6 +407,8 @@ export interface PrivateRaceState {
   missed: boolean;
   gained: number;
   points: number;
+  /** Standing still (the grid, a phone that came back): which way, so the wheel starts there. */
+  heading: number | null;
   /** Boost presses the host has handled (the phone's counter starts here). */
   shots: number;
   uses: number;

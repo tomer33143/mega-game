@@ -1211,10 +1211,10 @@
 @keyframes wheelTurn {
   0%,
   100% {
-    transform: rotate(-8deg);
+    transform: rotate(-50deg);
   }
   50% {
-    transform: rotate(38deg);
+    transform: rotate(60deg);
   }
 }
 .raceDash {

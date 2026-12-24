@@ -696,24 +696,22 @@ export const Art = {
     );
   },
   raceSteer() {
+    // The wheel on the phone and the car on the screen, turning together.
     return (
       <div className={styles.artCenter}>
         <svg viewBox="0 0 120 60" className={styles.miniSvg}>
           <g className={styles.wheelTurn}>
             <circle cx="30" cy="30" r="20" fill="none" stroke="#2b2f45" strokeWidth="9" />
             <circle cx="30" cy="30" r="20" fill="none" stroke="#e9ecff" strokeWidth="6" />
-            <path d="M11 30 H49 M30 30 V49" stroke="#e9ecff" strokeWidth="6" />
-            <circle cx="30" cy="30" r="6" fill="#ff3344" />
+            <path d="M50 23 L60 30 L50 37 Z" fill="#ffd23f" stroke="#2b2f45" />
+            <circle cx="42" cy="30" r="6" fill="#ff3344" />
           </g>
-          <path d="M64 58 C66 30 82 14 118 12" fill="none" stroke="#4a4d5e" strokeWidth="20" />
-          <path
-            d="M70 58 C74 34 86 20 118 17"
-            fill="none"
-            stroke="#ffd23f"
-            strokeWidth="2.4"
-            strokeDasharray="5 4"
-            className={styles.fly}
-          />
+          <rect x="66" y="2" width="54" height="56" rx="8" fill="#4a4d5e" />
+          <g className={styles.wheelTurn} style={{ transformOrigin: '92px 30px' }}>
+            <rect x="80" y="22" width="26" height="16" rx="6" fill="#ff3344" stroke="#3c0010" />
+            <rect x="90" y="25" width="7" height="10" rx="2" fill="#dff6ff" />
+            <path d="M109 25 L116 30 L109 35 Z" fill="#ffd23f" />
+          </g>
         </svg>
       </div>
     );

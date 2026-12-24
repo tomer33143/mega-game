@@ -1,3 +1,4 @@
+import type { RtInput } from '@/lib/minigames/core';
 import type { HostLinkInfo } from '@/lib/minigames/net/rtc';
 
 /**
@@ -29,12 +30,24 @@ export function pushFrame(game: unknown, view: unknown, at: number) {
 
 export function resetFeed() {
   prev = cur = null;
+  inputs = {};
   lastGame = null;
 }
 
 export function frames<V>(): { prev: Frame<V> | null; cur: Frame<V> | null } {
   return { prev: prev as Frame<V> | null, cur: cur as Frame<V> | null };
 }
+
+/**
+ * The newest input of every phone, the moment it arrives. The race draws each car from the
+ * last step on with it, so a thumb is on the screen in the next frame and not after the
+ * next step and a frame of interpolation.
+ */
+let inputs: Readonly<Record<string, RtInput>> = {};
+export function setLiveInputs(all: Readonly<Record<string, RtInput>>) {
+  inputs = all;
+}
+export const liveInputs = () => inputs;
 
 export function setLinkInfo(map: ReadonlyMap<string, HostLinkInfo>) {
   links = map;

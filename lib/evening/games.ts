@@ -158,7 +158,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     category: 'mini',
     available: true,
     minPlayers: 2,
-    blurb: 'הגה בטלפון, 10 מסלולים, בוסט ברגע הנכון',
+    blurb: '10 מסלולים, גז, ברקס ובוסט ברגע הנכון',
     realtime: true,
   },
   impostor: {

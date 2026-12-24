@@ -758,85 +758,156 @@
 /* Stage 17: the race. */
 .wheelBox {
   position: absolute;
-  left: calc(env(safe-area-inset-left) + 3vw);
-  bottom: calc(env(safe-area-inset-bottom) + 1rem);
-  width: min(62dvh, 40vw);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.85rem;
+  left: calc(env(safe-area-inset-left) + 4vw);
+  bottom: calc(env(safe-area-inset-bottom) + 1.2rem);
+  width: min(56dvh, 34vw);
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  font-size: 0.9rem;
   font-weight: 700;
   direction: rtl;
   pointer-events: none;
 }
 .wheelBox span {
-  opacity: 0.6;
+  opacity: 0.65;
+}
+.stickZone[data-on] .wheelBox span {
+  opacity: 0;
 }
 .wheel {
   width: 100%;
-  filter: drop-shadow(0 0.6rem 0.7rem rgba(0, 0, 0, 0.55));
-  opacity: 0.8;
+  opacity: 0.85;
 }
 .wheel svg {
   display: block;
   width: 100%;
+  overflow: visible;
 }
 .stickZone[data-on] .wheel {
   opacity: 1;
 }
+/* Where the thumb is, so a glance shows the pull. */
+.wheelThumb {
+  position: absolute;
+  left: 50%;
+  top: calc(min(56dvh, 34vw) / 2);
+  width: 3.2rem;
+  height: 3.2rem;
+  margin: -1.6rem 0 0 -1.6rem;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.16);
+  opacity: 0;
+}
+.stickZone[data-on] .wheelThumb {
+  opacity: 1;
+}
+
+/* The right half: boost above, brake on the left, gas on the right. The shares are the ones
+   of `padAt`. */
+.pedals {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 46%;
+  direction: ltr;
+  touch-action: none;
+  color: #fff;
+  text-align: center;
+}
+.pedals > * {
+  position: absolute;
+  pointer-events: none;
+}
 .nitro {
-  position: relative;
-  width: min(46dvh, 11rem);
-  height: min(46dvh, 11rem);
+  left: 8%;
+  right: calc(env(safe-area-inset-right) + 5%);
+  top: 16%;
+  height: 24%;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
-  font: inherit;
-  color: #fff;
-  border: none;
-  border-radius: 50%;
+  gap: 0.7rem;
   direction: rtl;
-  touch-action: none;
-  background: radial-gradient(circle at 38% 24%, #fffb, transparent 42%), #1e9bff;
+  border-radius: 1.4rem;
+  background: linear-gradient(#59bdff, #1784e6);
   box-shadow:
-    inset 0 -0.6rem 1rem rgba(0, 20, 110, 0.55),
-    0 0.6rem 0 #0b4a92,
-    0 0 1.8rem rgba(90, 200, 255, 0.6);
+    inset 0 -0.4rem 0.7rem rgba(0, 20, 110, 0.5),
+    0 0.45rem 0 #0b4a92,
+    0 0 1.5rem rgba(90, 200, 255, 0.55);
 }
 .nitro span {
-  font-size: 3.2rem;
+  font-size: 2.1rem;
   line-height: 1;
 }
 .nitro small {
-  font-size: 1rem;
+  font-size: 1.15rem;
   font-weight: 900;
 }
 .nitro em {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 .nitro em i {
-  width: 0.9rem;
-  height: 0.9rem;
+  width: 0.95rem;
+  height: 0.95rem;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.45);
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
 }
-.nitro em i[data-on] {
+.nitro em i[data-lit] {
   background: #ffe066;
   box-shadow: 0 0 0.6rem #ffe066;
 }
 .nitro[data-off] {
   background: #3a3f4d;
-  box-shadow: 0 0.4rem 0 #1d202a;
+  box-shadow: 0 0.35rem 0 #1d202a;
   color: #aab;
 }
-.nitro[data-on] {
-  translate: 0 0.35rem;
-  scale: 0.95;
+.nitro[data-fire] {
+  background: linear-gradient(#ffe066, #ff9a1f);
+}
+.pedal {
+  bottom: calc(env(safe-area-inset-bottom) + 1.4rem);
+  top: 46%;
+  display: grid;
+  place-items: center;
+  font-size: 1.7rem;
+  border-radius: 1.6rem;
+}
+.pedal::before {
+  content: '';
+  position: absolute;
+  inset: 0.8rem 1rem;
+  border-radius: 1rem;
+  background: repeating-linear-gradient(transparent 0 0.6rem, rgba(0, 0, 0, 0.16) 0.6rem 0.95rem);
+}
+.pedal b {
+  position: relative;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+}
+.pedal[data-pad='brake'] {
+  left: 2%;
+  width: 36%;
+  top: 54%;
+  background: linear-gradient(#ff6a78, #d81f3a);
+  box-shadow:
+    inset 0 -0.4rem 0.8rem rgba(90, 0, 20, 0.5),
+    0 0.5rem 0 #7d0f22;
+}
+.pedal[data-pad='gas'] {
+  left: 43%;
+  right: calc(env(safe-area-inset-right) + 5%);
+  background: linear-gradient(#4fe38a, #14a552);
+  box-shadow:
+    inset 0 -0.4rem 0.8rem rgba(0, 60, 20, 0.5),
+    0 0.5rem 0 #0a5f2e;
+}
+.pedals > [data-on]:not([data-off]) {
+  transform: translateY(0.35rem) scale(0.97);
+  filter: brightness(1.25);
 }
 .raceNote {
   position: absolute;
@@ -852,6 +923,21 @@
   color: #fff;
   background: rgba(0, 0, 0, 0.65);
   pointer-events: none;
+}
+/* Over the wheel's side: the pedals stay clear. */
+.layer[data-kind='race'] .raceNote {
+  left: 27%;
+  top: 14%;
+  font-size: 1.1rem;
+}
+.raceNote[data-late] {
+  background: #0f8f45;
+  animation: raceLate 0.3s 1.2s backwards;
+}
+@keyframes raceLate {
+  from {
+    opacity: 0;
+  }
 }
 .raceNote[data-bad] {
   background: #d3122f;
