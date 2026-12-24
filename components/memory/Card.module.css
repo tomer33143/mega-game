@@ -1,0 +1,64 @@
+/* Stage 17: a memory card. The symbols are one-colour glyphs of our own font, so every
+   card has the same paint and only the shape tells them apart. */
+@font-face {
+  font-family: 'Memory Symbols';
+  src: url('/fonts/memory-symbols.woff2') format('woff2');
+  font-display: block;
+}
+.card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 0.25s cubic-bezier(0.4, 0.1, 0.3, 1);
+}
+.card[data-open] {
+  transform: rotateY(180deg);
+}
+.side {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 13%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+/* The back is what the room looks at most of the time. */
+.back {
+  background:
+    radial-gradient(circle at 50% 50%, #ffd98a 0 7%, transparent 8%),
+    radial-gradient(
+      circle at 50% 50%,
+      transparent 0 21%,
+      rgba(255, 217, 138, 0.75) 22% 24%,
+      transparent 25%
+    ),
+    repeating-conic-gradient(from 45deg, rgba(255, 255, 255, 0.07) 0 25%, transparent 0 50%) 50% /
+      25% 25%,
+    linear-gradient(160deg, #8a3fd1, #4a1a8c 55%, #2f0f63);
+  box-shadow:
+    inset 0 0 0 calc(var(--u, 8px) * 0.28) #ffd98a,
+    inset 0 0 0 calc(var(--u, 8px) * 0.75) rgba(27, 8, 60, 0.55),
+    inset 0 calc(var(--u, 8px) * 0.3) 0 rgba(255, 255, 255, 0.55),
+    0 calc(var(--u, 8px) * 0.55) 0 #1a0838,
+    0 calc(var(--u, 8px) * 1.1) calc(var(--u, 8px) * 1.4) rgba(0, 0, 0, 0.45);
+}
+.face {
+  transform: rotateY(180deg);
+  background: radial-gradient(circle at 50% 32%, #3a2a62, #1d1238 72%);
+  color: #ffe9c4;
+  box-shadow:
+    inset 0 0 0 calc(var(--u, 8px) * 0.25) #ffe2b0,
+    inset 0 calc(var(--u, 8px) * 0.35) calc(var(--u, 8px) * 0.6) rgba(255, 255, 255, 0.22),
+    inset 0 calc(var(--u, 8px) * -0.4) calc(var(--u, 8px) * 0.8) rgba(0, 0, 0, 0.5),
+    0 calc(var(--u, 8px) * 0.55) 0 #0d0720,
+    0 calc(var(--u, 8px) * 1.1) calc(var(--u, 8px) * 1.4) rgba(0, 0, 0, 0.45);
+}
+.glyph {
+  font-family: 'Memory Symbols', sans-serif;
+  font-weight: 400;
+  font-size: calc(var(--u, 8px) * 6.2);
+  line-height: 1;
+  user-select: none;
+}

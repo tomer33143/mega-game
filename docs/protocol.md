@@ -191,6 +191,8 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **שעון המארח בדפדפן:** בתצוגות של שלב 6 יש `now`, ו-`useHostClock` (`components/ui/useHostClock.ts`) מחשב ממנו טיימרים חיים.
 - **פעולת מארח:** הטלוויזיה שולחת פעולות משחק בשם `HOST_ID` (`'__host__'`) דרך `hostGameAction` ב-`useEveningHost`. כרגע רק `start` במבצע רמז.
 
+- **זיכרון (שלב 17):** `{type:'move', to}`, `{type:'pick', cell}`, ומ-`HOST_ID` `{type:'board', size}`. התצוגה `PublicMemoryState`; השדה `world` (מה שעל הקלפים הפתוחים) נשאר בטלוויזיה ולא משודר.
+
 ## 8.6 שלב 10: בוטים
 
 - **אין הודעה להוספה או הסרה של בוט.** רק המארח מוסיף ומסיר, מהטלוויזיה (לובי או בין משחקים). הסרה רושמת את הארנק כ-`bot_exit`.
@@ -204,6 +206,7 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **בלי קישור:** אותו קלט ב-`GAME_ACTION` עם `action: {type: 'input', seq, x, y, b, ax, ay, f, u}`, 8 פעמים בשנייה. המארח מכניס אותו ישר לעולם (בלי commit ובלי שידור), והטלוויזיה מראה "🐢 חיבור איטי". `{type: 'ready'}` ב-`GAME_ACTION` אומר שהטלפון לרוחב (ובמסך מלא).
 - **`EVENING_STATE` בלי העולם:** בזמן מיני גיים התצוגה הציבורית בשידור היא `liteMiniView` (שלב, מוכנים, זמנים, `board`, `now`), בלי `world`. את הזירה רואים רק בטלוויזיה. `GAME_PRIVATE` (אורך, חיים, תחמושת, יכולת, `respawnAt`, `now`) נשלח עד פעמיים בשנייה.
 - **כדורגל (שלב 12):** בזמן `ready`: `{type: 'team', team: 'red'|'blue'}` מהטלפון, ו-`{type: 'split'}` מהטלפון או מהטלוויזיה (`HOST_ID`). בתצוגה הציבורית (גם בשידור לטלפונים): `teams` (מי באיזו קבוצה), `teamsProblem` (למה עוד לא מתחילים, או `null`) ו-`score`. בעולם (רק בטלוויזיה) `log`: כל הגולים של המשחק לסיכום. בעולם גם `ball.holder` (מי מחזיק בכדור) ולכל שחקן `dashUntil` ו-`dizzyUntil`. `GAME_PRIVATE` בכדורגל: קבוצה, גולים, בישולים, מונים של לחיצות A (בעיטה/חטיפה) ודאש (`shots`, `uses`), `hasBall`, `dizzyUntil`, `dashReadyAt`. בערוץ ה-WebRTC הטלוויזיה שולחת לטלפון `['b', 1]` / `['b', 0]` (הכדור אצלך או לא) ברגע שזה משתנה ושוב פעם בשנייה, כדי שהכפתור יתחלף מיד.
+- **מרוץ מכוניות (שלב 17):** אותו קלט: `x` הוא ההגה, `f` מונה לחיצות בוסט. מ-`HOST_ID`: `{type:'races', races}`. ב-WebRTC הטלוויזיה שולחת `['c', n]` כשמספר הטעינות משתנה (ולכולם פעם בשנייה), ו-`['h', …]` על התנגשות. `GAME_PRIVATE` (`PrivateRaceState`): מרוץ, רגע, הקפה, מקום, טעינות, `wrong`, `missed`, נקודות.
 - **קרב על הגג וזירת מכות (שלב 16):** בעולם (רק בטלוויזיה) `hits` (`MiniHit`: מי פגע/ה במי, איפה ובאיזה כוח). בערוץ ה-WebRTC הטלוויזיה שולחת `['h', 1]` למי שפגע/ה ו-`['h', 2]` למי שחטף/ה, לרטט מיידי. `GAME_PRIVATE` בקרב על הגג: גם `hits` ו-`points`. בזירת מכות (`PrivateBrawlState`): `round`, `rounds`, `moment` (`countdown`/`fight`/`table`/`done`), `momentUntil`, `alive`, `inRound`, `pct`, `dashReadyAt`, `place`, `kos`, `gained`, `points` ומוני הלחיצות `shots` (מכה) ו-`uses` (דאש). בקלט: `b` עם `BTN_A` בקרב על הגג = ממשיך לירות.
 - פירוט ב-[`docs/minigames.md`](minigames.md).
 

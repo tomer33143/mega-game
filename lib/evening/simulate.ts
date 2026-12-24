@@ -43,6 +43,7 @@ import { impostorOptions, type ImpostorState } from '@/lib/games/impostor/module
 import type { QuestionsState } from '@/lib/games/impostor/questions';
 import type { AimState } from '@/lib/games/aim/round';
 import { COLS, ROWS } from '@/lib/games/aim/colour';
+import type { MemoryState } from '@/lib/games/memory/module';
 import { HOST_ID } from '@/lib/games/roles/stage';
 import { checkBalance } from '@/lib/economy';
 import { YANIV_CALL_MAX } from '@/lib/economy/config';
@@ -337,6 +338,20 @@ registerBot('snake', miniSimBot);
 registerBot('shooter', miniSimBot);
 registerBot('soccer', miniSimBot);
 registerBot('brawl', miniSimBot);
+registerBot('race', miniSimBot);
+
+// זיכרון: the host picks a small board; then random cards, sometimes nobody plays in time.
+registerBot('memory', (game, rng, isConnected) => {
+  const g = game as MemoryState;
+  if (g.stage === 'setup') return [{ playerId: HOST_ID, action: { type: 'board', size: 5 } }];
+  if (g.stage !== 'turn' || g.auto || !g.turn || !isConnected(g.turn) || rng() < 0.1) return [];
+  const free = g.cards
+    .map((_, i) => i)
+    .filter((i) => g.cards[i] && !g.owners[i] && !g.open.includes(i));
+  const mate = free.find((i) => g.open.length && g.cards[i] === g.cards[g.open[0]]);
+  const cell = mate !== undefined && rng() < 0.6 ? mate : free[Math.floor(rng() * free.length)];
+  return [{ playerId: g.turn, action: { type: 'pick', cell } }];
+});
 
 // The player in turn raises on what looks likely (own dice + a share of the rest),
 // or calls "צ'יט!", and now and then "בול!". Sometimes nobody acts.

@@ -715,3 +715,98 @@ export const COLOUR_BANDS = [
   { within: 2, points: 4 },
   { within: 3, points: 2 },
 ] as const;
+
+// --- Stage 17: memory (זיכרון) -------------------------------------------------------------
+/** Prize per participant on the smallest board; a bigger one pays by its pairs (÷ 12). */
+export const MEMORY_PRIZE_PER_PLAYER = 200;
+export const MEMORY_BASE_PAIRS = 12;
+/** The boards the host picks from, with an estimate for about five players. */
+export const MEMORY_BOARDS = [
+  { size: 5, minutes: 4 },
+  { size: 6, minutes: 6 },
+  { size: 7, minutes: 8 },
+  { size: 8, minutes: 11 },
+] as const;
+export const MEMORY_DEFAULT_SIZE = 6;
+/** Nobody picked a board: the default one starts after this. */
+export const MEMORY_SETUP_SECONDS = 60;
+/** The deal: the board fills with cards before the first turn. */
+export const MEMORY_INTRO_SECONDS = 3;
+/** Time for each player's turn (two cards); then random cards are opened, never skipped. */
+export const MEMORY_TURN_SECONDS = 20;
+/** Between the random first card and the random second one. */
+export const MEMORY_AUTO_GAP_SECONDS = 1.1;
+/** Two different cards stay open this long: enough to remember, short enough to be hard. */
+export const MEMORY_MISS_SECONDS = 2;
+/** A pair: pulse, and the cards fly to their owner. */
+export const MEMORY_MATCH_SECONDS = 1.5;
+/** The phone in turn fell asleep: the turn passes after this. */
+export const MEMORY_ASLEEP_SECONDS = 4;
+export const MEMORY_OVER_SECONDS = 9;
+/** The phone's arrows: a held one repeats after this, at this pace. */
+export const MEMORY_REPEAT_DELAY_MS = 350;
+export const MEMORY_REPEAT_MS = 125;
+/**
+ * A bot remembers a card it saw with this chance (rolled once, when the card opened), and
+ * for this many turns on a board of `MEMORY_BOT_FULL_PAIRS` pairs or more (fewer below it).
+ */
+export const BOT_MEMORY = {
+  easy: { keep: 0.45, turns: 4 },
+  normal: { keep: 0.7, turns: 8 },
+  shark: { keep: 0.9, turns: 20 },
+} as const;
+export const MEMORY_BOT_FULL_PAIRS = 24;
+
+// --- Stage 17: the car race (מרוץ מכוניות), a mini game. Lengths in car lengths. ------------
+/** How many races the host may pick, with an estimate in minutes. */
+export const RACE_COUNTS = [
+  { races: 1, minutes: 2 },
+  { races: 3, minutes: 6 },
+  { races: 5, minutes: 9 },
+] as const;
+export const RACE_DEFAULT_COUNT = 3;
+export const RACE_READY_SECONDS = 45;
+/**
+ * How far a race is; every track takes as many whole laps as come closest (4–6). The whole
+ * track is on the screen, so a lap is short (8–13 seconds), and a race is about a minute.
+ */
+export const RACE_DISTANCE = 560;
+/** Three lights a second apart, then a second of silence, then green. */
+export const RACE_GRID_SECONDS = 4;
+/** After the first car finishes, the others have this long; then their progress counts. */
+export const RACE_GRACE_SECONDS = 20;
+/** Gaps in the live table are shown in seconds at this speed. */
+export const RACE_GAP_SPEED = 10;
+export const RACE_TABLE_SECONDS = 8;
+/** No race is longer than this, even when every phone sleeps. */
+export const RACE_MAX_SECONDS = 150;
+export const RACE_OVER_SECONDS = 9;
+/** Top speed, and how fast it comes and goes (units per second, per second). */
+export const RACE_TOP = 12;
+export const RACE_ACCEL = 8;
+export const RACE_BRAKE = 22;
+/** The one line that makes it driving: full lock leaves 1 − this of the top speed. */
+export const RACE_GRIP_LOSS = 0.55;
+/** Radians per second at full lock. */
+export const RACE_TURN = 2.8;
+/** The top speed on the grass (no damage). */
+export const RACE_GRASS = 0.55;
+/** A boost raises the ceiling, not the speed: in a bend the grip still eats it. */
+export const RACE_BOOST = { factor: 1.6, seconds: 1.5, accel: 2.5, max: 3 } as const;
+export const RACE_BOLT_SECONDS = 8;
+export const RACE_BOLT_REACH = 1;
+export const RACE_CAR_RADIUS = 0.42;
+/** What a bump leaves of both cars' speed. */
+export const RACE_BUMP_KEEP = 0.9;
+export const RACE_GATES = 8;
+/** A gate reaches onto the grass: this many times the track's width. */
+export const RACE_GATE_SPAN = 1.6;
+/** Facing this far off the track's direction is the wrong way. */
+export const RACE_WRONG_DEG = 120;
+/** Rows of the live table swap only when the gap is this big for this long. */
+export const RACE_SWAP = { gap: 0.3, seconds: 0.25 } as const;
+export const RACE_WIN_BONUS = 2;
+/** The phone's steering: full lock after this many pixels, and the dead zone (share of it). */
+export const RACE_STEER_PX = 110;
+export const RACE_STEER_DEAD = 0.06;
+export const BOT_RACE_DECIDE_MS = 100;

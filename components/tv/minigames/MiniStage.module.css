@@ -496,3 +496,16 @@
 .stage[data-kind='brawl'] {
   height: calc(min(100vh - 200px, 1000px) - var(--tv-safe-y, 0vh));
 }
+
+/* Stage 17: the race's own choice sits above the ready row. */
+.cover[data-race] {
+  justify-content: flex-end;
+  padding-bottom: 2.5%;
+  gap: 0.9rem;
+}
+.cover[data-race] b {
+  font-size: 1.7rem;
+}
+.stage[data-kind='race'] {
+  height: calc(min(100vh - 200px, 980px) - var(--tv-safe-y, 0vh));
+}

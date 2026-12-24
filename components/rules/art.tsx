@@ -8,6 +8,7 @@ import { DieFace } from '@/components/liar/dice';
 import { cellName, cellOf, GRID } from '@/lib/games/aim/colour';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { TriplesCard } from '@/components/triples/TriplesCard';
+import { MemoryCard } from '@/components/memory/Card';
 import styles from './Rules.module.css';
 
 /**
@@ -648,6 +649,109 @@ export const Art = {
           <circle cx="70" cy="32" r="5" fill="#ffcc33" stroke="#1b1030" />
         </svg>
         <span className={styles.caption}>⚠️ אדום = נופל עוד רגע</span>
+      </div>
+    );
+  },
+  memoryFlip() {
+    return (
+      <div className={styles.artCenter} dir="ltr">
+        <div className={styles.memRow}>
+          {['MEM-006', null, 'MEM-020', null].map((s, i) => (
+            <span key={i} className={styles.memCard} data-turn={s ? '' : undefined}>
+              <MemoryCard symbol={s} open={!!s} />
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  },
+  memoryPair() {
+    return (
+      <div className={styles.artCenter} dir="ltr">
+        <div className={styles.memRow}>
+          {[0, 1].map((i) => (
+            <span key={i} className={`${styles.memCard} ${styles.memWin}`}>
+              <MemoryCard symbol="MEM-006" open />
+            </span>
+          ))}
+          <span className={styles.memPlus}>+1</span>
+        </div>
+      </div>
+    );
+  },
+  memoryMiss() {
+    return (
+      <div className={styles.artCenter} dir="ltr">
+        <div className={styles.memRow}>
+          {['MEM-006', 'MEM-057'].map((s) => (
+            <span key={s} className={styles.memCard}>
+              <MemoryCard symbol={s} open />
+            </span>
+          ))}
+        </div>
+        <span className={styles.caption} dir="rtl">
+          👀 2 שניות
+        </span>
+      </div>
+    );
+  },
+  raceSteer() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <g className={styles.wheelTurn}>
+            <circle cx="30" cy="30" r="20" fill="none" stroke="#2b2f45" strokeWidth="9" />
+            <circle cx="30" cy="30" r="20" fill="none" stroke="#e9ecff" strokeWidth="6" />
+            <path d="M11 30 H49 M30 30 V49" stroke="#e9ecff" strokeWidth="6" />
+            <circle cx="30" cy="30" r="6" fill="#ff3344" />
+          </g>
+          <path d="M64 58 C66 30 82 14 118 12" fill="none" stroke="#4a4d5e" strokeWidth="20" />
+          <path
+            d="M70 58 C74 34 86 20 118 17"
+            fill="none"
+            stroke="#ffd23f"
+            strokeWidth="2.4"
+            strokeDasharray="5 4"
+            className={styles.fly}
+          />
+        </svg>
+      </div>
+    );
+  },
+  raceBoost() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <rect x="0" y="16" width="120" height="30" fill="#4a4d5e" />
+          <path d="M0 16 H120 M0 46 H120" stroke="#fff" strokeWidth="3" strokeDasharray="8 8" />
+          <g className={styles.raceDash}>
+            <path d="M2 25 H22 M6 31 H20 M2 37 H22" stroke="#7ae7ff" strokeWidth="2.6" />
+            <rect x="26" y="23" width="26" height="16" rx="6" fill="#4da3ff" stroke="#10203c" />
+            <rect x="36" y="26" width="7" height="10" rx="2" fill="#dff6ff" />
+          </g>
+          <g className={styles.bob}>
+            <path d="M98 20 L88 34 H95 L92 44 L104 29 H97 Z" fill="#ffd23f" stroke="#7a4b00" />
+          </g>
+        </svg>
+      </div>
+    );
+  },
+  raceGrass() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <rect width="120" height="60" rx="8" fill="#3b9a4a" />
+          <path d="M6 60 C6 18 40 10 120 12" fill="none" stroke="#4a4d5e" strokeWidth="18" />
+          <g transform="rotate(-24 62 42)">
+            <circle cx="44" cy="44" r="5" fill="#d8c28a" opacity="0.8" />
+            <circle cx="37" cy="40" r="4" fill="#d8c28a" opacity="0.5" />
+            <rect x="50" y="35" width="24" height="14" rx="5" fill="#ff8a1f" stroke="#3c1c00" />
+            <rect x="59" y="37.5" width="6" height="9" rx="2" fill="#dff6ff" />
+          </g>
+          <text x="92" y="46" fontSize="13" fontWeight="900" fill="#fff" direction="ltr">
+            ½
+          </text>
+        </svg>
       </div>
     );
   },

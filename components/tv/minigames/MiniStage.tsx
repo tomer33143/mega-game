@@ -5,6 +5,7 @@ import type {
   PublicBrawlWorld,
   PublicMiniState,
   PublicPlayer,
+  PublicRaceWorld,
   PublicShooterWorld,
   PublicSnakeWorld,
   PublicSoccerWorld,
@@ -21,6 +22,8 @@ import { drawShooter, resetShooterFx } from './drawShooter';
 import { drawSoccer, resetSoccerPitch, TEAM_COLOR } from './drawSoccer';
 import { drawBrawl, resetBrawlFx } from './drawBrawl';
 import { BrawlCards, BrawlFinal, BrawlTable } from './BrawlPanels';
+import { drawRace, resetRaceFx } from './drawRace';
+import { Lights, RaceFinal, RaceList, RaceSetup, RaceTable, TrackCard } from './RacePanels';
 import { MINI_SONG, MiniSound } from '@/lib/minigames/sound';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
@@ -62,6 +65,7 @@ const TITLE: Record<string, string> = {
   shooter: 'קרב על הגג',
   soccer: 'כדורגל',
   brawl: 'זירת מכות',
+  race: 'מרוץ מכוניות',
 };
 const TEAM_NAME: Record<SoccerSide, string> = { red: 'האדומים', blue: 'הכחולים' };
 
@@ -109,6 +113,7 @@ export function MiniStage({
     resetSoccerPitch();
     resetShooterFx();
     resetBrawlFx();
+    resetRaceFx();
     const sound = new MiniSound(soundManager);
     let frameCount = 0;
     let fpsAt = performance.now();
@@ -142,6 +147,7 @@ export function MiniStage({
       if (curView.kind === 'snake') drawSnake({ ...base, cur: world as PublicSnakeWorld });
       else if (curView.kind === 'soccer') drawSoccer({ ...base, cur: world as PublicSoccerWorld });
       else if (curView.kind === 'brawl') drawBrawl({ ...base, cur: world as PublicBrawlWorld });
+      else if (curView.kind === 'race') drawRace({ ...base, cur: world as PublicRaceWorld });
       else drawShooter({ ...base, cur: world as PublicShooterWorld });
       frameCount += 1;
       const pn = performance.now();
@@ -166,14 +172,18 @@ export function MiniStage({
   }, []);
   const now = Date.now();
   const brawl = view.kind === 'brawl' ? (view.world as PublicBrawlWorld | undefined) : undefined;
-  // Brawl has rounds of its own, not one clock.
-  const left = view.phase === 'play' && !brawl ? view.endsAt - now : null;
+  const race = view.kind === 'race' ? (view.world as PublicRaceWorld | undefined) : undefined;
+  const leadLap = race ? Math.max(0, ...race.cars.map((c) => c.lap)) : 0;
+  const lastLap = !!race && race.moment === 'race' && leadLap >= race.laps - 1;
+  // Brawl and the race have rounds of their own, not one clock.
+  const left = view.phase === 'play' && !brawl && !race ? view.endsAt - now : null;
   const final = view.kind === 'snake' && left !== null && left <= SNAKE_FINAL_SECONDS * 1000;
   // The song gets busier as the round does: waiting, playing, the last half minute.
   const heat =
     view.phase === 'play'
       ? (left !== null && left < 30_000) ||
-        (brawl && (brawl.round === brawl.rounds || brawl.radius < 9))
+        (brawl && (brawl.round === brawl.rounds || brawl.radius < 9)) ||
+        lastLap
         ? 3
         : 2
       : view.phase === 'over'
@@ -239,16 +249,32 @@ export function MiniStage({
               </small>
             </>
           )}
+          {race && view.phase === 'play' && (
+            <>
+              מרוץ {race.race} מתוך {race.races}
+              {race.moment === 'race' && (
+                <small className={styles.shrink} data-hot={race.graceUntil ? '' : undefined}>
+                  {race.graceUntil
+                    ? `⏱ עוד ${Math.max(0, Math.ceil((race.graceUntil - now) / 1000))} שניות לסיים`
+                    : lastLap
+                      ? '🏁 הקפה אחרונה!'
+                      : `הקפה ${leadLap + 1} מתוך ${race.laps}`}
+                </small>
+              )}
+            </>
+          )}
           {final && <b className={styles.finalTag}>🔥 אוכל כפול!</b>}
         </span>
         <span className={styles.hint}>
           {soccer
             ? 'האדומים תוקפים ימינה ⬅ ➡ הכחולים שמאלה'
-            : brawl
-              ? 'יותר אחוזים = עפים רחוק יותר 🥊'
-              : shooter
-                ? '🎯 נקודה על כל פגיעה · 💀 פחות נקודה כשנפסלים'
-                : 'הנקודות: האורך הכי גדול'}
+            : race
+              ? 'סיבוב חזק = איטי · ⚡ שומרים לישורת'
+              : brawl
+                ? 'יותר אחוזים = עפים רחוק יותר 🥊'
+                : shooter
+                  ? '🎯 נקודה על כל פגיעה · 💀 פחות נקודה כשנפסלים'
+                  : 'הנקודות: האורך הכי גדול'}
         </span>
       </div>
 
@@ -345,8 +371,14 @@ export function MiniStage({
               </small>
             </div>
           )}
+          {race && view.phase === 'ready' && (
+            <RaceSetup
+              world={race}
+              onPick={onHostAction && ((races) => onHostAction({ type: 'races', races }))}
+            />
+          )}
           {!soccer && view.phase === 'ready' && (
-            <div className={styles.cover}>
+            <div className={styles.cover} data-race={race ? '' : undefined}>
               <b>📱 מסך מלא ומסובבים את הטלפון לרוחב</b>
               <div className={styles.readyRow}>
                 {view.playerIds.map((id) => {
@@ -366,12 +398,20 @@ export function MiniStage({
                 })}
               </div>
               <small>
-                מתחילים כשכולם מוכנים, או בעוד{' '}
+                {race && !race.picked
+                  ? 'מתחילים כשבוחרים וכולם מוכנים, או בעוד'
+                  : 'מתחילים כשכולם מוכנים, או בעוד'}{' '}
                 {Math.max(0, Math.ceil((view.readyUntil - now) / 1000))} שניות
               </small>
             </div>
           )}
-          {view.phase === 'countdown' && (
+          {race && view.phase === 'countdown' && <TrackCard id={race.track} laps={race.laps} />}
+          {race && view.phase === 'play' && <Lights world={race} />}
+          {race && view.phase === 'play' && race.moment === 'table' && (
+            <RaceTable key={race.race} world={race} byId={byId} />
+          )}
+          {race && view.phase === 'over' && <RaceFinal board={board} byId={byId} />}
+          {!race && view.phase === 'countdown' && (
             <div className={styles.countdown} key={Math.ceil((view.countdownEnds - now) / 1000)}>
               {Math.max(1, Math.ceil((view.countdownEnds - now) / 1000))}
             </div>
@@ -388,7 +428,7 @@ export function MiniStage({
           {soccer && view.phase === 'over' && (
             <SoccerSummary log={sw?.log ?? []} score={score} byId={byId} />
           )}
-          {!soccer && !brawl && view.phase === 'over' && (
+          {!soccer && !brawl && !race && view.phase === 'over' && (
             <div className={styles.cover}>
               <b>🏁 הסיבוב נגמר!</b>
             </div>
@@ -409,7 +449,8 @@ export function MiniStage({
         </div>
 
         {brawl && <BrawlCards world={brawl} board={board} byId={byId} />}
-        {!soccer && !brawl && (
+        {race && <RaceList world={race} byId={byId} />}
+        {!soccer && !brawl && !race && (
           <ol className={styles.board}>
             {board.map((r, i) => {
               const p = byId.get(r.id);

@@ -30,6 +30,8 @@ export type GameId =
   | 'shooter'
   | 'soccer'
   | 'brawl'
+  | 'memory'
+  | 'race'
   | 'impostor'
   | 'impostor_questions'
   | 'wavelength'
@@ -147,6 +149,18 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   trivia_sports: triviaGame('trivia_sports', 'ספורט', '⚽', 'כדורגל, אולימפיאדות ושיאים'),
   trivia_math: triviaGame('trivia_math', 'מתמטיקה', '➗', 'חשבון מהיר: מקישים את המספר'),
   trivia_mix: triviaGame('trivia_mix', 'מיקס', '🔀', 'קצת מכל קטגוריה'),
+  // Stage 17: a race on ten tracks; the phone is a steering wheel.
+  race: {
+    id: 'race',
+    name: 'מרוץ מכוניות',
+    emoji: '🏎️',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    minPlayers: 2,
+    blurb: 'הגה בטלפון, 10 מסלולים, בוסט ברגע הנכון',
+    realtime: true,
+  },
   impostor: {
     id: 'impostor',
     name: 'אימפוסטר מילה',
@@ -254,6 +268,17 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 2,
     blurb: 'כולם מחפשים שלישיות על אותו שולחן, הכי מהיר לוקח',
+  },
+  // Stage 17: the classic, on a board the host picks.
+  memory: {
+    id: 'memory',
+    name: 'זיכרון',
+    emoji: '🐘',
+    kind: 'prize',
+    category: 'board',
+    available: true,
+    minPlayers: 2,
+    blurb: 'הופכים שני קלפים. זוג? לוקחים ומשחקים שוב',
   },
   // Stage 11: realtime mini games, a joystick on the phone and the arena on the TV.
   snake: {

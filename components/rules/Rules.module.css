@@ -1176,3 +1176,52 @@
     opacity: 0.75;
   }
 }
+
+/* Stage 17: memory and the race. */
+.memRow {
+  --card: clamp(52px, 4.6vw, 96px);
+  --u: calc(var(--card) * 0.1);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.memCard {
+  position: relative;
+  width: var(--card);
+  height: var(--card);
+  perspective: 600px;
+}
+.memWin {
+  animation: memWin 1.8s ease-in-out infinite;
+}
+@keyframes memWin {
+  50% {
+    transform: scale(1.12) translateY(-4px);
+  }
+}
+.memPlus {
+  font-weight: 900;
+  font-size: 1.8rem;
+  color: #7dffa0;
+}
+.wheelTurn {
+  transform-origin: 30px 30px;
+  animation: wheelTurn 2.4s ease-in-out infinite;
+}
+@keyframes wheelTurn {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(38deg);
+  }
+}
+.raceDash {
+  animation: raceDash 1.6s ease-in infinite;
+}
+@keyframes raceDash {
+  to {
+    transform: translateX(34px);
+  }
+}

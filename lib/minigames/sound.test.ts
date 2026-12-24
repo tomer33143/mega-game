@@ -59,6 +59,35 @@ describe('mini game sounds', () => {
     expect(miniCues(ring({}), ring({}, { dash: 5 }))).toEqual(['dash']);
   });
 
+  it('hears the race: green, a boost, a bump and the finish', () => {
+    const road = (o: object, c: object = {}) =>
+      view({
+        kind: 'race',
+        world: {
+          moment: 'race',
+          momentUntil: 4000,
+          laps: 5,
+          hits: [],
+          cars: [{ id: 'a', lap: 1, charges: 1, boost: 0, finished: null, ...c }],
+          ...o,
+        } as never,
+      });
+    expect(miniCues(road({ moment: 'grid' }), road({}))).toEqual(['go']);
+    expect(miniCues(road({}), road({}, { charges: 0, boost: 1.5 }))).toEqual(['dash']);
+    expect(miniCues(road({}), road({}, { charges: 2 }))).toEqual(['powerup']);
+    expect(miniCues(road({}), road({ hits: [{ at: 5 }] }))).toEqual(['tackle']);
+    expect(miniCues(road({}, { lap: 3 }), road({}, { lap: 4 }))).toEqual(['bell']);
+    expect(miniCues(road({}), road({}, { finished: 1 }))).toEqual(['final', 'cheer']);
+    // Three lights, then a silent second.
+    const grid = road({ moment: 'grid' });
+    expect([500, 1500, 2500, 3500].map((at) => clockCue(grid, at))).toEqual([
+      'count',
+      'count',
+      'count',
+      null,
+    ]);
+  });
+
   it('counts each second once', () => {
     const heard: string[] = [];
     const s = new MiniSound({ effect: (n) => heard.push(n), tick: () => heard.push('tick') });

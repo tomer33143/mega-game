@@ -326,5 +326,91 @@ export interface PrivateBrawlState {
   now?: number;
 }
 
+// --- Race (stage 17) --------------------------------------------------------------------
+
+/** The lights, the race, the table after it, all races over. */
+export type RaceMoment = 'grid' | 'race' | 'table' | 'done';
+
+export interface PublicRaceCar {
+  id: string;
+  seat: number;
+  x: number;
+  y: number;
+  dir: number;
+  speed: number;
+  steer: number;
+  /** Seconds of boost left, and charges in store. */
+  boost: number;
+  charges: number;
+  grass: boolean;
+  /** Facing the wrong way; went past a gate without crossing it. */
+  wrong: boolean;
+  missed: boolean;
+  asleep: boolean;
+  /** Laps done, and the place at the finish line (null: still driving). */
+  lap: number;
+  finished: number | null;
+  /** Its place in the live table, and the gap to the row above in seconds. */
+  place: number;
+  gap: number;
+  /** Points of the last race (once its table is up), and in all. */
+  gained: number;
+  points: number;
+}
+
+export interface PublicRaceWorld {
+  race: number;
+  races: number;
+  /** The host picked how many races. */
+  picked: boolean;
+  track: string;
+  nextTrack: string | null;
+  laps: number;
+  moment: RaceMoment;
+  momentUntil: number;
+  /** The leader is home: the others have until then. */
+  graceUntil: number | null;
+  /** Seconds since the green light. */
+  t: number;
+  cars: PublicRaceCar[];
+  /** One per bolt of the track: there now, or seconds until it is back. */
+  bolts: number[];
+  hits: MiniHit[];
+  beat: number;
+}
+
+export interface PrivateRaceState {
+  game: 'race';
+  phase: MiniPhase;
+  ready: boolean;
+  /** Driving now. */
+  alive: boolean;
+  respawnAt: null;
+  race: number;
+  races: number;
+  moment: RaceMoment;
+  momentUntil: number;
+  lap: number;
+  laps: number;
+  place: number;
+  of: number;
+  finished: number | null;
+  charges: number;
+  boosting: boolean;
+  wrong: boolean;
+  missed: boolean;
+  gained: number;
+  points: number;
+  /** Boost presses the host has handled (the phone's counter starts here). */
+  shots: number;
+  uses: number;
+  rank: number;
+  now?: number;
+}
+
 export type PrivateMiniState =
-  PrivateSnakeState | PrivateShooterState | PrivateSoccerState | PrivateBrawlState;
+  | PrivateSnakeState
+  | PrivateShooterState
+  | PrivateSoccerState
+  | PrivateBrawlState
+  | PrivateRaceState;

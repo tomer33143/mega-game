@@ -298,6 +298,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     let hintAll = 0;
     // Brawl and the roof: the phones feel each hit the moment it lands.
     let hitAt = Date.now();
+    // Race: how many boosts each phone may show; told at once, and to all once a second.
+    const stored = new Map<string, number>();
     const connectedOrGrace = (playerId: string) =>
       Date.now() - hostStartedAt.current < HOST_START_GRACE_MS || isConnected(playerId);
     const timer = setInterval(() => {
@@ -327,6 +329,17 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
                 links.sendTo(hit.to, ['h', 2]);
               }
           hitAt = Math.max(hitAt, top);
+        }
+        if (game.kind === 'race' && links) {
+          const cars = (game as { world?: { cars?: Record<string, { charges: number }> } }).world
+            ?.cars;
+          const all = now - hintAll > 1000;
+          if (all) hintAll = now;
+          for (const [id, c] of Object.entries(cars ?? {})) {
+            if (!all && stored.get(id) === c.charges) continue;
+            stored.set(id, c.charges);
+            links.sendTo(id, ['c', c.charges]);
+          }
         }
         if (game.kind === 'soccer' && links) {
           const g = game as { world?: { ball?: { holder?: string | null } }; playerIds?: string[] };

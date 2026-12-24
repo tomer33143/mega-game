@@ -23,6 +23,7 @@ import type { BotLevel } from '@/lib/bots/brain';
 import { PokerStage } from './poker/PokerStage';
 import { TriviaStage } from './trivia/TriviaStage';
 import { ClueStage } from './clue/ClueStage';
+import { MemoryStage } from './memory/MemoryStage';
 import { ImpostorStage } from './detective/ImpostorStage';
 import { QuestionsStage } from './detective/QuestionsStage';
 import { AimStage } from './aim/AimStage';
@@ -38,6 +39,7 @@ import type {
   PublicMiniState,
   PublicClueState,
   PublicImpostorState,
+  PublicMemoryState,
   PublicQuestionsState,
   PublicAimState,
   PublicGrabState,
@@ -581,6 +583,15 @@ export function EveningStage({
               <ClueStage
                 key={pub.gameNumber}
                 view={pub.game.view as PublicClueState}
+                players={players}
+                onHostAction={onHostGameAction}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'memory' && (
+              <MemoryStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicMemoryState}
                 players={players}
                 onHostAction={onHostGameAction}
               />

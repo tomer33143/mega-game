@@ -643,4 +643,5 @@ export * from './liar';
 export * from './cards';
 export * from './minigames';
 export * from './impostor';
+export * from './memory';
 export * from './aim';

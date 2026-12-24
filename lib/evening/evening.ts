@@ -907,7 +907,8 @@ function finishDirectGame(
       outcome.prizePerPlayer !== undefined
         ? outcome.prizePerPlayer * participants.length
         : triviaPrizeTotal(participants.length);
-    const prize = Math.floor(total * share);
+    // (A per-player prize may be a fraction: 32 pairs of memory pay 533⅓ each.)
+    const prize = Math.floor(total * share + 1e-6);
     payouts = outcome.amounts
       ? { ...outcome.amounts }
       : outcome.split === 'rank'

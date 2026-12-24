@@ -35,6 +35,10 @@ import { soccerModule } from './soccer/module';
 import { soccerBot } from './soccer/bot';
 import { brawlModule } from './brawl/module';
 import { brawlBot } from './brawl/bot';
+import { memoryModule } from './memory/module';
+import { memoryBot } from './memory/bot';
+import { raceModule } from './race/module';
+import { raceBot } from './race/bot';
 import { impostorModule } from './impostor/module';
 import { impostorQuestionsModule } from './impostor/questions';
 import { wavelengthModule } from './aim/wavelength';
@@ -106,6 +110,8 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   shooter: registerGame({ game: shooterModule, bot: shooterBot }),
   soccer: registerGame({ game: soccerModule, bot: soccerBot }),
   brawl: registerGame({ game: brawlModule, bot: brawlBot }),
+  memory: registerGame({ game: memoryModule, bot: memoryBot }),
+  race: registerGame({ game: raceModule, bot: raceBot }),
   impostor: registerGame({ game: impostorModule, noBot: 'social_deduction' }),
   impostor_questions: registerGame({ game: impostorQuestionsModule, noBot: 'social_deduction' }),
   wavelength: registerGame({ game: wavelengthModule, noBot: 'knowing_people' }),

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useWorldPicture } from '@/components/world/WorldBackdrop';
 import type {
   PrivateBrawlState,
+  PrivateRaceState,
   PrivateMiniState,
   PrivateShooterState,
   PrivateSnakeState,
@@ -25,6 +26,7 @@ import {
   BRAWL_BUFFER_TICKS,
   BRAWL_DASH,
   BRAWL_PUNCH,
+  RACE_BOOST,
   MINI_INPUT_FALLBACK_HZ,
   MINI_INPUT_GAP_MS,
   MINI_INPUT_HZ,
@@ -39,6 +41,7 @@ import { pctColor } from '@/components/tv/minigames/drawBrawl';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { useWakeLock } from '@/lib/wakeLock';
 import { Joystick } from './Joystick';
+import { SteerWheel } from './SteerWheel';
 import styles from './MiniController.module.css';
 
 /**
@@ -177,6 +180,8 @@ function Controller({
   const shootMe = me && me.game === 'shooter' ? (me as PrivateShooterState) : null;
   const soccerMe = me && me.game === 'soccer' ? (me as PrivateSoccerState) : null;
   const brawlMe = me && me.game === 'brawl' ? (me as PrivateBrawlState) : null;
+  const raceMe = me && me.game === 'race' ? (me as PrivateRaceState) : null;
+  const race = view.kind === 'race';
   const soccer = view.kind === 'soccer';
   const brawl = view.kind === 'brawl';
   const myTeam = soccer ? (view.teams?.[meId] ?? soccerMe?.team ?? null) : null;
@@ -208,14 +213,32 @@ function Controller({
     buzz(kind === 'hit' ? [12, 20, 24] : 75);
     setFelt((f) => ({ kind, n: (f?.n ?? 0) + 1 }));
   });
+  // Race: the boosts in store (the TV says so the moment it changes).
+  const [charges, setCharges] = useState(0);
+  const chargesAt = useRef(0);
   const hintRef = useRef((m: unknown[]) => {
+    if (m[0] === 'c') {
+      chargesAt.current = Date.now();
+      setCharges(Number(m[1]) || 0);
+      return;
+    }
     if (m[0] === 'h') {
+      if (race) return buzz(45);
       feel.current(m[1] === 1 ? 'hit' : 'hurt');
       return;
     }
     hintAtRef.current = Date.now();
     setHasBall(m[1] === 1);
   });
+  const privCharges = raceMe?.charges ?? 0;
+  useEffect(() => {
+    if (Date.now() - chargesAt.current > 1500) setCharges(privCharges);
+  }, [privCharges, raceMe]);
+  const hadCharges = useRef(0);
+  useEffect(() => {
+    if (charges > hadCharges.current) buzz([14, 24, 26]);
+    hadCharges.current = charges;
+  }, [charges]);
   const privBall = soccerMe?.hasBall ?? false;
   useEffect(() => {
     if (Date.now() - hintAtRef.current > 1500) setHasBall(privBall);
@@ -307,7 +330,7 @@ function Controller({
   const inp = useRef({ x: 0, y: 0, b: 0, ax: 0, ay: 0, f: 0, u: 0, seq: 0 });
   if (!inp.current.seq) inp.current.seq = Math.floor(Date.now() / 10);
   // The host's counters are the floor: a reloaded phone carries on from them.
-  const counters = shootMe ?? soccerMe ?? brawlMe;
+  const counters = shootMe ?? soccerMe ?? brawlMe ?? raceMe;
   useEffect(() => {
     if (!counters) return;
     inp.current.f = Math.max(inp.current.f, counters.shots);
@@ -464,6 +487,19 @@ function Controller({
     setPressed('dash');
   };
   const untap = () => setPressed(null);
+  const racing = !!raceMe && raceMe.moment === 'race' && raceMe.finished === null;
+  const tapBoost = (e: React.PointerEvent) => {
+    capture(e);
+    if (!racing || charges < 1) return;
+    buzz(30);
+    inp.current.f += 1;
+    sendInput(true);
+    // At once; the TV's word follows.
+    chargesAt.current = Date.now();
+    hadCharges.current = charges - 1;
+    setCharges(charges - 1);
+    setPressed('a');
+  };
   // Brawl: punch at once on the press; the ring shows when the next one can come.
   const [punchAt, setPunchAt] = useState(0);
   const tapPunch = (e: React.PointerEvent) => {
@@ -525,7 +561,9 @@ function Controller({
           >
             ⛶ מסך מלא ומתחילים
           </button>
-          <span className={styles.gateHint}>ג׳ויסטיק משמאל, כפתורים מימין. הטלפון לרוחב.</span>
+          <span className={styles.gateHint}>
+            {race ? 'הגה משמאל, בוסט מימין. ' : 'ג׳ויסטיק משמאל, כפתורים מימין. '}הטלפון לרוחב.
+          </span>
           <button type="button" className={styles.skip} onClick={() => setSkipFs(true)}>
             להמשיך בלי מסך מלא
           </button>
@@ -533,8 +571,8 @@ function Controller({
       </div>
     );
   }
-  const left = view.phase === 'play' ? view.endsAt - hostNow : null;
-  const dead = me && !me.alive && view.phase === 'play' && !brawl;
+  const left = view.phase === 'play' && !race ? view.endsAt - hostNow : null;
+  const dead = me && !me.alive && view.phase === 'play' && !brawl && !race;
   const fighting = brawlMe?.moment === 'fight' && brawlMe.alive;
   const between = brawl && view.phase === 'play' && brawlMe && !fighting ? brawlMe : null;
   const respawnIn = me?.respawnAt ? me.respawnAt - hostNow : 0;
@@ -558,7 +596,9 @@ function Controller({
             ? `סיבוב ${brawlMe.round}/${brawlMe.rounds}`
             : left !== null
               ? `⏱ ${clock(left)}`
-              : title}
+              : raceMe && view.phase !== 'ready'
+                ? `מרוץ ${raceMe.race}/${raceMe.races}`
+                : title}
         </span>
         {snakeMe && (
           <span className={styles.stats}>
@@ -577,6 +617,17 @@ function Controller({
             <b dir="ltr">⭐ {shootMe.points < 0 ? `−${-shootMe.points}` : shootMe.points}</b>
             <span>🎯 {shootMe.hits}</span>
             <span>💀 {shootMe.deaths}</span>
+          </span>
+        )}
+        {raceMe && view.phase === 'play' && (
+          <span className={styles.stats}>
+            <b>
+              מקום {raceMe.finished ?? raceMe.place}/{raceMe.of}
+            </b>
+            <span>
+              🏁 הקפה {Math.min(raceMe.laps, raceMe.lap + 1)}/{raceMe.laps}
+            </span>
+            <span>⭐ {pts(raceMe.points)}</span>
           </span>
         )}
         {brawlMe && (
@@ -605,7 +656,11 @@ function Controller({
         </span>
       </div>
 
-      <Joystick feel={view.kind === 'snake' ? STICK_FEEL : SOCCER_STICK} onChange={onStick} />
+      {race ? (
+        <SteerWheel onChange={onStick} />
+      ) : (
+        <Joystick feel={view.kind === 'snake' ? STICK_FEEL : SOCCER_STICK} onChange={onStick} />
+      )}
       {!fullscreen && fsSupported() && view.phase !== 'over' && (
         <button
           type="button"
@@ -630,6 +685,25 @@ function Controller({
           >
             <span>⚡</span>
             <small>{canBoost ? 'האצה' : 'קצר מדי'}</small>
+          </button>
+        )}
+        {race && (
+          <button
+            type="button"
+            className={styles.nitro}
+            data-off={charges > 0 ? undefined : ''}
+            data-on={raceMe?.boosting || pressed === 'a' ? '' : undefined}
+            onPointerDown={tapBoost}
+            onPointerUp={untap}
+            onPointerCancel={untap}
+          >
+            <span>⚡</span>
+            <small>{charges > 0 ? 'בוסט!' : 'אוספים ⚡'}</small>
+            <em dir="ltr">
+              {Array.from({ length: RACE_BOOST.max }, (_, i) => (
+                <i key={i} data-on={i < charges ? '' : undefined} />
+              ))}
+            </em>
           </button>
         )}
         {soccer && (
@@ -749,10 +823,47 @@ function Controller({
             מחכים לכולם ({readyCount}/{view.playerIds.length}) · מתחילים לבד בעוד{' '}
             {Math.max(0, Math.ceil((view.readyUntil - hostNow) / 1000))}
           </span>
-          <small>אפשר כבר לנסות את הג׳ויסטיק</small>
+          <small>
+            {race
+              ? 'בטלוויזיה בוחרים כמה מרוצים. אפשר כבר לנסות את ההגה'
+              : 'אפשר כבר לנסות את הג׳ויסטיק'}
+          </small>
         </div>
       )}
-      {view.phase === 'countdown' && (
+      {race && view.phase === 'countdown' && (
+        <div className={styles.raceNote}>👀 המסלול על המסך הגדול</div>
+      )}
+      {raceMe && view.phase === 'play' && racing && (raceMe.wrong || raceMe.missed) && (
+        <div className={styles.raceNote} data-bad="">
+          {raceMe.wrong ? '↩️ כיוון הפוך!' : '🚩 פספסת שער, חוזרים אליו!'}
+        </div>
+      )}
+      {raceMe && view.phase === 'play' && raceMe.moment === 'grid' && (
+        <div className={styles.raceNote}>🚦 מתכוננים... מביטים באורות</div>
+      )}
+      {raceMe && view.phase === 'play' && raceMe.moment !== 'grid' && !racing && (
+        <div className={styles.outCover} data-win={raceMe.finished === 1 ? '' : undefined}>
+          <b>
+            {raceMe.finished === 1
+              ? '🏆 ניצחת במרוץ!'
+              : raceMe.finished
+                ? `🏁 סיימת במקום ${raceMe.finished}`
+                : `⏱ נגמר הזמן · מקום ${raceMe.place}`}
+          </b>
+          <span className={styles.outRow}>
+            {raceMe.moment !== 'race' && <i dir="ltr">+{pts(raceMe.gained)} ⭐</i>}
+            <i>סה״כ {pts(raceMe.points)}</i>
+          </span>
+          <small>
+            {raceMe.moment === 'race'
+              ? 'רואים על המסך הגדול מי עוד מגיע/ה'
+              : raceMe.race < raceMe.races
+                ? 'המרוץ הבא מתחיל עוד רגע'
+                : 'זה היה המרוץ האחרון'}
+          </small>
+        </div>
+      )}
+      {!race && view.phase === 'countdown' && (
         <div className={styles.countdown} key={Math.ceil((view.countdownEnds - hostNow) / 1000)}>
           {Math.max(1, Math.ceil((view.countdownEnds - hostNow) / 1000))}
         </div>

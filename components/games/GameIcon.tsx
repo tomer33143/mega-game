@@ -987,6 +987,111 @@ function ColourSquares() {
   );
 }
 
+/** Stage 17, זיכרון: two cards open on the same star, a third one still closed. */
+function Memory() {
+  const star = (cx: number, cy: number, r: number) =>
+    Array.from({ length: 10 }, (_, i) => {
+      const a = (i * Math.PI) / 5 - Math.PI / 2;
+      const k = i % 2 ? r * 0.45 : r;
+      return `${(cx + Math.cos(a) * k).toFixed(1)},${(cy + Math.sin(a) * k).toFixed(1)}`;
+    }).join(' ');
+  return (
+    <>
+      <defs>
+        <linearGradient id="gi-mem-back" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0" stopColor="#c07bff" />
+          <stop offset="1" stopColor="#5a1fa8" />
+        </linearGradient>
+      </defs>
+      <g transform="rotate(10 46 24)">
+        <rect
+          x="33"
+          y="4"
+          width="26"
+          height="32"
+          rx="5"
+          fill="url(#gi-mem-back)"
+          stroke="#ffd98a"
+          strokeWidth="2.4"
+        />
+        <circle cx="46" cy="20" r="6" fill="none" stroke="#ffd98a" strokeWidth="2" />
+        <circle cx="46" cy="20" r="2" fill="#ffd98a" />
+      </g>
+      <g transform="rotate(-9 18 38)">
+        <rect x="4" y="21" width="27" height="34" rx="5" fill="#0d0720" />
+        <rect
+          x="4"
+          y="18"
+          width="27"
+          height="34"
+          rx="5"
+          fill="#35255c"
+          stroke="#ffe9c4"
+          strokeWidth="2.4"
+        />
+        <polygon points={star(17.5, 35.5, 10)} fill="#ffd23f" />
+      </g>
+      <g transform="rotate(7 45 45)">
+        <rect x="32" y="29" width="27" height="34" rx="5" fill="#0d0720" />
+        <rect
+          x="32"
+          y="26"
+          width="27"
+          height="34"
+          rx="5"
+          fill="#35255c"
+          stroke="#ffe9c4"
+          strokeWidth="2.4"
+        />
+        <polygon points={star(45.5, 43.5, 10)} fill="#ffd23f" />
+      </g>
+    </>
+  );
+}
+
+/** Stage 17, מרוץ מכוניות: a red racer from above on a bend, a flag behind it. */
+function Race() {
+  return (
+    <>
+      <circle cx="32" cy="32" r="30" fill="#3fa34d" />
+      <path d="M8 58 C8 26 26 8 58 8" fill="none" stroke="#fff" strokeWidth="29" />
+      <path
+        d="M8 58 C8 26 26 8 58 8"
+        fill="none"
+        stroke="#e8303f"
+        strokeWidth="29"
+        strokeDasharray="6 6"
+      />
+      <path d="M8 58 C8 26 26 8 58 8" fill="none" stroke="#4a4d5e" strokeWidth="23" />
+      <g transform="rotate(-45 28 28)">
+        <rect x="12" y="14.5" width="8" height="5" rx="2" fill="#16161f" />
+        <rect x="33" y="14.5" width="8" height="5" rx="2" fill="#16161f" />
+        <rect x="12" y="36.5" width="8" height="5" rx="2" fill="#16161f" />
+        <rect x="33" y="36.5" width="8" height="5" rx="2" fill="#16161f" />
+        <path
+          d="M8 19 H34 C44 20 50 24 50 28 C50 32 44 36 34 37 H8 Z"
+          fill="#ff3344"
+          stroke="#6b0716"
+          strokeWidth="2"
+        />
+        <rect x="5" y="17" width="6" height="22" rx="2" fill="#ffd23f" stroke="#6b0716" />
+        <path d="M22 22 H30 C34 24 34 32 30 34 H22 Z" fill="#a8e6ff" stroke="#6b0716" />
+        <path d="M36 26.5 H48 M36 29.5 H48" stroke="#fff" strokeWidth="1.8" />
+      </g>
+      {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+        <rect
+          key={i}
+          x={40 + (i % 3) * 6}
+          y={42 + Math.floor(i / 3) * 6}
+          width="6"
+          height="6"
+          fill={i % 2 ? '#fff' : '#111'}
+        />
+      ))}
+    </>
+  );
+}
+
 type Icon = { svg: () => React.ReactElement } | { emoji: string };
 
 export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
@@ -1006,6 +1111,8 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   trivia_sports: { emoji: '⚽' },
   trivia_math: { emoji: '➗' },
   trivia_mix: { emoji: '🔀' },
+  memory: { svg: Memory },
+  race: { svg: Race },
   impostor: { svg: ImpostorCards },
   impostor_questions: { svg: TwoQuestions },
   wavelength: { svg: WaveDial },

@@ -162,6 +162,8 @@ function snapshots(): Shot[] {
     'shooter',
     'soccer',
     'brawl',
+    'race',
+    'memory',
     'impostor',
     'impostor_questions',
     'wavelength',
@@ -248,6 +250,8 @@ function snapshots(): Shot[] {
   const pal = liarAt((g) => g.stage === 'bidding' && !!g.palifico);
   if (pal) shots.push({ name: 'liar:palifico', evening: pal, ids: ids.slice(0, 6) });
   // Stage 8, the card games' big moments: a יניב reveal, the black queen, a צ'יט call.
+  const len = (list: unknown) => (list as unknown[]).length;
+  const moment = (g: Record<string, unknown>) => (g.world as { moment?: string }).moment;
   const moments: Array<[GameId, string, (g: Record<string, unknown>) => boolean]> = [
     ['yaniv', 'yaniv:reveal', (g) => g.stage === 'reveal'],
     ['queen', 'queen:take', (g) => g.stage === 'take'],
@@ -272,6 +276,19 @@ function snapshots(): Shot[] {
     ['president', 'president:round', (g) => g.stage === 'roundEnd'],
     ['president', 'president:final', (g) => g.stage === 'threes' && g.round === g.rounds],
     ['president', 'president:over', (g) => g.stage === 'over'],
+    // Stage 17, memory and the race: every kind of screen (p1's phone in and out of turn).
+    ['memory', 'memory:setup', (g) => g.stage === 'setup'],
+    ['memory', 'memory:mine', (g) => g.stage === 'turn' && g.turn === 'p1' && !!len(g.open)],
+    ['memory', 'memory:turn', (g) => g.stage === 'turn' && g.turn === 'p3' && !!len(g.open)],
+    ['memory', 'memory:match', (g) => (g.last as { match?: boolean } | null)?.match === true],
+    ['memory', 'memory:miss', (g) => (g.last as { match?: boolean } | null)?.match === false],
+    ['memory', 'memory:over', (g) => g.stage === 'over'],
+    ['race', 'race:ready', (g) => g.phase === 'ready'],
+    ['race', 'race:card', (g) => g.phase === 'countdown'],
+    ['race', 'race:grid', (g) => g.phase === 'play' && moment(g) === 'grid'],
+    ['race', 'race:drive', (g) => g.phase === 'play' && moment(g) === 'race'],
+    ['race', 'race:table', (g) => g.phase === 'play' && moment(g) === 'table'],
+    ['race', 'race:over', (g) => g.phase === 'over'],
     // Stage 13, the detective games: every kind of screen.
     ['impostor', 'impostor:setup', (g) => g.stage === 'setup'],
     ['impostor', 'impostor:look', (g) => g.stage === 'dealing' && !!g.dealt],

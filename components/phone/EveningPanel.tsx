@@ -32,6 +32,7 @@ import { PokerPhone } from './PokerPhone';
 import { TriviaPhone } from './TriviaPhone';
 import { CluePhone } from './CluePhone';
 import { TriplesPhone } from './TriplesPhone';
+import { MemoryPhone } from './MemoryPhone';
 import { ImpostorPhone } from './detective/ImpostorPhone';
 import { QuestionsPhone } from './detective/QuestionsPhone';
 import { AimPhone } from './aim/AimPhone';
@@ -55,6 +56,7 @@ import type {
   PrivateAimState,
   PublicAimState,
   PublicImpostorState,
+  PublicMemoryState,
   PublicQuestionsState,
   PublicClueState,
   PublicGrabState,
@@ -574,6 +576,16 @@ function PureGamePanel({
         meId={meId}
         view={evening.game.view as PublicClueState}
         me={gamePrivate?.kind === 'clue' ? (gamePrivate.view as PrivateClueState) : null}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'memory') {
+    return (
+      <MemoryPhone
+        meId={meId}
+        view={evening.game.view as PublicMemoryState}
         players={players}
         onAction={onAction}
       />

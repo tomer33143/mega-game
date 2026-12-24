@@ -115,6 +115,8 @@ const GAMES: GameId[] = [
   'triples',
   'grab',
   'liar',
+  'memory',
+  'race',
   'impostor',
   'impostor_questions',
   'wavelength',

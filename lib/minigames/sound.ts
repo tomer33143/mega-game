@@ -1,6 +1,7 @@
 import type {
   PublicBrawlWorld,
   PublicMiniState,
+  PublicRaceWorld,
   PublicShooterWorld,
   PublicSnakeWorld,
   PublicSoccerWorld,
@@ -18,6 +19,7 @@ export const MINI_SONG: Record<string, MusicFlavor> = {
   shooter: 'rooftop',
   soccer: 'stadium',
   brawl: 'ring',
+  race: 'race',
 };
 
 /** A brawl punch that gets this far (the first tick of recovery) has missed. */
@@ -35,7 +37,8 @@ const fresh = (list: Array<{ at: number }>, before: Array<{ at: number }>) => {
 export function miniCues(prev: PublicMiniState, cur: PublicMiniState): EffectName[] {
   const out: EffectName[] = [];
   if (prev.phase !== cur.phase) {
-    if (cur.phase === 'play')
+    // A race starts at its lights, not when the round does.
+    if (cur.phase === 'play' && cur.kind !== 'race')
       out.push('go', ...(cur.kind === 'soccer' ? ['whistle' as const] : []));
     if (cur.phase === 'over') out.push(cur.kind === 'soccer' ? 'whistle' : 'final', 'cheer');
   }
@@ -92,12 +95,37 @@ export function miniCues(prev: PublicMiniState, cur: PublicMiniState): EffectNam
     )
       out.push('swing');
     if (b.players.some((p) => p.dash > (was.get(p.id)?.dash ?? 0))) out.push('dash');
+  } else if (cur.kind === 'race') {
+    const a = prev.world as PublicRaceWorld;
+    const b = cur.world as PublicRaceWorld;
+    if (a.moment !== b.moment) {
+      if (b.moment === 'race') out.push('go');
+      if (b.moment === 'table') out.push('tada');
+      return out;
+    }
+    if (b.moment !== 'race') return out;
+    const was = new Map(a.cars.map((c) => [c.id, c]));
+    const home = b.cars.filter((c) => c.finished !== null && was.get(c.id)?.finished === null);
+    if (home.some((c) => c.finished === 1)) out.push('final', 'cheer');
+    else if (home.length) out.push('correct');
+    if (fresh(b.hits, a.hits)) out.push('tackle');
+    if (b.cars.some((c) => c.charges > (was.get(c.id)?.charges ?? 0))) out.push('powerup');
+    if (b.cars.some((c) => c.boost > (was.get(c.id)?.boost ?? 0))) out.push('dash');
+    const lead = (w: PublicRaceWorld) => Math.max(...w.cars.map((c) => c.lap));
+    if (lead(b) > lead(a) && lead(b) === b.laps - 1) out.push('bell');
   }
   return out;
 }
 
 /** The clock's own sounds: 3-2-1 before the round, and its last seconds. */
 export function clockCue(view: PublicMiniState, now: number): 'count' | number | null {
+  // Race: the three red lights, then a silent second before the green.
+  const race = view.kind === 'race' ? (view.world as PublicRaceWorld | undefined) : undefined;
+  if (race) {
+    if (view.phase !== 'play' || race.moment !== 'grid') return null;
+    const left = Math.ceil((race.momentUntil - now) / 1000);
+    return left >= 2 && left <= 4 ? 'count' : null;
+  }
   if (view.phase === 'countdown') {
     const left = Math.ceil((view.countdownEnds - now) / 1000);
     return left >= 1 && left <= 3 ? 'count' : null;
@@ -122,6 +150,7 @@ const GAP_MS: Partial<Record<EffectName, number>> = {
   hit: 80,
   dash: 150,
   swing: 90,
+  tackle: 200,
 };
 
 /** Plays the round while the TV draws it: call once a frame. */
@@ -145,7 +174,10 @@ export class MiniSound {
         }
     }
     const cue = clockCue(view, now);
-    const ring = view.kind === 'brawl' ? (view.world as PublicBrawlWorld | undefined) : undefined;
+    const ring =
+      view.kind === 'brawl' || view.kind === 'race'
+        ? (view.world as PublicBrawlWorld | PublicRaceWorld | undefined)
+        : undefined;
     const end =
       view.phase === 'countdown' ? view.countdownEnds : (ring?.momentUntil ?? view.endsAt);
     const second = cue === null ? '' : `${view.phase}:${Math.ceil((end - now) / 1000)}`;
@@ -155,7 +187,7 @@ export class MiniSound {
     }
     this.second = second;
     if (view.phase !== 'play' || now < this.ambientAt) return;
-    if (view.kind === 'soccer' || view.kind === 'brawl') {
+    if (view.kind === 'soccer' || view.kind === 'brawl' || view.kind === 'race') {
       // The stand never stops talking.
       this.ambientAt = now + 4000;
       this.out.effect('murmur');

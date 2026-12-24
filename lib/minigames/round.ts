@@ -80,6 +80,8 @@ export interface RealtimeSpec<W, WPub, Priv> {
   prizeScores(world: W, playerIds: string[]): Record<string, number>;
   /** The board on the TV and the phones, best first. */
   board(world: W, playerIds: string[]): MiniScoreRow[];
+  /** 'rank': the prize goes by place in the scores, with no equal part (the race). */
+  split?: 'rank';
   stats?(world: W): Record<string, Record<string, number>>;
   /** What the TV draws (left out of the broadcast to the phones). */
   publicWorld(world: W, now: number, state: RoundState<W>): WPub;
@@ -158,7 +160,7 @@ export function makeRealtimeModule<W, WPub, Priv>(
         kind: 'prize',
         scores: spec.prizeScores(state.world, state.playerIds),
         prizePerPlayer: MINI_PRIZE_PER_PLAYER,
-        floorShare: MINI_PRIZE_FLOOR,
+        ...(spec.split ? { split: spec.split } : { floorShare: MINI_PRIZE_FLOOR }),
         share,
         stats: spec.stats?.(state.world),
       };

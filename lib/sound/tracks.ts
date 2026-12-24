@@ -28,6 +28,8 @@ export type MusicFlavor =
   | 'rooftop'
   | 'stadium'
   | 'ring'
+  | 'memory'
+  | 'race'
   | 'tension';
 
 export type KeysVoice = 'epiano' | 'marimba' | 'organ' | 'pluck' | 'strings';
@@ -516,6 +518,58 @@ export const TRACKS: Record<MusicFlavor, Track> = {
       '76 . . 75 . . 76 . . . . . . . . .',
     ],
     leadVoice: 'brass',
+  },
+  // Memory: a music box that leaves room to think.
+  memory: {
+    tempo: 88,
+    swing: 0.2,
+    bars: [
+      { chord: [60, 64, 67, 71], bass: 36 },
+      { chord: [57, 60, 64, 67], bass: 45 },
+      { chord: [62, 65, 69, 72], bass: 38 },
+      { chord: [59, 62, 65, 67], bass: 43 },
+    ],
+    keys: 'marimba',
+    comp: 'o.....o...o.....',
+    bass: '0 . . . . . . . 7 . . . . . . .',
+    bassVoice: 'up',
+    kick: 'o.......o.......',
+    snare: '................',
+    hat: '....o.......o...',
+    arp: '0...2...1...3...',
+    lead: [
+      '76 . . . 79 . . . 83 . . . . . 81 .',
+      '79 . . . 76 . . . 72 . . . . . . .',
+      '77 . . . 81 . . . 84 . . . . . 81 .',
+      '79 . . . 77 . . . 74 . . . . . . .',
+    ],
+    leadVoice: 'bell',
+  },
+  // The race: flat out, a bass that never lifts off the gas.
+  race: {
+    tempo: 148,
+    swing: 0,
+    bars: [
+      { chord: [52, 55, 59, 64], bass: 40 },
+      { chord: [48, 55, 60, 64], bass: 36 },
+      { chord: [50, 55, 59, 62], bass: 43 },
+      { chord: [50, 54, 57, 62], bass: 38 },
+    ],
+    keys: 'pluck',
+    comp: 'x..x..x.x..x..x.',
+    bass: '0 0 0 0 0 0 12 0 0 0 0 0 0 7 12 10',
+    bassVoice: 'saw',
+    kick: 'x...x...x...x...',
+    snare: '....x.......x..o',
+    hat: 'o.x.o.x.o.x.o.x.',
+    arp: '0123012301230123',
+    lead: [
+      '76 . . 79 . . 83 . . . 81 . 79 . . .',
+      '76 . . 79 . . 84 . . . 83 . 79 . . .',
+      '79 . . 83 . . 86 . . . 83 . 81 . . .',
+      '78 . . 81 . . 86 . . . 85 . 81 . . .',
+    ],
+    leadVoice: 'square',
   },
   // Brawl: a heavy stomp and a riff that will not back off.
   ring: {
