@@ -849,15 +849,15 @@ function Controller({
       {race && view.phase === 'countdown' && (
         <div className={styles.raceNote}>👀 המסלול על המסך הגדול</div>
       )}
-      {raceMe && view.phase === 'play' && racing && (raceMe.wrong || raceMe.missed) && (
+      {raceMe && view.phase === 'play' && racing && raceMe.wrong && (
         <div className={styles.raceNote} data-bad="">
-          {raceMe.wrong ? '↩️ כיוון הפוך!' : '🚩 פספסת שער, לכיוון החץ האדום!'}
+          ↩️ כיוון הפוך!
         </div>
       )}
       {raceMe && view.phase === 'play' && raceMe.moment === 'grid' && (
         <div className={styles.raceNote}>🚦 אגודל על הגז, מביטים באורות</div>
       )}
-      {racing && view.phase === 'play' && !pedal && !raceMe.wrong && !raceMe.missed && (
+      {racing && view.phase === 'play' && !pedal && !raceMe.wrong && (
         <div className={styles.raceNote} data-late="">
           👉 מחזיקים גז!
         </div>

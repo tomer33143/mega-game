@@ -67,16 +67,12 @@ export const raceBot: BotModule<
       return along > 0.2 && along < 3 && Math.abs(side) < 0.9 && c.speed < car.speed + 1;
     });
     if (front) {
-      const at = locate(t, front.x, front.y);
+      const at = locate(t, front.x, front.y, front.at);
       lat = at.lat > 0 ? at.lat - 1.3 : at.lat + 1.3;
       why = 'עוקף';
     }
     lat = Math.max(-room, Math.min(room, lat));
-    let goal = pointAt(t, here.s + ahead, lat);
-    if (car.missed) {
-      goal = pointAt(t, t.gates[car.gate].s - 3);
-      why = 'חוזר לשער';
-    }
+    const goal = pointAt(t, here.s + ahead, lat);
     const aim = Math.atan2(goal.y - car.y, goal.x - car.x) + (rng() * 2 - 1) * NOISE[level];
     const off = Math.abs(Math.atan2(Math.sin(aim - car.dir), Math.cos(aim - car.dir)));
 
@@ -98,10 +94,10 @@ export const raceBot: BotModule<
       car.charges > 0 &&
       car.boost === 0 &&
       !front &&
-      !car.missed &&
       off < (level === 'easy' ? 1 : 0.2) &&
-      bend < STRAIGHT[level] &&
-      (level !== 'easy' || rng() < 0.1);
+      // A full store is wasted on the next bolt: then a nearly straight road will do.
+      bend < STRAIGHT[level] * (car.charges === RACE_BOOST.max ? 1.6 : 1) &&
+      (level !== 'easy' || rng() < 0.04);
     return {
       action: {
         type: 'input',

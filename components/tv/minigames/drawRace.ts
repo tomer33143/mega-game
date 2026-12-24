@@ -1,5 +1,10 @@
 import type { PublicRaceCar, PublicRaceWorld } from '@/lib/protocol';
-import { RACE_BOLT_SECONDS, RACE_BOOST, RACE_PREDICT_MAX_MS } from '@/lib/economy/config';
+import {
+  RACE_BOLT_SECONDS,
+  RACE_BOOST,
+  RACE_PREDICT_MAX_MS,
+  RACE_VERGE,
+} from '@/lib/economy/config';
 import { seededRng } from '@/lib/random';
 import { controlsOf, predict } from '@/lib/games/race/engine';
 import { isBotId } from '@/lib/evening/games';
@@ -30,6 +35,9 @@ let marks: { c: HTMLCanvasElement; g: CanvasRenderingContext2D; key: string } | 
 let fadeAt = 0;
 let paperAt = 0;
 let raceKey = '';
+let boltWas: number[] = [];
+let chargesWas = new Map<string, number>();
+let taken: Array<{ id: string; at: number; text: string }> = [];
 
 export function resetRaceFx() {
   bits.clear();
@@ -38,6 +46,8 @@ export function resetRaceFx() {
   marks = null;
   scene = null;
   raceKey = '';
+  boltWas = [];
+  taken = [];
 }
 
 interface Look {
@@ -243,6 +253,7 @@ function paint(g: CanvasRenderingContext2D, s: Scene, w: number, h: number) {
   g.restore();
   g.restore();
 
+  walls(g, s);
   scenery(g, s, w, h, rnd);
 
   // Everything far from the middle is a little darker.
@@ -434,6 +445,44 @@ function props(theme: RaceTheme): Prop[] {
 }
 
 /** Trees, houses and rocks where nobody drives, the same ones each time for a track. */
+/** The barriers on both sides: concrete blocks, with a height and a shadow. */
+function walls(g: CanvasRenderingContext2D, s: Scene) {
+  const { track, k, ox, oy } = s;
+  const look = LOOK[track.def.theme];
+  g.save();
+  g.lineJoin = 'round';
+  const line = (fence: Array<{ x: number; y: number }>, up: number) => {
+    g.beginPath();
+    for (const p of fence) g.lineTo(ox + p.x * k, oy + p.y * k * TILT - up * k);
+    g.closePath();
+  };
+  for (const fence of track.fences) {
+    g.strokeStyle = 'rgba(0,0,0,0.3)';
+    g.lineWidth = k * 0.34;
+    line(fence, -0.16);
+    g.stroke();
+  }
+  // Dark sides from the ground up, then the lit top.
+  for (const fence of track.fences) {
+    g.lineWidth = k * 0.26;
+    g.strokeStyle = look.dark ? '#191a3a' : '#5b5f6e';
+    for (const up of [0, 0.08, 0.16, 0.24]) {
+      line(fence, up);
+      g.stroke();
+    }
+    g.strokeStyle = look.dark ? '#c9d3ff' : '#f6f6fa';
+    line(fence, 0.32);
+    g.stroke();
+    // Joints between the blocks: plain concrete, so nobody takes it for the striped curb.
+    g.strokeStyle = look.dark ? '#3a3f78' : '#8b8f9e';
+    g.setLineDash([k * 0.14, k * 1.2]);
+    line(fence, 0.32);
+    g.stroke();
+    g.setLineDash([]);
+  }
+  g.restore();
+}
+
 function scenery(g: CanvasRenderingContext2D, s: Scene, w: number, h: number, rnd: Rnd) {
   const { track, k, ox, oy } = s;
   const kinds = props(track.def.theme);
@@ -445,7 +494,7 @@ function scenery(g: CanvasRenderingContext2D, s: Scene, w: number, h: number, rn
     // Not on the road, and not so tall that it hides the road behind it.
     let free = true;
     for (let up = 0; free && up <= p.tall; up += 0.6)
-      if (onRoad(track, x, y - up, p.r + 0.35)) free = false;
+      if (onRoad(track, x, y - up, p.r + (up ? 0.35 : RACE_VERGE + 0.2))) free = false;
     if (!free || put.some((q) => Math.hypot(q.x - x, q.y - y) < (q.p.r + p.r) * 0.95)) continue;
     put.push({ x, y, p });
   }
@@ -687,11 +736,36 @@ export function drawRace({
     }
   });
 
+  // Taken: a word over whoever took it.
+  cur.bolts.forEach((wait, i) => {
+    const before = boltWas[i] ?? 0;
+    if (wait > before && moving) {
+      const b = track.bolts[i];
+      const by = cars.reduce((m, e) =>
+        Math.hypot(e.c.x - b.x, e.c.y - b.y) < Math.hypot(m.c.x - b.x, m.c.y - b.y) ? e : m,
+      );
+      const full = (chargesWas.get(by.c.id) ?? 0) >= RACE_BOOST.max;
+      taken.push({ id: by.c.id, at: now, text: full ? 'מלא!' : '+⚡' });
+      bits.burst(now, X(b.x), Y(b.y), 10, ['#ffd92e', '#fffbe0'], {
+        speed: 150,
+        up: 170,
+        life: 420,
+        size: 5,
+      });
+    }
+  });
+  boltWas = [...cur.bolts];
+  chargesWas = new Map(cur.cars.map((c) => [c.id, c.charges]));
+  taken = taken.filter((e) => now - e.at < 800);
+
   // --- dust, sparks, speed ---
   for (const { c, x, y, dir } of cars) {
     const gap = c.boost > 0 ? 45 : 90;
     if (now - (dustAt.get(c.id) ?? 0) < gap || c.speed < 2) continue;
-    if (c.grass || c.boost > 0) {
+    if (c.wall && c.speed > 4) {
+      dustAt.set(c.id, now);
+      bits.burst(now, x, y, 4, ['#fff3a0', '#ffb300'], { speed: 130, up: 90, life: 300, size: 3 });
+    } else if (c.grass || c.boost > 0) {
       dustAt.set(c.id, now);
       bits.burst(
         now,
@@ -792,23 +866,19 @@ export function drawRace({
         g.fillRect(x + (i - 1.5) * bw + 1, ty + font * 0.62 + 1, bw - 4, 3);
       }
     }
-    // Back to the gate, or turn around.
-    if (cur.moment === 'race' && c.finished === null && (c.wrong || c.missed)) {
-      // A red arrow that points there, and the gate itself blinks.
-      const gate = track.gates[c.gate];
-      const back = c.missed
-        ? { x: (gate.a.x + gate.b.x) / 2 - gate.tx * 2, y: (gate.a.y + gate.b.y) / 2 - gate.ty * 2 }
-        : pointAt(track, c.at * track.step + 4);
-      if (c.missed && now % 500 < 320) {
-        const mid = pointAt(track, gate.s);
-        const [nx, ny] = [-gate.ty * track.def.width * 0.5, gate.tx * track.def.width * 0.5];
-        g.strokeStyle = '#ff2f45';
-        g.lineWidth = k * 0.4;
-        g.beginPath();
-        g.moveTo(X(mid.x - nx), Y(mid.y - ny));
-        g.lineTo(X(mid.x + nx), Y(mid.y + ny));
-        g.stroke();
-      }
+    const got = taken.find((e) => e.id === c.id);
+    if (got) {
+      const age = (now - got.at) / 800;
+      g.globalAlpha = 1 - age * age;
+      g.strokeText(got.text, x, y - k * (1 + age));
+      g.fillStyle = '#ffe066';
+      g.fillText(got.text, x, y - k * (1 + age));
+      g.globalAlpha = 1;
+    }
+    // Turn around.
+    if (cur.moment === 'race' && c.finished === null && c.wrong) {
+      // A red arrow that points along the road.
+      const back = pointAt(track, c.at * track.step + 4);
       const pulse = 1 + Math.sin(now / 110) * 0.12;
       g.save();
       g.translate(x, y - k * 1.5);

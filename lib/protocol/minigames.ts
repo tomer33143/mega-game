@@ -346,12 +346,12 @@ export interface PublicRaceCar {
   boost: number;
   charges: number;
   grass: boolean;
-  /** Facing the wrong way; went past a gate without crossing it. */
+  /** Facing the wrong way. */
   wrong: boolean;
-  missed: boolean;
-  /** Its place on the line (index of the nearest point) and the gate it needs next. */
+  /** Rubbing along a wall. */
+  wall: boolean;
+  /** Its place on the line (index of the nearest point). */
   at: number;
-  gate: number;
   asleep: boolean;
   /** Laps done, and the place at the finish line (null: still driving). */
   lap: number;
@@ -404,7 +404,6 @@ export interface PrivateRaceState {
   charges: number;
   boosting: boolean;
   wrong: boolean;
-  missed: boolean;
   gained: number;
   points: number;
   /** Standing still (the grid, a phone that came back): which way, so the wheel starts there. */

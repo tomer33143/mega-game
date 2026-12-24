@@ -1,4 +1,4 @@
-import { RACE_GATES, RACE_GATE_SPAN } from '@/lib/economy/config';
+import { RACE_VERGE } from '@/lib/economy/config';
 import { TRACKS, type TrackDef } from './tracks';
 
 /**
@@ -9,15 +9,6 @@ import { TRACKS, type TrackDef } from './tracks';
 export interface P {
   x: number;
   y: number;
-}
-export interface Gate {
-  a: P;
-  b: P;
-  /** Direction of the way through it. */
-  tx: number;
-  ty: number;
-  /** Distance along the lap. */
-  s: number;
 }
 export interface Bolt extends P {
   /** Distance along the lap. */
@@ -31,7 +22,10 @@ export interface Track {
   tan: P[];
   step: number;
   length: number;
-  gates: Gate[];
+  /** The walls: how far from the middle, at every point, on the left and on the right... */
+  wall: { left: number[]; right: number[] };
+  /** ...and the same as closed lines to draw. */
+  fences: P[][];
   bolts: Bolt[];
   /** The bots' line: sideways offset from the middle at every point, and how it bends. */
   lane: number[];
@@ -40,6 +34,14 @@ export interface Track {
   box: { x: number; y: number; w: number; h: number };
 }
 
+/**
+ * How far along the line (points, each way) a car is looked for around its last place, and
+ * so the most it could ever gain in one move. Whatever is nearer to a farther stretch than
+ * this is behind a wall.
+ */
+const WINDOW = 16;
+/** Inside a hairpin the wall ends where cutting over the grass would skip more than this. */
+const FOLD = 8;
 /** Grass around the line, from its middle. */
 const MARGIN = 4.2;
 
@@ -103,56 +105,59 @@ export function buildTrack(def: TrackDef): Track {
     const d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     return { x: (b.x - a.x) / d, y: (b.y - a.y) / d };
   });
-  const half = (def.width * RACE_GATE_SPAN) / 2;
-  const near = Math.round(n * 0.045);
-  /** How much the road turns around this point (radians over about 3 units). */
-  const turnAt = (i: number) => {
-    const a = tan[(i - 4 + n) % n];
-    const b = tan[(i + 4 + n) % n];
-    return Math.acos(Math.min(1, a.x * b.x + a.y * b.y));
+  const half = def.width / 2;
+  // The walls: a strip of grass away, or half way to another stretch where one is close. So
+  // no way leads from one stretch to another, and a lap is simply the way driven.
+  const nearest = (x: number, y: number) => {
+    let i = 0;
+    let bd = Infinity;
+    pts.forEach((p, j) => {
+      const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+      if (d < bd) [bd, i] = [d, j];
+    });
+    return { i, d: Math.sqrt(bd) };
   };
-  // Which side of the road is the outside of the whole loop: going round there is never a
-  // shortcut, so a car that was carried wide out of a bend must not lose its lap for it.
-  const area = pts.reduce((sum, p, i) => {
-    const q = pts[(i + 1) % n];
-    return sum + p.x * q.y - q.x * p.y;
-  }, 0);
-  const out = area > 0 ? -1 : 1;
-  /** How far a gate reaches outward: to the end of the world, or to another stretch. */
-  const reach = (i: number) => {
-    let lat = half;
-    for (; lat < 8; lat += 0.25) {
-      const x = pts[i].x - tan[i].y * out * lat;
-      const y = pts[i].y + tan[i].x * out * lat;
-      let best = 0;
-      let bd = Infinity;
-      pts.forEach((p, j) => {
-        const d = (p.x - x) ** 2 + (p.y - y) ** 2;
-        if (d < bd) [bd, best] = [d, j];
+  const beside = (i: number, lat: number) => ({
+    x: pts[i].x - tan[i].y * lat,
+    y: pts[i].y + tan[i].x * lat,
+  });
+  const wallOn = (side: number) => {
+    const free = pts.map((_, i) => {
+      let lat = half + 0.1;
+      for (; lat < half + RACE_VERGE; lat += 0.05) {
+        const p = beside(i, side * (lat + 0.05));
+        const away = Math.abs(nearest(p.x, p.y).i - i);
+        if (Math.min(away, n - away) > FOLD) break;
+      }
+      return lat;
+    });
+    // Smooth, and never farther out than what is free.
+    const low = free.map((_, i) => {
+      let m = Infinity;
+      for (let k = -4; k <= 4; k++) m = Math.min(m, free[(i + k + n) % n]);
+      return m;
+    });
+    return low.map((_, i) => {
+      let sum = 0;
+      for (let k = -4; k <= 4; k++) sum += low[(i + k + n) % n];
+      return sum / 9;
+    });
+  };
+  const wall = { left: wallOn(-1), right: wallOn(1) };
+  // Inside a tight bend the line folds over itself: those points are not on the wall.
+  const fences = [wall.left, wall.right].map((far, k) => {
+    let line = far.flatMap((lat, i) => {
+      const p = beside(i, k ? lat : -lat);
+      return nearest(p.x, p.y).d > lat - 0.12 ? [p] : [];
+    });
+    // Round off the little kinks where points were left out.
+    for (let r = 0; r < 3; r++)
+      line = line.map((p, i) => {
+        const a = line[(i - 1 + line.length) % line.length];
+        const b = line[(i + 1) % line.length];
+        return { x: (a.x + 2 * p.x + b.x) / 4, y: (a.y + 2 * p.y + b.y) / 4 };
       });
-      const away = Math.abs(best - i);
-      if (Math.min(away, n - away) > n * 0.05) break;
-    }
-    return lat;
-  };
-  const gates = Array.from({ length: RACE_GATES }, (_, k): Gate => {
-    // Evenly spaced, but moved a little to where the road is straightest: in the middle of
-    // a hairpin a gate would stick out past the centre of the bend.
-    const even8 = Math.round((k * n) / RACE_GATES);
-    let i = even8;
-    if (k > 0)
-      for (let d = -near; d <= near; d++) if (turnAt(even8 + d) < turnAt(i) - 0.02) i = even8 + d;
-    i = (i + n) % n;
-    const p = pts[i];
-    const t = tan[i];
-    const [ha, hb] = out < 0 ? [reach(i), half] : [half, reach(i)];
-    return {
-      a: { x: p.x + t.y * ha, y: p.y - t.x * ha },
-      b: { x: p.x - t.y * hb, y: p.y + t.x * hb },
-      tx: t.x,
-      ty: t.y,
-      s: i * step,
-    };
+    return line;
   });
   const lane = racingLine(pts, tan, def.width / 2 - 0.75);
   const drive = pts.map((p, i) => ({ x: p.x - tan[i].y * lane[i], y: p.y + tan[i].x * lane[i] }));
@@ -183,7 +188,8 @@ export function buildTrack(def: TrackDef): Track {
     tan,
     step,
     length,
-    gates,
+    wall,
+    fences,
     bolts,
     lane,
     bend,
@@ -231,9 +237,9 @@ export function getTrack(id: string): Track {
 }
 
 /**
- * Where a point is on the track: the nearest point of the line (`near`: look only around
- * this index first, so a car next to another stretch of road stays on its own), the
- * distance along the lap and the offset to the right of the way.
+ * Where a point is on the track: the nearest point of the line (`near`: only around this
+ * index, so a car next to another stretch of road is always on its own), the distance along
+ * the lap and the offset to the right of the way.
  */
 export function locate(
   t: Track,
@@ -257,12 +263,7 @@ export function locate(
     }
     return { best, d: Math.sqrt(bd) };
   };
-  let hit = near === undefined ? search(0, n) : search(near - 20, 41);
-  // Carried far off its own stretch: it is on another one only once it stands on that road.
-  if (near !== undefined && hit.d > t.def.width * 1.2) {
-    const other = search(0, n);
-    if (other.d < t.def.width / 2) hit = other;
-  }
+  const hit = near === undefined ? search(0, n) : search(near - WINDOW, 2 * WINDOW + 1);
   const p = t.pts[hit.best];
   const g = t.tan[hit.best];
   const dx = x - p.x;
@@ -291,17 +292,6 @@ export function pointAt(t: Track, s: number, lat = 0): P & { dir: number } {
     y: t.pts[i].y + t.tan[i].x * lat,
     dir: Math.atan2(t.tan[i].y, t.tan[i].x),
   };
-}
-
-/** Does the segment p→q cross the gate, going the right way? */
-export function crosses(p: P, q: P, g: Gate): boolean {
-  if ((q.x - p.x) * g.tx + (q.y - p.y) * g.ty <= 0) return false;
-  const side = (a: P, b: P, c: P) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-  const p1 = side(g.a, g.b, p);
-  const q1 = side(g.a, g.b, q);
-  // A car that stops exactly on the line has not crossed it yet; it does on the next step.
-  if (p1 >= 0 === q1 >= 0) return false;
-  return side(p, q, g.a) >= 0 !== side(p, q, g.b) >= 0;
 }
 
 /** Everything wrong with a track, in words (empty: fine to race on). */

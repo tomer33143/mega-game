@@ -11,7 +11,6 @@ import {
   RACE_COAST,
   RACE_DEFAULT_COUNT,
   RACE_DISTANCE,
-  RACE_GATES,
   RACE_GRACE_SECONDS,
   RACE_GRASS,
   RACE_GRID_SECONDS,
@@ -21,6 +20,7 @@ import {
   RACE_TABLE_SECONDS,
   RACE_TOP,
   RACE_TURN,
+  RACE_WALL_DRAG,
   RACE_WIN_BONUS,
   RACE_WRONG_DEG,
 } from '@/lib/economy/config';
@@ -29,12 +29,13 @@ import {
   BTN_B,
   isAsleepInput,
   liveInput,
+  pointSegDist2,
   wrapAngle,
   type RtInput,
 } from '@/lib/minigames/core';
 import type { MiniHit, RaceMoment } from '@/lib/protocol/minigames';
 import { seededRng, shuffle } from '@/lib/random';
-import { crosses, getTrack, locate, pointAt, type Track } from './track';
+import { getTrack, locate, pointAt, type Track } from './track';
 import { TRACKS } from './tracks';
 
 /**
@@ -46,9 +47,9 @@ import { TRACKS } from './tracks';
  * `drive` takes the time to move, so the TV can also run it for the few milliseconds since
  * the last step and draw every car where it is right now (`predict`).
  *
- * Laps go through eight gates in order (`crosses`: the way of this step against the gate,
- * so nothing is jumped over). Driving back and forth over the finish gives nothing, and
- * whoever crosses the gates in order always gets the lap.
+ * There are no gates to miss. The walls (`keepIn`) let nobody from one stretch of road to
+ * another, so a lap is the way driven along the road: `track` adds up every step, back and
+ * forth over the finish comes to nothing, and no way of driving a lap can lose it.
  */
 
 export const DT = 1 / MINI_TICK_HZ;
@@ -72,12 +73,12 @@ export interface Car {
   fDone: number;
   /** Index of the nearest point of the track. */
   at: number;
-  nextGate: number;
   laps: number;
   progress: number;
   grass: boolean;
   wrongFor: number;
-  missed: boolean;
+  /** Rubbing along a wall. */
+  wall: boolean;
   asleep: boolean;
   finished: number | null;
   gained: number;
@@ -150,12 +151,11 @@ export function newRaceWorld(ids: string[], seed: number): RaceWorld {
           charges: 0,
           fDone: 0,
           at: 0,
-          nextGate: 1,
           laps: 0,
           progress: 0,
           grass: false,
           wrongFor: 0,
-          missed: false,
+          wall: false,
           asleep: false,
           finished: null,
           gained: 0,
@@ -192,12 +192,11 @@ function toGrid(w: RaceWorld, order: string[], at: number): RaceWorld {
       boost: 0,
       charges: 0,
       at: where.i,
-      nextGate: 1,
       laps: 0,
       progress: where.s - t.length,
       grass: false,
       wrongFor: 0,
-      missed: false,
+      wall: false,
       finished: null,
       gained: 0,
     };
@@ -250,7 +249,9 @@ export function turnRate(speed: number): number {
   return RACE_TURN.slow + (RACE_TURN.fast - RACE_TURN.slow) * k;
 }
 
-type Body = Pick<Car, 'x' | 'y' | 'dir' | 'speed' | 'steer' | 'boost' | 'grass'> & { at?: number };
+type Body = Pick<Car, 'x' | 'y' | 'dir' | 'speed' | 'steer' | 'boost' | 'grass' | 'wall'> & {
+  at?: number;
+};
 
 /** Where the car really heads: the wheel, pulled a little to the road when it is close. */
 function heading(c: Body, aim: number, t: Track): number {
@@ -262,7 +263,7 @@ function heading(c: Body, aim: number, t: Track): number {
   return far >= 1 ? aim : aim + off * RACE_ASSIST.pull * (1 - far * far);
 }
 
-/** Moves a car alone on the track for `dt` seconds: turn, speed, way (no gates or laps). */
+/** Moves a car alone on the track for `dt` seconds: turn, speed, way (no laps). */
 export function drive(c: Body, ctl: Controls, t: Track, dt = DT): void {
   let turning = 0;
   if (ctl.aim !== null && dt > 0) {
@@ -280,10 +281,24 @@ export function drive(c: Body, ctl: Controls, t: Track, dt = DT): void {
   else if (ctl.gas || boost)
     c.speed = Math.min(cap, c.speed + RACE_ACCEL * (boost ? RACE_BOOST.accel : 1) * dt);
   else c.speed = Math.max(0, c.speed - RACE_COAST * dt);
-  const b = t.box;
-  const r = RACE_CAR_RADIUS;
-  c.x = Math.min(b.x + b.w - r, Math.max(b.x + r, c.x + Math.cos(c.dir) * c.speed * dt));
-  c.y = Math.min(b.y + b.h - r, Math.max(b.y + r, c.y + Math.sin(c.dir) * c.speed * dt));
+  c.x += Math.cos(c.dir) * c.speed * dt;
+  c.y += Math.sin(c.dir) * c.speed * dt;
+  const into = keepIn(c, t);
+  c.wall = into > 0;
+  if (into > 0) c.speed *= Math.exp(-RACE_WALL_DRAG * into * dt);
+}
+
+/** Puts a car back inside the walls. Returns how straight it was pushing out, 0..1. */
+export function keepIn(c: Pick<Body, 'x' | 'y' | 'dir' | 'at'>, t: Track): number {
+  const here = locate(t, c.x, c.y, c.at);
+  const most = (here.lat < 0 ? t.wall.left : t.wall.right)[here.i] - RACE_CAR_RADIUS;
+  if (here.dist <= most) return 0;
+  const p = t.pts[here.i];
+  const ux = (c.x - p.x) / here.dist;
+  const uy = (c.y - p.y) / here.dist;
+  c.x = p.x + ux * most;
+  c.y = p.y + uy * most;
+  return Math.max(0.05, Math.cos(c.dir) * ux + Math.sin(c.dir) * uy);
 }
 
 /**
@@ -302,24 +317,16 @@ export function predict<C extends Body & { finished: number | null; asleep: bool
   return c;
 }
 
-/** Gates, laps, progress and the wrong way, after a car moved from (px, py). */
-export function track(c: Car, px: number, py: number, t: Track): void {
+/** The way driven, laps and the wrong way, after a car moved. */
+export function track(c: Car, t: Track): void {
   const here = locate(t, c.x, c.y, c.at);
   c.at = here.i;
-  // Off its own stretch it may still be on another one.
-  c.grass = here.dist > t.def.width / 2 && locate(t, c.x, c.y).dist > t.def.width / 2;
-  if (crosses({ x: px, y: py }, c, t.gates[c.nextGate])) {
-    if (c.nextGate === 0) c.laps += 1;
-    c.nextGate = (c.nextGate + 1) % RACE_GATES;
-  }
-  // The lap distance starts over at the line: which side of it we are on is in `nextGate`.
-  let s = here.s;
-  if (c.nextGate === 1 && s > t.length / 2) s -= t.length;
-  else if (c.nextGate === 0 && s < t.length / 2) s += t.length;
-  const goal = c.nextGate === 0 ? t.length : t.gates[c.nextGate].s;
-  // Past the next gate without crossing it: no progress until they go back for it.
-  c.missed = s > goal + 2.5;
-  c.progress = c.laps * t.length + Math.min(s, goal);
+  c.grass = here.dist > t.def.width / 2;
+  const L = t.length;
+  const was = ((c.progress % L) + L) % L;
+  const step = ((((here.s - was + L / 2) % L) + L) % L) - L / 2;
+  c.progress += step;
+  c.laps = Math.max(c.laps, Math.floor(c.progress / L + 1e-9));
   const g = t.tan[here.i];
   const off = Math.cos(c.dir) * g.x + Math.sin(c.dir) * g.y;
   c.wrongFor = off < Math.cos((RACE_WRONG_DEG * Math.PI) / 180) ? c.wrongFor + 1 : 0;
@@ -396,24 +403,28 @@ export function stepRace(
     if (c.boost > 0) c.boost -= 1;
   }
   bump(w, list, at);
-  // After the bumps: a car pushed over a gate has crossed it like any other.
   for (const c of list) {
-    const was = from.get(c.id)!;
-    if (c.finished === null) track(c, was.x, was.y, t);
+    if (c.finished !== null) continue;
+    keepIn(c, t);
+    track(c, t);
   }
 
-  // Bolts: fixed places, back after a while; a full store leaves them for others.
+  // Bolts: fixed places, back after a while. Whoever drives over one takes it, a full store
+  // too (nothing more, but the others wait): a bolt never stays lying under a car.
   w.bolts = w.bolts.map((left, i) => {
     if (left > 0) return left - 1;
     const b = t.bolts[i];
-    const by = list.find(
-      (c) =>
-        c.finished === null &&
-        c.charges < RACE_BOOST.max &&
-        Math.hypot(c.x - b.x, c.y - b.y) < RACE_BOLT_REACH,
-    );
+    // The whole way of this step counts, and the nearest car takes it.
+    let by: Car | null = null;
+    let best = RACE_BOLT_REACH * RACE_BOLT_REACH;
+    for (const c of list) {
+      if (c.finished !== null) continue;
+      const was = from.get(c.id)!;
+      const d = pointSegDist2(b.x, b.y, was.x, was.y, c.x, c.y);
+      if (d < best) [best, by] = [d, c];
+    }
     if (!by) return 0;
-    by.charges += 1;
+    by.charges = Math.min(RACE_BOOST.max, by.charges + 1);
     return ticks(RACE_BOLT_SECONDS);
   });
 
@@ -468,7 +479,6 @@ function cruise(c: Car, t: Track): void {
   c.brake = false;
   c.grass = false;
   c.wrongFor = 0;
-  c.missed = false;
   drive(c, cruising(c, t), t);
 }
 

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { RACE_BOOST, RACE_COAST, RACE_GATES, RACE_GRIP_LOSS, RACE_TOP } from '@/lib/economy/config';
+import {
+  RACE_BOLT_REACH,
+  RACE_BOOST,
+  RACE_CAR_RADIUS,
+  RACE_VERGE,
+  RACE_COAST,
+  RACE_GRIP_LOSS,
+  RACE_TOP,
+} from '@/lib/economy/config';
 import { BTN_A, BTN_B, STEP_MS, type RtInput } from '@/lib/minigames/core';
 import { seededRng } from '@/lib/random';
 import type { BotLevel } from '@/lib/bots/brain';
@@ -7,6 +15,7 @@ import { raceBot } from './bot';
 import {
   drawTracks,
   drive,
+  keepIn,
   lapsOf,
   newRaceWorld,
   predict,
@@ -19,7 +28,7 @@ import {
   type Car,
 } from './engine';
 import { raceModule, type RaceState } from './module';
-import { buildTrack, crosses, getTrack, pointAt, validateTrack } from './track';
+import { buildTrack, getTrack, locate, pointAt, validateTrack } from './track';
 import { TRACKS } from './tracks';
 
 const T0 = 1_700_000_000_000;
@@ -158,14 +167,22 @@ describe('driving', () => {
 
   it('gas goes, brake stops, neither rolls out, and a boost needs no gas', () => {
     const c = carOn('ring', 0);
-    go(c, null, { gas: true }, 40);
+    // Only the speed matters here: the car stays where it is, far from any wall.
+    const still = (car: Car, aim: null, pedals: Parameters<typeof go>[2], n: number) => {
+      const { x, y } = car;
+      for (let i = 0; i < n; i++) {
+        go(car, aim, pedals, 1);
+        Object.assign(car, { x, y });
+      }
+    };
+    still(c, null, { gas: true }, 40);
     expect(c.speed).toBeCloseTo(RACE_TOP, 1);
-    go(c, null, {}, 30);
+    still(c, null, {}, 30);
     expect(c.speed).toBeCloseTo(RACE_TOP - RACE_COAST, 1);
-    go(c, null, { gas: true, brake: true }, 15);
+    still(c, null, { gas: true, brake: true }, 15);
     expect(c.speed).toBe(0);
     c.boost = 30;
-    go(c, null, {}, 15);
+    still(c, null, {}, 15);
     expect(c.speed).toBeGreaterThan(10);
   });
 
@@ -215,115 +232,107 @@ describe('driving', () => {
   });
 });
 
-/** Follows the middle of the road at a fixed distance from it, whatever the physics say. */
+/** Follows the road at a fixed distance from its middle, whatever the physics say. */
 function rail(trackId: string, lat: number, laps: number) {
   const t = getTrack(trackId);
-  const c = carOn(trackId, t.length - 2, lat);
-  c.nextGate = 1;
-  let gates = 0;
-  const step = 0.6;
-  const n = Math.ceil((t.length * laps + 3) / step);
-  for (let i = 1; i <= n; i++) {
-    const p = pointAt(t, t.length - 2 + i * step, lat);
-    const [px, py, before] = [c.x, c.y, c.nextGate];
-    c.x = p.x;
-    c.y = p.y;
-    c.dir = p.dir;
-    track(c, px, py, t);
-    if (c.nextGate !== before) gates++;
+  const c = carOn(trackId, t.length - 2);
+  c.progress = -2;
+  for (let s = 0; s <= t.length * laps + 3; s += 0.6) {
+    const i = locate(t, pointAt(t, s - 2).x, pointAt(t, s - 2).y).i;
+    const most = (lat < 0 ? t.wall.left : t.wall.right)[i];
+    Object.assign(c, pointAt(t, t.length - 2 + s, Math.max(-most, Math.min(most, lat))));
+    keepIn(c, t);
+    track(c, t);
   }
-  return { c, gates };
+  return c;
 }
 
-describe('laps', () => {
+describe('laps and walls', () => {
   it('back and forth over the finish 50 times is no lap', () => {
     const t = getTrack('ring');
     const c = carOn('ring', t.length - 1);
+    c.progress = -1;
     for (let i = 0; i < 50; i++)
       for (const s of [1, t.length - 1]) {
-        const p = pointAt(t, s);
-        const [px, py] = [c.x, c.y];
-        c.x = p.x;
-        c.y = p.y;
-        track(c, px, py, t);
+        Object.assign(c, pointAt(t, s));
+        track(c, t);
       }
     expect(c.laps).toBe(0);
-    expect(c.progress).toBeLessThan(2);
+    expect(Math.abs(c.progress + 1)).toBeLessThan(0.5);
   });
 
-  it.each(TRACKS.map((t) => t.id))('%s: every clean lap counts, at every offset', (id) => {
-    const half = getTrack(id).def.width / 2;
-    // From grass to grass (the gates reach 0.8 of the width to each side).
-    for (const k of [-1.35, -1, -0.5, 0, 0.5, 1, 1.35]) {
-      const { c, gates } = rail(id, half * k, 2);
-      expect([k, c.laps, gates]).toEqual([k, 2, 2 * RACE_GATES]);
-      expect(c.missed).toBe(false);
-    }
+  it.each(TRACKS.map((t) => t.id))('%s: every lap counts, from wall to wall', (id) => {
+    for (const lat of [-9, -3, -2, -1, 0, 1, 2, 3, 9])
+      expect([lat, rail(id, lat, 2).laps]).toEqual([lat, 2]);
   });
 
-  it.each(TRACKS.map((t) => t.id))('%s: carried wide out of a bend, the lap still counts', (id) => {
+  it.each(TRACKS.map((t) => t.id))('%s: no way through a wall, however wildly one drives', (id) => {
     const t = getTrack(id);
-    for (const g of t.gates) {
-      // The end of the gate outside the loop is well past the grass at its side.
-      const far = [g.a, g.b].map((e) =>
-        Math.hypot(e.x - pointAt(t, g.s).x, e.y - pointAt(t, g.s).y),
-      );
-      expect(Math.max(...far)).toBeGreaterThanOrEqual(t.def.width * 0.8 - 0.01);
+    const rng = seededRng(5);
+    let far = 0;
+    let jump = 0;
+    let out = 0;
+    for (let k = 0; k < 12; k++) {
+      const c = carOn(id, rng() * t.length);
+      c.progress = locate(t, c.x, c.y).s;
+      let aim = c.dir;
+      for (let i = 0; i < 900; i++) {
+        if (i % 25 === 0) aim = rng() * Math.PI * 2;
+        if (i % 90 === 0) c.boost = 45;
+        const was = c.progress;
+        drive(c, { aim, gas: true, brake: false }, t);
+        track(c, t);
+        // The nearest road of all is its own: it never got to another stretch.
+        const gap = Math.abs(locate(t, c.x, c.y).i - c.at);
+        far = Math.max(far, Math.min(gap, t.pts.length - gap));
+        jump = Math.max(jump, Math.abs(c.progress - was));
+        out = Math.max(out, locate(t, c.x, c.y, c.at).dist - t.def.width / 2);
+      }
     }
-    const wide = t.gates.filter((g) =>
-      [g.a, g.b].some((e) => Math.hypot(e.x - pointAt(t, g.s).x, e.y - pointAt(t, g.s).y) > 5),
-    );
-    expect(wide.length).toBeGreaterThanOrEqual(3);
+    expect(far).toBeLessThanOrEqual(16);
+    expect(jump).toBeLessThan(5);
+    expect(out).toBeLessThan(RACE_VERGE);
   });
 
-  it('a car pushed over a gate by a bump has crossed it', () => {
+  it('a wall slows, and more so head on; along it one still gets on', () => {
     const t = getTrack('ring');
-    const g = t.gates[2];
-    let w: RaceWorld = { ...startRaceWorld(newRaceWorld(['a', 'b'], 1), T0), moment: 'race' };
-    w = { ...w, tracks: ['ring', ...w.tracks.slice(1)], bolts: t.bolts.map(() => 0) };
-    const put = (id: string, s: number): Car => {
-      const p = pointAt(t, s);
-      const at = Math.round(s / t.step);
-      return { ...w.cars[id], x: p.x, y: p.y, dir: p.dir, at, nextGate: 2, speed: 0 };
+    const run = (off: number) => {
+      const c = carOn('ring', 2, t.wall.right[5] - RACE_CAR_RADIUS);
+      c.speed = 10;
+      const s = locate(t, c.x, c.y).s;
+      for (let i = 0; i < 15; i++) {
+        c.dir = pointAt(t, locate(t, c.x, c.y).s).dir + off;
+        drive(c, { aim: null, gas: true, brake: false }, t);
+      }
+      expect(c.wall).toBe(true);
+      return locate(t, c.x, c.y).s - s;
     };
-    w = { ...w, cars: { a: put('a', g.s - 0.8), b: put('b', g.s - 0.4) } };
-    for (let i = 1; i < 4; i++) w = stepRace(w, {}, T0 + i * STEP_MS, T0);
-    const past = (c: Car) => (c.x - pointAt(t, g.s).x) * g.tx + (c.y - pointAt(t, g.s).y) * g.ty;
-    for (const c of Object.values(w.cars)) expect(c.nextGate).toBe(past(c) > 0 ? 3 : 2);
+    expect(run(0.3)).toBeGreaterThan(2);
+    expect(run(0.3)).toBeGreaterThan(run(1.2) * 1.5);
   });
 
-  it('a shortcut that skips a gate is not a lap, and gives no progress', () => {
-    const t = getTrack('ring');
-    const c = carOn('ring', t.length - 1);
-    const go = (s: number) => {
-      const p = pointAt(t, s);
-      const [px, py] = [c.x, c.y];
-      c.x = p.x;
-      c.y = p.y;
-      c.at = Math.round(s / t.step) % t.pts.length;
-      track(c, px, py, t);
-    };
-    for (let s = 0; s < t.length * 0.3; s += 0.5) go(s);
-    expect(c.nextGate).toBe(3);
-    // Straight over the infield to the other side.
-    const at = c.progress;
-    go(t.length * 0.7);
-    go(t.length * 0.72);
-    expect(c.missed).toBe(true);
-    expect(c.nextGate).toBeLessThanOrEqual(4);
-    expect(c.progress).toBeLessThan(t.gates[4].s + 0.01);
-    expect(c.progress).toBeGreaterThanOrEqual(at);
-    for (let s = t.length * 0.72; s < t.length + 3; s += 0.5) go(s % t.length);
-    expect(c.laps).toBe(0);
-  });
-
-  it('a gate only counts forward', () => {
-    const g = getTrack('ring').gates[2];
-    const mid = { x: (g.a.x + g.b.x) / 2, y: (g.a.y + g.b.y) / 2 };
-    const p = { x: mid.x - g.tx, y: mid.y - g.ty };
-    const q = { x: mid.x + g.tx, y: mid.y + g.ty };
-    expect(crosses(p, q, g)).toBe(true);
-    expect(crosses(q, p, g)).toBe(false);
+  it.each(TRACKS.map((t) => t.id))('%s: every bolt can be taken, with a full store too', (id) => {
+    const t = getTrack(id);
+    t.bolts.forEach((b, i) => {
+      for (const side of [-1.3, -0.7, 0, 0.7, 1.3])
+        for (const speed of [3, 12, 20])
+          for (const charges of [0, RACE_BOOST.max]) {
+            let w: RaceWorld = { ...startRaceWorld(newRaceWorld(['a'], 1), T0), moment: 'race' };
+            w = { ...w, tracks: [id, ...w.tracks], bolts: t.bolts.map(() => 0) };
+            // One step that passes beside the bolt at this distance, any speed.
+            const way = pointAt(t, b.s, 0).dir;
+            const x = b.x - Math.sin(way) * side - (Math.cos(way) * speed) / 60;
+            const y = b.y + Math.cos(way) * side - (Math.sin(way) * speed) / 60;
+            const at = locate(t, b.x, b.y).i;
+            w = { ...w, cars: { a: { ...w.cars.a, x, y, dir: way, at, speed, charges } } };
+            w = stepRace(w, {}, T0 + STEP_MS, T0);
+            // Out there may be a wall: then it cannot pass that far out at all.
+            if (Math.abs(b.lat + side) > t.def.width / 2 + 0.3) continue;
+            expect([i, side, speed, w.bolts[i] > 0]).toEqual([i, side, speed, true]);
+            expect(w.cars.a.charges).toBe(Math.min(RACE_BOOST.max, charges + 1));
+          }
+    });
+    expect(RACE_BOLT_REACH).toBeGreaterThan(1.3);
   });
 });
 

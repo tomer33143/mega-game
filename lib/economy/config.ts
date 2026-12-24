@@ -808,13 +808,15 @@ export const RACE_GRASS = 0.55;
 /** A boost raises the ceiling, not the speed: in a bend the grip still eats it. */
 export const RACE_BOOST = { factor: 1.6, seconds: 1.5, accel: 2.5, max: 3 } as const;
 export const RACE_BOLT_SECONDS = 8;
-export const RACE_BOLT_REACH = 1;
+/** From the middle of the bolt: a little more than car and bolt look on the screen. */
+export const RACE_BOLT_REACH = 1.45;
 export const RACE_CAR_RADIUS = 0.42;
 /** What a bump leaves of both cars' speed. */
 export const RACE_BUMP_KEEP = 0.9;
-export const RACE_GATES = 8;
-/** A gate reaches onto the grass: this many times the track's width. */
-export const RACE_GATE_SPAN = 1.6;
+/** Grass between the road and the wall on both sides (less where two roads are close). */
+export const RACE_VERGE = 1.5;
+/** How fast a car that pushes straight into a wall loses its speed (share per second). */
+export const RACE_WALL_DRAG = 4;
 /** Facing this far off the track's direction is the wrong way. */
 export const RACE_WRONG_DEG = 120;
 /** Rows of the live table swap only when the gap is this big for this long. */

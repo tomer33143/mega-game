@@ -379,8 +379,8 @@ export const GAME_RULES: Readonly<Record<GameId, RuleSheet>> = {
         art: Art.raceBoost,
       },
       {
-        title: 'הדשא מאט',
-        text: 'יורדים מהכביש? חצי מהירות, בלי נזק. קיצור דרך שמדלג על שער לא נספר, והמסך יראה חץ לחזור.',
+        title: 'דשא וקירות',
+        text: 'יורדים לדשא? חצי מהירות. לאורך כל המסלול יש קירות: אי אפשר לצאת או לקצר, רק להשתפשף ולהאט.',
         art: Art.raceGrass,
       },
       {
