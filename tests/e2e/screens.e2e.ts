@@ -172,6 +172,8 @@ function snapshots(): Shot[] {
     'perfect_stop',
     'pong',
     'capture_flag',
+    'double',
+    'town',
   ];
   games.forEach((game, gi) => {
     const { history } = playEvening(ids, 1, 101 + gi, {
@@ -255,6 +257,10 @@ function snapshots(): Shot[] {
   if (pal) shots.push({ name: 'liar:palifico', evening: pal, ids: ids.slice(0, 6) });
   // Stage 8, the card games' big moments: a יניב reveal, the black queen, a צ'יט call.
   const len = (list: unknown) => (list as unknown[]).length;
+  const splitTo = (g: Record<string, unknown>, saved: boolean) => {
+    const m = g.morning as { victim: string | null; saved: boolean; split: boolean } | null;
+    return !!m?.victim && m.split && m.saved === saved;
+  };
   const moment = (g: Record<string, unknown>) => (g.world as { moment?: string }).moment;
   const moments: Array<[GameId, string, (g: Record<string, unknown>) => boolean]> = [
     ['yaniv', 'yaniv:reveal', (g) => g.stage === 'reveal'],
@@ -317,6 +323,52 @@ function snapshots(): Shot[] {
     ['perfect_stop', 'stop:wait', (g) => g.stage === 'wait'],
     ['perfect_stop', 'stop:reveal', (g) => g.stage === 'reveal'],
     ['perfect_stop', 'stop:over', (g) => g.stage === 'over'],
+    ['double', 'double:setup', (g) => g.stage === 'setup'],
+    ['double', 'double:count', (g) => g.stage === 'count'],
+    ['double', 'double:play', (g) => g.stage === 'play' && (g.round as number) > 3],
+    [
+      'double',
+      'double:locked',
+      (g) => g.stage === 'play' && !!(g.locked as Record<string, number>).p1,
+    ],
+    [
+      'double',
+      'double:taken',
+      (g) => g.stage === 'taken' && (g.last as { by?: string } | null)?.by === 'p1',
+    ],
+    ['double', 'double:over', (g) => g.stage === 'over'],
+    ['town', 'town:setup', (g) => g.stage === 'setup'],
+    ['town', 'town:look', (g) => g.stage === 'dealing' && !!g.dealt],
+    ['town', 'town:night', (g) => g.stage === 'night'],
+    ['town', 'town:kill', (g) => g.stage === 'night' && (g.killers as string[]).includes('p1')],
+    ['town', 'town:guard', (g) => g.stage === 'night' && g.cop === 'p1'],
+    [
+      'town',
+      'town:mate',
+      (g) =>
+        g.stage === 'night' &&
+        (g.killers as string[]).includes('p1') &&
+        !!g.suggestion &&
+        g.suggester !== 'p1' &&
+        !('p1' in (g.picks as object)),
+    ],
+    ['town', 'town:out', (g) => g.stage === 'talk' && (g.out as string[]).includes('p1')],
+    [
+      'town',
+      'town:quiet',
+      (g) => g.stage === 'morning' && !(g.morning as { victim: unknown }).victim,
+    ],
+    ['town', 'town:dead', (g) => splitTo(g, false)],
+    ['town', 'town:saved', (g) => splitTo(g, true)],
+    ['town', 'town:talk', (g) => g.stage === 'talk'],
+    [
+      'town',
+      'town:vote',
+      (g) => g.stage === 'voting' && !!len(Object.keys((g.vote as { ballots: object }).ballots)),
+    ],
+    ['town', 'town:lines', (g) => g.stage === 'reveal'],
+    ['town', 'town:flip', (g) => (g.closed as { step?: number } | null)?.step === 2],
+    ['town', 'town:over', (g) => g.stage === 'over'],
     ['pong', 'pong:ready', (g) => g.phase === 'ready'],
     ['pong', 'pong:play', (g) => g.phase === 'play' && moment(g) === 'play'],
     ['pong', 'pong:final', (g) => g.phase === 'play' && moment(g) === 'final'],
@@ -384,12 +436,17 @@ function snapshots(): Shot[] {
     }),
   ];
   moments.forEach(([game, name, test], i) => {
-    const at = playEvening(ids.slice(0, 6), 1, 808 + i, {
-      config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
-      vote: () => game,
-    }).history.find(
-      (s) => s.phase === 'playing' && test((s.game ?? {}) as Record<string, unknown>),
-    );
+    // Two killers need more people.
+    const some = ids.slice(0, name === 'town:mate' ? 8 : 6);
+    let at: EveningState | undefined;
+    // Stage 19: some moments need a certain role or luck, so a few games are tried.
+    for (let k = 0; !at && k < (game === 'double' || game === 'town' ? 25 : 1); k++)
+      at = playEvening(some, 1, 808 + i + k * 100, {
+        config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
+        vote: () => game,
+      }).history.find(
+        (s) => s.phase === 'playing' && test((s.game ?? {}) as Record<string, unknown>),
+      );
     if (!at) return;
     // A short moment (a sign, a reveal) stays on screen for the shot.
     const g = at.game as { kind?: string; stageEndsAt?: number | null; endsAt?: number } | null;
@@ -403,7 +460,7 @@ function snapshots(): Shot[] {
             game: { ...g, ...rounds, [key]: g[key]! + 120_000 } as unknown as typeof at.game,
           }
         : at;
-    shots.push({ name, evening: hold, ids: ids.slice(0, 6) });
+    shots.push({ name, evening: hold, ids: some });
     if (name === 'president:out') {
       const p = hold.game as unknown as { cut: object };
       const game = { ...p, cut: { ...p.cut, how: 'quad' } } as unknown as typeof at.game;

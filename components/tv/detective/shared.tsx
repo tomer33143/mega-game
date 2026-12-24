@@ -142,7 +142,17 @@ export function CountdownTv({
 }
 
 /** Who already voted. Never for whom, and never how many votes anyone has. */
-export function VotePanel({ vote, byId, title }: { vote: PublicVote; byId: ById; title: string }) {
+export function VotePanel({
+  vote,
+  byId,
+  title,
+  sub = 'מתווכחים כמה שרוצים, ומצביעים בטלפון. אין טיימר',
+}: {
+  vote: PublicVote;
+  byId: ById;
+  title: string;
+  sub?: string;
+}) {
   const count = vote.voted.length;
   const last = useRef(count);
   useEffect(() => {
@@ -160,11 +170,7 @@ export function VotePanel({ vote, byId, title }: { vote: PublicVote; byId: ById;
           ))}
         </div>
       )}
-      <p className={styles.sub}>
-        {vote.runoff
-          ? 'גם מי שבתיקו מצביע/ה, אבל לא לעצמו/ה'
-          : 'מתווכחים כמה שרוצים, ומצביעים בטלפון. אין טיימר'}
-      </p>
+      <p className={styles.sub}>{vote.runoff ? 'גם מי שבתיקו מצביע/ה, אבל לא לעצמו/ה' : sub}</p>
       <ul className={styles.voters}>
         {vote.voters.map((id) => (
           <li key={id} data-done={vote.voted.includes(id) ? '' : undefined}>

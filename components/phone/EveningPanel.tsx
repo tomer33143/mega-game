@@ -34,6 +34,8 @@ import { CluePhone } from './CluePhone';
 import { TriplesPhone } from './TriplesPhone';
 import { MemoryPhone } from './MemoryPhone';
 import { StopPhone } from './StopPhone';
+import { DoublePhone } from './DoublePhone';
+import { TownPhone } from './detective/TownPhone';
 import { ImpostorPhone } from './detective/ImpostorPhone';
 import { QuestionsPhone } from './detective/QuestionsPhone';
 import { AimPhone } from './aim/AimPhone';
@@ -48,6 +50,9 @@ import type {
   PrivateClueState,
   PrivateSketchState,
   PublicSketchState,
+  PublicDoubleState,
+  PrivateTownState,
+  PublicTownState,
   RtcAnswerMessage,
   PrivateGrabState,
   PrivateLiarState,
@@ -617,6 +622,27 @@ function PureGamePanel({
         meId={meId}
         view={evening.game.view as PublicStopState}
         me={gamePrivate?.kind === 'perfect_stop' ? (gamePrivate.view as PrivateStopState) : null}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'double') {
+    return (
+      <DoublePhone
+        meId={meId}
+        view={evening.game.view as PublicDoubleState}
+        players={players}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'town') {
+    return (
+      <TownPhone
+        meId={meId}
+        view={evening.game.view as PublicTownState}
+        me={gamePrivate?.kind === 'town' ? (gamePrivate.view as PrivateTownState) : null}
+        players={players}
         onAction={onAction}
       />
     );

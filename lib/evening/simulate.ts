@@ -45,6 +45,10 @@ import type { SketchState } from '@/lib/games/sketch/module';
 import type { AimState } from '@/lib/games/aim/round';
 import { COLS, ROWS } from '@/lib/games/aim/colour';
 import type { MemoryState } from '@/lib/games/memory/module';
+import { cardSymbols, shared } from '@/lib/games/double/deck';
+import type { DoubleState } from '@/lib/games/double/module';
+import { townOptions, type TownState } from '@/lib/games/town/module';
+import { DOUBLE_DECKS } from '@/lib/economy/config';
 import type { StopState } from '@/lib/games/stop/module';
 import { HOST_ID } from '@/lib/games/roles/stage';
 import { checkBalance } from '@/lib/economy';
@@ -96,7 +100,12 @@ export type GameBot = (
   rng: Rng,
   isConnected: (id: string) => boolean,
   wallets?: Readonly<Record<string, number>>,
-) => Array<{ playerId: string; action: unknown }>;
+) => Array<{
+  playerId: string;
+  action: unknown;
+  /** The host time to wait for before doing it. */
+  at?: number;
+}>;
 
 const BOTS: Record<string, GameBot> = {};
 
@@ -383,6 +392,56 @@ registerBot('perfect_stop', (game, rng, isConnected) => {
   const id = g.playerIds.find((p) => !(p in g.presses) && isConnected(p));
   if (!id || rng() < 0.1) return [];
   return [{ playerId: id, action: { type: 'stop', round: g.round, t: null } }];
+});
+
+// דאבל: the host picks a deck; someone touches a symbol, not always the right one.
+registerBot('double', (game, rng, isConnected) => {
+  const g = game as DoubleState;
+  if (g.stage === 'setup') return [{ playerId: HOST_ID, action: { type: 'deck', deck: 'short' } }];
+  if (g.stage !== 'play' || g.windowEndsAt !== null || g.center === null || rng() < 0.05) return [];
+  const free = (g.tiebreak ?? g.playerIds).filter((id) => isConnected(id));
+  const id = free[Math.floor(rng() * free.length)];
+  if (!id) return [];
+  const { order } = DOUBLE_DECKS[g.deck];
+  const symbol =
+    rng() < 0.1
+      ? cardSymbols(order, g.symbols, g.hands[id])[0]
+      : shared(order, g.symbols, g.hands[id], g.center);
+  const at = Math.max(g.openAt + 500 + rng() * 3000, g.locked[id] ?? 0);
+  return [{ playerId: id, action: { type: 'tap', round: g.round, symbol, t: null }, at }];
+});
+
+// עיירה: everybody picks somebody at random, killers mostly agree, and most people vote.
+registerBot('town', (game, rng, isConnected) => {
+  const g = game as TownState;
+  if (g.stage === 'setup') {
+    const options = townOptions(g.playerIds.length);
+    const count = options[Math.floor(rng() * options.length)];
+    return [{ playerId: HOST_ID, action: { type: 'deal', count } }];
+  }
+  if (g.vote) return randomVotes(g.vote, rng, isConnected);
+  if (g.stage !== 'night') return [];
+  const alive = g.playerIds.filter((id) => !g.out.includes(id));
+  const id = alive.find(
+    (p) =>
+      isConnected(p) &&
+      !(p in g.picks) &&
+      (!g.killers.includes(p) || !g.suggester || (g.suggester === p) === (g.suggestion === null)),
+  );
+  if (!id) return [];
+  const killer = g.killers.includes(id);
+  if (killer && g.suggestion)
+    return [
+      {
+        playerId: id,
+        action: { type: 'answer', night: g.night, target: g.suggestion, yes: rng() < 0.7 },
+      },
+    ];
+  const free = alive.filter((p) =>
+    killer ? !g.killers.includes(p) : id === g.cop ? p !== g.guarded : p !== id,
+  );
+  const target = free[Math.floor(rng() * free.length)];
+  return [{ playerId: id, action: { type: 'pick', night: g.night, target } }];
 });
 
 // זיכרון: the host picks a small board; then random cards, sometimes nobody plays in time.
@@ -762,13 +821,14 @@ export function playEvening(
         return `${x?.stage}:${x?.round}:${x?.hand}`;
       };
       const at = moment(s.game);
-      for (const { playerId, action } of BOTS[s.game.kind](
+      for (const { playerId, action, at: when } of BOTS[s.game.kind](
         s.game,
         actRng,
         isConnected,
         s.economy.wallets,
       )) {
         if (s.phase !== 'playing' || moment(s.game) !== at) break;
+        now = Math.max(now, when ?? now);
         s = gameAction(s, playerId, action, now, rng, isConnected);
         acted = true;
         check();

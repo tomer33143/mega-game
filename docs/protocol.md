@@ -247,6 +247,11 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **הדרך:** קישור WebRTC אמין משלו (`RTC_OFFER` עם `use: 'remote'`, כדי לא לסגור את הקישור של המשחק): `['r', op, …]`, והטלוויזיה מחזירה `['t', שם הכפתור המסומן]`. בלי קישור: `REMOTE_CONTROL` (שחקן → מארח) עם `{playerId, token, ops}`, העכבר עד 10 פעמים בשנייה.
 - **אבטחה:** המארח בודק token וגם שהשולח/ת הוא/היא המנהל/ת עכשיו, ומסנן כל פקודה לא מוכרת (`cleanOps`).
 
+## 8.12 שלב 19: דאבל ועיירה
+
+- **דאבל** (`lib/protocol/double.ts`): `{type:'tap', round, symbol, t}` (`t` = זמן הלחיצה בשעון המארח, או `null`), ומ-`HOST_ID` `{type:'deck', deck:'full'|'short'}`. הקלף שבאמצע (`center`) מגיע רק כשהוא נפתח. פרטי: `lockedUntil`, `found`. קודים: `TOO_LATE`, `LOCKED`, `TOO_SOON`, `ALREADY`.
+- **עיירה** (`lib/protocol/town.ts`): `{type:'seen'}`, `{type:'pick', night, target}`, `{type:'answer', night, target, yes}`, `{type:'vote', target}`, אותן הודעות לכל התפקידים. מ-`HOST_ID`: `{type:'deal', count}`, `{type:'more'}`, `{type:'vote'}`. התפקיד והבחירות רק ב-`PrivateTownState`; `result` עם התפקידים רק ב-`over`.
+
 ## 9. מראה השחקן
 
 - **`JOIN_REQUEST.avatar`** — אימוג'י מהקטלוג (`lib/avatar`) או דמות בנויה `c:<גוף>-<עיניים>-<פה>-<ראש>` (כל חלק 0–7). ערך אחר נזרק, והמארח בוחר אווטאר פנוי.

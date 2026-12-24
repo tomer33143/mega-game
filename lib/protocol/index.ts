@@ -681,6 +681,8 @@ export * from './minigames';
 export * from './impostor';
 export * from './memory';
 export * from './stop';
+export * from './double';
+export * from './town';
 export * from './sketch';
 export * from './remote';
 export * from './aim';

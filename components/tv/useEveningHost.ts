@@ -265,6 +265,21 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     return () => clearInterval(timer);
   }, [commit, isConnected]);
 
+  // Stage 19, דאבל: the 200 ms in which an earlier touch may still arrive end on time, not
+  // with the next tick.
+  const windowEndsAt =
+    evening.phase === 'playing' && !evening.paused && evening.currentGame === 'double'
+      ? ((evening.game as { windowEndsAt?: number | null } | null)?.windowEndsAt ?? null)
+      : null;
+  useEffect(() => {
+    if (windowEndsAt === null) return;
+    const t = setTimeout(
+      () => commit((s) => tick(s, Date.now(), { rng: cryptoRandom, isConnected })),
+      Math.max(0, windowEndsAt - Date.now()) + 2,
+    );
+    return () => clearTimeout(t);
+  }, [windowEndsAt, commit, isConnected]);
+
   // --- Stage 11: realtime mini games -------------------------------------------
   // The world advances 30 times a second here, on its own timer, straight into the
   // ref (no React render, broadcast or backup per tick). The arena's canvas reads

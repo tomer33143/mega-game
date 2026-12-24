@@ -41,7 +41,8 @@ export type GameId =
   | 'colour_cue'
   | 'sketch'
   | 'poker'
-  | 'mafia';
+  | 'double'
+  | 'town';
 
 export interface GameDefinition {
   id: GameId;
@@ -219,15 +220,17 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     minPlayers: 3,
     blurb: 'אחד/ת מצייר/ת בטלפון, וכולם ממהרים לכתוב מה זה',
   },
-  mafia: {
-    id: 'mafia',
-    name: 'מאפיה',
-    emoji: '🔪',
-    kind: 'ranked',
-    category: 'trivia',
-    available: false,
+  // Stage 19: secret killers, a cop, and a vote every day (lib/games/town/).
+  town: {
+    id: 'town',
+    name: 'עיירה',
+    emoji: '🏘️',
+    kind: 'prize',
+    category: 'detective',
+    available: true,
     minPlayers: 5,
-    blurb: '',
+    blurb: 'רוצחים מסתתרים בעיירה, ושוטר אחד מנסה להציל',
+    botsSupported: false,
   },
   crash: {
     id: 'crash',
@@ -294,6 +297,17 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 2,
     blurb: 'הופכים שני קלפים. זוג? לוקחים ומשחקים שוב',
+  },
+  // Stage 19: any two cards share exactly one symbol.
+  double: {
+    id: 'double',
+    name: 'דאבל',
+    emoji: '👯',
+    kind: 'prize',
+    category: 'board',
+    available: true,
+    minPlayers: 2,
+    blurb: 'לכל שני קלפים סמל אחד משותף. מי רואה אותו ראשון?',
   },
   // Stage 11: realtime mini games, a joystick on the phone and the arena on the TV.
   snake: {

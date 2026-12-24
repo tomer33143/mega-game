@@ -977,3 +977,58 @@ export const SKETCH_RESEND_MS = 2500;
 export const SKETCH_MAX_POINTS = 12_000;
 /** How often each level comes up. */
 export const SKETCH_LEVELS = { 1: 0.45, 2: 0.37, 3: 0.18 } as const;
+
+// --- Stage 19: דאבל (docs/board-games.md) --------------------------------------------------
+/** The decks: cards of the plane of this order (7: 57 cards of 8 symbols, 5: 31 of 6). */
+export const DOUBLE_DECKS = {
+  full: { order: 7, prize: 200, minutes: 5 },
+  short: { order: 5, prize: 120, minutes: 3 },
+} as const;
+/** Nobody picked a deck: the full one starts after this. */
+export const DOUBLE_SETUP_SECONDS = 60;
+/** Every phone has its card; 3-2-1, and the middle card opens. */
+export const DOUBLE_COUNT_SECONDS = 4;
+/** After the first right touch arrives, an earlier touch may still come in for this long. */
+export const DOUBLE_WINDOW_MS = 200;
+/** A touch may claim to be this much older than its arrival; more, and the arrival counts. */
+export const DOUBLE_TRUST_MS = 1500;
+/** Nobody reads a card this fast: such a touch was meant for the card before. */
+export const DOUBLE_GRACE_MS = 350;
+export const DOUBLE_LOCK_SECONDS = 5;
+/** The shared symbol shines and the card flies to whoever took it. */
+export const DOUBLE_TAKEN_SECONDS = 1.9;
+/** Nobody found it: another card. */
+export const DOUBLE_CARD_SECONDS = 60;
+export const DOUBLE_OVER_SECONDS = 10;
+/** A bot finds the symbol after 2–6 seconds: this range by level, inside it by its nature. */
+export const BOT_DOUBLE_SECONDS = { easy: [3.6, 6], normal: [2.8, 5], shark: [2, 3.8] } as const;
+export const BOT_DOUBLE_MISTAKE = 0.1;
+
+// --- Stage 19: עיירה (docs/role-games.md) ---------------------------------------------------
+export const TOWN_PRIZE_PER_PLAYER = 200;
+/** What the killers' side gets of the prize when it wins (the rest is never minted). */
+export const TOWN_KILLERS_SHARE = 0.4;
+/** Two killers may be picked from this many players, and are recommended from this many. */
+export const TOWN_TWO_KILLERS = { from: 7, recommended: 9 } as const;
+export const TOWN_COUNTDOWN_SECONDS = 4;
+export const TOWN_LOOK_SECONDS = 25;
+/** A night lasts at least and at most this long, whoever is awake in it. */
+export const TOWN_NIGHT_MIN_SECONDS = 12;
+export const TOWN_NIGHT_SECONDS = 45;
+/** The killer who should suggest is asleep: the other one suggests after this. */
+export const TOWN_ASLEEP_KILLER_SECONDS = 6;
+/** The morning: when the scene splits into death or rescue, and when it ends. */
+export const TOWN_SCENE_SPLIT_SECONDS = 4;
+export const TOWN_SCENE_SECONDS = 9.5;
+export const TOWN_QUIET_MORNING_SECONDS = 5;
+export const TOWN_TALK_SECONDS = 30;
+export const TOWN_TALK_MORE_SECONDS = 30;
+export const TOWN_VOTE_SECONDS = 45;
+/** After a vote: the lines, then who is out, then what they were; and when it ends. */
+export const TOWN_REVEAL_STEPS_SECONDS = [4, 6] as const;
+export const TOWN_REVEAL_SECONDS = 10;
+/** The same screen when it was a tie. */
+export const TOWN_TIE_SECONDS = 6;
+/** A phone that is gone this long leaves the town, as if voted out. */
+export const TOWN_GONE_SECONDS = 90;
+export const TOWN_OVER_SECONDS = 25;

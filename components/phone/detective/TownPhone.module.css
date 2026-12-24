@@ -1,0 +1,43 @@
+/* Stage 19: the night is one screen for every role. Nothing here may depend on who I am. */
+.line {
+  margin: 0;
+  min-height: 1.5em;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.ask {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+.ask h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+.face {
+  font-size: 5rem;
+  line-height: 1.1;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+}
+.two button {
+  min-height: 72px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #6d7cc4, #3c4888);
+  box-shadow: var(--bevel);
+  color: #fff;
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 900;
+}

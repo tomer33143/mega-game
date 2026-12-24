@@ -9,6 +9,9 @@ import { cellName, cellOf, GRID } from '@/lib/games/aim/colour';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { TriplesCard } from '@/components/triples/TriplesCard';
 import { MemoryCard } from '@/components/memory/Card';
+import { DoubleCard } from '@/components/double/DoubleCard';
+import { cardSymbols, shared } from '@/lib/games/double/deck';
+import { TownArt } from '@/components/tv/town/TownArt';
 import styles from './Rules.module.css';
 
 /**
@@ -20,7 +23,46 @@ const Chip = ({ color = '#1f6fe0', delay = 0 }: { color?: string; delay?: number
   <i className={styles.chip} style={{ background: color, animationDelay: `${delay}s` }} />
 );
 
+/** Two real cards of the short deck of דאבל, and the symbol they share. */
+const DOUBLE_IDS = Array.from(
+  { length: 31 },
+  (_, i) => `MEM-${String(i * 4 + 2).padStart(3, '0')}`,
+);
+const PAIR = shared(5, DOUBLE_IDS, 3, 17);
+const pairOf = (mark: string | null, bad = false) => (
+  <div className={styles.pairRow}>
+    <DoubleCard order={5} symbols={DOUBLE_IDS} card={3} mark={bad ? null : mark} />
+    <DoubleCard order={5} symbols={DOUBLE_IDS} card={17} mark={mark} tone={bad ? 'bad' : 'good'} />
+  </div>
+);
+
 export const Art = {
+  // --- stage 19 ---------------------------------------------------------------------
+  doubleCards: () => pairOf(null),
+  doubleMatch: () => pairOf(PAIR),
+  doubleLock() {
+    const wrong = cardSymbols(5, DOUBLE_IDS, 17).find((x) => x !== PAIR)!;
+    return (
+      <div className={styles.artCenter}>
+        {pairOf(wrong, true)}
+        <b className={styles.lockNumber}>5</b>
+      </div>
+    );
+  },
+  townRoles() {
+    return (
+      <div className={styles.secretRow}>
+        {['תושב/ת', 'רוצח/ת', 'שוטר/ת'].map((w, i) => (
+          <span key={w} data-red={i === 1 ? '' : undefined}>
+            {w}
+          </span>
+        ))}
+      </div>
+    );
+  },
+  townNight: () => <TownArt />,
+  townMorning: () => <TownArt scene="storm" />,
+
   icon: (id: string) =>
     function IconArt() {
       return (

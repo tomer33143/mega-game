@@ -125,6 +125,8 @@ const GAMES: GameId[] = [
   'wavelength',
   'colour_cue',
   'sketch',
+  'double',
+  'town',
 ];
 
 function endNowAt(game: GameId, seed: number) {

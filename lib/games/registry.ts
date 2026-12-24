@@ -45,6 +45,9 @@ import { pongModule } from './pong/module';
 import { pongBot } from './pong/bot';
 import { stopModule } from './stop/module';
 import { stopBot } from './stop/bot';
+import { doubleModule } from './double/module';
+import { doubleBot } from './double/bot';
+import { townModule } from './town/module';
 import { impostorModule } from './impostor/module';
 import { impostorQuestionsModule } from './impostor/questions';
 import { sketchModule } from './sketch/module';
@@ -54,12 +57,12 @@ import { colourCueModule } from './aim/colour';
 /**
  * Stage 10: a game and its bot are registered together, and the record is keyed
  * by every runnable GameId, so a game without a bot does not compile. (The
- * ranked "dummy" runs on the host's dummy timer; mafia is not built yet.)
+ * ranked "dummy" runs on the host's dummy timer.)
  *
  * Stage 13: a game may do without a bot only by saying why, from a closed list.
  * Never add a "later" to it: a missing bot must stay a decision, not an accident.
  */
-export type RunnableGameId = Exclude<GameId, 'dummy' | 'mafia'>;
+export type RunnableGameId = Exclude<GameId, 'dummy'>;
 
 /**
  * 'social_deduction': the game is looking people in the eye; a bot would be noise.
@@ -122,6 +125,8 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   capture_flag: registerGame({ game: flagModule, bot: flagBot }),
   pong: registerGame({ game: pongModule, bot: pongBot }),
   perfect_stop: registerGame({ game: stopModule, bot: stopBot }),
+  double: registerGame({ game: doubleModule, bot: doubleBot }),
+  town: registerGame({ game: townModule, noBot: 'social_deduction' }),
   impostor: registerGame({ game: impostorModule, noBot: 'social_deduction' }),
   impostor_questions: registerGame({ game: impostorQuestionsModule, noBot: 'social_deduction' }),
   wavelength: registerGame({ game: wavelengthModule, noBot: 'knowing_people' }),

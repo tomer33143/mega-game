@@ -26,6 +26,9 @@ import { ClueStage } from './clue/ClueStage';
 import { MemoryStage } from './memory/MemoryStage';
 import { SketchStage } from './sketch/SketchStage';
 import { StopStage } from './stop/StopStage';
+import { DoubleStage } from './double/DoubleStage';
+import { TownStage } from './town/TownStage';
+import type { TownState } from '@/lib/games/town/module';
 import { ImpostorStage } from './detective/ImpostorStage';
 import { QuestionsStage } from './detective/QuestionsStage';
 import { AimStage } from './aim/AimStage';
@@ -44,6 +47,8 @@ import type {
   PublicImpostorState,
   PublicMemoryState,
   PublicStopState,
+  PublicDoubleState,
+  PublicTownState,
   PublicQuestionsState,
   PublicAimState,
   PublicGrabState,
@@ -612,6 +617,26 @@ export function EveningStage({
                 view={pub.game.view as PublicStopState}
                 players={players}
                 pausedAt={evening.paused?.at ?? null}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'double' && (
+              <DoubleStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicDoubleState}
+                players={players}
+                onHostAction={onHostGameAction}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'town' && (
+              <TownStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicTownState}
+                saved={!!(evening.game as unknown as TownState | null)?.morning?.saved}
+                players={players}
+                pausedAt={evening.paused?.at ?? null}
+                onHostAction={onHostGameAction}
               />
             )}
 

@@ -1,0 +1,56 @@
+/* Stage 19: a thick round card. The symbols are the memory game's font, in fixed inks. */
+@font-face {
+  font-family: 'Memory Symbols';
+  src: url('/fonts/memory-symbols.woff2') format('woff2');
+  font-display: block;
+}
+.card {
+  position: relative;
+  display: block;
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 30%, #ffffff, #fff8e8 55%, #ecdcb8);
+  box-shadow:
+    inset 0 0 0 calc(var(--d) * 0.012) #fff,
+    inset 0 0 0 calc(var(--d) * 0.02) rgba(120, 80, 20, 0.28),
+    0 calc(var(--d) * 0.022) 0 #b79a63,
+    0 calc(var(--d) * 0.03) 0 #7d6538,
+    0 calc(var(--d) * 0.06) calc(var(--d) * 0.08) rgba(0, 0, 0, 0.5);
+}
+.spot {
+  position: absolute;
+  width: calc(var(--d) * var(--r));
+  height: calc(var(--d) * var(--r));
+  margin: calc(var(--d) * var(--r) / -2) 0 0 calc(var(--d) * var(--r) / -2);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.spot i {
+  display: block;
+  font-family: 'Memory Symbols', sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  font-size: calc(var(--d) * var(--r) * 0.76);
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.spot[data-mark] {
+  z-index: 1;
+  background: #ffe45c;
+  box-shadow:
+    0 0 0 calc(var(--d) * 0.012) #fff,
+    0 0 calc(var(--d) * 0.08) calc(var(--d) * 0.02) #ffb800;
+  animation: shine 0.35s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.spot[data-mark='bad'] {
+  background: #ffb3bb;
+  box-shadow: 0 0 0 calc(var(--d) * 0.012) #e0142f;
+}
+@keyframes shine {
+  from {
+    transform: scale(0.6);
+  }
+}

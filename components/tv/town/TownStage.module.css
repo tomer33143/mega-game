@@ -1,0 +1,219 @@
+/* Stage 19, עיירה on the TV. The shared pieces come from the detective games. */
+.head {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  line-height: 1;
+}
+.grow {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.scene {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 30px;
+  border: 4px solid rgba(255, 255, 255, 0.4);
+  box-shadow:
+    0 10px 0 #05080f,
+    var(--lift);
+}
+.scene > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sky {
+  position: absolute;
+  inset: 5vh 0 auto;
+  text-align: center;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+}
+.sky h2 {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 6.4vw, 8rem);
+  font-weight: 900;
+  line-height: 1.15;
+}
+.sky p {
+  font-size: clamp(1.3rem, 1.9vw, 2.3rem);
+  font-weight: 800;
+}
+.timer {
+  position: absolute;
+  bottom: 2vh;
+  inset-inline: 0;
+  display: grid;
+  place-items: center;
+}
+.timer b {
+  padding: 0.1em 0.5em;
+  border-radius: 24px;
+  background: rgba(8, 8, 28, 0.72);
+}
+.name,
+.caption {
+  position: absolute;
+  bottom: 2vh;
+  left: 50%;
+  translate: -50% 0;
+  max-width: 92%;
+  padding: 0.25em 0.9em;
+  border-radius: 20px;
+  color: #fff;
+  background: rgba(8, 8, 28, 0.82);
+  font-size: clamp(1.3rem, 2vw, 2.4rem);
+  font-weight: 900;
+  white-space: nowrap;
+}
+.caption {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3.2vw, 4rem);
+  /* High up, so it never hides what happens on the ground. */
+  top: 3vh;
+  bottom: auto;
+  background: #a3142d;
+  animation: rise 0.4s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.caption[data-good] {
+  background: #12744a;
+}
+@keyframes rise {
+  from {
+    transform: translateY(-120%);
+  }
+}
+
+.vote {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3vw;
+  padding-inline: 4vw;
+}
+.vote > b {
+  min-width: 2.2ch;
+  font-size: clamp(5rem, 11vw, 13rem);
+}
+.talk {
+  gap: 2vh;
+}
+.big b {
+  font-size: clamp(6rem, 13vw, 15rem);
+}
+.living {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1vh 1.2vw;
+  max-width: 92%;
+  font-size: clamp(1.1rem, 1.5vw, 1.8rem);
+}
+.living li {
+  padding: 0.3em 0.9em;
+  border-radius: 99px;
+  background: rgba(8, 12, 28, 0.7);
+}
+.buttons {
+  display: flex;
+  gap: 2vw;
+}
+
+.over {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  text-align: center;
+}
+.over h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 4.6vw, 5.4rem);
+  font-weight: 900;
+}
+.over h2[data-winner='town'] {
+  color: #5df0ae;
+}
+.over h2[data-winner='killers'] {
+  color: #ff7088;
+}
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.6vw;
+  font-size: clamp(1.3rem, 2vw, 2.4rem);
+}
+.roles > span {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.4em 1em;
+  border-radius: 22px;
+  border: 3px solid #3aa0ff;
+  background: rgba(20, 60, 120, 0.6);
+}
+.roles > span[data-red] {
+  border-color: #ff2f45;
+  background: rgba(130, 14, 34, 0.6);
+}
+.roles small {
+  font-weight: 800;
+}
+.days {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1vh 1.4vw;
+  width: min(100%, 72vw);
+  font-size: clamp(1.05rem, 1.5vw, 1.8rem);
+  font-weight: 800;
+}
+.days[data-many] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  font-size: clamp(0.95rem, 1.2vw, 1.4rem);
+}
+.days li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.2em;
+  padding: 0.45em 1em;
+  border-radius: 16px;
+  background: rgba(10, 16, 34, 0.85);
+  text-align: start;
+}
+.days small {
+  color: var(--text-secondary);
+}
+/* The rules cards. */
+.art {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.art svg {
+  width: 100%;
+  height: 100%;
+}
+/* The colour mark sits outside the head and would be cut by the picture. */
+.head > span > span {
+  display: none;
+}

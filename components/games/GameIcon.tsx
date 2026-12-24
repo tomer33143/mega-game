@@ -1217,6 +1217,54 @@ function PerfectStop() {
   );
 }
 
+/** Stage 19, דאבל: two round cards, and the one thing they share. */
+function DoubleCards() {
+  const star = 'M0 -7 L2 -2.2 L7 -2 L3 1.3 L4.4 6.4 L0 3.4 L-4.4 6.4 L-3 1.3 L-7 -2 L-2 -2.2 Z';
+  return (
+    <>
+      {[
+        { x: 22, y: 24, edge: '#a5178f', fill: '#fff' },
+        { x: 42, y: 39, edge: '#1f6fe0', fill: '#fffaf0' },
+      ].map((c) => (
+        <g key={c.x} transform={`translate(${c.x} ${c.y})`}>
+          <circle cy="3" r="20.5" fill="#1b1030" />
+          <circle r="20.5" fill={c.edge} />
+          <circle r="17.5" fill={c.fill} />
+        </g>
+      ))}
+      <path d="M12 12 q5 -5 8 1 q5 -4 6 2 q-2 7 -9 9 q-6 -5 -5 -12 Z" fill="#e0142f" />
+      <circle cx="12" cy="32" r="4.6" fill="#139a4a" />
+      <rect x="47" y="25" width="8" height="8" rx="2" fill="#ff8a1f" transform="rotate(18 51 29)" />
+      <path d="M42 54 l6 -10 l6 10 Z" fill="#7a3ff2" />
+      <circle cx="33" cy="32" r="11" fill="#ffe45c" />
+      <path d={star} fill="#e07a00" transform="translate(33 32) scale(1.25)" />
+    </>
+  );
+}
+
+/** Stage 19, עיירה: roofs under the moon, and somebody with a red spark. */
+function NightTown() {
+  return (
+    <>
+      <rect x="2" y="2" width="60" height="60" rx="14" fill="#1b1a4e" />
+      <circle cx="45" cy="18" r="9.5" fill="#fff0b8" />
+      <circle cx="41" cy="15.5" r="2" fill="#e5d08a" />
+      <path d="M2 44 V32 L11 23 L20 32 V28 L27 20 L34 28 V44 Z" fill="#3c2f7c" />
+      <path d="M40 46 V36 L51 27 L62 36 V46 Z" fill="#4a3a92" />
+      <g fill="#ffd45e">
+        <rect x="8" y="33" width="5" height="6" rx="1" />
+        <rect x="24" y="29" width="5" height="6" rx="1" />
+        <rect x="48" y="36" width="5" height="6" rx="1" />
+      </g>
+      <path d="M2 43 H62 V48 A14 14 0 0 1 48 62 H16 A14 14 0 0 1 2 48 Z" fill="#0f0d30" />
+      <circle cx="34" cy="37" r="7.6" fill="#05040f" />
+      <path d="M22 62 V55 A12 11 0 0 1 46 55 V62 Z" fill="#05040f" />
+      <circle cx="37" cy="36" r="4.4" fill="#ff2f45" opacity="0.4" />
+      <circle cx="37" cy="36" r="2.4" fill="#ff5c6c" />
+    </>
+  );
+}
+
 type Icon = { svg: () => React.ReactElement } | { emoji: string };
 
 export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
@@ -1242,11 +1290,12 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   sketch: { svg: DrawnHouse },
   pong: { svg: PongRing },
   perfect_stop: { svg: PerfectStop },
+  double: { svg: DoubleCards },
+  town: { svg: NightTown },
   impostor: { svg: ImpostorCards },
   impostor_questions: { svg: TwoQuestions },
   wavelength: { svg: WaveDial },
   colour_cue: { svg: ColourSquares },
-  mafia: { emoji: '🔪' },
   clue: { svg: ClueBoard },
   triples: { svg: Triples },
   grab: { svg: Grab },

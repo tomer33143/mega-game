@@ -1,5 +1,5 @@
 /**
- * Pot math for ranked games (coin flip, trivia, impostor, mafia).
+ * Pot math for ranked games (coin flip, trivia, impostor).
  * Pure functions over integers — no state, no randomness.
  */
 

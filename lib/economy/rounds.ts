@@ -11,7 +11,7 @@ import {
 import { checkBetAmount } from './wallet';
 
 /**
- * Ranked games (coin flip, trivia, impostor, mafia): free to join, betting is
+ * Ranked games (coin flip, trivia, impostor): free to join, betting is
  * optional, only bettors compete for the pot.
  *
  * Pure gambling games (poker, crash): need chips to enter at all and play from

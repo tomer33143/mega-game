@@ -1,0 +1,295 @@
+/* Stage 19, דאבל on the TV. */
+.stage {
+  --h: calc(min(100vh - 200px, 980px) - var(--tv-safe-y, 0vh));
+  --s: min(calc(var(--h) * 0.2), 10vw);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 1.6vw;
+  align-items: center;
+  width: 100%;
+  height: var(--h);
+}
+.stage p,
+.stage h2,
+.setup p,
+.setup h2 {
+  margin: 0;
+}
+
+/* --- everyone --- */
+.seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.8vh 1vw;
+}
+.stage[data-many] .seats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.seats li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'card score' 'card who';
+  align-items: center;
+  gap: 0 1vw;
+  min-width: 0;
+  padding: 1.4vh 1vw;
+  border-radius: 26px;
+  border: 3px solid color-mix(in srgb, var(--c) 60%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--c) 30%, #1a1233),
+    color-mix(in srgb, var(--c) 8%, #0d0820)
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.3),
+    0 8px 0 color-mix(in srgb, var(--c) 28%, #000),
+    var(--lift-sm);
+}
+.stage[data-many] .seats li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8vh;
+  padding: 1.2vh 0.5vw;
+}
+.seats li[data-got],
+.seats li[data-win] {
+  border-color: #fff;
+}
+.seats li[data-off] {
+  opacity: 0.45;
+}
+.small {
+  --d: var(--s);
+  position: relative;
+  flex: 0 0 auto;
+  grid-area: card;
+}
+.stage[data-many] .small {
+  --d: calc(var(--s) * 0.82);
+}
+.lock {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(60, 4, 16, 0.72);
+  color: #ff7a8a;
+  font-family: var(--font-display);
+  font-size: calc(var(--d) * 0.55);
+  line-height: 1;
+}
+.who {
+  grid-area: who;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(1.1rem, 1.45vw, 1.8rem);
+  font-weight: 900;
+}
+.stage[data-many] .who {
+  font-size: clamp(1rem, 1.25vw, 1.5rem);
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.score {
+  grid-area: score;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.4vw, 4.2rem);
+  line-height: 1;
+  color: #ffe08a;
+  animation: up 0.5s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+.stage[data-many] .score {
+  position: absolute;
+  top: 0.8vh;
+  inset-inline-end: 0.6vw;
+  font-size: clamp(1.6rem, 2.3vw, 2.9rem);
+}
+@keyframes up {
+  from {
+    transform: scale(1.7);
+  }
+}
+
+/* --- the middle --- */
+.middle {
+  /* A flying card passes over the seats. */
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6vh;
+}
+.table {
+  --d: min(calc(var(--h) - 9vh), 46vw);
+  position: relative;
+  width: var(--d);
+  height: var(--d);
+}
+.stage[data-many] .table {
+  --d: min(calc(var(--h) - 9vh), 42vw);
+}
+.center {
+  animation: open 0.32s cubic-bezier(0.2, 1.25, 0.4, 1);
+}
+@keyframes open {
+  from {
+    transform: scaleX(0.05) scale(0.92);
+  }
+}
+.center[data-fly] {
+  animation: fly 0.75s 0.85s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+@keyframes fly {
+  35% {
+    transform: scale(1.04);
+  }
+  to {
+    transform: translate(var(--fx), var(--fy)) scale(var(--fk));
+  }
+}
+.center[data-gone] {
+  animation: gone 0.6s 0.9s ease-in both;
+}
+@keyframes gone {
+  to {
+    transform: scale(0.2) rotate(60deg);
+    opacity: 0;
+  }
+}
+.back {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 60%, rgba(255, 224, 138, 0.8) 61% 63%, transparent 64%),
+    repeating-conic-gradient(rgba(255, 255, 255, 0.09) 0 15deg, transparent 15deg 30deg),
+    radial-gradient(circle at 42% 30%, #ff5fc4, #9b1f9e 60%, #4d0f63);
+  box-shadow:
+    inset 0 0 0 10px #fff,
+    0 18px 0 #2d0739,
+    0 34px 50px rgba(0, 0, 0, 0.5);
+}
+.back b {
+  font-family: var(--font-display);
+  font-size: calc(var(--d) * 0.5);
+  line-height: 1;
+  animation: up 0.35s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4vh;
+  height: 100%;
+  text-align: center;
+}
+.end span {
+  font-size: calc(var(--d) * 0.3);
+  line-height: 1;
+}
+.end h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 4.6vw, 5.6rem);
+  font-weight: 900;
+  line-height: 1.1;
+}
+.end p {
+  font-size: clamp(1.3rem, 2vw, 2.4rem);
+  font-weight: 800;
+}
+.line {
+  min-height: 1.3em;
+  font-size: clamp(1.4rem, 2.1vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+/* --- which deck --- */
+.setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3.4vh;
+  width: 100%;
+  height: calc(min(100vh - 200px, 980px) - var(--tv-safe-y, 0vh));
+  text-align: center;
+}
+.setup h2 {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4vw, 4.8rem);
+  font-weight: 900;
+}
+.setup p {
+  font-size: clamp(1rem, 1.3vw, 1.6rem);
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.decks {
+  display: flex;
+  justify-content: center;
+  gap: 3vw;
+}
+.decks button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1vh;
+  width: clamp(260px, 24vw, 460px);
+  padding: 3vh 1.4vw;
+  color: inherit;
+  font: inherit;
+  font-size: clamp(1rem, 1.4vw, 1.7rem);
+  font-weight: 800;
+  cursor: pointer;
+  border: 3px solid #ff9ae4;
+  border-radius: 28px;
+  background: linear-gradient(180deg, #7a2371, #2c0b38);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 10px 0 #17051d,
+    var(--lift);
+  transition: transform 0.15s;
+}
+.decks button:hover,
+.decks button:focus-visible {
+  transform: translateY(-6px) scale(1.04);
+  border-color: #ffe08a;
+  outline: none;
+}
+.decks b {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.2vw, 3.8rem);
+  line-height: 1;
+}
+.decks em {
+  font-style: normal;
+  padding: 2px 14px;
+  border-radius: 99px;
+  color: #3a0b34;
+  background: #ffd0f2;
+}
+.decks small {
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+.sample {
+  --d: clamp(130px, 13vw, 250px);
+  margin-bottom: 1.4vh;
+}
