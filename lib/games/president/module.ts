@@ -13,6 +13,7 @@ import {
   PRES_POINTS_VICE_ASSHOLE,
   PRES_POINTS_VP,
   PRES_PRIZE_PER_PLAYER,
+  PRES_QUAD,
   PRES_ROUNDS,
   PRES_ROUND_END_SECONDS,
   PRES_SWAP_PRESIDENT,
@@ -42,6 +43,9 @@ import { GameModule, Stoppable } from '../types';
  *  - A 2 (or a joker played on its own, as a 2) cuts: the pile is cleared and the
  *    cutter leads again. When everyone else passed, the pile is cleared too and the last
  *    player leads.
+ *  - Four of one value cut too, and whoever completed them leads again: a quad played at
+ *    once, a pair on the same pair, or the fourth single after three of the same.
+ *  - Whoever plays their last cards clears the pile: the next player leads.
  *  - Finishing with a cut (a 2) makes you the asshole of the next round, whatever your
  *    place.
  *  - Titles: president, vice president, citizens, vice asshole, asshole (3 players: no
@@ -84,6 +88,8 @@ export interface PresidentState extends Stoppable {
   titles: Record<string, PresidentTitle> | null;
   top: PresidentPlay | null;
   pileCount: number;
+  /** Cards of the top value in a row on the pile (four of them cut). */
+  sameCount?: number;
   /** Who played the top group (the trick goes back to them). */
   lastBy: string | null;
   passes: string[];
@@ -221,6 +227,7 @@ export function startPresident(
     titles: null,
     top: null,
     pileCount: 0,
+    sameCount: 0,
     lastBy: null,
     passes: [],
     turn: null,
@@ -295,7 +302,7 @@ const active = (s: PresidentState, id: string) => s.hands[id].length > 0;
 function clearPile(
   s: PresidentState,
   leader: string,
-  how: 'two' | 'joker' | 'pass',
+  how: NonNullable<PresidentState['cut']>['how'],
   by: string,
   now: number,
 ): PresidentState {
@@ -304,6 +311,7 @@ function clearPile(
     ...s,
     top: null,
     pileCount: 0,
+    sameCount: 0,
     lastBy: null,
     passes: [],
     cut: { by, how, at: now },
@@ -345,10 +353,15 @@ function play(s: PresidentState, by: string, cards: Card[], now: number): Presid
     return clearPile(st, by, g.how, by, now);
   }
   const same = !!s.top && !s.top.cut && g.power === s.top.power;
-  st = { ...st, top: p, pileCount: st.pileCount + cards.length, lastBy: by };
+  const sameCount = (same ? (s.sameCount ?? s.top!.cards.length) : 0) + cards.length;
+  st = { ...st, top: p, pileCount: st.pileCount + cards.length, sameCount, lastBy: by };
+  if (st.playerIds.filter((x) => active(st, x)).length <= 1) return endRound(st, now);
+  // Four of one value (at once, or completed on the pile) cut: the same player leads
+  // again. Out of cards: the pile is cleared for the next player.
+  if (sameCount >= PRES_QUAD) return clearPile(st, by, 'quad', by, now);
+  if (hand.length === 0) return clearPile(st, by, 'out', by, now);
   if (same) {
     // Stage 10: the same value skips the next player in the trick.
-    if (st.playerIds.filter((x) => active(st, x)).length <= 1) return endRound(st, now);
     const skipped = nextSeat(st.playerIds, by, (x) => active(st, x) && !st.passes.includes(x));
     if (skipped && skipped !== by) {
       st = { ...st, skip: { by, skipped, at: now } };
@@ -417,6 +430,7 @@ function nextRound(s: PresidentState, now: number, rng: Rng): PresidentState {
     hands: dealAll(s.playerIds, rng),
     top: null,
     pileCount: 0,
+    sameCount: 0,
     lastBy: null,
     passes: [],
     turn: null,
@@ -718,6 +732,7 @@ export function presidentPublic(s: PresidentState, now: number): PublicPresident
     watchers: s.watchers,
     top: s.top,
     pileCount: s.pileCount,
+    sameCount: s.top ? (s.sameCount ?? s.top.cards.length) : 0,
     turn: s.stage === 'turn' ? s.turn : null,
     turnEndsAt: s.turnEndsAt,
     last: s.last,

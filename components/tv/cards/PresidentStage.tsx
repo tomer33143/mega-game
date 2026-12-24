@@ -12,6 +12,9 @@ import { CardBacks, CardTable, Flight, SeatTimer, TvCard, seatPos, tableStyles }
 import styles from './CardStages.module.css';
 import own from './PresidentStage.module.css';
 
+/** The pile was cleared without a cut card: everyone passed, or someone went out. */
+const softCut = (c: PublicPresidentState['cut']) => c?.how === 'pass' || c?.how === 'out';
+
 const MIDDLE = { x: 50, y: 50 };
 
 /**
@@ -60,7 +63,7 @@ export function PresidentStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastKey]);
   useEffect(() => {
-    if (cutKey) soundManager.effect(view.cut?.how === 'pass' ? 'whoosh' : 'cut');
+    if (cutKey) soundManager.effect(softCut(view.cut) ? 'whoosh' : 'cut');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cutKey]);
   useEffect(() => {
@@ -117,9 +120,17 @@ export function PresidentStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastKey, view.stage, swapKey]);
 
-  const cutFresh = !!view.cut && view.cut.how !== 'pass' && now - view.cut.at < 1600;
+  const cutFresh = !!view.cut && !softCut(view.cut) && now - view.cut.at < 1600;
   const twoFresh = !!view.twoOutAt && now - view.twoOutAt.at < 3000;
-  const passCut = !!view.cut && view.cut.how === 'pass' && now - view.cut.at < 1600;
+  const passCut = !!view.cut && softCut(view.cut) && now - view.cut.at < 1600;
+  // Four of a kind, or someone's last cards: the pile is gone at once, so the cards that
+  // did it stay for a moment.
+  const lastCards =
+    (cutFresh || passCut) &&
+    (view.cut?.how === 'quad' || view.cut?.how === 'out') &&
+    view.last?.kind === 'play'
+      ? view.last.cards
+      : null;
   // Stage 10: the same value skips the next player: an arrow jumps over their seat.
   const skipFresh = !!view.skip && now - view.skip.at < 2600;
   const skipArc = (() => {
@@ -160,6 +171,19 @@ export function PresidentStage({
       return (
         <span className={styles.red} key={twoKey}>
           🚨 {name(view.twoOutAt!.id)} סיים/ה עם 2: אסול אוטומטי!
+        </span>
+      );
+    if (cutFresh && view.cut?.how === 'quad')
+      return (
+        <span className={styles.gold} key={cutKey}>
+          ✂️ רביעייה! הערימה נחתכה, <b>{name(view.turn)}</b> פותח/ת
+        </span>
+      );
+    if (passCut && view.cut?.how === 'out')
+      return (
+        <span key={cutKey}>
+          🏁 {name(view.cut.by)} נפטר/ה מכל הקלפים!{' '}
+          <b style={{ color: color(view.turn) }}>{name(view.turn)}</b> פותח/ת על ערימה נקייה
         </span>
       );
     if (view.stage === 'threes')
@@ -414,6 +438,20 @@ export function PresidentStage({
               <span className={tableStyles.label}>
                 {name(view.top.by)} · {groupName(view.top.cards.length, view.top.power)} ·{' '}
                 {view.pileCount} בערימה
+              </span>
+            </>
+          ) : lastCards ? (
+            <>
+              <span className={tableStyles.row}>
+                {lastCards.map((c) => (
+                  <TvCard key={c} card={c} w={5.6} />
+                ))}
+              </span>
+              <span
+                className={view.cut?.how === 'quad' ? own.cutText : tableStyles.bubble}
+                data-small=""
+              >
+                {view.cut?.how === 'quad' ? '✂️ רביעייה!' : `🏁 ${name(view.cut!.by)} סיים/ה!`}
               </span>
             </>
           ) : cutFresh ? (

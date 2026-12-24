@@ -11,8 +11,8 @@ import { MINI_ASLEEP_MS, MINI_INPUT_STALE_MS, MINI_TICK_HZ } from '@/lib/economy
  * deterministic: the world carries its own random state (`rs`), so the same inputs
  * give the same world.
  *
- * Input is continuous, not events: a phone sends its joystick state (`RtInput`) 20
- * times a second; the newest by `seq` wins and an input older than 200 ms counts as
+ * Input is continuous, not events: a phone sends its joystick state (`RtInput`) 30
+ * times a second; the newest by `seq` wins and an input older than 400 ms counts as
  * "let go". A tap is a counter (`f`, `u`) that only grows, so a lost packet never
  * loses a shot.
  */

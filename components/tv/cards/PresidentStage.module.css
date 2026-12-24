@@ -158,6 +158,11 @@
     0 0 3vw #ff3b5c;
   animation: cutPop 1.5s ease-out forwards;
 }
+/* Under the cards that made it: no taller than a bubble, so the cards stay in the middle. */
+.cutText[data-small] {
+  font-size: 3.2vw;
+  line-height: 1.1;
+}
 @keyframes cutPop {
   0% {
     transform: scale(2.2) rotate(-8deg);

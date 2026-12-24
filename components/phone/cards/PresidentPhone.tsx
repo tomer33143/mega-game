@@ -5,7 +5,7 @@ import { CardHand } from '@/components/cards/CardHand';
 import { PANEL_POWERS, TITLE_INFO, groupName, powerName } from '@/components/cards/president';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { useHostClock } from '@/components/ui/useHostClock';
-import { PRES_EXCHANGE_SECONDS, PRES_TURN_SECONDS } from '@/lib/economy/config';
+import { PRES_EXCHANGE_SECONDS, PRES_QUAD, PRES_TURN_SECONDS } from '@/lib/economy/config';
 import { beats, readPlay } from '@/lib/games/president/module';
 import { PrivatePresidentState, PublicPlayer, PublicPresidentState } from '@/lib/protocol';
 import { soundManager, vibrate } from '@/lib/sound';
@@ -417,6 +417,13 @@ function PlayView({
     [me.hand, me.playable, me.myTurn],
   );
   const top = view.top;
+  // Four of one value cut: at once, or completing what lies on the pile.
+  const quad =
+    ok &&
+    !!group &&
+    !group.cut &&
+    sel.length + (top && group.power === top.power ? view.sameCount : 0) >= PRES_QUAD;
+  const cuts = !!group?.cut || quad;
   const status =
     view.stage === 'intro'
       ? '🃏 מחלקים את כל החפיסה...'
@@ -477,16 +484,16 @@ function PlayView({
             <button
               type="button"
               className={styles.btn}
-              data-c={group?.cut ? 'red' : 'green'}
+              data-c={cuts ? 'red' : 'green'}
               disabled={!ok}
               onClick={() => {
-                soundManager.effect(group?.cut ? 'slash' : 'card');
-                vibrate(group?.cut ? [40, 30, 80] : 20);
+                soundManager.effect(cuts ? 'slash' : 'card');
+                vibrate(cuts ? [40, 30, 80] : 20);
                 onAction({ type: 'play', cards: sel });
                 setSel([]);
               }}
             >
-              {group?.cut ? '✂️ חתוך!' : sel.length ? `שים ${sel.length}` : 'שים'}
+              {quad ? '✂️ רביעייה!' : cuts ? '✂️ חתוך!' : sel.length ? `שים ${sel.length}` : 'שים'}
             </button>
             {me.canPass && (
               <button

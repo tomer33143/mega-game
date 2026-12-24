@@ -4,7 +4,18 @@
  */
 import { describe, expect, it } from 'vitest';
 import { STARTING_CHIPS } from '@/lib/economy';
-import { lateJoinChips, placeBet, queueLateJoin, toPublicEvening } from './index';
+import { seededRng } from '@/lib/random';
+import {
+  createEvening,
+  hostPickGame,
+  hostStartGame,
+  lateJoinChips,
+  placeBet,
+  queueLateJoin,
+  startEvening,
+  tick,
+  toPublicEvening,
+} from './index';
 import { granted, ids, injected, playEvening, refresh, totalChips } from './simulate';
 
 describe('M7: full evenings', () => {
@@ -132,6 +143,28 @@ describe('M7: scenarios from the plan', () => {
     expect(expectChips).toBeLessThanOrEqual(STARTING_CHIPS);
     expect(final.lastResult!.ranking.flat()).toContain('late');
     expect(totalChips(final)).toBe(granted(final) + injected(final));
+  });
+
+  it('players who join while the host is picking open the games that need more players', () => {
+    const all = () => true;
+    const ctx = { rng: seededRng(3), isConnected: all };
+    let s = startEvening(createEvening(), ids(2), 1000, ctx.rng, {
+      totalGames: 0,
+      waitForPlayers: true,
+      chooser: 'host',
+      rulesGate: true,
+    });
+    s = tick(s, 1100, ctx);
+    expect(s.choice!.disabled!.soccer).toBeTruthy();
+    s = queueLateJoin(queueLateJoin(s, 'late1'), 'late2');
+    s = tick(s, 1200, ctx);
+    expect(s.playerIds).toEqual([...ids(2), 'late1', 'late2']);
+    expect(s.pendingIds).toEqual([]);
+    expect(s.economy.wallets.late1).toBe(STARTING_CHIPS);
+    expect(s.choice!.disabled!.soccer).toBeUndefined();
+    s = hostStartGame(hostPickGame(s, 'soccer', 1300), 1400, ctx.rng, all);
+    expect((s.game as unknown as { playerIds: string[] }).playerIds).toHaveLength(4);
+    expect(totalChips(s)).toBe(granted(s) + injected(s));
   });
 
   it('multi-way tie: everyone guesses the same → all tied, every bet comes back', () => {

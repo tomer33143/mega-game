@@ -262,6 +262,12 @@ function snapshots(): Shot[] {
         (g.cut as { how?: string } | null)?.how === 'two' &&
         (g.cut as { at?: number }).at === (g.last as { at?: number } | null)?.at,
     ],
+    // Someone's last cards clear the pile (shown again below as four of a kind).
+    [
+      'president',
+      'president:out',
+      (g) => g.stage === 'turn' && (g.cut as { how?: string } | null)?.how === 'out',
+    ],
     ['president', 'president:round', (g) => g.stage === 'roundEnd'],
     ['president', 'president:final', (g) => g.stage === 'threes' && g.round === g.rounds],
     ['president', 'president:over', (g) => g.stage === 'over'],
@@ -332,6 +338,11 @@ function snapshots(): Shot[] {
           }
         : at;
     shots.push({ name, evening: hold, ids: ids.slice(0, 6) });
+    if (name === 'president:out') {
+      const p = hold.game as unknown as { cut: object };
+      const game = { ...p, cut: { ...p.cut, how: 'quad' } } as unknown as typeof at.game;
+      shots.push({ name: 'president:quad', evening: { ...hold, game }, ids: ids.slice(0, 6) });
+    }
   });
   // Poker with one player holding everything: the table waits for the others to buy in again.
   const table = playEvening(ids.slice(0, 4), 1, 404, {
@@ -451,12 +462,16 @@ afterAll(async () => {
 
 async function open(shot: Shot) {
   const now = Date.now();
+  // A pile being cleared shows for a moment only: `president:out|quad` keep it fresh.
+  const evening = shot.evening ? shiftTimes(shot.evening) : undefined;
+  const cut = (evening?.game as { cut?: { at: number } } | null | undefined)?.cut;
+  if (cut && /president:(out|quad)/.test(shot.name)) cut.at = now + 60_000;
   // Only the evening's times move (the room is made at "now" already, and would
   // otherwise make the shift zero).
   const record = {
     savedAt: now,
     room: room(shot.ids, now),
-    evening: shot.evening ? shiftTimes(shot.evening) : undefined,
+    evening,
   };
   await page.goto(`${BASE}/`);
   errors = [];

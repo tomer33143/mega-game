@@ -519,7 +519,8 @@ function refreshChoice(
   return same ? state : { ...state, choice: { ...choice, disabled } };
 }
 
-function enterChoosing(state: EveningState, now: number): EveningState {
+function enterChoosing(prev: EveningState, now: number): EveningState {
+  const state = admitLateJoiners(prev, now);
   const options = gamePool(state);
   const disabled = disabledGames(state, options, () => true);
   return {
@@ -1722,7 +1723,11 @@ function nextGameOrFinish(state: EveningState, now: number, rng: Rng): EveningSt
 export function tick(state: EveningState, now: number, ctx: TickContext): EveningState {
   // Stage 7.5: a paused evening stands still until the host resumes it.
   if (state.paused) return state;
-  if (state.phase === 'choosing') state = refreshChoice(state, ctx.isConnected);
+  if (state.phase === 'choosing') {
+    // Whoever joined mid-evening is in as soon as nobody is playing: they count for the
+    // games that need more players, before one is picked.
+    state = refreshChoice(admitLateJoiners(state, now), ctx.isConnected);
+  }
   if (state.phase === 'playing' && state.game) {
     const mod = getGameModule(state.game.kind);
     if (!mod) return state;

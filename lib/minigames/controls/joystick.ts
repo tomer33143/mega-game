@@ -11,6 +11,19 @@
 export const STICK_RADIUS_PX = 60;
 export const STICK_DEAD_ZONE = 0.15;
 
+/**
+ * How a stick answers: the radius on screen, the dead share in the middle, and the
+ * share of the radius where the output is already full. Soccer's is shorter and full
+ * early, so a small move of the thumb turns and runs at once.
+ */
+export interface StickFeel {
+  radius: number;
+  dead: number;
+  full: number;
+}
+export const STICK_FEEL: StickFeel = { radius: STICK_RADIUS_PX, dead: STICK_DEAD_ZONE, full: 1 };
+export const SOCCER_STICK: StickFeel = { radius: 52, dead: 0.1, full: 0.7 };
+
 export interface Stick {
   /** The base (where the thumb landed, dragged along when pulled far). */
   bx: number;
@@ -31,8 +44,7 @@ export function stickMove(
   s: Stick,
   x: number,
   y: number,
-  radius = STICK_RADIUS_PX,
-  dead = STICK_DEAD_ZONE,
+  { radius, dead, full }: StickFeel = STICK_FEEL,
 ): Stick {
   let bx = s.bx;
   let by = s.by;
@@ -48,7 +60,7 @@ export function stickMove(
   }
   const mag = Math.min(1, Math.hypot(dx, dy) / radius);
   if (mag <= dead) return { bx, by, tx: x, ty: y, x: 0, y: 0 };
-  const out = (mag - dead) / (1 - dead);
+  const out = Math.min(1, (mag - dead) / (full - dead));
   const k = out / (mag * radius);
   return { bx, by, tx: x, ty: y, x: dx * k, y: dy * k };
 }

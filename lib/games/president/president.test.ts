@@ -186,6 +186,68 @@ describe('the turn', () => {
     expect(s.scores.b).toBe(PRES_POINTS_ASSHOLE);
   });
 
+  it('four of one value cut: a quad at once, and the same player leads again', () => {
+    let s = table({ a: ['9h', '9s', '9d', 'Xr', 'Kc', '5d'], b: ['Td', '4c'], c: ['5c', '6d'] });
+    s = act(s, 'a', { type: 'play', cards: ['9h', '9s', '9d', 'Xr'] });
+    expect(s.cut).toMatchObject({ by: 'a', how: 'quad' });
+    expect(s.top).toBeNull();
+    expect(s.turn).toBe('a');
+    // A clean table: anything goes.
+    s = act(s, 'a', { type: 'play', cards: ['5d'] });
+    expect(s.turn).toBe('b');
+  });
+
+  it('a pair on the same pair completes four and cuts, with no skip', () => {
+    let s = table({ a: ['9h', '9s', 'Kc'], b: ['9d', '9c', '4c'], c: ['5c', '6d'] });
+    s = act(s, 'a', { type: 'play', cards: ['9h', '9s'] });
+    expect(presidentPublic(s, T0).sameCount).toBe(2);
+    s = act(s, 'b', { type: 'play', cards: ['9d', '9c'] });
+    expect(s.cut).toMatchObject({ by: 'b', how: 'quad' });
+    expect(s.skip).toBeNull();
+    expect(s.turn).toBe('b');
+  });
+
+  it('the fourth single of one value cuts; three do not, nor does a higher value count', () => {
+    let s = table({
+      a: ['8h', '9h', '9c', 'Kc'],
+      b: ['9s', '4c', '4d'],
+      c: ['9d', '6d', '6c'],
+    });
+    s = act(s, 'a', { type: 'play', cards: ['9h'] }); // b is next
+    s = act(s, 'b', { type: 'play', cards: ['9s'] }); // skips c, a is next
+    expect(s.turn).toBe('a');
+    s = act(s, 'a', { type: 'play', cards: ['9c'] }); // skips b
+    expect(s.top).not.toBeNull();
+    expect(s.turn).toBe('c');
+    s = act(s, 'c', { type: 'play', cards: ['9d'] });
+    expect(s.cut).toMatchObject({ by: 'c', how: 'quad' });
+    expect(s.turn).toBe('c');
+    let t = table({ a: ['8h', '8d', 'Kc'], b: ['9s', '9c', '4d'], c: ['6d', '6c'] });
+    t = act(t, 'a', { type: 'play', cards: ['8h', '8d'] });
+    t = act(t, 'b', { type: 'play', cards: ['9s', '9c'] });
+    expect(t.cut).toBeNull();
+    expect(presidentPublic(t, T0).sameCount).toBe(2);
+  });
+
+  it('whoever plays the last cards clears the pile for the next player', () => {
+    let s = table({ a: ['Kh'], b: ['4c', '5h'], c: ['5c', '6d'] });
+    s = act(s, 'a', { type: 'play', cards: ['Kh'] });
+    expect(s.finishers).toEqual(['a']);
+    expect(s.cut).toMatchObject({ by: 'a', how: 'out' });
+    expect(s.top).toBeNull();
+    expect(s.turn).toBe('b');
+    s = act(s, 'b', { type: 'play', cards: ['4c'] });
+    expect(s.turn).toBe('c');
+  });
+
+  it('going out with a quad is a normal finish, and the next player leads', () => {
+    let s = table({ a: ['9h', '9s', '9d', '9c'], b: ['4c', '5h'], c: ['5c', '6d'] });
+    s = act(s, 'a', { type: 'play', cards: ['9h', '9s', '9d', '9c'] });
+    expect(s.finishers).toEqual(['a']);
+    expect(s.twoOuts).toEqual([]);
+    expect(s.turn).toBe('b');
+  });
+
   it('the last round counts ×3', () => {
     let s = table({ a: ['9h'], b: ['Td', '4c'], c: ['5c', '6d'] }, { round: PRES_ROUNDS });
     s = act(s, 'a', { type: 'play', cards: ['9h'] });

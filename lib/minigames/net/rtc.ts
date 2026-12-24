@@ -1,3 +1,4 @@
+import { MINI_LINK_SILENT_MS, MINI_PING_MS } from '@/lib/economy/config';
 import type { InputAction } from '../core';
 
 /**
@@ -14,6 +15,11 @@ import type { InputAction } from '../core';
  *   phone → TV  [seq, x, y, b, ax, ay, f, u]   the joystick (x, y, ax, ay ×100)
  *   TV → phone  ["p", t]                          ping (TV clock)
  *   phone → TV  ["q", t]                          pong
+ *
+ * A link can die without closing (the phone changed networks, the TV was refreshed):
+ * the channel still says "open" and swallows every message. So the TV pings all the
+ * time, and a phone that hears nothing for `MINI_LINK_SILENT_MS` treats the link as
+ * dead (`alive()`): the joystick goes over the room channel and a new link is opened.
  */
 
 export const RTC_CONFIG: RTCConfiguration = {
@@ -73,7 +79,8 @@ export type LinkStatus = 'connecting' | 'open' | 'failed' | 'closed';
 export interface PhoneLink {
   linkId: string;
   send(data: string): boolean;
-  isOpen(): boolean;
+  /** Open, and the TV was heard on it a moment ago. */
+  alive(): boolean;
   /** The TV's answer arrived. */
   accept(sdp: string): Promise<void>;
   close(): void;
@@ -93,6 +100,7 @@ export async function openPhoneLink(opts: {
   const pc = new RTCPeerConnection(RTC_CONFIG);
   const dc = pc.createDataChannel('input', { ordered: false, maxRetransmits: 0 });
   let status: LinkStatus = 'connecting';
+  let heardAt = 0;
   const set = (s: LinkStatus) => {
     if (status === s || status === 'closed') return;
     status = s;
@@ -106,10 +114,12 @@ export async function openPhoneLink(opts: {
   }, LINK_OPEN_TIMEOUT_MS);
   dc.onopen = () => {
     clearTimeout(giveUp);
+    heardAt = Date.now();
     set('open');
   };
   dc.onclose = () => set('failed');
   dc.onmessage = (e) => {
+    heardAt = Date.now();
     try {
       const m = JSON.parse(String(e.data));
       if (Array.isArray(m) && m[0] === 'p' && dc.readyState === 'open')
@@ -120,7 +130,8 @@ export async function openPhoneLink(opts: {
     }
   };
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') set('failed');
+    // "disconnected" may come back by itself; `alive()` covers the time in between.
+    if (pc.connectionState === 'failed') set('failed');
   };
   try {
     await pc.setLocalDescription(await pc.createOffer());
@@ -143,7 +154,7 @@ export async function openPhoneLink(opts: {
         return false;
       }
     },
-    isOpen: () => dc.readyState === 'open',
+    alive: () => dc.readyState === 'open' && Date.now() - heardAt < MINI_LINK_SILENT_MS,
     async accept(sdp) {
       try {
         await pc.setRemoteDescription({ type: 'answer', sdp });
@@ -191,6 +202,7 @@ export class HostLinks {
   private links = new Map<string, HostLink>();
   readonly info = new Map<string, HostLinkInfo>();
   private counts = new Map<string, number[]>();
+  private rtcAt = new Map<string, number>();
   private pinger: ReturnType<typeof setInterval> | null = null;
 
   constructor(private onInput: (playerId: string, a: InputAction) => void) {}
@@ -201,8 +213,11 @@ export class HostLinks {
     times.push(now);
     this.counts.set(playerId, times);
     const prev = this.info.get(playerId);
+    if (mode === 'rtc') this.rtcAt.set(playerId, now);
+    // A link that still says "open" but brings nothing is not a link.
+    const fresh = now - (this.rtcAt.get(playerId) ?? 0) < MINI_LINK_SILENT_MS;
     this.info.set(playerId, {
-      mode: mode === 'room' && prev?.mode === 'rtc' && this.isOpen(playerId) ? 'rtc' : mode,
+      mode: fresh ? 'rtc' : mode,
       rttMs: prev?.rttMs ?? null,
       lastInputAt: now,
       rate: times.length,
@@ -285,7 +300,7 @@ export class HostLinks {
             // Closing.
           }
         }
-    }, 1000);
+    }, MINI_PING_MS);
   }
 
   drop(playerId: string) {

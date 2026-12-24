@@ -215,11 +215,16 @@ export interface PublicPresidentState {
   top: PresidentPlay | null;
   /** Cards in the current trick. */
   pileCount: number;
+  /** Cards of the top value in a row on the pile: the fourth one cuts. */
+  sameCount: number;
   turn: string | null;
   turnEndsAt: number | null;
   last: (PresidentPlay & { kind: 'play' }) | { kind: 'pass'; by: string; at: number } | null;
-  /** The pile was cut: by a 2, a joker or everyone passing. */
-  cut: { by: string; how: 'two' | 'joker' | 'pass'; at: number } | null;
+  /**
+   * The pile was cut: by a 2, a joker, four of one value (`by` leads again), everyone
+   * passing, or `by` playing their last cards (the next player leads).
+   */
+  cut: { by: string; how: 'two' | 'joker' | 'quad' | 'pass' | 'out'; at: number } | null;
   /** Stage 10: the same value was played on top: `skipped` lost their turn. */
   skip: { by: string; skipped: string; at: number } | null;
   /** Finished with a 2 just now (the siren). */

@@ -1,6 +1,7 @@
 import {
   SOCCER_ACCEL,
   SOCCER_BALL_FRICTION,
+  SOCCER_BUFFER_MS,
   SOCCER_CARRY_SPEED,
   SOCCER_DASH_COOLDOWN_MS,
   SOCCER_DASH_MS,
@@ -17,6 +18,7 @@ import {
   SOCCER_PRESS_MS,
   SOCCER_REACH,
   SOCCER_ROBBED_MS,
+  SOCCER_ROBBED_SPEED,
   SOCCER_SHORT_TEAM_BONUS,
   SOCCER_SPEED,
   SOCCER_STEAL_COOLDOWN_MS,
@@ -88,12 +90,15 @@ export interface Footballer {
   /** Presses of A (kick / steal) and B (dash) handled (the input's counters are compared). */
   fDone: number;
   uDone: number;
+  /** The last press of A / B still waiting for its turn (host time, 0 = none). */
+  askA?: number;
+  askB?: number;
   /** A steal press still looking for the ball (host time it was pressed), 0 = none. */
   stealAt: number;
   stealReadyAt: number;
   dashUntil: number;
   dashReadyAt: number;
-  /** Robbed a moment ago: staggers and cannot take the ball. */
+  /** Robbed a moment ago: runs slower and cannot take the ball. */
   dizzyUntil: number;
   goals: number;
   assists: number;
@@ -252,6 +257,8 @@ export function placeForKickoff(world: SoccerWorld, team: SoccerSide): SoccerWor
         vy: 0,
         dir: side === 'red' ? 0 : Math.PI,
         stealAt: 0,
+        askA: 0,
+        askB: 0,
         dashUntil: 0,
         dizzyUntil: 0,
       };
@@ -553,34 +560,46 @@ export function stepSoccer(
     const inp = isBotId(f.id) ? (raw ?? null) : liveInput(raw, at);
     f.asleep = !isBotId(f.id) && isAsleepInput(raw, at, Math.max(startedAt, f.born));
     const dizzy = at < f.dizzyUntil;
-    let jx = inp && !dizzy ? inp.x : 0;
-    let jy = inp && !dizzy ? inp.y : 0;
+    let jx = inp ? inp.x : 0;
+    let jy = inp ? inp.y : 0;
     const mag = Math.hypot(jx, jy);
     if (mag > 1) {
       jx /= mag;
       jy /= mag;
     }
-    if (mag > 0.2 && !dizzy) f.dir = Math.atan2(jy, jx);
+    if (mag > 0.2) f.dir = Math.atan2(jy, jx);
 
     // Presses: counters that only grow. A: kick with the ball, steal without. B: dash.
     if (inp) {
       const fc = inp.f ?? f.fDone;
       if (fc > f.fDone) {
         f.fDone = fc;
-        if (live && !dizzy) {
-          if (ball.holder === f.id) {
-            if (at - (ball.gotAt ?? 0) >= SOCCER_KICK_SETTLE_MS) kicks.push(f);
-          } else if (at >= f.stealReadyAt) f.stealAt = at;
-        }
+        f.askA = at;
       }
       const uc = inp.u ?? f.uDone;
       if (uc > f.uDone) {
         f.uDone = uc;
-        if (!frozen && !dizzy && at >= f.dashReadyAt) {
-          f.dashUntil = at + SOCCER_DASH_MS;
-          f.dashReadyAt = at + SOCCER_DASH_COOLDOWN_MS;
-        }
+        f.askB = at;
       }
+    }
+    // A press a moment too early (cooling down, staggering, just before the kick-off)
+    // is not lost: it waits a little for its turn.
+    if (f.askA && at - f.askA > SOCCER_BUFFER_MS) f.askA = 0;
+    if (f.askB && at - f.askB > SOCCER_BUFFER_MS) f.askB = 0;
+    if (f.askA && live && !dizzy) {
+      if (ball.holder === f.id) {
+        // Pressed before the ball came or just as it did: that was a steal, not a kick.
+        if (f.askA - (ball.gotAt ?? 0) >= SOCCER_KICK_SETTLE_MS) kicks.push(f);
+        f.askA = 0;
+      } else if (at >= f.stealReadyAt) {
+        f.stealAt = at;
+        f.askA = 0;
+      }
+    }
+    if (f.askB && !frozen && !dizzy && at >= f.dashReadyAt) {
+      f.askB = 0;
+      f.dashUntil = at + SOCCER_DASH_MS;
+      f.dashReadyAt = at + SOCCER_DASH_COOLDOWN_MS;
     }
     // A steal that found nothing in time: a short cool down (no button mashing).
     if (f.stealAt && at - f.stealAt > SOCCER_PRESS_MS) {
@@ -593,7 +612,7 @@ export function stepSoccer(
       f.vy = 0;
       continue;
     }
-    const carry = ball.holder === f.id ? SOCCER_CARRY_SPEED : 1;
+    const carry = ball.holder === f.id ? SOCCER_CARRY_SPEED : dizzy ? SOCCER_ROBBED_SPEED : 1;
     if (at < f.dashUntil) {
       f.vx = Math.cos(f.dir) * SOCCER_DASH_SPEED * carry;
       f.vy = Math.sin(f.dir) * SOCCER_DASH_SPEED * carry;
@@ -604,7 +623,7 @@ export function stepSoccer(
       const dx = tx - f.vx;
       const dy = ty - f.vy;
       const dl = Math.hypot(dx, dy);
-      const maxDv = (dizzy ? SOCCER_ACCEL * 0.4 : SOCCER_ACCEL) * STEP_S;
+      const maxDv = SOCCER_ACCEL * STEP_S;
       if (dl <= maxDv) {
         f.vx = tx;
         f.vy = ty;

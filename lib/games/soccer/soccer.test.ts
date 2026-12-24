@@ -4,6 +4,7 @@ import {
   SOCCER_DASH_SPEED,
   SOCCER_KICK_SPEED,
   SOCCER_READY_SECONDS,
+  SOCCER_SPEED,
   SOCCER_STEAL_COOLDOWN_MS,
   SOCCER_STEAL_SAFE_MS,
 } from '@/lib/economy/config';
@@ -306,6 +307,38 @@ describe('soccer ball', () => {
     r = run(w, 6, () => ({ p0: input(1, 0, { u: 1 }) }));
     expect(r.w.ball.holder).toBe('p0');
     expect(r.w.players.p0.x - 400).toBeGreaterThan(ran * 0.6 * 1.5);
+  });
+
+  it('answers the stick at once: near full speed in a tenth of a second, also turning round', () => {
+    let w = playWorld();
+    w = { ...w, players: { ...w.players, p0: { ...w.players.p0, x: 700, y: 400 } } };
+    let r = run(w, 3, () => ({ p0: input(1, 0) }));
+    expect(r.w.players.p0.vx).toBeGreaterThan(SOCCER_SPEED * 0.9);
+    r = run(r.w, 6, () => ({ p0: input(-1, 0) }), r.at);
+    expect(r.w.players.p0.vx).toBeLessThan(-SOCCER_SPEED * 0.9);
+    // Never faster than the running speed.
+    expect(Math.abs(r.w.players.p0.vx)).toBeLessThanOrEqual(SOCCER_SPEED * 1.07);
+  });
+
+  it('a robbed player slows down but is never frozen', () => {
+    let w = playWorld();
+    const f = { ...w.players.p0, x: 700, y: 400, dizzyUntil: T + 5000 };
+    w = { ...w, players: { ...w.players, p0: f } };
+    const r = run(w, 15, () => ({ p0: input(0, 1) }));
+    expect(r.w.players.p0.y).toBeGreaterThan(440);
+    expect(r.w.players.p0.vy).toBeLessThan(SOCCER_SPEED * 0.7);
+    expect(r.w.players.p0.dir).toBeCloseTo(Math.PI / 2);
+  });
+
+  it('a dash pressed a moment before the cool down ends still comes; much earlier it does not', () => {
+    const dash = (readyIn: number) => {
+      let w = playWorld();
+      const f = { ...w.players.p0, x: 700, y: 400, dashReadyAt: T + readyIn };
+      w = { ...w, players: { ...w.players, p0: f } };
+      return run(w, 14, () => ({ p0: input(1, 0, { u: 1 }) })).w.players.p0.dashUntil > 0;
+    };
+    expect(dash(200)).toBe(true);
+    expect(dash(420)).toBe(false);
   });
 
   it('a teammate stops a hard kick; an opponent blocks a hard one and stops a slow one', () => {

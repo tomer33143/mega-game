@@ -325,6 +325,8 @@ export const PRES_MIN_SEATS = 3;
 export const PRES_MAX_SEATS = 8;
 /** Rounds in a session; the last one counts ×PRES_FINAL_MULTIPLIER. */
 export const PRES_ROUNDS = 10;
+/** This many cards of one value on the pile cut it (at once, or completed). */
+export const PRES_QUAD = 4;
 export const PRES_FINAL_MULTIPLIER = 3;
 /** Points per round by title. */
 export const PRES_POINTS_PRESIDENT = 4;
@@ -397,12 +399,17 @@ export const BOT_READY_MS = [2500, 5000] as const;
 // --- Stage 11: mini games (realtime, joystick on the phone, arena on the TV) ----------
 /** Simulation ticks per second on the TV (a timer, not requestAnimationFrame). */
 export const MINI_TICK_HZ = 30;
-/** A phone sends its joystick this often (WebRTC data channel). */
-export const MINI_INPUT_HZ = 20;
+/** A phone sends its joystick this often (WebRTC data channel), and at once on a change. */
+export const MINI_INPUT_HZ = 30;
+/** Changes between two beats go out at once, but not closer than this (ms). */
+export const MINI_INPUT_GAP_MS = 25;
 /** Without a data channel the phone falls back to the room channel, this often. */
 export const MINI_INPUT_FALLBACK_HZ = 8;
 /** An input older than this counts as "let go" (the joystick back in the middle). */
-export const MINI_INPUT_STALE_MS = 200;
+export const MINI_INPUT_STALE_MS = 400;
+/** The TV pings each link this often; a link silent for longer than the second is dead. */
+export const MINI_PING_MS = 300;
+export const MINI_LINK_SILENT_MS = 1200;
 /** No input at all for this long: the player is marked asleep (snake goes straight). */
 export const MINI_ASLEEP_MS = 5000;
 /** Round length, seconds. */
@@ -487,7 +494,7 @@ export const SOCCER_MAX_PLAYERS = 10;
 export const SOCCER_READY_SECONDS = 35;
 /** Running speed at a full joystick, units per second, and how fast it gets there. */
 export const SOCCER_SPEED = 230;
-export const SOCCER_ACCEL = 1400;
+export const SOCCER_ACCEL = 2600;
 /** The smaller team (one player short) runs this much faster. */
 export const SOCCER_SHORT_TEAM_BONUS = 0.06;
 /**
@@ -501,7 +508,7 @@ export const SOCCER_TRAP_SPEED = 560;
 /** Running with the ball: this share of the full speed (so a defender can catch up). */
 export const SOCCER_CARRY_SPEED = 0.86;
 /** How fast the ball swings round the player when he turns, radians per second. */
-export const SOCCER_HOLD_TURN = 14;
+export const SOCCER_HOLD_TURN = 20;
 /**
  * A press of A this soon after getting the ball does not kick (it was meant to steal or
  * take it, and the button has only just turned into "kick").
@@ -516,6 +523,10 @@ export const SOCCER_STEAL_COOLDOWN_MS = 450;
 /** Whoever just got the ball keeps it at least this long; the robbed staggers this long. */
 export const SOCCER_STEAL_SAFE_MS = 700;
 export const SOCCER_ROBBED_MS = 450;
+/** The robbed player still runs, at this share of the speed (never frozen). */
+export const SOCCER_ROBBED_SPEED = 0.55;
+/** A press a little too early (cooling down, staggering, frozen) waits this long for its turn. */
+export const SOCCER_BUFFER_MS = 250;
 /** Dash: a burst forward (speed, how long), then a short cool down. */
 export const SOCCER_DASH_SPEED = 600;
 export const SOCCER_DASH_MS = 180;

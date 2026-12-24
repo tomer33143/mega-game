@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useWorldPicture } from '@/components/world/WorldBackdrop';
 import type {
@@ -13,33 +13,37 @@ import type {
   ShooterAbility,
 } from '@/lib/protocol';
 import { BTN_A } from '@/lib/minigames/core';
+import { aimOf, SOCCER_STICK, STICK_FEEL } from '@/lib/minigames/controls/joystick';
 import {
-  aimOf,
-  knobOffset,
-  stickMove,
-  stickStart,
-  type Stick,
-} from '@/lib/minigames/controls/joystick';
-import { openPhoneLink, packInput, type LinkStatus, type PhoneLink } from '@/lib/minigames/net/rtc';
+  LINK_OPEN_TIMEOUT_MS,
+  openPhoneLink,
+  packInput,
+  type PhoneLink,
+} from '@/lib/minigames/net/rtc';
 import {
   MINI_INPUT_FALLBACK_HZ,
+  MINI_INPUT_GAP_MS,
   MINI_INPUT_HZ,
   SHOOTER_HP,
   SHOOTER_MAGAZINE,
   SHOOTER_RELOAD_MS,
+  SOCCER_BUFFER_MS,
   SOCCER_DASH_COOLDOWN_MS,
 } from '@/lib/economy/config';
 import { TEAM_COLOR } from '@/components/tv/minigames/drawSoccer';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { useWakeLock } from '@/lib/wakeLock';
+import { Joystick } from './Joystick';
 import styles from './MiniController.module.css';
 
 /**
  * Stage 11: the phone as a gamepad for the mini games. A full-screen layer of its own
  * (outside the page's FitBox): first full screen, then "turn sideways", then a
- * floating joystick on the left and buttons on the right. The joystick goes 20 times
- * a second over a WebRTC data channel straight to the TV; without one it goes over
- * the room channel at 8 Hz (the TV shows "slow connection").
+ * floating joystick on the left and buttons on the right. The joystick goes 30 times
+ * a second (and at once on a change) over a WebRTC data channel straight to the TV;
+ * while that link is missing or silent it goes over the room channel at 8 Hz (the TV
+ * shows "slow connection") and a new link is opened. Once the round runs, nothing takes
+ * the controls off the screen: leaving full screen only brings up a small ⛶ button.
  */
 
 const ABILITY_ICON: Record<ShooterAbility, string> = {
@@ -191,39 +195,61 @@ function Controller({
     if (Date.now() - hintAtRef.current > 1500) setHasBall(privBall);
   }, [privBall, soccerMe]);
   const hadBall = useRef(false);
+  const pressedAAt = useRef(0);
   useEffect(() => {
     if (hasBall && !hadBall.current) buzz([18, 30, 18]);
+    // Gone without a kick: someone took it.
+    if (!hasBall && hadBall.current && Date.now() - pressedAAt.current > 600) buzz(70);
     hadBall.current = hasBall;
   }, [hasBall]);
 
   // --- the link ----------------------------------------------------------------------
   const linkRef = useRef<PhoneLink | null>(null);
-  const [link, setLink] = useState<LinkStatus>('connecting');
+  const [open, setOpen] = useState(false);
+  const [connecting, setConnecting] = useState(true);
   const offerRef = useRef(onRtcOffer);
   offerRef.current = onRtcOffer;
   useEffect(() => {
-    let alive = true;
-    let retry: ReturnType<typeof setTimeout> | null = null;
+    let mounted = true;
+    let gen = 0;
     let tries = 0;
-    const open = async () => {
+    let startedAt = 0;
+    let deadSince = 0;
+    const connect = async () => {
+      const mine = ++gen;
       tries += 1;
-      setLink('connecting');
+      startedAt = Date.now();
+      linkRef.current?.close();
+      linkRef.current = null;
       const l = await openPhoneLink({
         sendOffer: (id, sdp) => offerRef.current(id, sdp),
         onHint: (m) => hintRef.current(m),
         onStatus: (s) => {
-          if (!alive) return;
-          setLink(s);
-          if (s === 'failed' && tries < 3) retry = setTimeout(() => void open(), 8000);
+          if (mounted && mine === gen && s === 'open') tries = 0;
         },
       });
-      if (!alive) l?.close();
+      if (!mounted || mine !== gen) l?.close();
       else linkRef.current = l;
     };
-    void open();
+    void connect();
+    // Watch the link: dead or silent, the room channel carries the joystick (see
+    // `sendInput`) and a new link is opened.
+    const watch = setInterval(() => {
+      const now = Date.now();
+      const good = linkRef.current?.alive() ?? false;
+      setOpen(good);
+      setConnecting(now - startedAt < LINK_OPEN_TIMEOUT_MS);
+      if (good) {
+        deadSince = 0;
+        return;
+      }
+      if (!deadSince) deadSince = now;
+      if (now - startedAt > LINK_OPEN_TIMEOUT_MS + 1000 && now - deadSince > 2000 && tries < 6)
+        void connect();
+    }, 300);
     return () => {
-      alive = false;
-      if (retry) clearTimeout(retry);
+      mounted = false;
+      clearInterval(watch);
       linkRef.current?.close();
       linkRef.current = null;
     };
@@ -234,7 +260,10 @@ function Controller({
   }, [rtcAnswer]);
 
   // --- input state, sent on a fixed beat -----------------------------------------------
+  // `seq` starts from the clock, so a phone that reloads mid-round is ahead of what it sent
+  // before (the TV takes only newer messages).
   const inp = useRef({ x: 0, y: 0, b: 0, ax: 0, ay: 0, f: 0, u: 0, seq: 0 });
+  if (!inp.current.seq) inp.current.seq = Math.floor(Date.now() / 10);
   const aimHold = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The host's counters are the floor: a reloaded phone carries on from them.
   const counters = shootMe ?? soccerMe;
@@ -247,18 +276,44 @@ function Controller({
   const actRef = useRef(onAction);
   actRef.current = onAction;
   const sending = view.phase === 'countdown' || view.phase === 'play';
-  const open = link === 'open';
+  const sendingRef = useRef(sending);
+  sendingRef.current = sending;
+  const sentAt = useRef({ link: 0, room: 0 });
+  /** Sends the joystick now. `urgent`: a press or a release, not just a small move. */
+  const sendInput = useCallback((urgent: boolean) => {
+    if (!sendingRef.current) return;
+    const now = Date.now();
+    const sent = sentAt.current;
+    const l = linkRef.current;
+    const alive = l?.alive() ?? false;
+    const viaRoom = !alive && now - sent.room >= (urgent ? 60 : 1000 / MINI_INPUT_FALLBACK_HZ);
+    const viaLink = !!l && (urgent || now - sent.link >= MINI_INPUT_GAP_MS);
+    if (!viaRoom && !viaLink) return;
+    const i = inp.current;
+    i.seq += 1;
+    const msg = { seq: i.seq, x: i.x, y: i.y, b: i.b, ax: i.ax, ay: i.ay, f: i.f, u: i.u };
+    if (viaLink && l.send(packInput(msg))) sent.link = now;
+    if (viaRoom) {
+      sent.room = now;
+      actRef.current({ type: 'input', ...msg });
+    }
+  }, []);
   useEffect(() => {
     if (!sending) return;
-    const every = 1000 / (open ? MINI_INPUT_HZ : MINI_INPUT_FALLBACK_HZ);
-    const t = setInterval(() => {
-      const i = inp.current;
-      i.seq += 1;
-      const msg = { seq: i.seq, x: i.x, y: i.y, b: i.b, ax: i.ax, ay: i.ay, f: i.f, u: i.u };
-      if (!linkRef.current?.send(packInput(msg))) actRef.current({ type: 'input', ...msg });
-    }, every);
+    const t = setInterval(() => sendInput(false), 1000 / MINI_INPUT_HZ);
     return () => clearInterval(t);
-  }, [sending, open]);
+  }, [sending, sendInput]);
+  // The page goes to the background: let go of everything, so nobody runs on alone.
+  useEffect(() => {
+    const drop = () => {
+      if (document.visibilityState !== 'hidden') return;
+      Object.assign(inp.current, { x: 0, y: 0, b: 0, ax: 0, ay: 0 });
+      setBoosting(false);
+      sendInput(true);
+    };
+    document.addEventListener('visibilitychange', drop);
+    return () => document.removeEventListener('visibilitychange', drop);
+  }, [sendInput]);
 
   // --- ready: sent once the phone is sideways (and in full screen, or skipped) ----------
   const placed = landscape && (fullscreen || skipFs);
@@ -271,38 +326,14 @@ function Controller({
   }, [view.phase, placed, amReady]);
 
   // --- joystick ----------------------------------------------------------------------------
-  const [stick, setStick] = useState<Stick | null>(null);
-  const stickId = useRef<number | null>(null);
-  const zoneRef = useRef<HTMLDivElement>(null);
-  const local = (e: React.PointerEvent) => {
-    const r = zoneRef.current!.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  };
-  const stickDown = (e: React.PointerEvent) => {
-    if (stickId.current !== null) return;
-    stickId.current = e.pointerId;
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    const p = local(e);
-    setStick(stickStart(p.x, p.y));
-  };
-  const stickMoveH = (e: React.PointerEvent) => {
-    if (e.pointerId !== stickId.current) return;
-    const p = local(e);
-    setStick((s) => {
-      if (!s) return s;
-      const n = stickMove(s, p.x, p.y);
-      inp.current.x = n.x;
-      inp.current.y = n.y;
-      return n;
-    });
-  };
-  const stickUp = (e: React.PointerEvent) => {
-    if (e.pointerId !== stickId.current) return;
-    stickId.current = null;
-    inp.current.x = 0;
-    inp.current.y = 0;
-    setStick(null);
-  };
+  const onStick = useCallback(
+    (x: number, y: number, edge: boolean) => {
+      inp.current.x = x;
+      inp.current.y = y;
+      sendInput(edge);
+    },
+    [sendInput],
+  );
 
   // --- buttons -------------------------------------------------------------------------------
   const canBoost = snakeMe?.canBoost ?? true;
@@ -311,10 +342,12 @@ function Controller({
     (e.target as Element).setPointerCapture?.(e.pointerId);
     buzz();
     inp.current.b |= BTN_A;
+    sendInput(true);
     setBoosting(true);
   };
   const boostUp = () => {
     inp.current.b &= ~BTN_A;
+    sendInput(true);
     setBoosting(false);
   };
 
@@ -338,6 +371,7 @@ function Controller({
     if (!s || s.id !== e.pointerId) return;
     fireStart.current = null;
     inp.current.f += 1;
+    sendInput(true);
     setAim(null);
     // Keep the aim a moment, so the shot goes where it was dragged.
     if (aimHold.current) clearTimeout(aimHold.current);
@@ -351,6 +385,7 @@ function Controller({
     if (!ability) return;
     buzz();
     inp.current.u += 1;
+    sendInput(true);
   };
 
   // Soccer: A kicks with the ball and steals without it; B dashes (with a cool down,
@@ -361,15 +396,20 @@ function Controller({
   const tapA = (e: React.PointerEvent) => {
     capture(e);
     buzz(hasBall ? 22 : 10);
+    pressedAAt.current = Date.now();
     inp.current.f += 1;
+    sendInput(true);
     setPressed('a');
   };
   const tapDash = (e: React.PointerEvent) => {
     capture(e);
-    if (Date.now() - dashAt < SOCCER_DASH_COOLDOWN_MS) return;
+    // A tap just before the cool down ends counts (the TV holds it until then).
+    const readyAt = dashAt + SOCCER_DASH_COOLDOWN_MS;
+    if (readyAt - Date.now() > SOCCER_BUFFER_MS) return;
     buzz(14);
     inp.current.u += 1;
-    setDashAt(Date.now());
+    sendInput(true);
+    setDashAt(Math.max(Date.now(), readyAt));
     setPressed('dash');
   };
   const untap = () => setPressed(null);
@@ -401,7 +441,7 @@ function Controller({
     ['--me' as string]: myTeam ? TEAM_COLOR[myTeam] : color,
     ['--world' as string]: worldPicture ?? 'none',
   } as React.CSSProperties;
-  if (!fullscreen && !skipFs && view.phase !== 'over') {
+  if (!fullscreen && !skipFs && view.phase === 'ready') {
     return (
       <div className={styles.layer} style={style}>
         <div className={styles.gate}>
@@ -425,8 +465,6 @@ function Controller({
       </div>
     );
   }
-  if (!landscape) return <RotateSign style={style} />;
-
   const left = view.phase === 'play' ? view.endsAt - hostNow : null;
   const dead = me && !me.alive && view.phase === 'play';
   const respawnIn = me?.respawnAt ? me.respawnAt - hostNow : 0;
@@ -467,34 +505,21 @@ function Controller({
           </span>
         )}
         <span className={styles.net} data-slow={open ? undefined : ''}>
-          {open ? '⚡' : link === 'connecting' ? '…' : '🐢 איטי'}
+          {open ? '⚡' : connecting ? '…' : '🐢 איטי'}
         </span>
       </div>
 
-      <div
-        ref={zoneRef}
-        className={styles.stickZone}
-        onPointerDown={stickDown}
-        onPointerMove={stickMoveH}
-        onPointerUp={stickUp}
-        onPointerCancel={stickUp}
-      >
-        {stick ? (
-          <div className={styles.stickBase} style={{ left: stick.bx, top: stick.by }}>
-            <div
-              className={styles.knob}
-              style={{
-                transform: `translate(${knobOffset(stick).x}px, ${knobOffset(stick).y}px)`,
-              }}
-            />
-          </div>
-        ) : (
-          <div className={styles.stickHint}>
-            <span />
-            אגודל כאן
-          </div>
-        )}
-      </div>
+      <Joystick feel={soccer ? SOCCER_STICK : STICK_FEEL} onChange={onStick} />
+      {!fullscreen && fsSupported() && view.phase !== 'over' && (
+        <button
+          type="button"
+          className={styles.fsSmall}
+          aria-label="מסך מלא"
+          onClick={() => void goFullscreen()}
+        >
+          ⛶
+        </button>
+      )}
 
       <div className={styles.buttons}>
         {view.kind === 'snake' && (
@@ -523,11 +548,13 @@ function Controller({
               onPointerCancel={untap}
             >
               {dashCooling && (
-                <i
-                  key={dashAt}
-                  className={styles.cool}
-                  style={{ animationDuration: `${SOCCER_DASH_COOLDOWN_MS}ms` }}
-                />
+                <i className={styles.coolClip}>
+                  <i
+                    key={dashAt}
+                    className={styles.cool}
+                    style={{ animationDuration: `${SOCCER_DASH_COOLDOWN_MS}ms` }}
+                  />
+                </i>
               )}
               <span>💨</span>
               <small>דאש</small>
@@ -598,6 +625,7 @@ function Controller({
           <span>התוצאות על המסך הגדול</span>
         </div>
       )}
+      {!landscape && <RotateSign style={style} />}
     </div>
   );
 }

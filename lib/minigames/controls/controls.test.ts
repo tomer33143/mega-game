@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { aimOf, knobOffset, stickMove, stickStart, STICK_RADIUS_PX } from './joystick';
+import {
+  aimOf,
+  knobOffset,
+  SOCCER_STICK,
+  stickMove,
+  stickStart,
+  STICK_RADIUS_PX,
+} from './joystick';
 import { packInput, unpackInput } from '../net/rtc';
 
 describe('joystick', () => {
@@ -13,6 +20,13 @@ describe('joystick', () => {
     expect(stickMove(s, STICK_RADIUS_PX, 0).x).toBeCloseTo(1);
     const half = stickMove(s, STICK_RADIUS_PX * 0.575, 0).x;
     expect(half).toBeCloseTo(0.5, 2);
+  });
+  it('soccer: a short move is already full speed, and never more than 1', () => {
+    const s = stickStart(0, 0);
+    expect(stickMove(s, SOCCER_STICK.radius * 0.7, 0, SOCCER_STICK).x).toBeCloseTo(1);
+    const d = stickMove(s, 40, 40, SOCCER_STICK);
+    expect(Math.hypot(d.x, d.y)).toBeCloseTo(1);
+    expect(stickMove(s, 4, 0, SOCCER_STICK).x).toBe(0);
   });
   it('drags the base along when pulled past the radius', () => {
     let s = stickStart(0, 0);

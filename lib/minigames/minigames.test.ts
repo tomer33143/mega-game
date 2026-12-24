@@ -70,10 +70,10 @@ describe('input', () => {
     m = acceptInput(m, 'a', { type: 'input', seq: 1, x: -1, y: 0 }, T + 1500);
     expect(m.a.x).toBe(-1);
   });
-  it('lets go of a stale input after 200 ms but keeps the counters', () => {
+  it('lets go of a stale input after 400 ms but keeps the counters', () => {
     const i = inp(1, 0, BTN_A, { at: T, f: 3 });
-    expect(liveInput(i, T + 150)!.x).toBe(1);
-    const stale = liveInput(i, T + 250)!;
+    expect(liveInput(i, T + 350)!.x).toBe(1);
+    const stale = liveInput(i, T + 450)!;
     expect(stale).toMatchObject({ x: 0, y: 0, b: 0, f: 3 });
   });
   it('advances in fixed steps and skips time when far behind', () => {

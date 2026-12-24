@@ -1,7 +1,7 @@
 import type { BotModule, Scored } from '@/lib/bots/brain';
 import { stable } from '@/lib/bots/casino';
 import { decideScored, thinkDelay } from '@/lib/bots/select';
-import { CHEAT_ONE_DECK_SEATS } from '@/lib/economy/config';
+import { CHEAT_ONE_DECK_SEATS, PRES_QUAD } from '@/lib/economy/config';
 import type {
   PrivateCheatState,
   PrivatePresidentState,
@@ -295,14 +295,18 @@ export const presidentBot: BotModule<PublicPresidentState, PrivatePresidentState
     for (const [p, cards] of groups) {
       if (lead) {
         // Leading: shed the low groups whole (a pair of 4s is one turn, not two).
-        cands.push({ move: { type: 'play', cards }, score: 20 - p + cards.length * 1.5 });
+        // Four of a kind cuts, so the bot leads again.
+        const quad = cards.length >= PRES_QUAD ? 4 : 0;
+        cands.push({ move: { type: 'play', cards }, score: 20 - p + cards.length * 1.5 + quad });
       } else if (p >= pub.top!.power && cards.length >= n && readPlay(cards.slice(0, n))) {
         // Breaking a bigger group costs a little. The same value (stage 10) skips the
         // next player: a cheap play, worth a bit more.
         const same = p === pub.top!.power;
+        // Completing four of one value cuts the pile: worth breaking a group for.
+        const quad = same && pub.sameCount + n >= PRES_QUAD ? 8 : 0;
         cands.push({
           move: { type: 'play', cards: cards.slice(0, n) },
-          score: 18 - p - (cards.length - n) * 2 + (same ? 2 : 0),
+          score: 18 - p - (cards.length - n) * 2 + (same ? 2 : 0) + quad,
         });
       }
     }
