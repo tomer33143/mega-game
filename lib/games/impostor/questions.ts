@@ -1,6 +1,7 @@
 import {
   IMPOSTOR_COUNTDOWN_SECONDS,
-  IMPOSTOR_PRIZE_PER_PLAYER,
+  gameMinutes,
+  potPerPlayer,
   IMPOSTOR_QUESTIONS_SHARE,
   QUESTIONS_ANSWER_MAX_CHARS,
   QUESTIONS_REVEAL_SECONDS,
@@ -240,14 +241,14 @@ export const impostorQuestionsModule: GameModule<
         rounds: s.rounds!,
         // Ended during a reveal: that round was decided too.
         results: [...(s.results ?? []), ...(s.stage === 'reveal' ? [resultOf(s)] : [])],
-        prizePerPlayer: IMPOSTOR_PRIZE_PER_PLAYER,
+        prizePerPlayer: potPerPlayer(gameMinutes('impostor_questions')),
         impostorShare: IMPOSTOR_QUESTIONS_SHARE,
       });
     return sideOutcome({
       playerIds: s.playerIds,
       impostors: [s.impostor],
       winner: s.winner,
-      prizePerPlayer: IMPOSTOR_PRIZE_PER_PLAYER,
+      prizePerPlayer: potPerPlayer(gameMinutes('impostor_questions')),
       impostorShare: IMPOSTOR_QUESTIONS_SHARE,
       stats: statsOf(s),
     });

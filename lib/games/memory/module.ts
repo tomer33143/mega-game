@@ -1,14 +1,13 @@
 import {
   MEMORY_ASLEEP_SECONDS,
   MEMORY_AUTO_GAP_SECONDS,
-  MEMORY_BASE_PAIRS,
   MEMORY_BOARDS,
   MEMORY_DEFAULT_SIZE,
   MEMORY_INTRO_SECONDS,
   MEMORY_MATCH_SECONDS,
   MEMORY_MISS_SECONDS,
   MEMORY_OVER_SECONDS,
-  MEMORY_PRIZE_PER_PLAYER,
+  potPerPlayer,
   MEMORY_SETUP_SECONDS,
   MEMORY_TURN_SECONDS,
 } from '@/lib/economy/config';
@@ -229,8 +228,7 @@ export const memoryModule: GameModule<MemoryState, PublicMemoryState, null> = {
   outcome: (s) => ({
     kind: 'prize',
     scores: s.pairs,
-    split: 'rank',
-    prizePerPlayer: (MEMORY_PRIZE_PER_PLAYER * pairsOf(s.size)) / MEMORY_BASE_PAIRS,
+    prizePerPlayer: potPerPlayer(MEMORY_BOARDS.find((b) => b.size === s.size)!.minutes),
     share: taken(s) / pairsOf(s.size),
     stats: Object.fromEntries(s.playerIds.map((id) => [id, { pairs: s.pairs[id] }])),
   }),

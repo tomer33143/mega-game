@@ -7,7 +7,6 @@ import {
   AIM_GUESS_SECONDS,
   AIM_MAX_ROUNDS,
   AIM_OVER_SECONDS,
-  AIM_PRIZE_PER_PLAYER,
   AIM_REVEAL_SECONDS,
   AIM_REVEAL_STEPS_SECONDS,
   AIM_SETUP_SECONDS,
@@ -259,9 +258,7 @@ export function makeAimModule(
       return {
         kind: 'prize',
         scores: { ...s.scores },
-        prizePerPlayer: AIM_PRIZE_PER_PLAYER,
         share: Math.min(1, played / total(s)),
-        split: 'rank',
         stats: s.stats,
       };
     },

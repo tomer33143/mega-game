@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button, Card, FitBox } from '@/components/ui';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { houseProfit, triviaMinted } from '@/lib/economy';
-import { EveningState, isCoinFlip, isRealtimeGame, toPublicEvening } from '@/lib/evening';
+import { canPause, EveningState, isRealtimeGame, toPublicEvening } from '@/lib/evening';
 import {
   PublicBlackjackState,
   PublicCrashState,
@@ -65,11 +65,16 @@ import { BlackjackStage } from './blackjack/BlackjackStage';
 import { PotPile, payoutLandAt } from './PotPile';
 import { useCountUp } from './BetReveal';
 import { FinalPodium } from './StageFx';
-import { CoinFlipStage } from './CoinFlipStage';
 import { AudienceStrip, ExtrasResults } from './ExtrasTv';
 import { WheelStage, isWheelPrizeHidden } from './WheelStage';
 import { ReactionLayer, TvFilm, WalletRace, WinBanner } from './ShowFx';
 import type { TvReaction } from './useEveningHost';
+import { TvDialog } from './TvDialog';
+import { DuelStage } from './full/DuelStage';
+import { BoostTags, FullClock, News } from './full/FullBar';
+import { FullCards } from './full/FullCards';
+import { FullSummary, Halftime } from './full/Summary';
+import fullStyles from './full/Full.module.css';
 import styles from './EveningStage.module.css';
 import { Avatar, joinNodes, PlayerTag } from '@/components/avatar';
 import { GameIcon } from '@/components/games/GameIcon';
@@ -105,6 +110,10 @@ interface EveningStageProps {
   onRemoveBot?: (botId: string) => void;
   /** A player's circle was pressed (name them manager). */
   onProfile?: (playerId: string) => void;
+  /** Stage 20: "ערב שלם", from the picker. */
+  onFullEvening?: () => void;
+  /** Stage 20: "להוציא מהמשחק הזה". */
+  onBench?: (playerId: string) => void;
 }
 
 function useNow(intervalMs = 200): number {
@@ -192,6 +201,8 @@ export function EveningStage({
   onAddBot,
   onRemoveBot,
   onProfile,
+  onFullEvening,
+  onBench,
 }: EveningStageProps) {
   const now = useNow();
   const pub = toPublicEvening(evening, now);
@@ -211,6 +222,17 @@ export function EveningStage({
   }
   const standings = [...evening.playerIds].sort((a, b) => pub.wallets[b] - pub.wallets[a]);
   const footerRef = useRef<HTMLDivElement | null>(null);
+  const full = pub.full ?? null;
+  // Stage 20: a break is possible at any moment of a full evening.
+  const canStop = canPause(evening);
+  // The crowned one stands on top, also when the first place was a tie.
+  const king = full?.summary?.king;
+  const podium = king ? [king, ...standings.filter((id) => id !== king)] : standings;
+  const [benching, setBenching] = useState(false);
+  const canBench = ['playing', 'buyin'].includes(pub.phase);
+  useEffect(() => {
+    if (!canBench) setBenching(false);
+  }, [canBench]);
   const canCancel = ['betting', 'buyin', 'reveal', 'playing'].includes(pub.phase);
   const [confirmExit, setConfirmExit] = useState(false);
   const exit = onExitGame ?? onCancelGame;
@@ -222,7 +244,7 @@ export function EveningStage({
   // Stage 7.5: "P" pauses and resumes; Space resumes from the pause screen.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!canCancel) return;
+      if (!canStop) return;
       const k = e.key.toLowerCase();
       if (k === 'p' || k === 'פ') {
         if (paused) onResume?.();
@@ -231,7 +253,7 @@ export function EveningStage({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [canCancel, paused, confirmExit, onPause, onResume]);
+  }, [canStop, paused, confirmExit, onPause, onResume]);
   // Esc opens the exit confirmation (or cancels a pending exit); Esc again closes it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -295,11 +317,33 @@ export function EveningStage({
           🏁 סיבוב אחרון: בסוף הסיבוב יוצאים מהמשחק, והמארח בוחר משחק אחר
         </div>
       )}
-      {paused && canCancel && (
+      {benching && canBench && !paused && (
+        <TvDialog wide title="💤 מי מעכב/ת את כולם?" onClose={() => setBenching(false)}>
+          <p>יוצאים רק מהמשחק הזה, וחוזרים כרגיל במשחק הבא. הימור נעול נשאר, אבל בלי פרס.</p>
+          <div className={fullStyles.benchList}>
+            {(pub.gamePlayers ?? pub.table?.seated ?? [])
+              .filter((id) => !evening.benched?.includes(id))
+              .map((id) => (
+                <Button
+                  key={id}
+                  variant="secondary"
+                  size="lg"
+                  onClick={() => {
+                    onBench?.(id);
+                    setBenching(false);
+                  }}
+                >
+                  <PlayerTag player={byId.get(id)} />
+                </Button>
+              ))}
+          </div>
+        </TvDialog>
+      )}
+      {paused && canStop && (
         <div className={styles.pausedOverlay} role="dialog" aria-modal="true">
           <div className={styles.pausedBox}>
             <span className={styles.pausedIcon}>⏸</span>
-            <h3>המשחק עצור</h3>
+            <h3>{full ? 'הפסקה' : 'המשחק עצור'}</h3>
             {confirmEndNow ? (
               <>
                 <p>
@@ -318,14 +362,19 @@ export function EveningStage({
               </>
             ) : (
               <>
-                <p>כל הזמנים קפואים, ואף אחד לא יכול לשחק עד שממשיכים.</p>
+                <p>
+                  {full ? 'גם שעון הערב עצר. ' : ''}כל הזמנים קפואים, ואף אחד לא יכול לשחק עד
+                  שממשיכים.
+                </p>
                 <div className={styles.confirmButtons}>
                   <Button variant="primary" size="lg" autoFocus onClick={onResume}>
                     ▶ המשך (P)
                   </Button>
-                  <Button variant="ghost" size="lg" onClick={() => setConfirmEndNow(true)}>
-                    ⏹ סיום המשחק עכשיו
-                  </Button>
+                  {canCancel && (
+                    <Button variant="ghost" size="lg" onClick={() => setConfirmEndNow(true)}>
+                      ⏹ סיום המשחק עכשיו
+                    </Button>
+                  )}
                 </div>
               </>
             )}
@@ -369,6 +418,8 @@ export function EveningStage({
             </span>
           )}
         </div>
+        {full && pub.phase !== 'finished' && <FullClock full={full} />}
+        {full && ['playing', 'buyin'].includes(pub.phase) && <BoostTags full={full} byId={byId} />}
         {pub.pendingIds.length > 0 && (
           <span className={styles.pending}>
             ⏳ נכנסים במשחק הבא:{' '}
@@ -379,9 +430,14 @@ export function EveningStage({
           </span>
         )}
         <div className={styles.hostControls}>
-          {canCancel && onPause && !paused && (
+          {canBench && onBench && !paused && (
+            <Button variant="ghost" size="sm" onClick={() => setBenching(true)}>
+              💤 להוציא מהמשחק הזה
+            </Button>
+          )}
+          {canStop && onPause && !paused && (
             <Button variant="ghost" size="sm" onClick={onPause}>
-              ⏸ עצור
+              {full ? '⏸ הפסקה' : '⏸ עצור'}
             </Button>
           )}
           {canCancel && (
@@ -417,14 +473,29 @@ export function EveningStage({
         className={styles.bodyFit}
         minScale={0.35}
         label={`tv:${pub.phase}`}
-        stickyKey={`${pub.phase}:${pub.gameNumber}:${pub.choice?.picked ?? ''}:${pub.choice?.rules ? 'r' : ''}`}
+        stickyKey={`${pub.phase}:${full?.duel?.step ?? ''}:${pub.gameNumber}:${pub.choice?.picked ?? ''}:${pub.choice?.rules ? 'r' : ''}`}
       >
         <section className={styles.body}>
           {pub.phase === 'choosing' &&
             pub.choice &&
-            (pub.choice.chooser === 'host' && pub.choice.rules && pub.choice.picked ? (
-              <GameRules gameId={pub.choice.picked} onStart={onStartGame} onBack={onUnpickGame} />
-            ) : pub.choice.chooser === 'host' ? (
+            (pub.choice.rules && pub.choice.picked ? (
+              <GameRules
+                gameId={pub.choice.picked}
+                onStart={onStartGame}
+                onBack={full ? undefined : onUnpickGame}
+              >
+                {full && (
+                  <div className={fullStyles.setupRow}>
+                    <BoostTags full={full} byId={byId} />
+                    {full.jokers.length > 0 && (
+                      <span className={fullStyles.tag} data-tone="lime">
+                        🃏 אפשר לשים ג׳וקר בטלפון עד שמתחילים
+                      </span>
+                    )}
+                  </div>
+                )}
+              </GameRules>
+            ) : pub.choice.chooser === 'host' || full ? (
               <div className={styles.pickerRow}>
                 {/* Stage 10: the way in on the right (RTL start), the categories on the left. */}
                 {roomCode && joinUrl && (
@@ -441,12 +512,34 @@ export function EveningStage({
                   </div>
                 )}
                 <div className={styles.pickerMain}>
-                  <GamePicker
-                    choice={pub.choice}
-                    onPick={onPickGame}
-                    players={Object.keys(pub.wallets).length}
-                    lastPlayed={evening.lastPlayed ?? null}
-                  />
+                  {full ? (
+                    <div className={fullStyles.root}>
+                      <News full={full} byId={byId} />
+                      <FullCards
+                        choice={pub.choice}
+                        full={full}
+                        players={players.filter((p) => p.id in pub.wallets)}
+                        byId={byId}
+                        onAdvance={onAdvance}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      {onFullEvening && !pub.choice.picked && (
+                        <button type="button" className={styles.fullButton} onClick={onFullEvening}>
+                          <span>🌙</span>
+                          <b>התחל ערב שלם</b>
+                          <small>הטלוויזיה מנהלת את כל הערב לפי השעון</small>
+                        </button>
+                      )}
+                      <GamePicker
+                        choice={pub.choice}
+                        onPick={onPickGame}
+                        players={Object.keys(pub.wallets).length}
+                        lastPlayed={evening.lastPlayed ?? null}
+                      />
+                    </>
+                  )}
                 </div>
               </div>
             ) : (
@@ -456,7 +549,9 @@ export function EveningStage({
             ((pub.phase === 'choosing' &&
               pub.choice &&
               !pub.choice.picked &&
-              pub.choice.chooser !== 'host') ||
+              pub.choice.chooser !== 'host' &&
+              !full) ||
+              pub.phase === 'halftime' ||
               pub.phase === 'results') && (
               <WaitBar
                 title={
@@ -467,10 +562,33 @@ export function EveningStage({
                 done={
                   pub.phase === 'choosing' ? Object.keys(pub.choice?.votes ?? {}) : pub.readyIds
                 }
-                players={players.filter((p) => p.id in pub.wallets)}
+                players={players.filter((p) => p.id in pub.wallets && !full?.asleep.includes(p.id))}
                 onAdvance={onAdvance}
               />
             )}
+          {full && pub.phase === 'results' && (
+            <>
+              <News full={full} byId={byId} />
+              {full.again.on ? (
+                <span className={fullStyles.tag}>🔁 הרוב החליט: עוד פעם!</span>
+              ) : full.again.votes.length > 0 ? (
+                <span className={fullStyles.tag}>
+                  🔁 רוצים עוד פעם: {full.again.votes.map(nameOf).join(', ')}
+                </span>
+              ) : null}
+            </>
+          )}
+
+          {full?.duel && pub.phase === 'duel' && (
+            <DuelStage
+              duel={full.duel}
+              extras={pub.extras}
+              wallets={pub.wallets}
+              byId={byId}
+              onAdvance={onAdvance}
+            />
+          )}
+          {full && pub.phase === 'halftime' && <Halftime full={full} byId={byId} />}
 
           {pub.phase === 'buyin' && pub.table && (
             <>
@@ -556,20 +674,18 @@ export function EveningStage({
               </div>
             )}
           >
-            {pub.phase === 'playing' && isCoinFlip(evening.game) && (
-              <CoinFlipStage
-                game={evening.game}
-                players={
-                  evening.playerIds.map((id) => byId.get(id)).filter(Boolean) as PublicPlayer[]
-                }
-                pot={pub.betting?.pot ?? 0}
-                bets={pub.betting?.amounts ?? {}}
-              />
-            )}
-
             {pub.phase === 'playing' && (
               <div className={styles.extrasRow}>
                 <AudienceStrip audience={pub.extras.audience} byId={byId} />
+                {pub.tables && Object.values(pub.tables).some((t) => t.capped) && (
+                  <span className={fullStyles.tag}>
+                    🧢 הגיעו לתקרת הזכייה וצופים:{' '}
+                    {Object.keys(pub.tables)
+                      .filter((id) => pub.tables![id].capped)
+                      .map(nameOf)
+                      .join(', ')}
+                  </span>
+                )}
               </div>
             )}
 
@@ -861,7 +977,10 @@ export function EveningStage({
                                   data-color={byId.get(id)?.color}
                                 >
                                   {bet || isPrize ? (
-                                    <LandingAmount amount={result.payouts[id]} landAt={landAt} />
+                                    <>
+                                      <LandingAmount amount={result.payouts[id]} landAt={landAt} />
+                                      <BonusMarks bonus={result.bonuses?.[id]} />
+                                    </>
                                   ) : (
                                     '—'
                                   )}
@@ -953,18 +1072,21 @@ export function EveningStage({
           )}
 
           {pub.phase === 'finished' && (
-            <FinalPodium
-              standings={standings.slice(0, 3).map((id) => ({
-                player: byId.get(id),
-                chips: pub.wallets[id],
-              }))}
-            />
-          )}
-          {pub.phase === 'finished' && (
-            <EveningSummary
-              house={houseProfit(evening.economy)}
-              trivia={triviaMinted(evening.economy)}
-            />
+            <div className={full ? styles.finale : styles.finalePlain}>
+              <div className={styles.finalePodium}>
+                <FinalPodium
+                  standings={podium.slice(0, 3).map((id) => ({
+                    player: byId.get(id),
+                    chips: pub.wallets[id],
+                  }))}
+                />
+                <EveningSummary
+                  house={houseProfit(evening.economy)}
+                  prizes={triviaMinted(evening.economy)}
+                />
+              </div>
+              {full && <FullSummary full={full} byId={byId} />}
+            </div>
           )}
         </section>
       </FitBox>
@@ -1026,9 +1148,20 @@ function WaitBar({
   );
 }
 
-/** Under the podium: how the house did tonight and what trivia added (stage 4 M6). */
-function EveningSummary({ house, trivia }: { house: number; trivia: number }) {
-  if (house === 0 && trivia === 0) return null;
+/** Stage 20: what came on top of the pot (already inside the prize). */
+function BonusMarks({ bonus }: { bonus?: { moment?: number; joker?: number; bounty?: number } }) {
+  if (!bonus) return null;
+  const parts = [
+    bonus.moment ? `✨${bonus.moment}` : '',
+    bonus.joker ? `🃏${bonus.joker}` : '',
+    bonus.bounty ? `🎯${bonus.bounty}` : '',
+  ].filter(Boolean);
+  return parts.length ? <small className={styles.bonus}> ({parts.join(' ')})</small> : null;
+}
+
+/** Under the podium: how the house did tonight and what the prize games gave (stage 4 M6). */
+function EveningSummary({ house, prizes }: { house: number; prizes: number }) {
+  if (house === 0 && prizes === 0) return null;
   return (
     <div className={styles.eveningSummary}>
       {house !== 0 && (
@@ -1037,9 +1170,9 @@ function EveningSummary({ house, trivia }: { house: number; trivia: number }) {
           <strong>{Math.abs(house).toLocaleString('he-IL')}</strong> 🪙
         </span>
       )}
-      {trivia > 0 && (
+      {prizes > 0 && (
         <span>
-          🧠 הטריוויה הוסיפה <strong>{trivia.toLocaleString('he-IL')}</strong> 🪙
+          🎁 המשחקים חילקו <strong>{prizes.toLocaleString('he-IL')}</strong> 🪙
         </span>
       )}
     </div>

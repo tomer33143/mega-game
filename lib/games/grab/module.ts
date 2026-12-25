@@ -5,7 +5,6 @@ import {
   GRAB_OUT_DELAY_SECONDS,
   GRAB_OVER_SECONDS,
   GRAB_PAUSE_SECONDS,
-  GRAB_PRIZE_PER_PLAYER,
   GRAB_TURN_SECONDS,
 } from '@/lib/economy/config';
 import { Rng, shuffle } from '@/lib/random';
@@ -514,7 +513,6 @@ export const grabModule: GameModule<GrabState, PublicGrabState, PrivateGrabState
   outcome: (s) => ({
     kind: 'prize',
     scores: grabScores(s),
-    prizePerPlayer: GRAB_PRIZE_PER_PLAYER,
     stats: Object.fromEntries(
       s.playerIds.map((id) => [
         id,

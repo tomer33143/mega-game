@@ -7,7 +7,6 @@ import {
   LIAR_MAX_SEATS,
   LIAR_MAX_SECONDS,
   LIAR_OVER_SECONDS,
-  LIAR_PRIZE_PER_PLAYER,
   LIAR_REVEAL_SECONDS,
   LIAR_ROLL_SECONDS,
   LIAR_START_DICE,
@@ -452,7 +451,6 @@ export const liarModule: GameModule<LiarState, PublicLiarState, PrivateLiarState
   outcome: (s) => ({
     kind: 'prize',
     scores: liarScores(s),
-    prizePerPlayer: LIAR_PRIZE_PER_PLAYER,
     stats: Object.fromEntries(s.playerIds.map((id) => [id, { liarWon: s.winner === id ? 1 : 0 }])),
   }),
   nextDeadline: (s) => {

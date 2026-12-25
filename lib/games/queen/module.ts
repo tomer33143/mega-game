@@ -6,7 +6,6 @@ import {
   QUEEN_OFFER_SECONDS,
   QUEEN_OVER_SECONDS,
   QUEEN_PASS_SECONDS,
-  QUEEN_PRIZE_PER_PLAYER,
   QUEEN_TAKE_SECONDS,
 } from '@/lib/economy/config';
 import type { PrivateQueenState, PublicQueenState } from '@/lib/protocol/cards';
@@ -303,7 +302,6 @@ export const queenModule: GameModule<QueenState, PublicQueenState, PrivateQueenS
   outcome: (s) => ({
     kind: 'prize',
     scores: queenScores(s),
-    prizePerPlayer: QUEEN_PRIZE_PER_PLAYER,
     stats: Object.fromEntries(
       s.playerIds.map((id) => [id, { queenLost: s.result?.loser === id ? 1 : 0 }]),
     ),

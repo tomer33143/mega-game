@@ -7,10 +7,9 @@ import { MemoryCard } from '@/components/memory/Card';
 import { renderScale } from '@/components/ui/renderScale';
 import { useHostClock } from '@/components/ui/useHostClock';
 import {
-  MEMORY_BASE_PAIRS,
   MEMORY_BOARDS,
   MEMORY_DEFAULT_SIZE,
-  MEMORY_PRIZE_PER_PLAYER,
+  potPerPlayer,
   MEMORY_TURN_SECONDS,
 } from '@/lib/economy/config';
 import { pairsOf } from '@/lib/games/memory/board';
@@ -277,7 +276,7 @@ function Setup({
       <h2>כמה גדול הלוח?</h2>
       <div className={styles.boards}>
         {MEMORY_BOARDS.map((b) => {
-          const prize = Math.round((MEMORY_PRIZE_PER_PLAYER * pairsOf(b.size)) / MEMORY_BASE_PAIRS);
+          const prize = potPerPlayer(b.minutes);
           return (
             <button
               key={b.size}

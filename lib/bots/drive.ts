@@ -10,6 +10,7 @@ import {
   hostStartGame,
   nextDeadline,
   startEvening,
+  startFullEvening,
   tick,
   type EveningState,
   type GameId,
@@ -134,4 +135,84 @@ export function driveBotsOnly(
     }
   }
   return { final: s, steps, simMs: now - T0, moves, illegal, stuck: !done() };
+}
+
+/** Stage 20: a whole full evening of bots only, the host pressing "go on" when it is up to them. */
+export function driveFullEvening(
+  n: number,
+  seed: number,
+  opts: { minutes?: number; gamePool?: GameId[]; onStep?: (s: EveningState) => void } = {},
+): DriveResult {
+  const rng = seeded(seed);
+  const botRng = seeded(seed * 17 + 3);
+  const { players, profiles } = botPlayers(n, 'normal', seed);
+  const ids = players.map((p) => p.id);
+  const isConnected = () => true;
+  let now = T0;
+  let s = startFullEvening(
+    createEvening(),
+    ids,
+    now,
+    rng,
+    { minutes: opts.minutes ?? 30, bots: true },
+    {
+      waitForPlayers: true,
+      rulesGate: true,
+      ...(opts.gamePool ? { gamePool: opts.gamePool } : {}),
+    },
+  );
+  const pending = new Map<string, { at: number; key: string; msg: BotMessage }>();
+  const illegal: DriveResult['illegal'] = [];
+  let moves = 0;
+  let steps = 0;
+  let rulesAt: number | null = null;
+  const check = () => {
+    const b = checkBalance(s.economy);
+    if (!b.ok) throw new Error(`unbalanced at step ${steps}: ${b.expected} vs ${b.actual}`);
+    opts.onStep?.(s);
+  };
+  for (; steps < 200000 && s.phase !== 'finished'; steps++) {
+    for (const id of ids) {
+      const view = botView(s, players, id, now);
+      const key = botKey(view, id);
+      const p = pending.get(id);
+      if (p && p.key === key) continue;
+      pending.delete(id);
+      const plan = planBot(profiles[id], view, id, now, botRng);
+      if (plan) pending.set(id, { at: now + plan.delayMs, key, msg: plan.msg });
+    }
+    let nextBot: string | null = null;
+    for (const [id, p] of pending) if (!nextBot || p.at < pending.get(nextBot)!.at) nextBot = id;
+    // The rules stay up for a while, then the host starts the game.
+    rulesAt = s.phase === 'choosing' && s.choice?.rules ? (rulesAt ?? now + 12_000) : null;
+    const deadline = rulesAt ?? nextDeadline(s);
+    const botAt = nextBot ? pending.get(nextBot)!.at : Infinity;
+    if (deadline === null && botAt === Infinity)
+      return { final: s, steps, simMs: now - T0, moves, illegal, stuck: true };
+    if (botAt <= (deadline ?? Infinity)) {
+      now = Math.max(now, botAt);
+      const p = pending.get(nextBot!)!;
+      pending.delete(nextBot!);
+      if (botKey(botView(s, players, nextBot!, now), nextBot!) !== p.key) continue;
+      try {
+        s = applyBotMessage(s, p.msg, now, rng, isConnected);
+        moves++;
+      } catch (e) {
+        const code = String((e as { code?: string }).code ?? (e as Error).message);
+        illegal.push({ msg: p.msg, code });
+      }
+    } else {
+      now = Math.max(now, deadline!);
+      s = rulesAt ? hostStartGame(s, now, rng, isConnected) : tick(s, now, { rng, isConnected });
+    }
+    check();
+  }
+  return {
+    final: s,
+    steps,
+    simMs: now - T0,
+    moves,
+    illegal,
+    stuck: s.phase !== 'finished',
+  };
 }

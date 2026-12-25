@@ -5,7 +5,7 @@ import { playEvening } from '@/lib/evening/simulate';
 import { PokerState } from './engine';
 import { revealedIds } from './module';
 
-const POKER = { config: { gamePool: ['poker' as const, 'coin_flip' as const] } };
+const POKER = { config: { gamePool: ['poker' as const, 'dummy' as const] } };
 const asPoker = (s: EveningState) => (s.game?.kind === 'poker' ? (s.game as PokerState) : null);
 
 describe('poker in the evening', () => {
@@ -13,7 +13,7 @@ describe('poker in the evening', () => {
     for (let seed = 1; seed <= 6; seed++) {
       const { final, history } = playEvening(['a', 'b', 'c', 'd', 'e'], 3, seed, {
         ...POKER,
-        vote: (_, s) => (s.gameNumber % 2 ? 'poker' : 'coin_flip'),
+        vote: (_, s) => (s.gameNumber % 2 ? 'poker' : 'dummy'),
       });
       expect(final.phase).toBe('finished');
       expect(checkBalance(final.economy).ok).toBe(true);

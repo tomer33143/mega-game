@@ -274,7 +274,7 @@ describe('blackjack in the evening', () => {
     const rng = seeded(4);
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
       chooser: 'host',
-      gamePool: ['blackjack', 'coin_flip'],
+      gamePool: ['blackjack', 'dummy'],
     });
     s = hostPickGame(s, 'blackjack', T0);
     s = tick(s, s.phaseEndsAt!, { rng, isConnected: ALL });

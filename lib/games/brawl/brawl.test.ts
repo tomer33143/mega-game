@@ -397,7 +397,7 @@ describe('the whole game', () => {
   });
   it('a balanced evening', () => {
     const { history } = playEvening(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], 1, 8, {
-      config: { chooser: 'host', gamePool: ['brawl', 'coin_flip', 'crash'] },
+      config: { chooser: 'host', gamePool: ['brawl', 'dummy', 'crash'] },
       vote: () => 'brawl',
       bet: () => 50,
     });

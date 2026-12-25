@@ -47,6 +47,8 @@ export interface CrashState {
   limits: Record<string, HouseLimits>;
   bets: Record<string, number>;
   autos: Record<string, number>;
+  /** Where the win cap of the game cashes each player out by itself (stage 20). */
+  caps?: Record<string, { mult: number; payout: number }>;
   cashed: Record<string, { mult: number; payout: number }>;
   history: number[];
   /** Best cash-out of the session per player (stage 8 stats). */
@@ -74,6 +76,7 @@ function openRound(
     limits: roundLimits(s.playerIds, ctx.wallets),
     bets: {},
     autos: {},
+    caps: {},
     cashed: {},
   };
 }
@@ -115,8 +118,19 @@ function parseAuto(v: unknown): number | null {
   return r;
 }
 
+/** The multiplier each player who is still in cashes out at by itself: their own, or the win cap. */
+function targets(s: CrashState): Array<[string, number]> {
+  return Object.keys(s.bets)
+    .filter((id) => !(id in s.cashed))
+    .map((id): [string, number] => [
+      id,
+      Math.min(s.autos[id] ?? Infinity, s.caps?.[id]?.mult ?? Infinity),
+    ])
+    .filter(([, t]) => Number.isFinite(t));
+}
+
 function cashOut(s: CrashState, id: string, mult: number): CrashState {
-  const payout = crashPayout(s.bets[id], mult);
+  const payout = Math.min(crashPayout(s.bets[id], mult), s.caps?.[id]?.payout ?? Infinity);
   return withEffects(
     {
       ...s,
@@ -131,8 +145,8 @@ function cashOut(s: CrashState, id: string, mult: number): CrashState {
 function runAutos(s: CrashState, ms: number): CrashState {
   const now = multiplierAt(ms);
   let next = s;
-  const due = Object.entries(s.autos)
-    .filter(([id, t]) => id in s.bets && !(id in s.cashed) && t <= now && t <= s.crashPoint)
+  const due = targets(s)
+    .filter(([, t]) => t <= now && t <= s.crashPoint)
     .sort((a, b) => a[1] - b[1]);
   for (const [id, t] of due) next = cashOut(next, id, t);
   return next;
@@ -224,6 +238,13 @@ export const crashModule: GameModule<CrashState, PublicCrashState, PrivateCrashS
         betEffect(roundId(s), playerId, amount, { round: s.round }),
       );
       if (auto !== null) next = { ...next, autos: { ...next.autos, [playerId]: auto } };
+      const room = ctx.winRoom?.[playerId];
+      if (room !== undefined) {
+        // The stake leaves the table wallet too, so it may come back on top of the room.
+        const payout = room + amount;
+        const mult = Math.max(CRASH_MIN_AUTO, Math.ceil((payout / amount) * 100 - 1e-6) / 100);
+        next = { ...next, caps: { ...next.caps, [playerId]: { mult, payout } } };
+      }
       return next.stage === 'betting' && everyoneBet(next, ctx.isConnected)
         ? launch(next, ctx.now)
         : next;
@@ -275,8 +296,8 @@ export const crashModule: GameModule<CrashState, PublicCrashState, PrivateCrashS
     if (s.done) return null;
     if (s.stage !== 'flying') return s.stageEndsAt;
     // Wake up for the next auto cash-out too.
-    const pending = Object.entries(s.autos)
-      .filter(([id, t]) => id in s.bets && !(id in s.cashed) && t <= s.crashPoint)
+    const pending = targets(s)
+      .filter(([, t]) => t <= s.crashPoint)
       .map(([, t]) => s.flyStart + msToReach(t));
     return Math.min(s.stageEndsAt, ...pending);
   },
@@ -310,6 +331,7 @@ export const crashModule: GameModule<CrashState, PublicCrashState, PrivateCrashS
     bet: s.bets[playerId] ?? null,
     auto: s.autos[playerId] ?? null,
     cashed: s.cashed[playerId] ?? null,
+    capAt: s.caps?.[playerId]?.mult ?? null,
     min: s.limits[playerId]?.min ?? 0,
     max: s.limits[playerId]?.max ?? 0,
   }),

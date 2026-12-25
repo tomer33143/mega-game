@@ -78,7 +78,7 @@ export const blackjackBot: BotModule<PublicBlackjackState, PrivateBlackjackState
     if (!me || !pub.eligible.includes(id)) return null;
     if (pub.stage === 'betting') {
       if (me.bet !== null || pub.skipped.includes(id)) return null;
-      const amount = houseBetSize(ctx, me.min, me.max, wallet?.balance ?? me.max);
+      const amount = houseBetSize(ctx, me.min, me.max, view.evening.tables?.[id]?.stake ?? me.max);
       if (amount === null) return { action: { type: 'skip' }, delayMs: thinkDelay(ctx, 1500) };
       return { action: { type: 'bet', amount }, delayMs: thinkDelay(ctx, 1800, 0.5, 2500) };
     }
@@ -88,7 +88,7 @@ export const blackjackBot: BotModule<PublicBlackjackState, PrivateBlackjackState
     const upCard = pub.dealer[0];
     if (!h || h.done || !upCard) return null;
     const up = cardPoints(upCard);
-    const balance = wallet?.balance ?? 0;
+    const balance = view.evening.tables?.[id]?.stake ?? wallet?.balance ?? 0;
     const fresh = h.cards.length === 2 && !h.doubled;
     const splitAces = seat.hands.length > 1 && h.cards[0][0] === 'A';
     const can = {

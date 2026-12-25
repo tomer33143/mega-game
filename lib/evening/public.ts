@@ -1,13 +1,15 @@
+import { toPublicFull } from './publicFull';
+import { MYSTERY_CARD, vetoOpen } from './full';
+import { minutesOf } from './plan';
+import { gamePot } from './prize';
+import { FULL_MYSTERY_POT } from '@/lib/economy';
 import {
   AUDIENCE_BET_MAX,
   AUDIENCE_BET_MIN,
-  BANKRUPT_WHEEL_PRIZES,
   CHALLENGE_AMOUNTS,
   getBetCap,
   getMinBet,
 } from '@/lib/economy';
-import { CoinFlipState } from '@/lib/games/coinFlip';
-import { toPublicCoinFlip } from '@/lib/games/coinFlipModule';
 import { getGameModule } from '@/lib/games/registry';
 import {
   GamePrivateMessage,
@@ -26,8 +28,8 @@ import {
   wheelResultMs,
 } from './evening';
 import { GAME_CATALOG, GameId } from './games';
-
-export { toPublicCoinFlip };
+import { canStake, isCapped } from './tableWallet';
+import { scaledWheelPrizes } from './wheel';
 
 const PHASE_SECONDS_KEY: Partial<Record<EveningState['phase'], keyof EveningState['config']>> = {
   choosing: 'choiceSeconds',
@@ -108,7 +110,8 @@ export function toPublicEvening(state: EveningState, realNow: number): PublicEve
     paused: !!state.paused,
     waitForPlayers: !!state.config.waitForPlayers,
     readyIds:
-      state.phase === 'results' && state.ready?.game === state.gameNumber
+      (state.phase === 'results' || state.phase === 'halftime') &&
+      state.ready?.game === state.gameNumber
         ? [...state.ready.ids]
         : [],
     remainingMs: state.phaseEndsAt === null ? null : Math.max(0, state.phaseEndsAt - now),
@@ -118,7 +121,19 @@ export function toPublicEvening(state: EveningState, realNow: number): PublicEve
     lateJoinChips: lateJoinChips(state),
     currentGame: state.currentGame ? gameInfo(state.currentGame) : null,
     gamePlayers: state.phase === 'playing' ? (state.gamePlayers ?? null) : null,
-    choice: state.choice ? toPublicChoice(state.choice, state.config.chooser ?? 'vote') : null,
+    tables:
+      state.phase === 'playing' && state.tables
+        ? Object.fromEntries(
+            Object.entries(state.tables).map(([id, t]) => [
+              id,
+              { start: t.start, stake: canStake(t), cap: t.cap, capped: isCapped(t) },
+            ]),
+          )
+        : null,
+    choice: state.choice
+      ? toPublicChoice(state, state.choice, state.full ? 'vote' : (state.config.chooser ?? 'vote'))
+      : null,
+    full: toPublicFull(state, now),
     table: state.table
       ? {
           tableId: state.table.id,
@@ -147,6 +162,7 @@ export function toPublicEvening(state: EveningState, realNow: number): PublicEve
             pure: !!r.pure,
             mode: r.mode ?? (r.pure ? 'pure' : 'ranked'),
             scores: r.scores ?? null,
+            bonuses: r.bonuses ?? null,
             extras: r.extras ?? null,
           }
         : null,
@@ -155,33 +171,46 @@ export function toPublicEvening(state: EveningState, realNow: number): PublicEve
         ? {
             queue: state.wheel.queue,
             current: state.wheel.current,
-            prizes: BANKRUPT_WHEEL_PRIZES.map((p) => p.chips),
-            chances: BANKRUPT_WHEEL_PRIZES.map((p) => p.chance),
+            prizes: scaledWheelPrizes(state.wheel.factor).map((p) => p.chips),
+            chances: scaledWheelPrizes().map((p) => p.chance),
           }
-        : null,
-    coinFlip:
-      state.phase === 'playing' && isCoinFlip(state.game)
-        ? toPublicCoinFlip(state.game, now)
         : null,
     game: state.phase === 'playing' && state.game ? toPublicGame(state, now) : null,
     extras: toPublicExtras(state, now),
   };
 }
 
-export function isCoinFlip(game: EveningState['game']): game is CoinFlipState {
-  return !!game && game.kind === 'coin_flip';
-}
-
 function toPublicChoice(
+  state: EveningState,
   choice: NonNullable<EveningState['choice']>,
   chooser: 'host' | 'vote',
 ): PublicEveningState['choice'] {
-  const votes = { ...(choice.votes ?? {}) };
+  // Stage 20: the closed card has no name on any screen until its rules are up.
+  const closed = choice.rules ? null : choice.mystery;
+  const card = (id: string) => (id === closed ? MYSTERY_CARD : id);
+  const votes = Object.fromEntries(
+    Object.entries(choice.votes ?? {}).map(([who, id]) => [who, card(id)]),
+  );
+  const seats = state.playerIds.length - (state.full?.asleep.length ?? 0);
+  const power = choice.power;
   const disabled = choice.disabled ?? {};
   return {
     chooser,
     options: choice.options.map((id) => {
       const g = GAME_CATALOG[id];
+      if (id === closed)
+        return {
+          id: MYSTERY_CARD,
+          name: 'קלף סגור',
+          emoji: '❔',
+          category: MYSTERY_CARD,
+          kind: 'prize' as const,
+          minPlayers: 1,
+          blurb: 'מה בפנים? רואים רק אם בוחרים',
+          disabled: null,
+          votes: Object.values(votes).filter((v) => v === MYSTERY_CARD).length,
+          card: { minutes: null, pot: null, mystery: true },
+        };
       return {
         ...gameInfo(id),
         kind: g.kind,
@@ -189,13 +218,28 @@ function toPublicChoice(
         blurb: g.blurb,
         disabled: disabled[id] ?? null,
         votes: Object.values(votes).filter((v) => v === id).length,
+        ...(state.full
+          ? {
+              card: {
+                minutes: Math.max(1, Math.round(minutesOf(id, state.lengths))),
+                pot:
+                  g.kind === 'prize'
+                    ? gamePot(id, seats) * (choice.mystery === id ? FULL_MYSTERY_POT : 1)
+                    : null,
+                mystery: choice.mystery === id,
+              },
+            }
+          : {}),
       };
     }),
     votes,
-    picked: choice.picked,
+    picked: choice.picked && card(choice.picked),
     pickedBy: choice.pickedBy,
-    wheelFrom: choice.wheelFrom ?? null,
+    wheelFrom: choice.wheelFrom?.map(card) ?? null,
     rules: !!choice.rules,
+    power: power ? { id: power.id, kind: power.kind, open: vetoOpen(state) } : null,
+    picker: choice.picker ?? null,
+    again: !!choice.again,
   };
 }
 
@@ -228,9 +272,9 @@ export function toGamePrivate(
 
 function toPublicExtras(state: EveningState, now: number): PublicEveningState['extras'] {
   const x = getExtras(state);
-  const inGame = ['betting', 'reveal', 'playing'].includes(state.phase);
+  const inGame = ['betting', 'reveal', 'playing', 'duel'].includes(state.phase);
   const open =
-    (state.phase === 'reveal' || state.phase === 'playing') &&
+    (state.phase === 'reveal' || state.phase === 'playing' || state.phase === 'duel') &&
     x.audienceClosesAt !== null &&
     now < x.audienceClosesAt;
   return {

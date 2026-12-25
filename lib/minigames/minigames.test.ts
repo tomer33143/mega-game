@@ -20,8 +20,6 @@ import {
   stepSnake,
 } from '@/lib/games/snake/engine';
 import {
-  MINI_PRIZE_FLOOR,
-  MINI_PRIZE_PER_PLAYER,
   MINI_RESPAWN_SECONDS,
   MINI_ROUND_SECONDS,
   SHOOTER_ARENA,
@@ -48,7 +46,7 @@ import {
 import { snakeModule } from '@/lib/games/snake/module';
 import { shooterModule } from '@/lib/games/shooter/module';
 import { shooterArena, shooterMap } from '@/lib/games/shooter/map';
-import { splitPrizeWithFloor } from '@/lib/evening/evening';
+import { splitPrizeWithFloor } from '@/lib/evening/prize';
 import { seededRng } from '@/lib/random';
 
 const T = 1_700_000_000_000;
@@ -551,8 +549,6 @@ describe('round and prize', () => {
     const out = snakeModule.outcome(s);
     expect(out).toMatchObject({
       kind: 'prize',
-      prizePerPlayer: MINI_PRIZE_PER_PLAYER,
-      floorShare: MINI_PRIZE_FLOOR,
       share: 1,
     });
   });
@@ -579,7 +575,7 @@ describe('round and prize', () => {
     const out = snakeModule.outcome(s) as { share: number };
     expect(out.share).toBeCloseTo(0.5);
   });
-  it('30% equally, the rest by score', () => {
+  it('team games: 30% equally, the rest by score', () => {
     const p = splitPrizeWithFloor({ a: 30, b: 10, c: 0 }, 600, 0.3);
     expect(p.c).toBe(60);
     expect(p.a + p.b + p.c).toBe(600);

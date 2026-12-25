@@ -132,7 +132,7 @@
 
 ## כלכלה
 
-משחק פרס: `MINI_PRIZE_PER_PLAYER` (200) כפול המשתתפים. `MINI_PRIZE_FLOOR` (30%) מתחלק שווה בשווה בין כולם, והשאר לפי הנקודות (`splitPrizeWithFloor` ב-`lib/evening/evening.ts`, `floorShare` בתוצאה). בלי הימורים.
+משחק פרס. בנחשים, בקרב על הגג, בזירת מכות, במרוץ, בפונג ובעצירה מושלמת הקופה מתחלקת לפי הכלל המשותף: 30% שווה לכולם והשאר לפי מקום (`splitByPlace`, [economy.md](economy.md)). במשחקי הקבוצות (כדורגל, תפוס ת׳דגל) `MINI_PRIZE_FLOOR` (30%) שווה לכולם והשאר לפי הנקודות (`splitPrizeWithFloor` ב-`lib/evening/prize.ts`, `floorShare` בתוצאה). בלי הימורים.
 
 ## בוטים
 

@@ -12,10 +12,12 @@ import styles from './TvLobby.module.css';
 export function TvDialog({
   title,
   onClose,
+  wide,
   children,
 }: {
   title: React.ReactNode;
   onClose: () => void;
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   const closeRef = useRef(onClose);
@@ -34,7 +36,10 @@ export function TvDialog({
   }, []);
   return (
     <div className={styles.modalBackdrop} role="dialog" aria-modal="true">
-      <Card glow="cyan" className={styles.modalCard}>
+      <Card
+        glow="cyan"
+        className={wide ? `${styles.modalCard} ${styles.modalWide}` : styles.modalCard}
+      >
         <h2 className={styles.modalTitle}>{title}</h2>
         {children}
         {/* The ring starts here, unless the question marked another button. */}

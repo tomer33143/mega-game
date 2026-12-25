@@ -60,25 +60,6 @@ function Roulette({ ball = true }: { ball?: boolean } = {}) {
   );
 }
 
-function Coin() {
-  return (
-    <>
-      <ellipse cx="32" cy="36" rx="24" ry="24" fill="#b8860b" />
-      <circle cx="32" cy="32" r="24" fill={GOLD} stroke="#a77a16" strokeWidth="2" />
-      <circle
-        cx="32"
-        cy="32"
-        r="18"
-        fill="none"
-        stroke="#a77a16"
-        strokeWidth="1.5"
-        strokeDasharray="2 2"
-      />
-      <path d="M22 38 L24 26 L29 31 L32 23 L35 31 L40 26 L42 38 Z" fill="#a77a16" />
-    </>
-  );
-}
-
 function Card({
   x,
   y,
@@ -1271,7 +1252,6 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   dummy: { emoji: '🧪' },
   dummy_pure: { emoji: '⚗️' },
   dummy_house: { emoji: '🏦' },
-  coin_flip: { svg: Coin },
   poker: { svg: Poker },
   blackjack: { svg: Blackjack },
   roulette: { svg: Roulette },

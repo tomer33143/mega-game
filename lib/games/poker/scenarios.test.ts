@@ -25,7 +25,7 @@ function atPokerTable(ids: string[], seed: number, buyIns?: Record<string, numbe
   const rng = seeded(seed);
   let s = startEvening(createEvening(), ids, T0, rng, {
     totalGames: 2,
-    gamePool: ['poker', 'coin_flip'],
+    gamePool: ['poker', 'dummy'],
   });
   for (const id of ids) s = voteGame(s, id, 'poker', T0, rng);
   s = tick(s, s.phaseEndsAt!, { rng, isConnected: ALL });

@@ -21,7 +21,7 @@ function atBuyIn(players: string[], seed = 1, wallets?: Record<string, number>) 
   const rng = seeded(seed);
   let s = startEvening(createEvening(), players, T0, rng, {
     totalGames: 3,
-    gamePool: ['coin_flip', 'dummy_pure'],
+    gamePool: ['dummy', 'dummy_pure'],
   });
   if (wallets)
     s = { ...s, economy: { ...s.economy, wallets: { ...s.economy.wallets, ...wallets } } };
@@ -35,8 +35,8 @@ describe('pure games: buy-in → play → cash out', () => {
   it('M1 acceptance: coin flip and a pure table alternate all evening, balanced', () => {
     for (let seed = 1; seed <= 25; seed++) {
       const { final, history } = playEvening(['a', 'b', 'c', 'd', 'e'], 6, seed, {
-        config: { gamePool: ['coin_flip', 'dummy_pure'] },
-        vote: (_, s) => (s.gameNumber % 2 ? 'coin_flip' : 'dummy_pure'),
+        config: { gamePool: ['dummy', 'dummy_pure'] },
+        vote: (_, s) => (s.gameNumber % 2 ? 'dummy' : 'dummy_pure'),
       });
       expect(final.phase).toBe('finished');
       expect(checkBalance(final.economy).ok).toBe(true);
@@ -57,8 +57,8 @@ describe('pure games: buy-in → play → cash out', () => {
 
   it('survives a TV refresh at every single step', () => {
     const { final } = playEvening(['a', 'b', 'c'], 4, 9, {
-      config: { gamePool: ['coin_flip', 'dummy_pure'] },
-      vote: (_, s) => (s.gameNumber % 2 ? 'dummy_pure' : 'coin_flip'),
+      config: { gamePool: ['dummy', 'dummy_pure'] },
+      vote: (_, s) => (s.gameNumber % 2 ? 'dummy_pure' : 'dummy'),
       refreshEveryStep: true,
     });
     expect(checkBalance(final.economy).ok).toBe(true);

@@ -34,7 +34,7 @@ function gatedEvening(): EveningState {
     rulesGate: true,
     waitForPlayers: true,
     totalGames: 0,
-    gamePool: ['coin_flip', 'crash', 'trivia'] as GameId[],
+    gamePool: ['dummy', 'crash', 'trivia'] as GameId[],
   };
   return startEvening(createEvening(cfg), PLAYERS, T0, rng, cfg);
 }
@@ -57,7 +57,7 @@ describe('stage 7.5: rules before the game', () => {
     const s = hostUnpickGame(hostPickGame(gatedEvening(), 'trivia', T0 + 1000));
     expect(s.choice?.picked).toBeNull();
     expect(s.choice?.rules).toBe(false);
-    expect(hostPickGame(s, 'coin_flip', T0 + 2000).choice?.picked).toBe('coin_flip');
+    expect(hostPickGame(s, 'dummy', T0 + 2000).choice?.picked).toBe('dummy');
   });
 
   it('without the gate (old backups, tests) the game starts by itself', () => {
@@ -104,7 +104,7 @@ describe('stage 7.5: pause', () => {
 
 /** Every game we offer, with a stop pressed at many moments. */
 const GAMES: GameId[] = [
-  'coin_flip',
+  'dummy',
   'poker',
   'blackjack',
   'roulette',
@@ -132,9 +132,9 @@ const GAMES: GameId[] = [
 function endNowAt(game: GameId, seed: number) {
   let steps = 0;
   let ended: EveningState | null = null;
-  const target = 1 + Math.floor(seeded(seed * 17)() * 12);
+  const target = 1 + Math.floor(seeded(seed * 17)() * (game === 'dummy' ? 6 : 12));
   let i = 0;
-  const order: GameId[] = [game, game === 'coin_flip' ? 'crash' : 'coin_flip'];
+  const order: GameId[] = [game, game === 'dummy' ? 'crash' : 'dummy'];
   const { final } = playEvening(PLAYERS, 1, seed, {
     config: { chooser: 'host', rulesGate: true, gamePool: [...new Set(order)] },
     vote: () => order[i++ % order.length],

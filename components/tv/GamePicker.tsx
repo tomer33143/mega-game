@@ -343,7 +343,7 @@ const COLS = 4;
 function GamePreview({ id, live }: { id: string; live: boolean }) {
   // Stage 7: every game draws its own icon (GameIcon); the card only picks a motion.
   const kind =
-    ({ coin_flip: 'coin', roulette: 'spin', crash: 'rocket' } as Record<string, string>)[id] ??
+    ({ roulette: 'spin', crash: 'rocket' } as Record<string, string>)[id] ??
     (id.startsWith('trivia') ? 'quiz' : 'bounce');
   const icon = <GameIcon id={id} size="3.6rem" className={styles.big} />;
   const pic = useWorldPicture(worldOf(id), 0.4, true);

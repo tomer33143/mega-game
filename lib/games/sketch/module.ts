@@ -6,7 +6,6 @@ import {
   SKETCH_MAX_ROUNDS,
   SKETCH_OVER_SECONDS,
   SKETCH_POINTS,
-  SKETCH_PRIZE_PER_PLAYER,
   SKETCH_REVEAL_SECONDS,
   SKETCH_SETUP_SECONDS,
   SKETCH_SKIP_SECONDS,
@@ -291,9 +290,7 @@ export const sketchModule: GameModule<SketchState, PublicSketchState, PrivateSke
     return {
       kind: 'prize',
       scores: { ...s.scores },
-      prizePerPlayer: SKETCH_PRIZE_PER_PLAYER,
       share: Math.min(1, played / total(s)),
-      split: 'rank',
       stats: s.stats,
     };
   },

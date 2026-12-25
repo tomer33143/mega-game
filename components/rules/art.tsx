@@ -75,17 +75,6 @@ export const Art = {
     },
 
   // --- casino ---------------------------------------------------------------------
-  coinSpin() {
-    return (
-      <div className={styles.artCenter}>
-        <span className={styles.coinSpin}>
-          <GameIcon id="coin_flip" size="5rem" />
-        </span>
-        <span className={styles.pickLeft}>עץ?</span>
-        <span className={styles.pickRight}>פלי?</span>
-      </div>
-    );
-  },
   chipsIn() {
     return (
       <div className={styles.artCenter}>

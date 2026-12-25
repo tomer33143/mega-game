@@ -1,11 +1,17 @@
 'use client';
 
+import { loadLengths, saveLengths } from '@/lib/storage/lengths';
 import { MutableRefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   cancelGame,
   hostExitGame,
-  coinGuess,
   hostAdvance,
+  benchPlayer,
+  cardOf,
+  fullAction,
+  type FullSettings,
+  repairEvening,
+  startFullEvening,
   readyNext,
   finishEvening,
   hostPickGame,
@@ -15,16 +21,13 @@ import {
   hostResume,
   hostEndGameNow,
   gameAction,
-  isCoinFlip,
   setBuyIn,
   toGamePrivate,
   voteGame,
   placeAudienceBet,
   createEvening,
   EveningState,
-  finishGame,
   GameId,
-  generateDummyRanking,
   placeBet,
   resetToLobby,
   queueLateJoin,
@@ -96,9 +99,6 @@ function stripTimers(view: unknown): unknown {
   void _b;
   return rest;
 }
-/** How long the dummy game "plays" before reporting a random ranking. */
-const DUMMY_GAME_MS = 3500;
-
 /** An emoji floating over a player on the TV (stage 4.5 M6). Not part of the evening state. */
 export interface TvReaction {
   id: number;
@@ -467,21 +467,6 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     return () => clearInterval(timer);
   }, [realtimeOn, isConnected]);
 
-  // --- Dummy game: random ranking after a short "play" -----------------------
-  const playingKey =
-    evening.phase === 'playing' && evening.currentGame === 'dummy' ? evening.gameNumber : 0;
-  useEffect(() => {
-    if (!playingKey) return;
-    const timer = setTimeout(() => {
-      commit((s) =>
-        s.phase === 'playing' && s.gameNumber === playingKey
-          ? finishGame(s, generateDummyRanking(s.playerIds, cryptoRandom), Date.now())
-          : s,
-      );
-    }, DUMMY_GAME_MS);
-    return () => clearTimeout(timer);
-  }, [playingKey, commit]);
-
   // --- Phase sounds ------------------------------------------------------------
   // A new game (or a new step of the evening) gets the game-show swoosh; a new
   // round inside a game only a short, gentle tick (stage 5.5).
@@ -664,8 +649,16 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       } else if (msg.type === 'GAME_CHOICE' || msg.type === 'GAME_VOTE') {
         if (!authorized(msg.playerId, msg.token)) return;
         commit((s) =>
-          voteGame(s, msg.playerId, msg.gameId as GameId, now, cryptoRandom, isConnected),
+          voteGame(s, msg.playerId, cardOf(s, String(msg.gameId)), now, cryptoRandom, isConnected),
         );
+      } else if (msg.type === 'EVENING_ACTION') {
+        // Stage 20: a veto, a pick, a joker, a duel, "אני כאן"…
+        if (!authorized(msg.playerId, msg.token) || !msg.action) return;
+        if (eveningRef.current.gameNumber !== msg.gameNumber && msg.action.type !== 'here') return;
+        const err = commit((s) =>
+          fullAction(s, msg.playerId, msg.action, now, cryptoRandom, isConnected),
+        );
+        if (!err) soundManager.play('click');
       } else if (msg.type === 'BUY_IN_REQUEST') {
         if (!authorized(msg.playerId, msg.token)) return;
         if (eveningRef.current.table?.id !== msg.tableId) return;
@@ -728,11 +721,6 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           lastWalletDigestRef.current.delete(`game:${msg.playerId}`);
           pushWalletsRef.current();
         }
-      } else if (msg.type === 'COIN_GUESS') {
-        if (!authorized(msg.playerId, msg.token)) return;
-        const game = eveningRef.current.game;
-        if (!isCoinFlip(game) || game.flip !== msg.flip) return;
-        commit((s) => coinGuess(s, msg.playerId, msg.side, now, cryptoRandom, isConnected));
       } else if (msg.type === 'AUDIENCE_BET') {
         if (!authorized(msg.playerId, msg.token)) return;
         commit((s) => placeAudienceBet(s, msg.playerId, msg.targetId, Number(msg.amount), now));
@@ -774,22 +762,53 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   const start = useCallback(
     (playerIds: string[], totalGames: number) =>
       commit((s) =>
-        startEvening(resetToLobby(s), playerIds, Date.now(), cryptoRandom, {
-          totalGames,
-          waitForPlayers: true,
-          // Stage 4: the host picks every game on the TV.
-          chooser: 'host',
-          // Stage 7.5: the rules stay on the TV until the host starts the game.
-          rulesGate: true,
-        }),
+        startEvening(
+          { ...resetToLobby(s), lengths: loadLengths() },
+          playerIds,
+          Date.now(),
+          cryptoRandom,
+          {
+            totalGames,
+            waitForPlayers: true,
+            // Stage 4: the host picks every game on the TV.
+            chooser: 'host',
+            // Stage 7.5: the rules stay on the TV until the host starts the game.
+            rulesGate: true,
+          },
+        ),
       ),
+    [commit],
+  );
+  /** Stage 20: "ערב שלם", the TV runs the whole night. */
+  const startFull = useCallback(
+    (playerIds: string[], settings: FullSettings) =>
+      commit((s) =>
+        startFullEvening(
+          { ...resetToLobby(s), lengths: loadLengths() },
+          playerIds,
+          Date.now(),
+          cryptoRandom,
+          settings,
+          { waitForPlayers: true, chooser: 'host', rulesGate: true },
+          isConnected,
+        ),
+      ),
+    [commit, isConnected],
+  );
+  const lengths = evening.lengths;
+  useEffect(() => {
+    if (lengths && Object.keys(lengths).length) saveLengths(lengths);
+  }, [lengths]);
+  /** Stage 20: "להוציא מהמשחק הזה". */
+  const bench = useCallback(
+    (playerId: string) => commit((s) => benchPlayer(s, playerId)),
     [commit],
   );
   const cancelCurrentGame = useCallback(() => commit((s) => cancelGame(s, Date.now())), [commit]);
   /** Close the vote now / leave the results without waiting for everyone. */
   const advance = useCallback(
-    () => commit((s) => hostAdvance(s, Date.now(), cryptoRandom)),
-    [commit],
+    () => commit((s) => hostAdvance(s, Date.now(), cryptoRandom, isConnected)),
+    [commit, isConnected],
   );
   /** Stage 4: the host picks the next game on the TV. */
   const pickGame = useCallback(
@@ -835,7 +854,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   const restore = useCallback(
     (saved: EveningState) => {
       lastWalletDigestRef.current.clear();
-      commit(() => saved);
+      commit(() => repairEvening(saved, Date.now()));
     },
     [commit],
   );
@@ -850,6 +869,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     handleAction,
     resyncPlayer,
     start,
+    startFull,
+    bench,
     cancelCurrentGame,
     exitGame,
     advance,

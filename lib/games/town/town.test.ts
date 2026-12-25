@@ -280,7 +280,7 @@ describe('full evenings', () => {
     const winners = new Set<string>();
     for (let seed = 1; seed <= 12; seed++) {
       const { final, history } = playEvening(people(n), 1, seed, {
-        config: { chooser: 'host', gamePool: ['town', 'coin_flip'] },
+        config: { chooser: 'host', gamePool: ['town', 'dummy'] },
         vote: () => 'town',
       });
       expect(checkBalance(final.economy).ok).toBe(true);
@@ -289,7 +289,7 @@ describe('full evenings', () => {
       const prize = final.economy.ledger
         .filter((e) => e.type === 'trivia_prize')
         .reduce((sum, e) => sum + e.amount, 0);
-      expect(Math.abs(prize - 200 * n * (g.winner === 'town' ? 1 : 0.4))).toBeLessThan(1);
+      expect(Math.abs(prize - 300 * n * (g.winner === 'town' ? 1 : 0.4))).toBeLessThan(1);
     }
     expect(winners.size).toBe(2);
   });

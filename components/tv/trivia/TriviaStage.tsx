@@ -10,7 +10,7 @@ import {
   MC_STYLES,
   TF_STYLES,
 } from '@/components/trivia/answerStyle';
-import { TRIVIA_LEVEL_POINTS, TRIVIA_PRIZE_PER_PLAYER } from '@/lib/economy/config';
+import { gameMinutes, potPerPlayer, TRIVIA_LEVEL_POINTS } from '@/lib/economy/config';
 import { PublicPlayer, PublicTriviaState, TriviaAnswerValue } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { MusicFlavor, tableMusic } from '@/lib/sound/music';
@@ -596,7 +596,7 @@ function LeaderRow({
 
 function FinalBoard({ view, byId }: { view: PublicTriviaState; byId: Map<string, PublicPlayer> }) {
   const order = rankOf(view.scores, view.playerIds);
-  const prize = TRIVIA_PRIZE_PER_PLAYER * view.playerIds.length;
+  const prize = potPerPlayer(gameMinutes('trivia')) * view.playerIds.length;
   return (
     <div className={styles.final}>
       <p className={styles.finalTitle}>🏁 סוף הטריוויה!</p>

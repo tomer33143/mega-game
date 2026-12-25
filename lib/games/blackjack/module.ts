@@ -243,7 +243,11 @@ const liveHands = (s: BlackjackState) =>
     seat.hands.some((h) => !isBust(h.cards) && !(isBlackjack(h.cards) && !h.split)),
   );
 
-function dealerStep(s: BlackjackState, now: number): BlackjackState {
+function dealerStep(
+  s: BlackjackState,
+  now: number,
+  winRoom?: Readonly<Record<string, number>>,
+): BlackjackState {
   if (!isBlackjack(s.dealer) && liveHands(s) && dealerHits(s.dealer)) {
     const [c, cur] = draw(s);
     return {
@@ -253,10 +257,14 @@ function dealerStep(s: BlackjackState, now: number): BlackjackState {
       stageEndsAt: now + sec(BLACKJACK_DEALER_CARD_SECONDS),
     };
   }
-  return settle(s, now);
+  return settle(s, now, winRoom);
 }
 
-function settle(s: BlackjackState, now: number): BlackjackState {
+function settle(
+  s: BlackjackState,
+  now: number,
+  winRoom?: Readonly<Record<string, number>>,
+): BlackjackState {
   const seats: Record<string, BjSeat> = {};
   const results: BlackjackState['results'] = {};
   const naturals = { ...s.naturals };
@@ -274,6 +282,7 @@ function settle(s: BlackjackState, now: number): BlackjackState {
       return { ...h, done: true, result: r.result, returned: r.returned };
     });
     seats[id] = { ...seat, hands };
+    returned = Math.min(returned, winRoom?.[id] ?? Infinity);
     results[id] = { staked, returned };
     bestWin[id] = Math.max(bestWin[id] ?? 0, returned - staked);
     effects.push(settleEffect(roundId(s), id, returned, { hand: s.hand }));
@@ -322,7 +331,7 @@ function advance(s: BlackjackState, ctx: GameTickContext): BlackjackState {
     case 'dealer':
       if (s.holeHidden && s.holeAt && now >= s.holeAt)
         return { ...s, holeHidden: false, holeAt: null };
-      return now >= s.stageEndsAt ? dealerStep(s, now) : s;
+      return now >= s.stageEndsAt ? dealerStep(s, now, ctx.winRoom) : s;
     case 'settle':
       if (now < s.stageEndsAt) return s;
       if (s.hand >= s.hands || s.stopAfterRound) return { ...s, finished: true };

@@ -3,7 +3,6 @@ import {
   MINI_MAX_PLAYERS,
   MINI_OVER_SECONDS,
   MINI_PRIZE_FLOOR,
-  MINI_PRIZE_PER_PLAYER,
   MINI_READY_SECONDS,
   MINI_ROUND_SECONDS,
 } from '@/lib/economy/config';
@@ -72,7 +71,8 @@ export interface RealtimeSpec<W, WPub, Priv> {
   canStart?(world: W): boolean;
   /** The wait is over: last fixes before the countdown (soccer: even out the teams). */
   closeReady?(world: W): W;
-  newWorld(playerIds: string[], now: number, seed: number): W;
+  /** `duel`: the short version, for a duel of the full evening. */
+  newWorld(playerIds: string[], now: number, seed: number, duel?: boolean): W;
   /** The round starts: `endsAt` is when it ends (host time). */
   onPlay(world: W, at: number, endsAt: number): W;
   step(world: W, inputs: Readonly<Record<string, RtInput>>, at: number, startedAt: number): W;
@@ -80,8 +80,10 @@ export interface RealtimeSpec<W, WPub, Priv> {
   prizeScores(world: W, playerIds: string[]): Record<string, number>;
   /** The board on the TV and the phones, best first. */
   board(world: W, playerIds: string[]): MiniScoreRow[];
-  /** 'rank': the prize goes by place in the scores, with no equal part (the race). */
-  split?: 'rank';
+  /** A team game: the pot goes to the sides, not by place. */
+  teams?: boolean;
+  /** Another pot per player than the length of the game gives (the race: by its races). */
+  prizePerPlayer?(world: W): number;
   stats?(world: W): Record<string, Record<string, number>>;
   /** What the TV draws (left out of the broadcast to the phones). */
   publicWorld(world: W, now: number, state: RoundState<W>): WPub;
@@ -117,7 +119,7 @@ export function makeRealtimeModule<W, WPub, Priv>(
         overUntil: 0,
         lastStepAt: ctx.now,
         inputs: {},
-        world: spec.newWorld(playerIds, ctx.now, seed),
+        world: spec.newWorld(playerIds, ctx.now, seed, ctx.duel),
       };
     },
     onAction(state, playerId, action, ctx) {
@@ -159,8 +161,8 @@ export function makeRealtimeModule<W, WPub, Priv>(
       return {
         kind: 'prize',
         scores: spec.prizeScores(state.world, state.playerIds),
-        prizePerPlayer: MINI_PRIZE_PER_PLAYER,
-        ...(spec.split ? { split: spec.split } : { floorShare: MINI_PRIZE_FLOOR }),
+        ...(spec.prizePerPlayer ? { prizePerPlayer: spec.prizePerPlayer(state.world) } : {}),
+        ...(spec.teams ? { split: 'side', floorShare: MINI_PRIZE_FLOOR } : {}),
         share,
         stats: spec.stats?.(state.world),
       };

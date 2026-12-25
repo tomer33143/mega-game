@@ -112,12 +112,9 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **דו-קרב כבוי:** המארח מתעלם מ-`CHALLENGE_SEND` ו-`CHALLENGE_RESPOND`.
 - **גיבוי:** כל המצב (ארנקים, קופה נעולה, יומן) נשמר ל-`localStorage` מיד אחרי כל שינוי. אחרי רענון של הטלוויזיה, "המשך ערב קודם" מחזיר את הערב בדיוק לאותה נקודה. אם הרענון קרה באמצע משחק, המשחק מתחיל מחדש עם אותם הימורים נעולים.
 
-## 5. משחק הטלת מטבע (שלב 2, M4)
+## 5. משחק הטלת מטבע
 
-- `PublicEveningState.coinFlip` (רק בשלב `playing` של משחק המטבע): הטלה נוכחית מתוך 3, שלב (`guessing` / `flipping` / `reveal` / `done`), `remainingMs`, מי כבר ניחש (`guessed`, בלי הניחוש עצמו), ניקוד. הניחושים (`guesses`) ותוצאת ההטלה (`result`) נחשפים רק אחרי שהמטבע נחת.
-- `COIN_GUESS` (שחקן → מארח, `room:{CODE}:actions`): `{ playerId, token, flip, side: 'heads' | 'tails' }`. הניחוש סופי. ניחוש להטלה שאינה הנוכחית או מחוץ לשלב `guessing` נזרק. כשכל השחקנים המחוברים ניחשו, המטבע מוטל מוקדם.
-- ההטלה נקבעת במארח בלבד (`crypto.getRandomValues`), ברגע שמתחיל שלב `flipping`. האנימציה בטלוויזיה (Three.js) רק מציגה את התוצאה שכבר נקבעה.
-- דירוג: לפי מספר הניחושים הנכונים, ושוויון חולק מקום. הדירוג נכנס ל-`finishGame` ומחלק את הקופה.
+ירד בשלב 20, יחד עם `COIN_GUESS` ו-`coinFlip`.
 
 ## 6. תוספות ממכרות (שלב 2, M6)
 
@@ -251,6 +248,17 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 
 - **דאבל** (`lib/protocol/double.ts`): `{type:'tap', round, symbol, t}` (`t` = זמן הלחיצה בשעון המארח, או `null`), ומ-`HOST_ID` `{type:'deck', deck:'full'|'short'}`. הקלף שבאמצע (`center`) מגיע רק כשהוא נפתח. פרטי: `lockedUntil`, `found`. קודים: `TOO_LATE`, `LOCKED`, `TOO_SOON`, `ALREADY`.
 - **עיירה** (`lib/protocol/town.ts`): `{type:'seen'}`, `{type:'pick', night, target}`, `{type:'answer', night, target, yes}`, `{type:'vote', target}`, אותן הודעות לכל התפקידים. מ-`HOST_ID`: `{type:'deal', count}`, `{type:'more'}`, `{type:'vote'}`. התפקיד והבחירות רק ב-`PrivateTownState`; `result` עם התפקידים רק ב-`over`.
+
+## 8.13 שלב 20: ערב שלם
+
+פירוט ב-[`evening.md`](evening.md).
+
+- **`EVENING_ACTION`** (שחקן → מארח): `{gameNumber, action}`. `action` הוא אחד מאלה: `{type:'here'}`, `{type:'veto', game}`, `{type:'pick', game}`, `{type:'joker'}`, `{type:'again'}`, `{type:'opponent', id}`, `{type:'duel_game', game}`. פעולה של מי שאינו/ה בתור, או מחוץ לשלב, נזרקת.
+- **ההצבעה** עצמה היא `GAME_VOTE`, גם על הקלף הסגור (`gameId: 'mystery'`).
+- **שלבים חדשים:** `duel` ו-`halftime`. במחצית ממשיכים עם `READY_NEXT`.
+- **`PublicEveningState.full`** (`lib/protocol/full.ts`): זמן שנשאר, `asleep`, `canClose`, `boost` (קופה כפולה, ג׳וקרים, פרס על הראש), `jokers` (מי עוד יכול/ה), `again`, `news` (הכרוז), `duel` ו-`summary`.
+- **`choice`:** `power`, `picker`, `again`, ולכל קלף `card` (`minutes`, `pot`, `mystery`). קלף סגור נשלח בלי שם, קטגוריה או זמן.
+- **בכל ערב:** `tables` (ארנק השולחן והתקרה בקזינו) ו-`result.bonuses` (רגע יפה, ג׳וקר, פרס על הראש).
 
 ## 9. מראה השחקן
 

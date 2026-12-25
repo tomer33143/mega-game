@@ -853,3 +853,77 @@ div.stage {
     width: min(100%, 560px);
   }
 }
+
+/* Stage 20: the way into the full evening, above the picker. */
+.fullButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.7rem 1.4rem;
+  border: 3px solid #ffe08a;
+  border-radius: 22px;
+  color: #241300;
+  font: inherit;
+  cursor: pointer;
+  background: linear-gradient(180deg, #ffe9a3, #ffb800 60%, #f08a00);
+  box-shadow:
+    var(--bevel),
+    0 8px 0 #6b3a00,
+    var(--lift);
+  transition: transform 0.15s;
+}
+.fullButton:hover,
+.fullButton:focus-visible {
+  transform: translateY(-3px);
+}
+.fullButton span {
+  font-size: 2.2rem;
+}
+.fullButton b {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+}
+.fullButton small {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.bonus {
+  font-size: 0.75em;
+  opacity: 0.9;
+}
+
+/* The end of a full evening: the podium beside the story of the night. */
+.finale {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  width: 100%;
+}
+.finalePodium,
+.finalePlain {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+}
+.finale .finalePodium {
+  flex: 0 0 max(41%, 720px);
+  min-width: 0;
+}
+@media (max-aspect-ratio: 3 / 2) {
+  .finale {
+    flex-direction: column;
+  }
+  .finale .finalePodium {
+    flex: none;
+  }
+  .finale > :last-child {
+    flex: none;
+    width: 100%;
+    max-width: 60rem;
+  }
+}

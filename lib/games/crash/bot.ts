@@ -27,7 +27,7 @@ export const crashBot: BotModule<PublicCrashState, PrivateCrashState> = {
     if (!me || !pub.eligible.includes(id)) return null;
     if ((pub.stage === 'betting' || pub.stage === 'launch') && me.bet === null) {
       if (pub.stage === 'launch') return null; // the countdown is for phones on their way
-      const amount = houseBetSize(ctx, me.min, me.max, wallet?.balance ?? me.max);
+      const amount = houseBetSize(ctx, me.min, me.max, view.evening.tables?.[id]?.stake ?? me.max);
       if (amount === null) return null;
       const auto = crashTarget(ctx.traits.aggression, ctx.traits.caution, ctx.rng);
       return {

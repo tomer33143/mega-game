@@ -153,7 +153,7 @@ describe('crash in the evening', () => {
     const rng = seeded(4);
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
       chooser: 'host',
-      gamePool: ['coin_flip', 'crash'],
+      gamePool: ['dummy', 'crash'],
     });
     s = hostPickGame(s, 'crash', T0);
     s = tick(s, s.phaseEndsAt!, { rng, isConnected: ALL });
@@ -181,7 +181,7 @@ describe('crash in the evening', () => {
   it('full evenings with crash stay balanced; the ledger knows the house result', () => {
     for (let seed = 1; seed <= 12; seed++) {
       const { final, history } = playEvening(['a', 'b', 'c', 'd', 'e', 'f'], 3, seed, {
-        config: { chooser: 'host', gamePool: ['crash', 'coin_flip', 'trivia'] },
+        config: { chooser: 'host', gamePool: ['crash', 'dummy', 'trivia'] },
         vote: (_, s) => (s.gameNumber === 2 ? 'trivia' : 'crash'),
         refreshEveryStep: seed % 3 === 0,
       });

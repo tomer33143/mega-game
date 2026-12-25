@@ -7,7 +7,8 @@ import {
   TOWN_NIGHT_MIN_SECONDS,
   TOWN_NIGHT_SECONDS,
   TOWN_OVER_SECONDS,
-  TOWN_PRIZE_PER_PLAYER,
+  gameMinutes,
+  potPerPlayer,
   TOWN_QUIET_MORNING_SECONDS,
   TOWN_REVEAL_SECONDS,
   TOWN_REVEAL_STEPS_SECONDS,
@@ -440,7 +441,7 @@ export const townModule: GameModule<TownState, PublicTownState, PrivateTownState
       playerIds: s.playerIds,
       impostors: s.killers,
       winner: s.winner && (s.winner === 'town' ? 'citizens' : 'impostors'),
-      prizePerPlayer: TOWN_PRIZE_PER_PLAYER,
+      prizePerPlayer: potPerPlayer(gameMinutes('town')),
       impostorShare: TOWN_KILLERS_SHARE,
       stats: Object.fromEntries(
         s.playerIds.map((id) => [

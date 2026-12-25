@@ -9,7 +9,7 @@ import { playEvening, seeded } from './simulate';
  * Stage 4.5: the host's "exit the game" at any moment of any game keeps every
  * chip accounted for, ends the game, and never cuts a round in the middle.
  */
-const GAMES: GameId[] = ['coin_flip', 'poker', 'trivia', 'crash', 'roulette', 'blackjack'];
+const GAMES: GameId[] = ['dummy', 'poker', 'trivia', 'crash', 'roulette', 'blackjack'];
 
 function exitAt(game: GameId, seed: number, stepFraction: number) {
   let steps = 0;
@@ -18,7 +18,7 @@ function exitAt(game: GameId, seed: number, stepFraction: number) {
   const pick = seeded(seed * 31);
   const target = 2 + Math.floor(pick() * 40 * stepFraction);
   let i = 0;
-  const order: GameId[] = [game, game === 'coin_flip' ? 'crash' : 'coin_flip'];
+  const order: GameId[] = [game, game === 'dummy' ? 'crash' : 'dummy'];
   const { final, history } = playEvening(['a', 'b', 'c', 'd'], 1, seed, {
     config: { chooser: 'host', gamePool: [...new Set(order)] },
     vote: () => order[i++ % order.length],
@@ -70,7 +70,7 @@ describe('stage 4.5: exit the game', () => {
   it('pressing again cancels a pending exit', () => {
     let tried = 0;
     let i = 0;
-    const order: GameId[] = ['blackjack', 'coin_flip'];
+    const order: GameId[] = ['blackjack', 'dummy'];
     playEvening(['a', 'b', 'c'], 1, 7, {
       config: { chooser: 'host', gamePool: order },
       vote: () => order[i++ % 2],
@@ -94,7 +94,7 @@ describe('stage 4.5: exit the game', () => {
     let part = 0;
     for (let seed = 1; seed <= 6; seed++) {
       let i = 0;
-      const order: GameId[] = ['trivia', 'coin_flip'];
+      const order: GameId[] = ['trivia', 'dummy'];
       full += triviaMinted(
         playEvening(['a', 'b', 'c'], 1, seed, {
           config: { chooser: 'host', gamePool: order },

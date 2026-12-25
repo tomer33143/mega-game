@@ -47,8 +47,8 @@
 
 ## הפרס
 
-- `TRIVIA_PRIZE_PER_PLAYER` (200) כפול מספר המשתתפים. למשל 6 שחקנים = 1,200.
-- מתחלק לפי הניקוד (`splitPrize` ב-`lib/evening/evening.ts`): עיגול למטה, השארית למקום הראשון. בלי נקודות אין פרס.
+- 200 כפול מספר המשתתפים (משחק בינוני, `gamePot`). למשל 6 שחקנים = 1,200.
+- מתחלק לפי הכלל המשותף: 30% שווה לכולם והשאר לפי מקום (`splitByPlace`, [economy.md](economy.md)). אם אף אחד לא צבר נקודות, אין פרס.
 - נרשם ביומן כ-`trivia_prize` (צ'יפים חדשים, חלק מחוק האיזון). סטטיסטיקות לשלב 8 נרשמות כ-`game_stat` (`triviaScore`, `triviaCorrect`).
 
 ## מאגרי השאלות
@@ -78,4 +78,4 @@
 
 ## ערכים לכוונון
 
-נמצאים ב-`lib/economy/config.ts` ובטבלה ב-`docs/economy.md`: `TRIVIA_PRIZE_PER_PLAYER`, `TRIVIA_LEVEL_POINTS`, `TRIVIA_SPEED_BONUS`, `TRIVIA_LEVELS`, `TRIVIA_SLIDER_COUNT`, `TRIVIA_TF_COUNT`, `TRIVIA_ANSWER_SECONDS`, `TRIVIA_SLIDER_SECONDS`, `TRIVIA_ORDER_SECONDS`, `TRIVIA_KEYPAD_SECONDS`, `TRIVIA_ORDER_PAIR_PENALTY`, `TRIVIA_ORDER_ZERO_AT`, `TRIVIA_MIX_PER_CATEGORY`, `MATH_MC_COUNT`, `MATH_HARD_SECONDS`, `TRIVIA_SLIDER_NEAR_SHARE`, `TRIVIA_SLIDER_ZERO_AT`, ואורכי המסכים.
+נמצאים ב-`lib/economy/config.ts` ובטבלה ב-`docs/economy.md`: `TRIVIA_LEVEL_POINTS`, `TRIVIA_SPEED_BONUS`, `TRIVIA_LEVELS`, `TRIVIA_SLIDER_COUNT`, `TRIVIA_TF_COUNT`, `TRIVIA_ANSWER_SECONDS`, `TRIVIA_SLIDER_SECONDS`, `TRIVIA_ORDER_SECONDS`, `TRIVIA_KEYPAD_SECONDS`, `TRIVIA_ORDER_PAIR_PENALTY`, `TRIVIA_ORDER_ZERO_AT`, `TRIVIA_MIX_PER_CATEGORY`, `MATH_MC_COUNT`, `MATH_HARD_SECONDS`, `TRIVIA_SLIDER_NEAR_SHARE`, `TRIVIA_SLIDER_ZERO_AT`, ואורכי המסכים.

@@ -1,4 +1,4 @@
-import { coinFlipModule } from './coinFlipModule';
+import { dummyRankedModule } from './dummyRanked';
 import { crashModule } from './crash/module';
 import { rouletteModule } from './roulette/module';
 import { blackjackModule } from './blackjack/module';
@@ -17,7 +17,6 @@ import { makeTriviaModule, triviaModule } from './trivia/module';
 import { GameModule } from './types';
 import type { GameId } from '@/lib/evening/games';
 import type { BotModule } from '@/lib/bots/brain';
-import { coinFlipBot } from './coinFlipBot';
 import { crashBot } from './crash/bot';
 import { rouletteBot } from './roulette/bot';
 import { blackjackBot } from './blackjack/bot';
@@ -62,7 +61,7 @@ import { colourCueModule } from './aim/colour';
  * Stage 13: a game may do without a bot only by saying why, from a closed list.
  * Never add a "later" to it: a missing bot must stay a decision, not an accident.
  */
-export type RunnableGameId = Exclude<GameId, 'dummy'>;
+export type RunnableGameId = GameId;
 
 /**
  * 'social_deduction': the game is looking people in the eye; a bot would be noise.
@@ -93,7 +92,7 @@ const trivia = (game: GameModule<any, any, any>) =>
   registerGame({ game, bot: { ...triviaBot, gameId: game.id }, hint: triviaHint });
 
 const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
-  coin_flip: registerGame({ game: coinFlipModule, bot: coinFlipBot }),
+  dummy: registerGame({ game: dummyRankedModule, bot: idleBot('dummy') }),
   dummy_pure: registerGame({ game: dummyPureModule, bot: idleBot('dummy_pure') }),
   dummy_house: registerGame({ game: dummyHouseModule, bot: idleBot('dummy_house') }),
   poker: registerGame({ game: pokerModule, bot: pokerBot }),

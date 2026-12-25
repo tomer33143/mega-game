@@ -461,7 +461,7 @@ describe('the game around it', () => {
     expect(() => raceModule.onAction(s, '__host__', { type: 'races', races: 4 }, ctx)).toThrow();
     const picked = raceModule.onAction(s, '__host__', { type: 'races', races: 5 }, ctx);
     expect(picked.world.races).toBe(5);
-    expect(raceModule.outcome(picked)).toMatchObject({ split: 'rank', prizePerPlayer: 200 });
+    expect(raceModule.outcome(picked)).toMatchObject({ prizePerPlayer: 200 });
   });
   it('the live table does not flicker when two cars drive side by side', () => {
     let w: RaceWorld = { ...startRaceWorld(newRaceWorld(['a', 'b'], 1), T0), moment: 'race' };

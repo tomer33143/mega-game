@@ -34,6 +34,7 @@ export function sideOutcome(o: {
   return {
     kind: 'prize',
     scores: Object.fromEntries(o.playerIds.map((id) => [id, won(id) ? 1 : 0])),
+    split: 'side',
     prizePerPlayer: o.prizePerPlayer,
     share: o.winner === 'impostors' ? o.impostorShare : 1,
     stats: o.stats,

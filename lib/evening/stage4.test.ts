@@ -7,7 +7,7 @@ import { playEvening } from './simulate';
  * Stage 4 M6: whole evenings through all six games (the host picks them in a
  * fixed order), with TV refreshes and disconnects, while the chips stay balanced.
  */
-const ORDER: GameId[] = ['coin_flip', 'crash', 'trivia', 'roulette', 'poker', 'blackjack'];
+const ORDER: GameId[] = ['dummy', 'crash', 'trivia', 'roulette', 'poker', 'blackjack'];
 const POOL = [...ORDER];
 
 function hostPicksInOrder() {

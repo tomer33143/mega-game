@@ -96,16 +96,27 @@ export function houseProfit(state: EconomyState): number {
   return sum;
 }
 
-/** New chips from the trivia prize (shares per player, already rounded). */
-export function awardTriviaPrize(
+export type AwardType = 'trivia_prize' | 'moment_bonus' | 'bounty' | 'duel_bonus';
+
+/** New chips from the pot of a prize game (shares per player, already rounded). */
+export const awardTriviaPrize = (
   state: EconomyState,
+  shares: Readonly<Record<string, number>>,
+  now = Date.now(),
+  meta?: Record<string, unknown>,
+): EconomyState => awardChips(state, 'trivia_prize', shares, now, meta);
+
+/** New chips of one kind: pots, moment bonuses, bounties and duel bonuses. */
+export function awardChips(
+  state: EconomyState,
+  type: AwardType,
   shares: Readonly<Record<string, number>>,
   now = Date.now(),
   meta?: Record<string, unknown>,
 ): EconomyState {
   const wallets = { ...state.wallets };
   const entries: Array<{
-    type: 'trivia_prize';
+    type: AwardType;
     playerId: string;
     amount: number;
     meta?: Record<string, unknown>;
@@ -114,7 +125,7 @@ export function awardTriviaPrize(
     if (!Number.isInteger(amount) || amount < 0) throw new EconomyError('INVALID_AMOUNT');
     if (amount === 0) continue;
     wallets[playerId] = getBalance(state, playerId) + amount;
-    entries.push({ type: 'trivia_prize', playerId, amount, meta });
+    entries.push({ type, playerId, amount, meta });
   }
   return assertBalanced(appendLedger({ ...state, wallets }, entries, now));
 }

@@ -102,6 +102,7 @@ export function ResultCard({
           ? `נכנסת עם ${chips(result.bets[me.id])}, יצאת עם ${chips(result.payouts[me.id])}`
           : `הימרת ${chips(result.bets[me.id])}, קיבלת ${chips(result.payouts[me.id])}`;
 
+  const bonus = result.bonuses?.[me.id];
   const crown =
     result.potWinnerId === me.id
       ? isPrize
@@ -150,6 +151,17 @@ export function ResultCard({
       )}
       <p className={styles.sub}>{played && isPrize && amount === 0 ? 'הפעם בלי פרס' : sub}</p>
       {crown && <p className={styles.crown}>👑 {crown}</p>}
+      {bonus && (
+        <p className={styles.sub}>
+          {[
+            bonus.moment ? `✨ בונוס רגע ${ltr(`+${chips(bonus.moment)}`)}` : '',
+            bonus.joker ? `🃏 ג׳וקר ${ltr(`+${chips(bonus.joker)}`)}` : '',
+            bonus.bounty ? `🎯 פרס על המוביל/ה ${ltr(`+${chips(bonus.bounty)}`)}` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      )}
 
       <div className={styles.walletPill}>
         👛 בארנק: <b>{chips(wallet)}</b>

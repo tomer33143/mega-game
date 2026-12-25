@@ -28,6 +28,8 @@ export interface PrivateCrashState {
   bet: number | null;
   auto: number | null;
   cashed: { mult: number; payout: number } | null;
+  /** The multiplier that reaches the win cap: the rocket cashes out there by itself. */
+  capAt: number | null;
   min: number;
   max: number;
 }

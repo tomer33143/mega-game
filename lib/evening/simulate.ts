@@ -4,6 +4,7 @@
  * every single step. Used by the scenario tests and the tuning simulations.
  * Not imported by the app.
  */
+import { stakeWallets } from './tableWallet';
 import { DummyHouseState } from '@/lib/games/dummyHouse';
 import type { RoundState } from '@/lib/minigames/round';
 import { pokerBotMove } from '@/lib/games/poker/bot';
@@ -53,10 +54,8 @@ import type { StopState } from '@/lib/games/stop/module';
 import { HOST_ID } from '@/lib/games/roles/stage';
 import { checkBalance } from '@/lib/economy';
 import { YANIV_CALL_MAX } from '@/lib/economy/config';
-import { CoinSide } from '@/lib/games/coinFlip';
 import { Rng, shuffle } from '@/lib/random';
 import {
-  coinGuess,
   createEvening,
   enabledGames,
   EveningConfig,
@@ -65,7 +64,6 @@ import {
   GameId,
   hostPickGame,
   hostStartGame,
-  isCoinFlip,
   nextDeadline,
   placeBet,
   setBuyIn,
@@ -114,15 +112,23 @@ export function registerBot(kind: string, bot: GameBot): void {
   BOTS[kind] = bot;
 }
 
-registerBot('dummy_house', (game, rng, isConnected) => {
+registerBot('dummy_house', (game, rng, isConnected, wallets) => {
   const g = game as DummyHouseState;
   if (g.done) return [];
-  return Object.entries(g.limits)
-    .filter(([id]) => isConnected(id) && !(id in g.bets) && rng() < 0.85)
-    .map(([playerId, l]) => ({
-      playerId,
-      action: { type: 'bet', amount: l.min + Math.floor(rng() * (l.max - l.min + 1)) },
-    }));
+  return (
+    Object.entries(g.limits)
+      .filter(([id]) => isConnected(id) && !(id in g.bets) && rng() < 0.85)
+      // (The limits are from before the last round was paid: someone may be out by now.)
+      .map(([id, l]): [string, typeof l] => [
+        id,
+        { min: l.min, max: Math.min(l.max, wallets?.[id] ?? l.max) },
+      ])
+      .filter(([, l]) => l.max >= l.min)
+      .map(([playerId, l]) => ({
+        playerId,
+        action: { type: 'bet', amount: l.min + Math.floor(rng() * (l.max - l.min + 1)) },
+      }))
+  );
 });
 
 registerBot('trivia', (game, rng, isConnected) => {
@@ -677,7 +683,7 @@ registerBot('poker', (game, rng, isConnected) => {
 });
 
 export interface Script {
-  /** Evening config; default offers only the coin flip (the stage 2 tests). */
+  /** Evening config; default offers only the dummy ranked game (the stage 2 tests). */
   config?: Partial<EveningConfig>;
   /** Bet for a player at the start of betting: a number (clamped to the limits), 'max', or null (no bet). */
   bet?: (id: string, s: EveningState) => number | 'max' | null;
@@ -685,8 +691,8 @@ export interface Script {
   vote?: (id: string, s: EveningState) => GameId | null;
   /** Buy-in for a pure game (clamped to the limits), or null (do not lock). Default: random. */
   buyIn?: (id: string, s: EveningState) => number | null;
-  /** Guess for a player on a flip, or null (no guess). */
-  guess?: (id: string, flip: number, s: EveningState) => CoinSide | null;
+  /** Final points of a player in the dummy ranked game. Default: random. */
+  points?: (id: string) => number;
   connected?: (id: string, s: EveningState) => boolean;
   /** Hook after each step (e.g. late joins). */
   onStep?: (s: EveningState, now: number) => EveningState;
@@ -713,7 +719,7 @@ export function playEvening(
   const isConnected = (id: string) => script.connected?.(id, s) ?? true;
   let now = T0;
   let s = startEvening(createEvening(), players, now, rng, {
-    gamePool: ['coin_flip'],
+    gamePool: ['dummy'],
     ...script.config,
     totalGames: games,
   });
@@ -731,8 +737,7 @@ export function playEvening(
 
   for (let step = 0; step < 20000 && s.phase !== 'finished'; step++) {
     // --- phone actions for the current phase (once per phase/flip) ---------------
-    const coin = isCoinFlip(s.game) ? s.game : null;
-    const key = `${s.gameNumber}:${s.phase}:${coin?.flip ?? 0}:${coin?.stage ?? ''}`;
+    const key = `${s.gameNumber}:${s.phase}`;
     if (!handled.has(key)) {
       handled.add(key);
       if (s.phase === 'choosing' && s.choice && !s.choice.picked && s.config.chooser === 'host') {
@@ -791,20 +796,9 @@ export function playEvening(
           );
           check();
         }
-      } else if (s.phase === 'playing' && coin?.stage === 'guessing') {
-        for (const id of [...coin.playerIds]) {
-          if (!isConnected(id)) continue;
-          const g = isCoinFlip(s.game) ? s.game : null;
-          if (s.phase !== 'playing' || g?.stage !== 'guessing') continue;
-          const side = script.guess
-            ? script.guess(id, g.flip, s)
-            : actRng() < 0.5
-              ? 'heads'
-              : 'tails';
-          if (side === null) continue;
-          s = coinGuess(s, id, side, now, rng, isConnected);
-          check();
-        }
+      } else if (s.phase === 'playing' && s.game?.kind === 'dummy' && script.points) {
+        const scores = Object.fromEntries(s.playerIds.map((id) => [id, script.points!(id)]));
+        s = { ...s, game: { ...s.game, scores, fixed: true } as typeof s.game };
       } else if (s.phase === 'wheel' && s.wheel.current?.status === 'waiting') {
         s = spinWheel(s, s.wheel.current.playerId, now, rng, actRng());
         check();
@@ -812,7 +806,7 @@ export function playEvening(
     }
 
     // --- other games: their bot acts as many times as the game asks ----------------
-    if (s.phase === 'playing' && s.game && !coin && BOTS[s.game.kind]) {
+    if (s.phase === 'playing' && s.game && BOTS[s.game.kind]) {
       let acted = false;
       // A batch is planned for one moment of the game: once its stage or round moves
       // (e.g. everyone said "done" and the wheel spins), the rest is stale.
@@ -825,7 +819,7 @@ export function playEvening(
         s.game,
         actRng,
         isConnected,
-        s.economy.wallets,
+        stakeWallets(s.tables ?? undefined) ?? s.economy.wallets,
       )) {
         if (s.phase !== 'playing' || moment(s.game) !== at) break;
         now = Math.max(now, when ?? now);

@@ -12,7 +12,6 @@ import {
   PRES_POINTS_PRESIDENT,
   PRES_POINTS_VICE_ASSHOLE,
   PRES_POINTS_VP,
-  PRES_PRIZE_PER_PLAYER,
   PRES_QUAD,
   PRES_ROUNDS,
   PRES_ROUND_END_SECONDS,
@@ -818,7 +817,6 @@ export const presidentModule: GameModule<
   outcome: (s) => ({
     kind: 'prize',
     scores: { ...s.scores },
-    prizePerPlayer: PRES_PRIZE_PER_PLAYER,
     stats: Object.fromEntries(
       s.playerIds.map((id) => [id, { presidentWon: s.winner === id ? 1 : 0 }]),
     ),

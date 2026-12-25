@@ -24,7 +24,6 @@ import {
 import { isRealtimeGame } from '@/lib/evening/games';
 import { triggerSuccessHaptic } from '@/lib/sound';
 import { BetTower, LockedTower } from './BetTower';
-import { CoinGuess } from './CoinGuess';
 import { AudienceBox, ExtrasResultLines } from './ExtrasPhone';
 import { WheelPull, isPhonePrizeHidden } from './WheelPull';
 import { WalletCounter } from './WalletCounter';
@@ -85,6 +84,16 @@ import { BlackjackPhone } from './house/BlackjackPhone';
 import styles from './EveningPanel.module.css';
 import { ResultCard } from './ResultCard';
 import { PlayerTag } from '@/components/avatar';
+import type { FullAction } from '@/lib/evening/full';
+import {
+  AgainButton,
+  AsleepBar,
+  BeforeGame,
+  DuelPhone,
+  FullChoosing,
+  MySummary,
+  TableStrip,
+} from './FullPhone';
 import { RulesPhone } from '@/components/rules/GameRules';
 import { GameIcon } from '@/components/games/GameIcon';
 
@@ -109,11 +118,12 @@ interface EveningPanelProps {
   /** The direct link to the TV (the drawing). */
   rtc: PhoneRtc;
   onChoose: (gameId: string) => void;
-  onGuess: (flip: number, side: 'heads' | 'tails') => void;
   onSpin: (power: number) => void;
   onAudienceBet: (targetId: string, amount: number) => void;
   /** "Continue" on the results screen (no timer between games). */
   onReady: () => void;
+  /** Stage 20: everything else of a full evening. */
+  onFull: (action: FullAction) => void;
 }
 
 const chips = (n: number) => n.toLocaleString('he-IL');
@@ -151,10 +161,10 @@ export function EveningPanel({
   rtc,
   onGameAction,
   onChoose,
-  onGuess,
   onSpin,
   onAudienceBet,
   onReady,
+  onFull,
   players: roomPlayers,
 }: EveningPanelProps) {
   const secondsLeft = useSecondsLeft(deadline);
@@ -168,6 +178,8 @@ export function EveningPanel({
     !evening.gamePlayers.includes(me.id) &&
     evening.game?.kind !== 'poker' &&
     !evening.table;
+  const full = evening.full ?? null;
+  const inFull = full && { evening, full, meId: me.id, players, onFull };
   const nameOf = (id: string | null) => players.find((p) => p.id === id)?.name ?? '';
   const rawBalance = wallet?.balance ?? evening.wallets[me.id] ?? 0;
   // Keep the prize a secret until my wheel stops turning.
@@ -213,8 +225,12 @@ export function EveningPanel({
         {evening.paused && (
           <div className={styles.pausedCover} role="status">
             <span>⏸</span>
-            <b>המשחק עצור</b>
-            <small>המארח עצר את המשחק. הזמנים קפואים עד שממשיכים.</small>
+            <b>{full ? 'הפסקה' : 'המשחק עצור'}</b>
+            <small>
+              {full
+                ? 'הערב בהפסקה, וגם השעון עצר. ממשיכים מאותה נקודה.'
+                : 'המארח עצר את המשחק. הזמנים קפואים עד שממשיכים.'}
+            </small>
           </div>
         )}
 
@@ -229,8 +245,25 @@ export function EveningPanel({
       </div>
 
       <div className={styles.body}>
-        {evening.phase === 'choosing' && evening.choice && (
-          <ChoosingView evening={evening} meId={me.id} onChoose={onChoose} />
+        {full?.asleep.includes(me.id) && evening.phase !== 'finished' && (
+          <AsleepBar onFull={onFull} />
+        )}
+        <TableStrip evening={evening} meId={me.id} />
+        {evening.phase === 'choosing' &&
+          evening.choice &&
+          (inFull && !(evening.choice.picked && evening.choice.rules) ? (
+            <FullChoosing {...inFull} onChoose={onChoose} />
+          ) : (
+            <>
+              {inFull && <BeforeGame {...inFull} />}
+              <ChoosingView evening={evening} meId={me.id} onChoose={onChoose} />
+            </>
+          ))}
+        {inFull && evening.phase === 'duel' && (
+          <DuelPhone {...inFull} balance={rawBalance} onAudienceBet={onAudienceBet} />
+        )}
+        {full?.summary && evening.phase === 'halftime' && (
+          <MySummary summary={full.summary} meId={me.id} chips={balance} />
         )}
 
         {evening.phase === 'buyin' && evening.table && (
@@ -243,21 +276,21 @@ export function EveningPanel({
           />
         )}
 
-        {watchOnly && <WatchOnly evening={evening} />}
+        {watchOnly && inFull && full.duel && (
+          <DuelPhone {...inFull} balance={rawBalance} onAudienceBet={onAudienceBet} />
+        )}
+        {watchOnly && !full?.duel && <WatchOnly evening={evening} />}
 
-        {!watchOnly &&
-          evening.phase === 'playing' &&
-          evening.game &&
-          evening.game.kind !== 'coin_flip' && (
-            <PureGamePanel
-              evening={evening}
-              meId={me.id}
-              gamePrivate={gamePrivate}
-              players={players}
-              onAction={onGameAction}
-              rtc={rtc}
-            />
-          )}
+        {!watchOnly && evening.phase === 'playing' && evening.game && (
+          <PureGamePanel
+            evening={evening}
+            meId={me.id}
+            gamePrivate={gamePrivate}
+            players={players}
+            onAction={onGameAction}
+            rtc={rtc}
+          />
+        )}
 
         {evening.phase === 'betting' && evening.betting && (
           <BettingView
@@ -272,12 +305,7 @@ export function EveningPanel({
           />
         )}
 
-        {!watchOnly && evening.phase === 'playing' && evening.coinFlip && (
-          <CoinPanel coin={evening.coinFlip} meId={me.id} onGuess={onGuess} />
-        )}
-
-        {(evening.phase === 'reveal' ||
-          (evening.phase === 'playing' && !evening.coinFlip && !evening.game)) &&
+        {(evening.phase === 'reveal' || (evening.phase === 'playing' && !evening.game)) &&
           evening.betting?.amounts && (
             <div className={styles.center}>
               <p className={styles.big}>
@@ -295,22 +323,25 @@ export function EveningPanel({
           <ResultCard result={evening.result} me={me} players={players} wallet={balance} />
         )}
 
-        {(evening.phase === 'reveal' || evening.phase === 'playing') && evening.extras && (
-          <AudienceBox
-            evening={evening}
-            meId={me.id}
-            players={players}
-            balance={rawBalance}
-            onBet={onAudienceBet}
-          />
-        )}
+        {(evening.phase === 'reveal' || evening.phase === 'playing') &&
+          !full?.duel &&
+          evening.extras && (
+            <AudienceBox
+              evening={evening}
+              meId={me.id}
+              players={players}
+              balance={rawBalance}
+              onBet={onAudienceBet}
+            />
+          )}
 
         {evening.phase === 'results' && evening.extras && (
           <ExtrasResultLines evening={evening} meId={me.id} players={players} />
         )}
 
-        {evening.phase === 'results' && evening.waitForPlayers && (
+        {['results', 'halftime'].includes(evening.phase) && evening.waitForPlayers && (
           <div className={styles.readyBox}>
+            {inFull && evening.phase === 'results' && <AgainButton {...inFull} />}
             {evening.readyIds.includes(me.id) ? (
               <p className={styles.readyWait}>
                 ✓ מוכן/ה! מחכים לעוד{' '}
@@ -323,7 +354,7 @@ export function EveningPanel({
               </p>
             ) : (
               <Button variant="primary" size="lg" fullWidth onClick={onReady}>
-                {evening.isFinalGame ? 'לפודיום 🏆' : 'המשך למשחק הבא ▶'}
+                {evening.isFinalGame ? 'לפודיום 🏆' : full ? 'ממשיכים ▶' : 'המשך למשחק הבא ▶'}
               </Button>
             )}
           </div>
@@ -341,7 +372,10 @@ export function EveningPanel({
           />
         )}
 
-        {evening.phase === 'finished' && (
+        {evening.phase === 'finished' && full?.summary && (
+          <MySummary summary={full.summary} meId={me.id} chips={balance} final />
+        )}
+        {evening.phase === 'finished' && !full?.summary && (
           <div className={styles.center}>
             <p className={styles.big}>
               מקום{' '}
@@ -513,7 +547,7 @@ function WatchOnly({ evening }: { evening: PublicEveningState }) {
       <p className={styles.big}>
         👀 <GameIcon id={evening.currentGame?.id} /> {evening.currentGame?.name}
       </p>
-      <p className={styles.sub}>הטלפון היה כבוי כשהמשחק התחיל, אז הפעם צופים. הביטו בטלוויזיה!</p>
+      <p className={styles.sub}>הפעם צופים מהצד. הביטו בטלוויזיה!</p>
       <p className={styles.sub}>נכנסים שוב במשחק הבא 🙌</p>
     </div>
   );
@@ -554,7 +588,7 @@ function PureGamePanel({
     return (
       <BlackjackPhone
         meId={meId}
-        balance={evening.wallets[meId] ?? 0}
+        balance={evening.tables?.[meId]?.stake ?? evening.wallets[meId] ?? 0}
         view={evening.game.view as PublicBlackjackState}
         me={gamePrivate?.kind === 'blackjack' ? (gamePrivate.view as PrivateBlackjackState) : null}
         onAction={onAction}
@@ -565,7 +599,7 @@ function PureGamePanel({
     return (
       <RoulettePhone
         meId={meId}
-        balance={evening.wallets[meId] ?? 0}
+        balance={evening.tables?.[meId]?.stake ?? evening.wallets[meId] ?? 0}
         view={evening.game.view as PublicRouletteState}
         me={gamePrivate?.kind === 'roulette' ? (gamePrivate.view as PrivateRouletteState) : null}
         onAction={onAction}
@@ -576,7 +610,7 @@ function PureGamePanel({
     return (
       <CrashPhone
         meId={meId}
-        balance={evening.wallets[meId] ?? 0}
+        balance={evening.tables?.[meId]?.stake ?? evening.wallets[meId] ?? 0}
         view={evening.game.view as PublicCrashState}
         me={gamePrivate?.kind === 'crash' ? (gamePrivate.view as PrivateCrashState) : null}
         onAction={onAction}
@@ -835,23 +869,6 @@ function BettingView({
       onBet={onBet}
     />
   );
-}
-
-/** Converts the coin stage's "time left" to a local deadline each time a new state arrives. */
-function CoinPanel({
-  coin,
-  meId,
-  onGuess,
-}: {
-  coin: NonNullable<PublicEveningState['coinFlip']>;
-  meId: string;
-  onGuess: (flip: number, side: 'heads' | 'tails') => void;
-}) {
-  const deadline = useMemo(
-    () => (coin.remainingMs === null ? null : Date.now() + coin.remainingMs),
-    [coin],
-  );
-  return <CoinGuess coin={coin} deadline={deadline} meId={meId} onGuess={onGuess} />;
 }
 
 /** "משחק 3", or "משחק 3/5" once the last game is known. */

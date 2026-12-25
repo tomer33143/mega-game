@@ -407,6 +407,10 @@
   text-align: center;
 }
 
+.modalWide {
+  max-width: 760px;
+}
+
 .modalTitle {
   font-size: 1.65rem;
   font-weight: 800;

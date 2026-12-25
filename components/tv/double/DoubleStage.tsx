@@ -5,7 +5,7 @@ import { Avatar } from '@/components/avatar';
 import { DoubleCard } from '@/components/double/DoubleCard';
 import { renderScale } from '@/components/ui/renderScale';
 import { useHostClock } from '@/components/ui/useHostClock';
-import { DOUBLE_DECKS } from '@/lib/economy/config';
+import { DOUBLE_DECKS, potPerPlayer } from '@/lib/economy/config';
 import { deckSize } from '@/lib/games/double/deck';
 import type { DoubleDeck, PublicDoubleState, PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
@@ -243,7 +243,7 @@ function Setup({
                 {deckSize(d.order)} קלפים, {d.order + 1} סמלים בקלף
               </span>
               <em>בערך {d.minutes} דקות</em>
-              <small>פרס: {d.prize} לכל משתתף/ת</small>
+              <small>פרס: {potPerPlayer(d.minutes)} לכל משתתף/ת</small>
             </button>
           );
         })}

@@ -10,7 +10,6 @@ import {
   settleSidePool,
   stakeSide,
   appendLedger,
-  BANKRUPT_WHEEL_PRIZES,
   BET_TIMER_SECONDS,
   BUY_IN_MAX,
   BUY_IN_MIN,
@@ -37,13 +36,13 @@ import {
   Ranking,
   refundRound,
   settleRankedRound,
+  awardChips,
   awardTriviaPrize,
   houseBet,
   houseSettle,
   openHouseStakes,
-  TRIVIA_PRIZE_PER_PLAYER,
+  WHEEL_MEDIAN_BASE,
 } from '@/lib/economy';
-import { CoinFlipState, CoinSide } from '@/lib/games/coinFlip';
 import { DummyPureState } from '@/lib/games/dummyPure';
 import { getGameModule } from '@/lib/games/registry';
 import { GameOutcome, HouseEffect } from '@/lib/games/types';
@@ -67,7 +66,33 @@ import {
   ExtrasResult,
   isInChallenge,
 } from './extras';
-import { isWheelEligible, pickWheelPrize } from './wheel';
+import type { GameLengths } from './plan';
+import { gamePot, momentBonuses, splitByPlace, splitPrizeWithFloor } from './prize';
+import {
+  canStake,
+  moveTable,
+  openTableWallets,
+  stakeWallets,
+  TableWallets,
+  winRoom,
+  winRooms,
+} from './tableWallet';
+import {
+  awakeIn,
+  closeFullGame,
+  finishFull,
+  fullAdvance,
+  fullBoost,
+  noteLength,
+  cancelDuel,
+  duelGameOver,
+  FullEvening,
+  fullNext,
+  fullPicked,
+  isDuelGame,
+  tickFull,
+} from './full';
+import { isWheelEligible, median, pickWheelPrize, scaledWheelPrizes } from './wheel';
 
 /**
  * Evening state machine (host only, pure):
@@ -94,10 +119,13 @@ export type EveningPhase =
   | 'playing'
   | 'results'
   | 'wheel'
+  /** Stage 20, the full evening: a duel around its game, and the break in the middle. */
+  | 'duel'
+  | 'halftime'
   | 'finished';
 
 /** State of the running game: every game state carries its GameId as `kind`. */
-export type AnyGameState = CoinFlipState | DummyPureState | { kind: string };
+export type AnyGameState = DummyPureState | { kind: string };
 
 export interface EveningConfig {
   /**
@@ -167,11 +195,21 @@ export interface GameChoice {
   /** playerId → game. A player may change the vote until the timer ends. */
   votes: Record<string, GameId>;
   picked: GameId | null;
-  pickedBy: 'vote' | 'wheel' | 'host' | null;
+  pickedBy: 'vote' | 'wheel' | 'host' | 'player' | null;
   /** The games the wheel chose between (a tie, or nobody voted). */
   wheelFrom: GameId[] | null;
   /** Stage 7.5: the picked game's rules are on the TV until the host starts it. */
   rules?: boolean;
+  /** Stage 20: a vote on three cards; this one of `options` is closed until it is picked. */
+  mystery?: GameId | null;
+  /** Stage 20: the last place's power in this vote. A veto comes before the vote. */
+  power?: { id: string; kind: 'double' | 'veto'; used?: boolean; removed?: GameId } | null;
+  /** Stage 20: no vote, this player picks from every game. */
+  picker?: { id: string; why: 'leader' | 'power' | 'crown' } | null;
+  /** Stage 20: players who played their joker on this game. */
+  jokers?: string[];
+  /** Stage 20: "עוד פעם!", the same game again. */
+  again?: boolean;
 }
 
 /** Seating of a pure gambling game (buy-in phase and while it runs). */
@@ -213,8 +251,27 @@ export interface GameResult {
   mode?: 'ranked' | 'pure' | 'house' | 'prize';
   /** Prize games: points per player. */
   scores?: Record<string, number>;
+  /** Stage 20: what came on top of the pot (already inside `payouts`), per player. */
+  bonuses?: Record<string, GameBonus>;
   /** Near misses, audience bets and challenges of this game (M6). */
   extras?: ExtrasResult;
+}
+
+/** Chips on top of the pot: beautiful moments, a joker, a bounty. */
+export interface GameBonus {
+  moment?: number;
+  joker?: number;
+  bounty?: number;
+}
+
+/** Stage 20: what the full evening put on the running game. */
+export interface GameBoost {
+  /** The pot is this many times the usual one (the mystery card: 2). */
+  pot?: number;
+  /** Players whose own share of the pot is doubled. */
+  jokers?: string[];
+  /** Everyone who finishes above this player gets `chips`. */
+  bounty?: { on: string; chips: number };
 }
 
 export interface WheelSpin {
@@ -231,6 +288,10 @@ export interface WheelState {
   lastSpinGame: Record<string, number>;
   queue: string[];
   current: WheelSpin | null;
+  /** Stage 20: every prize is multiplied by this (median chips ÷ 1,000, at least 1). */
+  factor?: number;
+  /** Stage 20: the spins of halftime. They do not count against the three of the evening. */
+  bonus?: boolean;
 }
 
 export interface EveningState {
@@ -250,6 +311,10 @@ export interface EveningState {
   wheel: WheelState;
   /** State of the running game (null for the dummy game). Backed up with the evening. */
   game: AnyGameState | null;
+  /** House games: everyone's table wallet and win cap (stage 20). */
+  tables?: TableWallets | null;
+  /** Stage 20: what the full evening put on the running game. */
+  boost?: GameBoost | null;
   /** Pure gambling games: the table (buy-ins). */
   table?: PureTable | null;
   /** The game played last (for "no repeat"). */
@@ -267,6 +332,16 @@ export interface EveningState {
   finalAt?: number | null;
   /** Players who tapped "continue" on the results of `game` (waitForPlayers mode). */
   ready?: { game: number; ids: string[] } | null;
+  /** Stage 20: when the running game was entered (host clock). */
+  gameStartedAt?: number | null;
+  /** Stage 20: how long the last games of each kind took here (kept by the TV). */
+  lengths?: GameLengths;
+  /** Stage 20: the host ended the running game early. */
+  cut?: boolean;
+  /** Stage 20: taken out of this game by the host ("להוציא מהמשחק הזה"). */
+  benched?: string[];
+  /** Stage 20: the full evening (`lib/evening/full.ts`), when one is on. */
+  full?: FullEvening | null;
   /** Stage 7.5: the host paused the game ("עצור"): no clock moves, no action counts. */
   paused?: { at: number } | null;
 }
@@ -282,6 +357,7 @@ export class EveningError extends Error {
       | 'WRONG_PHASE'
       | 'NOT_CHOOSER'
       | 'BAD_OPTION'
+      | 'BAD_ACTION'
       | 'ALREADY_PICKED'
       | 'NOT_YOUR_SPIN'
       | 'UNKNOWN_PLAYER'
@@ -302,7 +378,7 @@ export class EveningError extends Error {
   }
 }
 
-const sec = (s: number) => Math.round(s * 1000);
+export const sec = (s: number) => Math.round(s * 1000);
 
 export function createEvening(config: Partial<EveningConfig> = {}): EveningState {
   return {
@@ -360,7 +436,7 @@ export function toggleFinalGame(state: EveningState): EveningState {
 const waiting = (state: EveningState) => !!state.config.waitForPlayers;
 
 /** Results stay up until everyone continues (waitForPlayers) or for `resultsSeconds`. */
-function resultsDeadline(state: EveningState, now: number): number | null {
+export function resultsDeadline(state: EveningState, now: number): number | null {
   return waiting(state) ? null : now + sec(state.config.resultsSeconds);
 }
 
@@ -372,12 +448,20 @@ export function readyNext(
   rng: Rng,
   isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
-  if (state.phase !== 'results') throw new EveningError('WRONG_PHASE');
+  isConnected = awakeIn(state, isConnected);
+  if (state.phase !== 'results' && state.phase !== 'halftime')
+    throw new EveningError('WRONG_PHASE');
   if (!state.playerIds.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
   const prev = state.ready?.game === state.gameNumber ? state.ready.ids : [];
   if (prev.includes(playerId)) return state;
   const next = { ...state, ready: { game: state.gameNumber, ids: [...prev, playerId] } };
-  return everyoneReady(next, isConnected) ? afterResults(next, now, rng) : next;
+  return everyoneReady(next, isConnected) ? moveOn(next, now, rng, isConnected) : next;
+}
+
+function moveOn(state: EveningState, now: number, rng: Rng, isConnected: (id: string) => boolean) {
+  return state.phase === 'halftime'
+    ? fullNext(state, now, rng, isConnected)
+    : afterResults(state, now, rng, isConnected);
 }
 
 function everyoneReady(state: EveningState, isConnected: (id: string) => boolean): boolean {
@@ -396,14 +480,23 @@ function everyoneVoted(state: EveningState, isConnected: (id: string) => boolean
  * Host: move on without waiting (close the vote now, or leave the results).
  * Does nothing in phases that run on their own.
  */
-export function hostAdvance(state: EveningState, now: number, rng: Rng): EveningState {
+export function hostAdvance(
+  state: EveningState,
+  now: number,
+  rng: Rng,
+  isConnected: (id: string) => boolean = () => true,
+): EveningState {
+  isConnected = awakeIn(state, isConnected);
+  const forced = fullAdvance(state, now, rng, isConnected);
+  if (forced) return forced;
   if (state.phase === 'choosing' && state.choice && !state.choice.picked && !hostPicks(state))
     return resolveChoice(state, now, rng);
-  if (state.phase === 'results') return afterResults(state, now, rng);
+  if (state.phase === 'results' || state.phase === 'halftime')
+    return moveOn(state, now, rng, isConnected);
   return state;
 }
 
-const hostPicks = (state: EveningState) => state.config.chooser === 'host';
+const hostPicks = (state: EveningState) => !state.full && state.config.chooser === 'host';
 
 /**
  * Stage 4: the host picks the next game on the TV (mouse or keyboard). The pick
@@ -430,6 +523,7 @@ export function hostStartGame(
   rng: Rng,
   isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
+  isConnected = awakeIn(state, isConnected);
   if (state.phase !== 'choosing' || !state.choice?.picked) throw new EveningError('WRONG_PHASE');
   if (!state.choice.rules) throw new EveningError('WRONG_PHASE');
   return enterGame({ ...state, choice: { ...state.choice, rules: false } }, now, rng, isConnected);
@@ -437,7 +531,7 @@ export function hostStartGame(
 
 /** Stage 7.5: from the rules screen back to the picker (another game). */
 export function hostUnpickGame(state: EveningState): EveningState {
-  if (state.phase !== 'choosing' || !state.choice?.picked || !state.choice.rules)
+  if (state.phase !== 'choosing' || !state.choice?.picked || !state.choice.rules || state.full)
     throw new EveningError('WRONG_PHASE');
   return {
     ...state,
@@ -461,7 +555,10 @@ export function startEvening(
   let economy = fresh.economy;
   for (const id of playerIds) economy = addPlayer(economy, id, now);
   void rng;
-  return enterChoosing({ ...fresh, playerIds: [...playerIds], economy }, now);
+  return enterChoosing(
+    { ...fresh, playerIds: [...playerIds], economy, lengths: state.lengths },
+    now,
+  );
 }
 
 /** The games offered by this evening (catalog, or the config override). */
@@ -474,7 +571,7 @@ export function gamePool(state: EveningState): GameId[] {
  * Which games cannot be picked right now and why. Stage 6.5: only players who are
  * connected count (a sleeping phone would make a game look open that then gets stuck).
  */
-function disabledGames(
+export function disabledGames(
   state: EveningState,
   options: GameId[],
   isConnected: (playerId: string) => boolean,
@@ -533,6 +630,7 @@ function enterChoosing(prev: EveningState, now: number): EveningState {
     game: null,
     choice: { options, disabled, votes: {}, picked: null, pickedBy: null, wheelFrom: null },
     ready: null,
+    benched: [],
     phaseEndsAt: waiting(state) ? null : now + sec(state.config.choiceSeconds),
   };
 }
@@ -550,13 +648,18 @@ export function enabledGames(choice: GameChoice): GameId[] {
 }
 
 /** Count the votes: most votes wins; a tie (or no vote at all) goes to the wheel. */
-function resolveChoice(state: EveningState, now: number, rng: Rng): EveningState {
+function resolveChoice(prev: EveningState, now: number, rng: Rng): EveningState {
+  const state = prev.full ? fullPicked(prev) : prev;
   const choice = state.choice!;
   const enabled = enabledGames(choice);
   const counts = new Map<GameId, number>();
   for (const [voter, gameId] of Object.entries(choice.votes ?? {})) {
     if (state.playerIds.includes(voter) && enabled.includes(gameId))
-      counts.set(gameId, (counts.get(gameId) ?? 0) + 1);
+      counts.set(
+        gameId,
+        (counts.get(gameId) ?? 0) +
+          (choice.power?.kind === 'double' && choice.power.id === voter ? 2 : 1),
+      );
   }
   const top = Math.max(0, ...counts.values());
   const leaders = top > 0 ? enabled.filter((id) => counts.get(id) === top) : enabled;
@@ -587,10 +690,20 @@ export function voteGame(
   rng: Rng,
   isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
+  // Whoever votes is awake, also without the "אני כאן" button.
+  if (state.full?.asleep.includes(playerId))
+    state = {
+      ...state,
+      full: { ...state.full, asleep: state.full.asleep.filter((id) => id !== playerId) },
+    };
+  isConnected = awakeIn(state, isConnected);
   if (state.phase !== 'choosing' || !state.choice) throw new EveningError('WRONG_PHASE');
   if (state.choice.picked) throw new EveningError('ALREADY_PICKED');
   if (hostPicks(state)) throw new EveningError('NOT_HOST_PICK');
   if (!state.playerIds.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
+  if (state.choice.picker) throw new EveningError('NOT_CHOOSER');
+  if (state.choice.power?.kind === 'veto' && !state.choice.power.used)
+    throw new EveningError('CLOSED');
   if (!state.choice.options.includes(gameId)) throw new EveningError('BAD_OPTION');
   if (state.choice.disabled?.[gameId]) throw new EveningError('GAME_DISABLED');
   const votes = { ...(state.choice.votes ?? {}), [playerId]: gameId };
@@ -668,7 +781,7 @@ export function dropLateJoin(state: EveningState, playerId: string): EveningStat
   return { ...state, pendingIds: state.pendingIds.filter((id) => id !== playerId) };
 }
 
-function admitLateJoiners(state: EveningState, now: number): EveningState {
+export function admitLateJoiners(state: EveningState, now: number): EveningState {
   const pending = state.pendingIds ?? [];
   if (pending.length === 0) return state;
   const chips = lateJoinChips(state);
@@ -682,7 +795,7 @@ function admitLateJoiners(state: EveningState, now: number): EveningState {
   return { ...state, economy, playerIds, pendingIds: [] };
 }
 
-function enterGame(
+export function enterGame(
   state: EveningState,
   now: number,
   rng: Rng,
@@ -690,6 +803,7 @@ function enterGame(
 ): EveningState {
   const gameId = state.choice!.picked!;
   const kind = GAME_CATALOG[gameId].kind;
+  state = { ...fullBoost(state), gameStartedAt: now, benched: [], cut: false };
   if (kind === 'house' || kind === 'prize') return enterDirectGame(state, now, rng, isConnected);
   return kind === 'pure' ? enterBuyIn(state, now) : enterBetting(state, now);
 }
@@ -699,6 +813,16 @@ function enterGame(
 /** Escrow bucket of a house game's round: unique per evening game. */
 export const houseRoundId = (gameNumber: number, round: string) => `h${gameNumber}:${round}`;
 const housePrefix = (gameNumber: number) => `h${gameNumber}:`;
+
+/** Stage 20: too few are awake for the picked game: new cards, as if it was never picked. */
+function cancelEntry(state: EveningState, now: number): EveningState {
+  return {
+    ...state,
+    choice: { ...state.choice!, picked: null, pickedBy: null, rules: false, votes: {} },
+    phaseEndsAt: now,
+    full: { ...state.full!, redeal: true },
+  };
+}
 
 /**
  * House and prize games start right away with everyone: no evening-level bets
@@ -720,6 +844,8 @@ function enterDirectGame(
     ? state.playerIds.filter((id) => !isBotId(id))
     : state.playerIds;
   const awake = allowed.filter((id) => isConnected(id));
+  // Stage 20: in a full evening who did not vote never gets in.
+  if (state.full && awake.length < (mod?.minPlayers ?? 1)) return cancelEntry(state, now);
   const seats = awake.length > 0 && awake.length >= (mod?.minPlayers ?? 1) ? awake : allowed;
   const base: EveningState = {
     ...state,
@@ -732,6 +858,7 @@ function enterDirectGame(
     extras: { ...getExtras(state), challenges: [], audience: {}, audienceClosesAt: null },
     game: null,
     gamePlayers: seats,
+    tables: mod?.kind === 'house' ? openTableWallets(seats, state.economy.wallets) : null,
   };
   if (!mod) return finishDirectGame(base, { kind: 'house' }, now);
   const game = mod.start({
@@ -739,9 +866,26 @@ function enterDirectGame(
     now,
     rng,
     finalGame: false,
-    wallets: { ...state.economy.wallets },
+    ...houseStakes(base),
   });
   return withGame(base, game, now);
+}
+
+/** What a game may see of the chips: in a house game only the table wallets. */
+function houseStakes(state: EveningState) {
+  return {
+    wallets: stakeWallets(state.tables ?? undefined) ?? { ...state.economy.wallets },
+    winRoom: winRooms(state.tables ?? undefined),
+  };
+}
+
+/** Nobody at a house table can bet any more (all lost or all at the cap), and nothing is open. */
+function houseTableDone(state: EveningState): boolean {
+  return (
+    !!state.tables &&
+    Object.values(state.tables).every((t) => canStake(t) <= 0) &&
+    openHouseStakes(state.economy, housePrefix(state.gameNumber)).length === 0
+  );
 }
 
 /**
@@ -749,7 +893,7 @@ function enterDirectGame(
  * (bets into escrow, settlements from the house; any invalid move throws and the
  * whole action is rejected), then finishes the game when it is done.
  */
-function withGame(state: EveningState, game: AnyGameState, now: number): EveningState {
+export function withGame(state: EveningState, game: AnyGameState, now: number): EveningState {
   const effects = (game as { effects?: HouseEffect[] }).effects;
   let next: EveningState = state;
   if (effects && effects.length > 0) {
@@ -766,10 +910,18 @@ function withGame(state: EveningState, game: AnyGameState, now: number): Evening
       }
       const roundId = houseRoundId(state.gameNumber, e.round);
       const meta = { gameId, gameNumber: state.gameNumber, ...e.meta };
+      const seat = next.tables?.[e.playerId];
+      // Never past the win cap, whatever the game says (the games clamp what they show too).
+      const amount = e.op === 'settle' && seat ? Math.min(e.amount, winRoom(seat)) : e.amount;
       economy =
         e.op === 'bet'
-          ? houseBet(economy, roundId, e.playerId, e.amount, now, meta)
-          : houseSettle(economy, roundId, e.playerId, e.amount, now, meta);
+          ? houseBet(economy, roundId, e.playerId, amount, now, meta)
+          : houseSettle(economy, roundId, e.playerId, amount, now, meta);
+      if (next.tables)
+        next = {
+          ...next,
+          tables: moveTable(next.tables, e.playerId, e.op === 'bet' ? -amount : amount),
+        };
     }
     next = { ...next, economy };
     game = { ...game, effects: [] } as unknown as AnyGameState;
@@ -812,73 +964,41 @@ function refundOpenHouseStakes(state: EveningState, now: number): EveningState['
   return economy;
 }
 
-/** Splits `total` by score, rounded down; the remainder goes to first place. No points, no prize. */
-export function splitPrize(
-  scores: Readonly<Record<string, number>>,
-  total: number,
-): Record<string, number> {
-  const ids = Object.keys(scores);
-  const sum = ids.reduce((a, id) => a + Math.max(0, scores[id]), 0);
-  const shares: Record<string, number> = Object.fromEntries(ids.map((id) => [id, 0]));
-  if (sum <= 0 || total <= 0) return shares;
-  let given = 0;
-  for (const id of ids) {
-    shares[id] = Math.floor((total * Math.max(0, scores[id])) / sum);
-    given += shares[id];
+/** Every game ends here, played or called off: the bounty, and the schedule of a full evening. */
+function closeGame(done: EveningState, now: number): EveningState {
+  const s = noteLength({ ...payBounty(done, now), boost: null, tables: null }, now);
+  return s.full ? closeFullGame(s, now) : s;
+}
+
+/** Stage 20: everyone who finished above the player with the bounty is paid for it. */
+function payBounty(state: EveningState, now: number): EveningState {
+  const { boost, lastResult: r } = state;
+  if (!boost?.bounty || !r || r.refunded) return state;
+  const { on, chips } = boost.bounty;
+  const at = r.ranking.findIndex((g) => g.includes(on));
+  // Sat out against the house: they ended on 0, and whoever won chips is above them.
+  const above =
+    at >= 0
+      ? r.ranking.slice(0, at).flat()
+      : r.mode === 'house'
+        ? Object.keys(r.net).filter((id) => r.net[id] > 0)
+        : [];
+  if (!above.length) return state;
+  const meta = { gameNumber: state.gameNumber, on };
+  const shares = Object.fromEntries(above.map((id) => [id, chips]));
+  const bonuses = { ...r.bonuses };
+  const payouts = { ...r.payouts };
+  const net = { ...r.net };
+  for (const id of above) {
+    bonuses[id] = { ...bonuses[id], bounty: chips };
+    payouts[id] = (payouts[id] ?? 0) + chips;
+    net[id] = (net[id] ?? 0) + chips;
   }
-  const best = ids.reduce((a, b) => (scores[b] > scores[a] ? b : a));
-  shares[best] += total - given;
-  return shares;
-}
-
-/**
- * Stage 15: `total` by place, not by score. First of n gets weight n, last gets 1, and
- * players who tie share the average of their places. What the rounding leaves goes one
- * chip each to the largest fractions, so nothing is lost.
- */
-export function splitPrizeByRank(
-  scores: Readonly<Record<string, number>>,
-  total: number,
-): Record<string, number> {
-  const ids = Object.keys(scores);
-  const n = ids.length;
-  if (!n || total <= 0) return Object.fromEntries(ids.map((id) => [id, 0]));
-  const sum = (n * (n + 1)) / 2;
-  const exact = ids.map((id) => {
-    const above = ids.filter((x) => scores[x] > scores[id]).length;
-    const tied = ids.filter((x) => scores[x] === scores[id]).length;
-    return (total * (n - above - (tied - 1) / 2)) / sum;
-  });
-  const out = exact.map(Math.floor);
-  const left = total - out.reduce((a, b) => a + b, 0);
-  ids
-    .map((_, i) => i)
-    .sort((a, b) => exact[b] - out[b] - (exact[a] - out[a]) || exact[b] - exact[a])
-    .slice(0, left)
-    .forEach((i) => out[i]++);
-  return Object.fromEntries(ids.map((id, i) => [id, out[i]]));
-}
-
-/**
- * Stage 11: `floorShare` of the prize is split equally among everyone first (rounded
- * down), and the rest by score (`splitPrize`).
- */
-export function splitPrizeWithFloor(
-  scores: Readonly<Record<string, number>>,
-  total: number,
-  floorShare: number,
-): Record<string, number> {
-  const ids = Object.keys(scores);
-  const share = Math.min(1, Math.max(0, floorShare));
-  if (!ids.length || share <= 0) return splitPrize(scores, total);
-  const each = Math.floor((total * share) / ids.length);
-  const byScore = splitPrize(scores, total - each * ids.length);
-  return Object.fromEntries(ids.map((id) => [id, each + byScore[id]]));
-}
-
-/** Trivia prize for this evening's game: per player × everyone who took part. */
-export function triviaPrizeTotal(participants: number): number {
-  return TRIVIA_PRIZE_PER_PLAYER * participants;
+  return {
+    ...state,
+    economy: awardChips(state.economy, 'bounty', shares, now, meta),
+    lastResult: { ...r, bonuses, payouts, net },
+  };
 }
 
 function finishDirectGame(
@@ -892,6 +1012,7 @@ function finishDirectGame(
   let payouts: Record<string, number>;
   let scores: Record<string, number> | undefined;
   let ranking: string[][];
+  const bonuses: Record<string, GameBonus> = {};
   if (outcome.kind === 'house') {
     economy = refundOpenHouseStakes(state, now);
     ({ bets, payouts } = houseTotals({ ...state, economy }));
@@ -899,25 +1020,38 @@ function finishDirectGame(
       Object.fromEntries(Object.keys(bets).map((id) => [id, payouts[id] - bets[id]])),
     );
   } else {
-    scores = { ...outcome.scores };
+    // Taken out of the game by the host: no part of the pot.
+    scores = Object.fromEntries(
+      Object.entries(outcome.scores).filter(([id]) => !state.benched?.includes(id)),
+    );
     const participants = Object.keys(scores);
     // Leaving early (stage 4.5) shrinks the prize to the share of questions asked.
     const share = Math.min(1, Math.max(0, outcome.share ?? 1));
+    const pot = state.boost?.pot ?? 1;
     const total =
-      outcome.prizePerPlayer !== undefined
+      pot *
+      (outcome.prizePerPlayer !== undefined
         ? outcome.prizePerPlayer * participants.length
-        : triviaPrizeTotal(participants.length);
-    // (A per-player prize may be a fraction: 32 pairs of memory pay 533⅓ each.)
+        : gamePot(state.currentGame!, participants.length));
     const prize = Math.floor(total * share + 1e-6);
     payouts = outcome.amounts
-      ? { ...outcome.amounts }
-      : outcome.split === 'rank'
-        ? splitPrizeByRank(scores, prize)
-        : splitPrizeWithFloor(scores, prize, outcome.floorShare ?? 0);
-    economy = awardTriviaPrize(economy, payouts, now, {
-      gameId: state.currentGame,
-      gameNumber: state.gameNumber,
-    });
+      ? Object.fromEntries(participants.map((id) => [id, (outcome.amounts![id] ?? 0) * pot]))
+      : outcome.split === 'side'
+        ? splitPrizeWithFloor(scores, prize, outcome.floorShare ?? 0)
+        : splitByPlace(scores, prize);
+    const meta = { gameId: state.currentGame, gameNumber: state.gameNumber };
+    economy = awardTriviaPrize(economy, payouts, now, meta);
+    const moments = momentBonuses(state.currentGame!, outcome.stats);
+    const jokers = Object.fromEntries(
+      (state.boost?.jokers ?? []).filter((id) => payouts[id] > 0).map((id) => [id, payouts[id]]),
+    );
+    economy = awardChips(economy, 'moment_bonus', moments, now, meta);
+    economy = awardTriviaPrize(economy, jokers, now, { ...meta, joker: true });
+    for (const id of participants) {
+      if (moments[id]) bonuses[id] = { ...bonuses[id], moment: moments[id] };
+      if (jokers[id]) bonuses[id] = { ...bonuses[id], joker: jokers[id] };
+      payouts[id] += (moments[id] ?? 0) + (jokers[id] ?? 0);
+    }
     bets = Object.fromEntries(participants.map((id) => [id, 0]));
     ranking = rankByNet(scores);
   }
@@ -938,31 +1072,35 @@ function finishDirectGame(
   const best = ranking[0]?.filter((id) => net[id] > 0) ?? [];
   const potWinnerId = best.length ? best.reduce((a, b) => (net[b] > net[a] ? b : a)) : null;
   const extras = getExtras(state);
-  return {
-    ...state,
-    economy,
-    extras: {
-      ...extras,
-      audienceClosesAt: null,
+  return closeGame(
+    {
+      ...state,
+      economy,
+      extras: {
+        ...extras,
+        audienceClosesAt: null,
+      },
+      phase: 'results',
+      phaseEndsAt: resultsDeadline(state, now),
+      lastPotWinnerId: potWinnerId,
+      lastResult: {
+        gameNumber: state.gameNumber,
+        gameId: state.currentGame!,
+        ranking,
+        bets,
+        payouts,
+        net,
+        potTotal: Object.values(payouts).reduce((a, b) => a + b, 0),
+        potWinnerId,
+        refunded: false,
+        mode: outcome.kind,
+        scores,
+        ...(Object.keys(bonuses).length ? { bonuses } : {}),
+        extras: { nearMiss: [], audience: null, challenges: [] },
+      },
     },
-    phase: 'results',
-    phaseEndsAt: resultsDeadline(state, now),
-    lastPotWinnerId: potWinnerId,
-    lastResult: {
-      gameNumber: state.gameNumber,
-      gameId: state.currentGame!,
-      ranking,
-      bets,
-      payouts,
-      net,
-      potTotal: Object.values(payouts).reduce((a, b) => a + b, 0),
-      potWinnerId,
-      refunded: false,
-      mode: outcome.kind,
-      scores,
-      extras: { nearMiss: [], audience: null, challenges: [] },
-    },
-  };
+    now,
+  );
 }
 
 /** Host cancels a house or prize game: open bets go back, no prize. */
@@ -970,26 +1108,29 @@ function cancelDirectGame(state: EveningState, now: number): EveningState {
   const economy = refundOpenHouseStakes(state, now);
   const { bets, payouts } = houseTotals({ ...state, economy });
   const kind = state.currentGame ? GAME_CATALOG[state.currentGame].kind : 'house';
-  return {
-    ...state,
-    economy,
-    game: null,
-    phase: 'results',
-    phaseEndsAt: resultsDeadline(state, now),
-    lastResult: {
-      gameNumber: state.gameNumber,
-      gameId: state.currentGame!,
-      ranking: [],
-      bets,
-      payouts,
-      net: Object.fromEntries(Object.keys(bets).map((id) => [id, payouts[id] - bets[id]])),
-      potTotal: 0,
-      potWinnerId: null,
-      refunded: true,
-      mode: kind === 'prize' ? 'prize' : 'house',
-      extras: { nearMiss: [], audience: null, challenges: [] },
+  return closeGame(
+    {
+      ...state,
+      economy,
+      game: null,
+      phase: 'results',
+      phaseEndsAt: resultsDeadline(state, now),
+      lastResult: {
+        gameNumber: state.gameNumber,
+        gameId: state.currentGame!,
+        ranking: [],
+        bets,
+        payouts,
+        net: Object.fromEntries(Object.keys(bets).map((id) => [id, payouts[id] - bets[id]])),
+        potTotal: 0,
+        potWinnerId: null,
+        refunded: true,
+        mode: kind === 'prize' ? 'prize' : 'house',
+        extras: { nearMiss: [], audience: null, challenges: [] },
+      },
     },
-  };
+    now,
+  );
 }
 
 function enterBetting(prev: EveningState, now: number): EveningState {
@@ -1030,7 +1171,9 @@ function enterBuyIn(prev: EveningState, now: number): EveningState {
   const mod = getGameModule(gameId);
   const maxSeats = mod?.maxPlayers ?? 10;
   const wallets = state.economy.wallets;
-  const withChips = state.playerIds.filter((id) => (wallets[id] ?? 0) > 0);
+  const withChips = state.playerIds.filter(
+    (id) => (wallets[id] ?? 0) > 0 && !state.full?.asleep.includes(id),
+  );
   const chosen = new Set([...withChips].sort((a, b) => wallets[b] - wallets[a]).slice(0, maxSeats));
   const seated = state.playerIds.filter((id) => chosen.has(id));
   const mult = isFinalGame(state) ? FINAL_GAME_BUY_IN_MULTIPLIER : 1;
@@ -1077,6 +1220,7 @@ export function setBuyIn(
   rng: Rng,
   isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
+  isConnected = awakeIn(state, isConnected);
   if (state.paused) throw new EveningError('PAUSED');
   const table = state.table;
   if (state.phase !== 'buyin' || !table) throw new EveningError('WRONG_PHASE');
@@ -1157,6 +1301,7 @@ export function placeBet(
   now: number,
   isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
+  isConnected = awakeIn(state, isConnected);
   if (state.paused) throw new EveningError('PAUSED');
   if (state.phase !== 'betting' || !state.round) throw new EveningError('WRONG_PHASE');
   if (!state.playerIds.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
@@ -1174,6 +1319,7 @@ export function lockBets(
   now: number,
   isConnected: (playerId: string) => boolean,
 ): EveningState {
+  isConnected = awakeIn(state, isConnected);
   if (state.phase !== 'betting' || !state.round) throw new EveningError('WRONG_PHASE');
   const { state: economy, round } = lockRound(state.economy, state.round, now, isConnected);
   const extras = getExtras(state);
@@ -1206,6 +1352,8 @@ export function gameAction(
   rng: Rng,
   isConnected: (playerId: string) => boolean = () => true,
 ): EveningState {
+  isConnected = awakeIn(state, isConnected);
+  if (state.benched?.includes(playerId)) throw new EveningError('NOT_ALLOWED');
   if (state.paused) throw new EveningError('PAUSED');
   if (state.phase !== 'playing' || !state.game) throw new EveningError('WRONG_PHASE');
   const mod = getGameModule(state.game.kind);
@@ -1214,23 +1362,10 @@ export function gameAction(
     now,
     rng,
     isConnected,
-    wallets: state.economy.wallets,
+    ...houseStakes(state),
   });
   if (game === state.game) return state;
   return withGame(state, game, now);
-}
-
-/** A coin-flip guess from a phone (secret, final). */
-export function coinGuess(
-  state: EveningState,
-  playerId: string,
-  side: CoinSide,
-  now: number,
-  rng: Rng,
-  isConnected: (playerId: string) => boolean = () => true,
-): EveningState {
-  const flip = (state.game as CoinFlipState | null)?.flip;
-  return gameAction(state, playerId, { type: 'guess', flip, side }, now, rng, isConnected);
 }
 
 /** A game reported its outcome: settle the pot (ranked) or cash out the table (pure). */
@@ -1239,6 +1374,7 @@ export function finishWithOutcome(
   outcome: GameOutcome,
   now: number,
 ): EveningState {
+  if (isDuelGame(state)) return duelGameOver(state, outcome, now);
   if (outcome.kind === 'house' || outcome.kind === 'prize')
     return finishDirectGame(state, outcome, now);
   return outcome.kind === 'ranked'
@@ -1332,6 +1468,19 @@ export function respondChallenge(
 /** Can this player place an audience bet right now? */
 export function canAudienceBet(state: EveningState, playerId: string, now: number): boolean {
   const extras = getExtras(state);
+  if (state.phase === 'duel') {
+    const d = state.full?.duel;
+    return (
+      !!d?.b &&
+      extras.audienceClosesAt !== null &&
+      now < extras.audienceClosesAt &&
+      playerId !== d.a &&
+      playerId !== d.b &&
+      state.playerIds.includes(playerId) &&
+      !(playerId in extras.audience) &&
+      (state.economy.wallets[playerId] ?? 0) >= AUDIENCE_BET_MIN
+    );
+  }
   return (
     (state.phase === 'reveal' || state.phase === 'playing') &&
     extras.audienceClosesAt !== null &&
@@ -1356,6 +1505,12 @@ export function placeAudienceBet(
   if (!canAudienceBet(state, playerId, now)) throw new EveningError('CLOSED');
   if (targetId === playerId || !state.playerIds.includes(targetId))
     throw new EveningError('BAD_TARGET');
+  if (
+    state.phase === 'duel' &&
+    targetId !== state.full?.duel?.a &&
+    targetId !== state.full?.duel?.b
+  )
+    throw new EveningError('BAD_TARGET');
   const max = Math.min(AUDIENCE_BET_MAX, state.economy.wallets[playerId] ?? 0);
   if (!Number.isInteger(amount) || amount < AUDIENCE_BET_MIN || amount > max)
     throw new EveningError('BAD_AMOUNT');
@@ -1377,7 +1532,7 @@ export function placeAudienceBet(
 }
 
 /** Pays (or refunds) every side stake of the current game. */
-function settleExtras(
+export function settleExtras(
   state: EveningState,
   ranking: Ranking | null,
   now: number,
@@ -1432,35 +1587,38 @@ export function finishGame(state: EveningState, ranking: Ranking, now: number): 
   const potWinnerId = pickPotWinner(settled.result.payouts, ranking);
   const side = settleExtras({ ...state, economy: settled.state }, ranking, now);
   const extras = getExtras(state);
-  return {
-    ...state,
-    economy: side.economy,
-    round: settled.round,
-    extras: {
-      ...extras,
-      challenges: side.challenges,
-      audienceClosesAt: null,
-    },
-    phase: 'results',
-    phaseEndsAt: resultsDeadline(state, now),
-    lastPotWinnerId: potWinnerId,
-    lastResult: {
-      gameNumber: state.gameNumber,
-      gameId: state.currentGame!,
-      ranking: ranking.map((g) => [...g]),
-      bets,
-      payouts: settled.result.payouts,
-      net: settled.result.net,
-      potTotal: settled.result.potTotal,
-      potWinnerId,
-      refunded: false,
+  return closeGame(
+    {
+      ...state,
+      economy: side.economy,
+      round: settled.round,
       extras: {
-        nearMiss: computeNearMiss(bets, ranking),
-        audience: side.audience,
+        ...extras,
         challenges: side.challenges,
+        audienceClosesAt: null,
+      },
+      phase: 'results',
+      phaseEndsAt: resultsDeadline(state, now),
+      lastPotWinnerId: potWinnerId,
+      lastResult: {
+        gameNumber: state.gameNumber,
+        gameId: state.currentGame!,
+        ranking: ranking.map((g) => [...g]),
+        bets,
+        payouts: settled.result.payouts,
+        net: settled.result.net,
+        potTotal: settled.result.potTotal,
+        potWinnerId,
+        refunded: false,
+        extras: {
+          nearMiss: computeNearMiss(bets, ranking),
+          audience: side.audience,
+          challenges: side.challenges,
+        },
       },
     },
-  };
+    now,
+  );
 }
 
 /** Ranking by profit, ties grouped (pure games: who "won" the table). */
@@ -1505,32 +1663,35 @@ export function finishPureGame(
   const potWinnerId = best.length ? best.reduce((a, b) => (payouts[b] > payouts[a] ? b : a)) : null;
   const side = settleExtras({ ...state, economy }, ranking, now);
   const extras = getExtras(state);
-  return {
-    ...state,
-    economy: side.economy,
-    extras: {
-      ...extras,
-      challenges: side.challenges,
-      audienceClosesAt: null,
+  return closeGame(
+    {
+      ...state,
+      economy: side.economy,
+      extras: {
+        ...extras,
+        challenges: side.challenges,
+        audienceClosesAt: null,
+      },
+      phase: 'results',
+      phaseEndsAt: resultsDeadline(state, now),
+      lastPotWinnerId: potWinnerId,
+      lastResult: {
+        gameNumber: state.gameNumber,
+        gameId: state.currentGame!,
+        ranking,
+        bets,
+        payouts,
+        net,
+        potTotal: Object.values(bets).reduce((a, b) => a + b, 0),
+        potWinnerId,
+        refunded: false,
+        pure: true,
+        mode: 'pure',
+        extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
+      },
     },
-    phase: 'results',
-    phaseEndsAt: resultsDeadline(state, now),
-    lastPotWinnerId: potWinnerId,
-    lastResult: {
-      gameNumber: state.gameNumber,
-      gameId: state.currentGame!,
-      ranking,
-      bets,
-      payouts,
-      net,
-      potTotal: Object.values(bets).reduce((a, b) => a + b, 0),
-      potWinnerId,
-      refunded: false,
-      pure: true,
-      mode: 'pure',
-      extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
-    },
-  };
+    now,
+  );
 }
 
 /** Host aborts the running game: every bet (or buy-in) is refunded. */
@@ -1548,32 +1709,35 @@ export function cancelGame(state: EveningState, now: number): EveningState {
     ({ state: economy, round } = lockRound(economy, round, now, () => false));
   const refunded = refundRound(economy, round, now);
   const side = settleExtras({ ...state, economy: refunded.state }, null, now);
-  return {
-    ...state,
-    economy: side.economy,
-    round: refunded.round,
-    extras: {
-      ...getExtras(state),
-      challenges: side.challenges.map((c) =>
-        c.status === 'pending' ? { ...c, status: 'expired' as const } : c,
-      ),
-      audienceClosesAt: null,
+  return closeGame(
+    {
+      ...state,
+      economy: side.economy,
+      round: refunded.round,
+      extras: {
+        ...getExtras(state),
+        challenges: side.challenges.map((c) =>
+          c.status === 'pending' ? { ...c, status: 'expired' as const } : c,
+        ),
+        audienceClosesAt: null,
+      },
+      phase: 'results',
+      phaseEndsAt: resultsDeadline(state, now),
+      lastResult: {
+        gameNumber: state.gameNumber,
+        gameId: state.currentGame!,
+        ranking: [],
+        bets: getBettors(round),
+        payouts: getBettors(round),
+        net: Object.fromEntries(Object.keys(getBettors(round)).map((id) => [id, 0])),
+        potTotal: 0,
+        potWinnerId: null,
+        refunded: true,
+        extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
+      },
     },
-    phase: 'results',
-    phaseEndsAt: resultsDeadline(state, now),
-    lastResult: {
-      gameNumber: state.gameNumber,
-      gameId: state.currentGame!,
-      ranking: [],
-      bets: getBettors(round),
-      payouts: getBettors(round),
-      net: Object.fromEntries(Object.keys(getBettors(round)).map((id) => [id, 0])),
-      potTotal: 0,
-      potWinnerId: null,
-      refunded: true,
-      extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
-    },
-  };
+    now,
+  );
 }
 
 /** Cancel a pure game: every buy-in goes back exactly as it was. */
@@ -1583,33 +1747,36 @@ function cancelPureGame(state: EveningState, now: number): EveningState {
   if (economy.escrow[table.id]) economy = cashOutTable(economy, table.id, table.buyIns, now);
   const side = settleExtras({ ...state, economy }, null, now);
   const bets = { ...table.buyIns };
-  return {
-    ...state,
-    economy: side.economy,
-    game: null,
-    extras: {
-      ...getExtras(state),
-      challenges: side.challenges.map((c) =>
-        c.status === 'pending' ? { ...c, status: 'expired' as const } : c,
-      ),
-      audienceClosesAt: null,
+  return closeGame(
+    {
+      ...state,
+      economy: side.economy,
+      game: null,
+      extras: {
+        ...getExtras(state),
+        challenges: side.challenges.map((c) =>
+          c.status === 'pending' ? { ...c, status: 'expired' as const } : c,
+        ),
+        audienceClosesAt: null,
+      },
+      phase: 'results',
+      phaseEndsAt: resultsDeadline(state, now),
+      lastResult: {
+        gameNumber: state.gameNumber,
+        gameId: state.currentGame!,
+        ranking: [],
+        bets,
+        payouts: bets,
+        net: Object.fromEntries(Object.keys(bets).map((id) => [id, 0])),
+        potTotal: 0,
+        potWinnerId: null,
+        refunded: true,
+        pure: true,
+        extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
+      },
     },
-    phase: 'results',
-    phaseEndsAt: resultsDeadline(state, now),
-    lastResult: {
-      gameNumber: state.gameNumber,
-      gameId: state.currentGame!,
-      ranking: [],
-      bets,
-      payouts: bets,
-      net: Object.fromEntries(Object.keys(bets).map((id) => [id, 0])),
-      potTotal: 0,
-      potWinnerId: null,
-      refunded: true,
-      pure: true,
-      extras: { nearMiss: [], audience: side.audience, challenges: side.challenges },
-    },
-  };
+    now,
+  );
 }
 
 /**
@@ -1632,7 +1799,12 @@ export function pickPotWinner(payouts: Record<string, number>, ranking: Ranking)
   return null;
 }
 
-function afterResults(state: EveningState, now: number, rng: Rng): EveningState {
+function afterResults(
+  state: EveningState,
+  now: number,
+  rng: Rng,
+  isConnected: (id: string) => boolean = () => true,
+): EveningState {
   if (!isFinalGame(state)) {
     const queue = state.playerIds.filter((id) =>
       isWheelEligible({
@@ -1643,13 +1815,23 @@ function afterResults(state: EveningState, now: number, rng: Rng): EveningState 
       }),
     );
     if (queue.length > 0) {
-      return startNextSpin({ ...state, phase: 'wheel', wheel: { ...state.wheel, queue } }, now);
+      const factor = wheelFactor(state);
+      return startNextSpin(
+        { ...state, phase: 'wheel', wheel: { ...state.wheel, queue, factor, bonus: false } },
+        now,
+      );
     }
   }
-  return nextGameOrFinish(state, now, rng);
+  return nextGameOrFinish(state, now, rng, isConnected);
 }
 
-function startNextSpin(state: EveningState, now: number): EveningState {
+/** Stage 20: the wheel keeps up with the room: the median player's chips ÷ 1,000, at least 1. */
+export function wheelFactor(state: EveningState): number {
+  const chips = state.playerIds.map((id) => state.economy.wallets[id] ?? 0);
+  return Math.max(1, median(chips) / WHEEL_MEDIAN_BASE);
+}
+
+export function startNextSpin(state: EveningState, now: number): EveningState {
   const [playerId] = state.wheel.queue;
   return {
     ...state,
@@ -1683,7 +1865,7 @@ export function spinWheel(
     throw new EveningError('NOT_YOUR_SPIN');
   }
   const prizeIndex = pickWheelPrize(rng);
-  const chips = BANKRUPT_WHEEL_PRIZES[prizeIndex].chips;
+  const chips = scaledWheelPrizes(state.wheel.factor)[prizeIndex].chips;
   const economy = injectChips(state.economy, playerId, chips, now, {
     prizeIndex,
     gameNumber: state.gameNumber,
@@ -1693,11 +1875,15 @@ export function spinWheel(
     economy,
     wheel: {
       ...state.wheel,
-      spinsUsed: {
-        ...state.wheel.spinsUsed,
-        [playerId]: (state.wheel.spinsUsed[playerId] ?? 0) + 1,
-      },
-      lastSpinGame: { ...state.wheel.lastSpinGame, [playerId]: state.gameNumber },
+      ...(state.wheel.bonus
+        ? {}
+        : {
+            spinsUsed: {
+              ...state.wheel.spinsUsed,
+              [playerId]: (state.wheel.spinsUsed[playerId] ?? 0) + 1,
+            },
+            lastSpinGame: { ...state.wheel.lastSpinGame, [playerId]: state.gameNumber },
+          }),
       current: {
         playerId,
         status: 'spun',
@@ -1710,8 +1896,14 @@ export function spinWheel(
   };
 }
 
-function nextGameOrFinish(state: EveningState, now: number, rng: Rng): EveningState {
+function nextGameOrFinish(
+  state: EveningState,
+  now: number,
+  rng: Rng,
+  isConnected: (id: string) => boolean,
+): EveningState {
   const cleared: EveningState = { ...state, wheel: { ...state.wheel, queue: [], current: null } };
+  if (state.full) return fullNext(cleared, now, rng, isConnected);
   const last = lastGameNumber(state);
   if (last !== null && state.gameNumber >= last) {
     return { ...cleared, phase: 'finished', phaseEndsAt: null, round: null, choice: null };
@@ -1724,7 +1916,13 @@ function nextGameOrFinish(state: EveningState, now: number, rng: Rng): EveningSt
 export function tick(state: EveningState, now: number, ctx: TickContext): EveningState {
   // Stage 7.5: a paused evening stands still until the host resumes it.
   if (state.paused) return state;
-  if (state.phase === 'choosing') {
+  ctx = { ...ctx, isConnected: awakeIn(state, ctx.isConnected) };
+  if (state.full) {
+    const next = tickFull(state, now, ctx);
+    if (next !== state) return next;
+  }
+  if (state.phase === 'choosing' && state.full) state = admitLateJoiners(state, now);
+  else if (state.phase === 'choosing') {
     // Whoever joined mid-evening is in as soon as nobody is playing: they count for the
     // games that need more players, before one is picked.
     state = refreshChoice(admitLateJoiners(state, now), ctx.isConnected);
@@ -1732,12 +1930,20 @@ export function tick(state: EveningState, now: number, ctx: TickContext): Evenin
   if (state.phase === 'playing' && state.game) {
     const mod = getGameModule(state.game.kind);
     if (!mod) return state;
-    const game = mod.onTick(state.game, {
+    let game = mod.onTick(state.game, {
       now,
       rng: ctx.rng,
       isConnected: ctx.isConnected,
-      wallets: state.economy.wallets,
+      ...houseStakes(state),
     });
+    if (
+      houseTableDone(state) &&
+      mod.requestStop &&
+      !(game as { stopAfterRound?: boolean }).stopAfterRound &&
+      !(game as { effects?: unknown[] }).effects?.length &&
+      !mod.isDone(game)
+    )
+      game = mod.requestStop(game, now);
     if (game === state.game) return state;
     return withGame(state, game, now);
   }
@@ -1749,7 +1955,9 @@ export function tick(state: EveningState, now: number, ctx: TickContext): Evenin
         ? resolveChoice(state, now, ctx.rng)
         : state;
     if (state.phase === 'results')
-      return everyoneReady(state, ctx.isConnected) ? afterResults(state, now, ctx.rng) : state;
+      return everyoneReady(state, ctx.isConnected)
+        ? afterResults(state, now, ctx.rng, ctx.isConnected)
+        : state;
   }
   if (state.phaseEndsAt === null || now < state.phaseEndsAt) return state;
   switch (state.phase) {
@@ -1785,13 +1993,15 @@ export function tick(state: EveningState, now: number, ctx: TickContext): Evenin
       };
     }
     case 'results':
-      return afterResults(state, now, ctx.rng);
+      return afterResults(state, now, ctx.rng, ctx.isConnected);
     case 'wheel': {
       const current = state.wheel.current;
       if (current?.status === 'waiting') return spinWheel(state, current.playerId, now, ctx.rng);
       const queue = state.wheel.queue.slice(1);
       const next = { ...state, wheel: { ...state.wheel, queue, current: null } };
-      return queue.length > 0 ? startNextSpin(next, now) : nextGameOrFinish(next, now, ctx.rng);
+      return queue.length > 0
+        ? startNextSpin(next, now)
+        : nextGameOrFinish(next, now, ctx.rng, ctx.isConnected);
     }
     default:
       return state;
@@ -1824,7 +2034,8 @@ export function catchUp(state: EveningState, now: number, ctx: TickContext): Eve
  */
 export function finishEvening(state: EveningState, now: number): EveningState {
   if (state.phase === 'lobby' || state.phase === 'finished') return state;
-  let s = state;
+  let s: EveningState = state.paused ? hostResume(state, now) : state;
+  if (s.full?.duel && ['duel', 'playing'].includes(s.phase)) s = cancelDuel(s, now);
   if (['betting', 'buyin', 'reveal', 'playing'].includes(s.phase)) {
     try {
       s = cancelGame(s, now);
@@ -1832,6 +2043,7 @@ export function finishEvening(state: EveningState, now: number): EveningState {
       // Nothing to refund (e.g. the dummy ranked game before bets).
     }
   }
+  if (s.full) return finishFull(s, now);
   return {
     ...s,
     phase: 'finished',
@@ -1843,6 +2055,18 @@ export function finishEvening(state: EveningState, now: number): EveningState {
   };
 }
 
+/** Stage 20: a game the host ended early says nothing about how long it takes. */
+const cutShort = (state: EveningState): EveningState =>
+  state.cut ? state : { ...state, cut: true };
+
+/** Stage 20, "להוציא מהמשחק הזה": they sit out until the next game. A locked bet stays. */
+export function benchPlayer(state: EveningState, playerId: string): EveningState {
+  if (state.phase !== 'playing' && state.phase !== 'buyin') throw new EveningError('WRONG_PHASE');
+  if (!state.playerIds.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
+  if (state.benched?.includes(playerId)) return state;
+  return { ...state, benched: [...(state.benched ?? []), playerId] };
+}
+
 /**
  * Stage 4.5, the host's "exit the game" button.
  * - Before play (betting, reveal, buy-in): the game is cancelled now and every bet goes back.
@@ -1851,7 +2075,9 @@ export function finishEvening(state: EveningState, now: number): EveningState {
  *   ends ("last round"). Pressing again before that cancels the exit.
  * A game without `requestStop` (test dummies) is cancelled with refunds.
  */
-export function hostExitGame(state: EveningState, now: number): EveningState {
+export function hostExitGame(prev: EveningState, now: number): EveningState {
+  if (prev.full?.duel && ['duel', 'playing'].includes(prev.phase)) return cancelDuel(prev, now);
+  const state = cutShort(prev);
   if (['betting', 'reveal', 'buyin'].includes(state.phase)) return cancelGame(state, now);
   if (state.phase !== 'playing' || !state.game) throw new EveningError('WRONG_PHASE');
   const game = state.game as AnyGameState & { stopAfterRound?: boolean; asked?: number };
@@ -1860,7 +2086,7 @@ export function hostExitGame(state: EveningState, now: number): EveningState {
   if (game.stopAfterRound) {
     // Already ending on its own (trivia jumped to the final board): nothing to undo.
     if (game.asked !== undefined) return state;
-    return { ...state, game: { ...game, stopAfterRound: false } as AnyGameState };
+    return { ...state, game: { ...game, stopAfterRound: false } as unknown as AnyGameState };
   }
   return withGame(state, mod.requestStop(game as never, now) as AnyGameState, now);
 }
@@ -1878,7 +2104,7 @@ export function isExitPending(state: EveningState): boolean {
  * next evening starts everyone at 1,000 again.
  */
 export function resetToLobby(state: EveningState): EveningState {
-  return createEvening(state.config);
+  return { ...createEvening(state.config), lengths: state.lengths };
 }
 
 export { EconomyError };
@@ -1887,6 +2113,8 @@ export { EconomyError };
 
 /** Phases in which "עצור" (pause) is offered: a game is being set up or played. */
 export function canPause(state: EveningState): boolean {
+  // Stage 20: "הפסקה" in a full evening, whatever is on the screen.
+  if (state.full) return !['lobby', 'finished'].includes(state.phase);
   return ['betting', 'reveal', 'buyin', 'playing'].includes(state.phase);
 }
 
@@ -1901,7 +2129,7 @@ export function hostPause(state: EveningState, now: number): EveningState {
 const isClockTime = (v: number) => v > 1e12 && v < 1e13;
 
 /** Moves every host-clock time in `value` by `delta` ms (deadlines, starts, "at"s). */
-function shiftClock<T>(value: T, delta: number): T {
+export function shiftClock<T>(value: T, delta: number): T {
   const fix = (v: unknown): unknown => {
     if (typeof v === 'number') return isClockTime(v) ? v + delta : v;
     if (Array.isArray(v)) return v.map(fix);
@@ -1934,10 +2162,12 @@ export function hostResume(state: EveningState, now: number): EveningState {
  * - prize games: the prize by the scores so far (trivia: the share of questions asked);
  * - house games: settled rounds stay, open bets go back;
  * - poker: each player keeps their stack, and this hand's bets go back;
- * - a ranked game mid-play (coin flip): cancelled, the bets go back.
+ * - a ranked game mid-play : cancelled, the bets go back.
  */
 export function hostEndGameNow(state: EveningState, now: number): EveningState {
-  const s: EveningState = state.paused ? { ...state, paused: null } : state;
+  const open: EveningState = state.paused ? hostResume(state, now) : state;
+  if (open.full?.duel && ['duel', 'playing'].includes(open.phase)) return cancelDuel(open, now);
+  const s = cutShort(open);
   if (['betting', 'reveal', 'buyin'].includes(s.phase)) return cancelGame(s, now);
   if (s.phase !== 'playing') throw new EveningError('WRONG_PHASE');
   const mod = s.game ? getGameModule(s.game.kind) : null;
@@ -1950,4 +2180,35 @@ export function hostEndGameNow(state: EveningState, now: number): EveningState {
   } catch {
     return cancelGame(s, now);
   }
+}
+
+/**
+ * A backup from an older version may be in the middle of a game that is no longer in the
+ * catalog (the coin flip, until stage 20): it is called off, the bets go back, and the
+ * evening goes on from the picker.
+ */
+export function repairEvening(state: EveningState, now: number): EveningState {
+  const gone = (id: string | null | undefined) => !!id && !(id in GAME_CATALOG);
+  if (state.phase === 'lobby' || state.phase === 'finished')
+    return gone(state.lastResult?.gameId) ? { ...state, lastResult: null } : state;
+  const bad =
+    gone(state.currentGame) ||
+    gone(state.game?.kind) ||
+    gone(state.lastResult?.gameId) ||
+    gone(state.lastPlayed) ||
+    !!state.choice?.options.some(gone);
+  if (!bad) return state;
+  let s: EveningState = state.paused ? hostResume(state, now) : state;
+  const running = gone(s.currentGame) || gone(s.game?.kind);
+  if (running) {
+    s = { ...s, currentGame: 'dummy', game: null };
+    if (['betting', 'reveal', 'playing'].includes(s.phase)) s = cancelGame(s, now);
+  }
+  s = {
+    ...s,
+    lastPlayed: gone(s.lastPlayed) ? null : s.lastPlayed,
+    lastResult: running || gone(s.lastResult?.gameId) ? null : s.lastResult,
+  };
+  // A game that is still in the catalog plays on; everything else goes back to the picker.
+  return ['betting', 'buyin', 'reveal', 'playing'].includes(s.phase) ? s : enterChoosing(s, now);
 }

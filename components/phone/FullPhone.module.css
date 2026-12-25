@@ -1,0 +1,207 @@
+/* Stage 20: the full evening on the phone. */
+.root,
+.center,
+.before {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: center;
+}
+.center {
+  padding: 8px 0;
+}
+.title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.sub {
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+.huge {
+  font-size: 4rem;
+  line-height: 1;
+}
+.amount {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  color: #ffdf7e;
+}
+.badge {
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-weight: 800;
+  color: #2a1700;
+  background: #ffcf4a;
+}
+.asleep,
+.table {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  font-weight: 800;
+  background: var(--slab-dark);
+  border: 1px solid var(--border-subtle);
+}
+.table[data-capped] {
+  justify-content: center;
+  color: #2a1700;
+  background: #ffcf4a;
+}
+.cards {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 14px;
+  padding: 14px 16px;
+  text-align: start;
+}
+.card,
+.grid button,
+.people button {
+  border-radius: 20px;
+  border: 2px solid color-mix(in srgb, var(--cat, var(--c)) 65%, transparent);
+  background: var(--slab);
+  color: var(--text-primary);
+  font: inherit;
+  box-shadow: var(--bevel), var(--edge-sm), var(--lift-sm);
+  touch-action: manipulation;
+  transition: transform 0.12s;
+}
+.card:active,
+.grid button:active,
+.people button:active {
+  transform: translateY(3px);
+}
+.card[data-mine] {
+  border: 3px solid var(--neon-lime);
+}
+.card[data-veto] {
+  border-color: var(--neon-red);
+}
+.card:disabled {
+  opacity: 0.5;
+}
+.card .icon {
+  grid-row: 1 / 3;
+  font-size: 2.8rem;
+}
+.icon {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+.name {
+  font-weight: 900;
+  font-size: 1.15rem;
+}
+.facts {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.count {
+  position: absolute;
+  top: -8px;
+  inset-inline-end: 10px;
+  min-width: 28px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  text-align: center;
+  font-weight: 900;
+  color: #241700;
+  background: var(--neon-amber);
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 100%;
+}
+.tabs button {
+  padding: 8px 4px;
+  border-radius: 12px;
+  border: 2px solid color-mix(in srgb, var(--cat) 55%, transparent);
+  background: var(--slab-dark);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+.tabs button[aria-selected='true'] {
+  color: #120a2a;
+  background: var(--cat);
+}
+.grid,
+.people {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+.grid button {
+  --cat: #a855f7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+}
+.grid .name {
+  font-size: 1rem;
+}
+.people button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 6px;
+  font-weight: 800;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .card {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 10px;
+    text-align: center;
+  }
+  .card .icon {
+    grid-row: auto;
+  }
+  .tabs {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .grid,
+  .people {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.asleep button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.before {
+  padding-bottom: 14px;
+}
+.again {
+  width: 100%;
+  padding-bottom: 14px;
+  text-align: center;
+}

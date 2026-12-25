@@ -80,8 +80,110 @@ export const FINAL_GAME_BUY_IN_MULTIPLIER = 1;
 
 // --- Stage 4: casino (against the house) and trivia ------------------------------
 
-/** Trivia prize: this many chips per participant, split by score. */
-export const TRIVIA_PRIZE_PER_PLAYER = 200;
+// --- Stage 20: pots, casino table wallet, bonuses (docs/economy.md) ------------------------
+
+/** Up to this many minutes a game is short, up to that many medium, and beyond long. */
+export const SHORT_GAME_MINUTES = 4;
+export const MEDIUM_GAME_MINUTES = 10;
+export type GameLength = 'short' | 'medium' | 'long';
+
+/** Chips each participant adds to the pot of a prize game, by its length. */
+export const POT_PER_PLAYER: Readonly<Record<GameLength, number>> = {
+  short: 100,
+  medium: 200,
+  long: 300,
+};
+
+/**
+ * How long each game usually takes (minutes, about five players). It sets the pot, and
+ * the evening clock until a game was really played here (`lib/evening/plan.ts`).
+ */
+export const GAME_MINUTES: Readonly<Record<string, number>> = {
+  dummy: 1,
+  poker: 12,
+  blackjack: 8,
+  roulette: 5,
+  crash: 5,
+  trivia: 7,
+  trivia_geography: 7,
+  trivia_history: 7,
+  trivia_bible: 7,
+  trivia_israel: 7,
+  trivia_sports: 7,
+  trivia_math: 7,
+  trivia_mix: 7,
+  clue: 12,
+  triples: 5,
+  grab: 6,
+  liar: 8,
+  memory: 6,
+  double: 5,
+  yaniv: 10,
+  queen: 5,
+  cheat: 7,
+  president: 15,
+  snake: 4,
+  shooter: 4,
+  brawl: 4,
+  soccer: 4,
+  race: 6,
+  pong: 4,
+  capture_flag: 4,
+  perfect_stop: 4,
+  impostor: 7,
+  impostor_questions: 6,
+  wavelength: 8,
+  colour_cue: 8,
+  sketch: 9,
+  town: 14,
+};
+export const DEFAULT_GAME_MINUTES = 6;
+
+export function gameLength(minutes: number): GameLength {
+  if (minutes <= SHORT_GAME_MINUTES) return 'short';
+  return minutes <= MEDIUM_GAME_MINUTES ? 'medium' : 'long';
+}
+
+/** The one place that says how big a pot is: chips per participant for this many minutes. */
+export function potPerPlayer(minutes: number): number {
+  return POT_PER_PLAYER[gameLength(minutes)];
+}
+
+export function gameMinutes(gameId: string): number {
+  return GAME_MINUTES[gameId] ?? DEFAULT_GAME_MINUTES;
+}
+
+/** This share of a pot is split equally among everyone who played. */
+export const POT_EQUAL_SHARE = 0.3;
+/** The rest by place: first, second, … and the last weight for every place beyond. */
+export const PLACE_WEIGHTS: ReadonlyArray<number> = [100, 60, 40, 30, 20, 15, 10, 5];
+
+/** A beautiful moment (a "בול", a flag brought home…) pays this, up to a cap per game. */
+export const MOMENT_BONUS = 25;
+export const MOMENT_BONUS_MAX = 100;
+/** Which number in a game's stats counts its beautiful moments. */
+export const MOMENT_STATS: Readonly<Record<string, string>> = {
+  perfect_stop: 'bulls',
+  capture_flag: 'flags',
+  wavelength: 'bullseyes',
+  colour_cue: 'bullseyes',
+  soccer: 'goals',
+  race: 'wins',
+  brawl: 'wins',
+  town: 'rescues',
+};
+
+/** Casino: a player sits down with this share of their chips (at least the minimum). */
+export const TABLE_WALLET_SHARE = 0.25;
+export const TABLE_WALLET_MIN = 100;
+/** The most one casino game can win: this many table wallets, and never above the cap. */
+export const TABLE_WIN_FACTOR = 4;
+export const TABLE_WIN_MAX = 1500;
+
+/** The losers' wheel grows with the room: median chips ÷ this, never below ×1. */
+export const WHEEL_MEDIAN_BASE = 1000;
+/** Wheel prizes stay round numbers. */
+export const WHEEL_PRIZE_STEP = 5;
 
 /** Trivia (stage 4): points by level (easy / medium / hard). */
 export const TRIVIA_LEVEL_POINTS: Readonly<Record<1 | 2 | 3, number>> = { 1: 100, 2: 200, 3: 300 };
@@ -170,8 +272,6 @@ export const WIN_TIER_BIG = 250;
 export const WIN_TIER_MEGA = 600;
 export const WIN_TIER_EPIC = 1200;
 
-/** Stage 5, "מבצע רמז" (team word game): prize per player in the game, split among the winners. */
-export const CLUE_PRIZE_PER_PLAYER = 100;
 /** A proposal (a word or "end the turn") that no majority settled in time is dropped. */
 export const CLUE_VOTE_SECONDS = 25;
 /** The whole key stays on the TV this long after the game ends. */
@@ -184,8 +284,6 @@ export const CLUE_RECENT_WORDS = 200;
 export const CLUE_CAPTAIN_SWAP_SECONDS = 20;
 
 // --- Stage 6: the fast board games --------------------------------------------------
-/** "שלישייה" (triples of cards): prize per player in the game, split by sets taken. */
-export const TRIPLES_PRIZE_PER_PLAYER = 100;
 /** A wrong triple locks the player out of claiming for this long. */
 export const TRIPLES_WRONG_LOCK_SECONDS = 4;
 /** Points a wrong triple costs (0 = only the lock). */
@@ -199,8 +297,6 @@ export const TRIPLES_INTRO_SECONDS = 4;
 /** The final board and the scores stay this long. */
 export const TRIPLES_OVER_SECONDS = 8;
 
-/** "חטוף!" (grab the stick): prize per player in the game, split by finishing place. */
-export const GRAB_PRIZE_PER_PLAYER = 100;
 /** A turn that does not draw in time draws by itself. */
 export const GRAB_TURN_SECONDS = 4;
 /** After a grab, the moment on the TV (who took it, who collects) before play goes on. */
@@ -214,8 +310,6 @@ export const GRAB_MAX_SECONDS = 480;
 export const GRAB_INTRO_SECONDS = 4;
 export const GRAB_OVER_SECONDS = 8;
 
-/** "שקרן!" (stage 7, liar's dice): prize per player in the game, split by finishing place. */
-export const LIAR_PRIZE_PER_PLAYER = 100;
 /** Dice each player starts with (and the most a "בול!" can bring back). */
 export const LIAR_START_DICE = 5;
 /** With this many players or more, everyone starts with LIAR_BIG_TABLE_DICE instead. */
@@ -258,8 +352,6 @@ export const ALL_ASLEEP_SCREEN_SECONDS = 15;
 
 // --- Stage 8: card games (יניב, מלכה שחורה, צ'יט) ---------------------------------------
 
-/** יניב: prize per participant, by place. */
-export const YANIV_PRIZE_PER_PLAYER = 100;
 /** Seats with one deck; up to YANIV_MAX_SEATS with two decks mixed. */
 export const YANIV_ONE_DECK_SEATS = 6;
 export const YANIV_MAX_SEATS = 8;
@@ -284,8 +376,6 @@ export const YANIV_REVEAL_SECONDS = 9;
 export const YANIV_OVER_SECONDS = 9;
 export const YANIV_MAX_SECONDS = 1500;
 
-/** מלכה שחורה: prize per participant (the quad wins most, the queen's holder nothing). */
-export const QUEEN_PRIZE_PER_PLAYER = 100;
 export const QUEEN_MIN_SEATS = 3;
 export const QUEEN_MAX_SEATS = 8;
 /** Time to choose a card to offer (also each extra card asked for). */
@@ -299,8 +389,6 @@ export const QUEEN_PASS_SECONDS = 2.2;
 export const QUEEN_OVER_SECONDS = 10;
 export const QUEEN_MAX_SECONDS = 1200;
 
-/** צ'יט: prize per participant, by place. */
-export const CHEAT_PRIZE_PER_PLAYER = 100;
 export const CHEAT_MIN_SEATS = 3;
 /** One deck up to this many seats, two decks above (8 cards each). */
 export const CHEAT_ONE_DECK_SEATS = 6;
@@ -320,7 +408,6 @@ export const CHEAT_OVER_SECONDS = 9;
 export const CHEAT_MAX_SECONDS = 1200;
 
 // --- Stage 9: פרזידנט (President) --------------------------------------------------------
-export const PRES_PRIZE_PER_PLAYER = 100;
 export const PRES_MIN_SEATS = 3;
 export const PRES_MAX_SEATS = 8;
 /** Rounds in a session; the last one counts ×PRES_FINAL_MULTIPLIER. */
@@ -422,9 +509,7 @@ export const MINI_COUNTDOWN_SECONDS = 3;
 export const MINI_OVER_SECONDS = 4;
 /** Back in the game after dying, seconds. */
 export const MINI_RESPAWN_SECONDS = 3;
-/** Prize per participant (like trivia). */
-export const MINI_PRIZE_PER_PLAYER = 200;
-/** This share of the prize is split equally among everyone; the rest by score. */
+/** Team mini-games: this share of the prize is split equally; the rest by score. */
 export const MINI_PRIZE_FLOOR = 0.3;
 /** Most players in an arena (the rest watch). */
 export const MINI_MAX_PLAYERS = 8;
@@ -621,8 +706,6 @@ export const BOT_SNAKE_LOOKAHEAD = { easy: 8, normal: 15, shark: 15 } as const;
 export const BOT_SHOOTER_AIM_NOISE = { easy: 24, normal: 15, shark: 8 } as const;
 
 // --- Stage 13: the detective games (אימפוסטר מילה, אימפוסטר שאלות) ---------------------
-/** Prize per participant. The winning side shares it. */
-export const IMPOSTOR_PRIZE_PER_PLAYER = 200;
 /** What the impostors' side gets of the prize when it wins (the rest is never minted). */
 export const IMPOSTOR_WORD_SHARE = 0.4;
 /** Lower here: the impostor does not know and did nothing to win. */
@@ -668,8 +751,6 @@ export const QUESTIONS_REVEAL_STEPS_SECONDS = [3, 5.5] as const;
 export const QUESTIONS_REVEAL_SECONDS = 10.5;
 
 // --- Stage 15: the aim games (אורך גל, רמז הצבע): one clue, everyone guesses -------------
-/** Prize per participant, split by place (`splitPrizeByRank`). */
-export const AIM_PRIZE_PER_PLAYER = 200;
 /** Rounds (everyone gives one clue in each): 12 turns in all, at least one round. */
 export const AIM_TOTAL_TURNS = 12;
 export const AIM_MAX_ROUNDS = 3;
@@ -714,9 +795,6 @@ export const COLOUR_BANDS = [
 ] as const;
 
 // --- Stage 17: memory (זיכרון) -------------------------------------------------------------
-/** Prize per participant on the smallest board; a bigger one pays by its pairs (÷ 12). */
-export const MEMORY_PRIZE_PER_PLAYER = 200;
-export const MEMORY_BASE_PAIRS = 12;
 /** The boards the host picks from, with an estimate for about five players. */
 export const MEMORY_BOARDS = [
   { size: 5, minutes: 4 },
@@ -837,7 +915,6 @@ export const REMOTE_SEND_MS = 33;
 export const REMOTE_SEND_ROOM_MS = 100;
 
 // --- Stage 18: עצירה מושלמת --------------------------------------------------------------
-export const STOP_PRIZE_PER_PLAYER = 200;
 export const STOP_ROUNDS = 8;
 /** Targets in hundredths of a second: the first is short, most are medium, two are long. */
 export const STOP_TARGETS = {
@@ -947,8 +1024,6 @@ export const BOT_FLAG_REACT_MS = {
 } as const;
 
 // --- Stage 18: רמז הציור (docs/aim-games.md) ----------------------------------------------
-/** Prize per participant, split by place (`splitPrizeByRank`). */
-export const SKETCH_PRIZE_PER_PLAYER = 200;
 export const SKETCH_MAX_ROUNDS = 3;
 export const SKETCH_SETUP_SECONDS = 20;
 /** To read the word, swap it once and turn the phone; then the drawing starts by itself. */
@@ -978,8 +1053,8 @@ export const SKETCH_LEVELS = { 1: 0.45, 2: 0.37, 3: 0.18 } as const;
 // --- Stage 19: דאבל (docs/board-games.md) --------------------------------------------------
 /** The decks: cards of the plane of this order (7: 57 cards of 8 symbols, 5: 31 of 6). */
 export const DOUBLE_DECKS = {
-  full: { order: 7, prize: 200, minutes: 5 },
-  short: { order: 5, prize: 120, minutes: 3 },
+  full: { order: 7, minutes: 5 },
+  short: { order: 5, minutes: 3 },
 } as const;
 /** Nobody picked a deck: the full one starts after this. */
 export const DOUBLE_SETUP_SECONDS = 60;
@@ -1002,7 +1077,6 @@ export const BOT_DOUBLE_SECONDS = { easy: [3.6, 6], normal: [2.8, 5], shark: [2,
 export const BOT_DOUBLE_MISTAKE = 0.1;
 
 // --- Stage 19: עיירה (docs/role-games.md) ---------------------------------------------------
-export const TOWN_PRIZE_PER_PLAYER = 200;
 /** What the killers' side gets of the prize when it wins (the rest is never minted). */
 export const TOWN_KILLERS_SHARE = 0.4;
 /** Two killers may be picked from this many players, and are recommended from this many. */
@@ -1029,3 +1103,75 @@ export const TOWN_TIE_SECONDS = 6;
 /** A phone that is gone this long leaves the town, as if voted out. */
 export const TOWN_GONE_SECONDS = 90;
 export const TOWN_OVER_SECONDS = 25;
+
+// --- Stage 20: the full evening (docs/evening.md) -------------------------------------------
+export const FULL_MINUTES_MIN = 30;
+export const FULL_MINUTES_MAX = 300;
+export const FULL_MINUTES_STEP = 15;
+export const FULL_MINUTES_SHORTCUTS: ReadonlyArray<number> = [60, 120, 180];
+export const FULL_MINUTES_DEFAULT = 120;
+/** Kept free at the end of the evening for the king duel. */
+export const FULL_KING_RESERVE_MINUTES = 10;
+/** Cards in every vote. */
+export const FULL_CARDS = 3;
+/** A game's length is the median of this many last times it was really played. */
+export const FULL_LENGTH_MEMORY = 5;
+/** About once in this many rounds one of the cards is closed, and its pot is doubled. */
+export const FULL_MYSTERY_EVERY = 5;
+export const FULL_MYSTERY_POT = 2;
+/** About once in this many rounds the last place gets a power (if the gap is big enough). */
+export const FULL_POWER_EVERY = 3;
+/** The gap from the median player (as a share of it) from which each power is given. */
+export const FULL_POWER_DOUBLE_GAP = 0.2;
+export const FULL_POWER_VETO_GAP = 0.4;
+export const FULL_POWER_PICK_GAP = 0.6;
+/** About once in this many rounds first place picks the game, and there is a bounty on them. */
+export const FULL_LEADER_EVERY = 5;
+export const FULL_BOUNTY = 150;
+/** Duels: about once in 4–5 games, never before this many games. */
+export const FULL_DUEL_EVERY = 5;
+export const FULL_DUEL_MIN_GAMES = 2;
+/** The one who invites comes from the lower half of the table this often. */
+export const DUEL_LOWER_HALF = 0.75;
+/** What a duel is on: this share of the gap between the two, within these limits. */
+export const DUEL_GAP_SHARE = 0.2;
+export const DUEL_MIN = 150;
+export const DUEL_MAX = 400;
+/** The blind duel is on this much more. */
+export const DUEL_BLIND_FACTOR = 1.5;
+/** A head-hunter who beats first place gets this from the house too. */
+export const DUEL_HEAD_BONUS = 200;
+/** Games the one who invites picks from. */
+export const DUEL_GAME_OPTIONS = 3;
+/** The short two-player games. */
+export const DUEL_GAMES: ReadonlyArray<string> = [
+  'perfect_stop',
+  'pong',
+  'brawl',
+  'double',
+  'race',
+  'shooter',
+];
+/** The short versions: rounds of perfect stop, cards of double. */
+export const DUEL_STOP_ROUNDS = 3;
+export const DUEL_DOUBLE_CARDS = 5;
+export const DUEL_INTRO_SECONDS = 6;
+/** Nobody picked an opponent or a game: a random one after this. */
+export const DUEL_PICK_SECONDS = 30;
+/** The others bet on the duel. */
+export const DUEL_STAKES_SECONDS = 15;
+/** The wheel draws a game (the blind duel, the third game of the king duel). */
+export const DUEL_DRAW_SECONDS = 9;
+export const DUEL_RESULT_SECONDS = 9;
+/** A side whose phone is gone this long: the duel is off, and no chips move. */
+export const DUEL_ASLEEP_SECONDS = 15;
+/** The king duel is on this share of first place's chips, best of this many games. */
+export const KING_SHARE = 0.2;
+export const KING_WINS = 2;
+export const KING_INTRO_SECONDS = 10;
+/** Halftime: how many of the last places spin the wheel (up to 5, up to 8, and more players). */
+export const HALFTIME_SPINS: ReadonlyArray<{ players: number; spins: number }> = [
+  { players: 5, spins: 1 },
+  { players: 8, spins: 2 },
+  { players: 99, spins: 3 },
+];

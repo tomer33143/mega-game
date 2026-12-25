@@ -162,7 +162,7 @@ describe('the game', () => {
     while (s.stage === 'play') s = take(s, n++ % 3 ? 'a' : 'b');
     expect(n).toBe(29);
     expect(s.stage).toBe('over');
-    expect(mod.outcome(s)).toMatchObject({ split: 'rank', share: 1 });
+    expect(mod.outcome(s)).toMatchObject({ share: 1, prizePerPlayer: 100 });
   });
   it('a tie: one more card, only between the tied', () => {
     let s = started(['a', 'b', 'c']);

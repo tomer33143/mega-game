@@ -31,17 +31,24 @@ export type LedgerEntryType =
   | 'house_bet' // wallet → escrow: a bet locked against the house (casino games)
   | 'house_take' // the locked stake goes to the house (logged for every settled house bet)
   | 'house_payout' // the house pays the player: stake back + winnings (only when > 0)
-  | 'trivia_prize' // new chips from the trivia prize
+  | 'trivia_prize' // new chips from the pot of a prize game (every one, not only trivia)
+  | 'moment_bonus' // stage 20: new chips for beautiful moments in a game
+  | 'bounty' // stage 20: new chips for finishing above the leader in the game the leader picked
+  | 'duel_bonus' // stage 20: new chips from the house to a head-hunter who beat the leader
+  | 'duel_transfer' // stage 20: the loser of a duel pays the winner (moves chips, mints none)
   | 'bot_exit'; // stage 10: a removed bot's whole wallet leaves the room (destroys chips)
 
 /**
  * Ledger types that create chips out of nothing (the house paying is one of
- * them). `house_take` is the only type that destroys chips.
+ * them), and the ones that destroy chips.
  */
 export const MINTING_TYPES: ReadonlyArray<LedgerEntryType> = [
   'grant',
   'wheel_injection',
   'trivia_prize',
+  'moment_bonus',
+  'bounty',
+  'duel_bonus',
   'house_payout',
 ];
 export const BURNING_TYPES: ReadonlyArray<LedgerEntryType> = ['house_take', 'bot_exit'];
@@ -189,6 +196,33 @@ export function assertBalanced(state: EconomyState): EconomyState {
     );
   }
   return state;
+}
+
+/** Stage 20: the only way chips go straight from one player to another (a duel). */
+export function transferChips(
+  state: EconomyState,
+  from: string,
+  to: string,
+  amount: number,
+  now = Date.now(),
+  meta?: Record<string, unknown>,
+): EconomyState {
+  if (!Number.isInteger(amount) || amount < 0 || from === to)
+    throw new EconomyError('INVALID_AMOUNT');
+  if (amount > getBalance(state, from)) throw new EconomyError('INSUFFICIENT_FUNDS');
+  if (amount === 0) return state;
+  const wallets = {
+    ...state.wallets,
+    [from]: getBalance(state, from) - amount,
+    [to]: getBalance(state, to) + amount,
+  };
+  return assertBalanced(
+    appendLedger(
+      { ...state, wallets },
+      [{ type: 'duel_transfer', playerId: from, amount, meta: { ...meta, to } }],
+      now,
+    ),
+  );
 }
 
 /** Move chips between a wallet and a round's escrow (positive = into escrow). */

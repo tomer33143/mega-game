@@ -160,7 +160,12 @@ function startSpin(s: RouletteState, now: number): RouletteState {
   );
 }
 
-function settle(s: RouletteState, now: number, rng: () => number): RouletteState {
+function settle(
+  s: RouletteState,
+  now: number,
+  rng: () => number,
+  winRoom?: Readonly<Record<string, number>>,
+): RouletteState {
   const result = randomInt(rng, 37);
   const payouts: RouletteState['payouts'] = {};
   const bestWin = { ...s.bestWin };
@@ -175,6 +180,7 @@ function settle(s: RouletteState, now: number, rng: () => number): RouletteState
       returned += back;
       if (back > 0 && covered(key)!.length === 1) straightHits[id] = (straightHits[id] ?? 0) + 1;
     }
+    returned = Math.min(returned, winRoom?.[id] ?? Infinity);
     payouts[id] = { staked, returned };
     bestWin[id] = Math.max(bestWin[id] ?? 0, returned - staked);
     effects.push(settleEffect(roundId(s), id, returned, { round: s.round, result }));
@@ -206,7 +212,7 @@ function advance(s: RouletteState, ctx: GameTickContext): RouletteState {
     case 'betting':
       return now >= s.stageEndsAt || allDone(s, ctx.isConnected) ? startSpin(s, now) : s;
     case 'spinning':
-      return now >= s.stageEndsAt ? settle(s, now, ctx.rng) : s;
+      return now >= s.stageEndsAt ? settle(s, now, ctx.rng, ctx.winRoom) : s;
     case 'result':
       if (now < s.stageEndsAt) return s;
       if (s.round >= s.rounds || s.stopAfterRound) return { ...s, finished: true };

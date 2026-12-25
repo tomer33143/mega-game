@@ -19,10 +19,13 @@ export function GameRules({
   gameId,
   onStart,
   onBack,
+  children,
 }: {
   gameId: string;
   onStart?: () => void;
   onBack?: () => void;
+  /** Stage 20: what the full evening put on this game. */
+  children?: React.ReactNode;
 }) {
   const game = GAME_CATALOG[gameId as GameId];
   const sheet = GAME_RULES[gameId as GameId];
@@ -81,6 +84,8 @@ export function GameRules({
         <span>{PRIZE_LINE[game.kind]}</span>
       </div>
 
+      {children}
+
       {(onStart || onBack) && (
         <div className={styles.actions}>
           {onStart && (
@@ -119,7 +124,7 @@ export function RulesPhone({ gameId }: { gameId: string }) {
         ))}
       </ol>
       <p className={styles.phoneTag}>📱 {sheet.phone}</p>
-      <p className={styles.phoneWait}>⏳ המארח מסביר את החוקים ויתחיל עוד רגע</p>
+      <p className={styles.phoneWait}>⏳ מתחילים עוד רגע, מהטלוויזיה</p>
     </div>
   );
 }

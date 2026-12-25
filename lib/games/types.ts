@@ -41,16 +41,23 @@ export interface GameStartContext {
   stacks?: Record<string, number>;
   /** The evening's last game ("all or nothing"). */
   finalGame: boolean;
-  /** House and prize games: every player's wallet when the game starts. */
+  /** House games: every player's table wallet when the game starts (0 = only watches). */
   wallets?: Readonly<Record<string, number>>;
+  /** Stage 20: a duel of the full evening, so the short version of the game. */
+  duel?: boolean;
 }
 
 export interface GameTickContext {
   now: number;
   rng: Rng;
   isConnected: (playerId: string) => boolean;
-  /** House games: wallets right now (what a new bet may take). */
+  /** House games: table wallets right now (what a new bet may take). */
   wallets?: Readonly<Record<string, number>>;
+  /**
+   * House games (stage 20): the most each player may still get back from the house
+   * before they reach the win cap of the game. Missing = no cap.
+   */
+  winRoom?: Readonly<Record<string, number>>;
 }
 
 /** How a finished game reports back to the evening. */
@@ -70,17 +77,20 @@ export type GameOutcome =
       scores: Record<string, number>;
       /** Share of the prize (questions asked / planned) when the host left early. Default 1. */
       share?: number;
-      /** Prize per participant (default: the trivia prize). Stage 5 team games pay less. */
+      /** Pot per participant. Default: by the length of the game (`potPerPlayer`). */
       prizePerPlayer?: number;
       /**
-       * Stage 11 (mini games): this share of the prize (0..1) is split equally among all
+       * With `split: 'side'`: this share of the pot (0..1) is split equally among all
        * participants first; the rest goes by score. Default 0.
        */
       floorShare?: number;
       /** Exact chips per participant, instead of splitting by score. */
       amounts?: Record<string, number>;
-      /** Stage 15: 'rank' pays by place, 1 weight less per place (default: by score). */
-      split?: 'score' | 'rank';
+      /**
+       * Stage 20: 'place' (default) pays 30% equally and 70% by place (`splitByPlace`).
+       * 'side' (teams, town, impostor) splits by score: the winning side shares.
+       */
+      split?: 'place' | 'side';
       stats?: Record<string, Record<string, number>>;
     };
 

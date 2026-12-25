@@ -10,7 +10,7 @@ import { pokerModule } from './module';
 /** An evening at a poker table right after a hand that left `busted` without chips. */
 function bustedEvening(ids: string[], busted: string[], handNo = 2) {
   const { history } = playEvening(ids, 1, 5, {
-    config: { chooser: 'host', gamePool: ['poker', 'coin_flip'] },
+    config: { chooser: 'host', gamePool: ['poker', 'dummy'] },
     vote: () => 'poker',
   });
   const at = history.find((s) => s.phase === 'playing' && s.game?.kind === 'poker')!;

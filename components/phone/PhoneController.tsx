@@ -67,6 +67,7 @@ import { initPhoneFx } from '@/lib/device/phoneFx';
 import { AvatarStudio } from './AvatarStudio';
 import { CodeInputBoxes } from './CodeInputBoxes';
 import { PhoneSheet } from './PhoneSheet';
+import type { FullAction } from '@/lib/evening/full';
 import { EveningPanel } from './EveningPanel';
 import { ReactionButton } from './ReactionButton';
 import { RemoteControl } from './RemoteControl';
@@ -677,8 +678,6 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     }));
   const handleRtcOffer = (linkId: string, sdp: string) =>
     sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'RTC_OFFER', ...c, linkId, sdp }));
-  const handleGuess = (flip: number, side: 'heads' | 'tails') =>
-    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'COIN_GUESS', ...c, flip, side }));
   const handleReady = () => {
     soundManager.play('click');
     sendAction((c) => ({
@@ -686,6 +685,17 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       type: 'READY_NEXT',
       ...c,
       gameNumber: evening?.state.gameNumber ?? 0,
+    }));
+  };
+  /** Stage 20: "אני כאן", a veto, a joker, a duel… */
+  const handleFull = (action: FullAction) => {
+    soundManager.play('click');
+    sendAction((c) => ({
+      v: PROTOCOL_VERSION,
+      type: 'EVENING_ACTION',
+      ...c,
+      gameNumber: evening?.state.gameNumber ?? 0,
+      action,
     }));
   };
   const handleAudienceBet = (targetId: string, amount: number) =>
@@ -960,10 +970,10 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
               onBuyIn={handleBuyIn}
               onGameAction={handleGameAction}
               onChoose={handleChoose}
-              onGuess={handleGuess}
               onSpin={handleSpin}
               onAudienceBet={handleAudienceBet}
               onReady={handleReady}
+              onFull={handleFull}
             />
           </Card>
         )}

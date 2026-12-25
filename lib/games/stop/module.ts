@@ -4,9 +4,9 @@ import {
   STOP_LATE_SECONDS,
   STOP_LEAD_SECONDS,
   STOP_OVER_SECONDS,
-  STOP_PRIZE_PER_PLAYER,
   STOP_REVEAL,
   STOP_ROUNDS,
+  DUEL_STOP_ROUNDS,
   STOP_TARGETS,
   STOP_TRUST_MS,
 } from '@/lib/economy/config';
@@ -43,6 +43,8 @@ export interface StopState extends Stoppable {
   hides: StopEffect[];
   runAt: number;
   hiddenAt: number;
+  /** Rounds in this game, when not the usual number. */
+  rounds?: number;
   /** Hundredths from the start, per player who pressed in this round. Secret. */
   presses: Record<string, number>;
   results: StopResult[] | null;
@@ -101,6 +103,8 @@ export function judge(
     });
 }
 
+/** Fewer rounds in a duel of the full evening. */
+const roundsOf = (s: StopState) => s.rounds ?? STOP_ROUNDS;
 const targetOf = (s: StopState) => s.targets[s.round - 1];
 
 function toRound(s: StopState, round: number, now: number, rng: Rng): StopState {
@@ -164,7 +168,7 @@ export const stopModule: GameModule<StopState, PublicStopState, PrivateStopState
   minPlayers: 2,
   maxPlayers: 12,
 
-  start({ playerIds, now, rng }) {
+  start({ playerIds, now, rng, duel }) {
     const zero = () => Object.fromEntries(playerIds.map((id) => [id, 0]));
     const s: StopState = {
       kind: 'perfect_stop',
@@ -173,6 +177,7 @@ export const stopModule: GameModule<StopState, PublicStopState, PrivateStopState
       stageEndsAt: now,
       playerIds,
       round: 1,
+      ...(duel ? { rounds: DUEL_STOP_ROUNDS } : {}),
       targets: drawTargets(rng),
       hides: shuffle(STOP_EFFECTS, rng),
       runAt: now,
@@ -222,7 +227,7 @@ export const stopModule: GameModule<StopState, PublicStopState, PrivateStopState
         return now >= s.stageEndsAt || allIn(s, isConnected) ? toReveal(s, now) : s;
       case 'reveal':
         if (now < s.stageEndsAt) return s;
-        return s.round >= STOP_ROUNDS || s.stopAfterRound
+        return s.round >= roundsOf(s) || s.stopAfterRound
           ? toOver(s, now)
           : toRound(s, s.round + 1, now, rng);
       case 'over':
@@ -238,9 +243,7 @@ export const stopModule: GameModule<StopState, PublicStopState, PrivateStopState
     scores: Object.fromEntries(
       s.playerIds.map((id) => [id, s.scores[id] + 0.0004 * (1 - Math.min(1, s.off[id] / 1e5))]),
     ),
-    split: 'rank',
-    prizePerPlayer: STOP_PRIZE_PER_PLAYER,
-    share: s.played / STOP_ROUNDS,
+    share: s.played / roundsOf(s),
     stats: Object.fromEntries(
       s.playerIds.map((id) => [id, { points: s.scores[id], off: s.off[id], bulls: s.bulls[id] }]),
     ),
@@ -254,7 +257,7 @@ export const stopModule: GameModule<StopState, PublicStopState, PrivateStopState
     stageEndsAt: s.stageEndsAt,
     playerIds: s.playerIds,
     round: s.round,
-    rounds: STOP_ROUNDS,
+    rounds: roundsOf(s),
     target: targetOf(s),
     effect: s.hides[(s.round - 1) % s.hides.length],
     runAt: s.runAt,

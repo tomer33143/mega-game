@@ -6,7 +6,6 @@ export type GameId =
   | 'dummy'
   | 'dummy_pure'
   | 'dummy_house'
-  | 'coin_flip'
   | 'trivia'
   | 'trivia_geography'
   | 'trivia_history'
@@ -115,16 +114,6 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: false,
     minPlayers: 2,
     blurb: 'הצ׳יפים מתערבבים באקראי',
-  },
-  coin_flip: {
-    id: 'coin_flip',
-    name: 'הטלת מטבע',
-    emoji: '🪙',
-    kind: 'ranked',
-    category: 'casino',
-    available: true,
-    minPlayers: 1,
-    blurb: '3 הטלות, נחשו עץ או פלי',
   },
   poker: {
     id: 'poker',

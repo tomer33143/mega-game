@@ -2,6 +2,8 @@ import {
   DOUBLE_CARD_SECONDS,
   DOUBLE_COUNT_SECONDS,
   DOUBLE_DECKS,
+  DUEL_DOUBLE_CARDS,
+  potPerPlayer,
   DOUBLE_GRACE_MS,
   DOUBLE_LOCK_SECONDS,
   DOUBLE_OVER_SECONDS,
@@ -155,29 +157,36 @@ export const doubleModule: GameModule<DoubleState, PublicDoubleState, PrivateDou
   minPlayers: 2,
   maxPlayers: 12,
 
-  start: ({ playerIds, now }) => ({
-    kind: 'double',
-    stage: 'setup',
-    stageEndsAt: now + sec(DOUBLE_SETUP_SECONDS),
-    playerIds,
-    deck: 'full',
-    symbols: [],
-    pile: [],
-    used: [],
-    hands: {},
-    center: null,
-    round: 0,
-    openAt: now,
-    claims: {},
-    windowEndsAt: null,
-    locked: {},
-    last: null,
-    scores: Object.fromEntries(playerIds.map((id) => [id, 0])),
-    tiebreak: null,
-    played: 0,
-    total: 1,
-    done: false,
-  }),
+  start: ({ playerIds, now, rng, duel }) => {
+    const s: DoubleState = {
+      kind: 'double',
+      stage: 'setup',
+      stageEndsAt: now + sec(DOUBLE_SETUP_SECONDS),
+      playerIds,
+      deck: 'full',
+      symbols: [],
+      pile: [],
+      used: [],
+      hands: {},
+      center: null,
+      round: 0,
+      openAt: now,
+      claims: {},
+      windowEndsAt: null,
+      locked: {},
+      last: null,
+      scores: Object.fromEntries(playerIds.map((id) => [id, 0])),
+      tiebreak: null,
+      played: 0,
+      total: 1,
+      done: false,
+    };
+    if (!duel) return s;
+    // A duel of the full evening: the short deck, a few cards, and no setup screen.
+    const dealt = deal(s, 'short', now, rng);
+    const pile = dealt.pile.slice(0, DUEL_DOUBLE_CARDS);
+    return { ...dealt, pile, total: pile.length };
+  },
 
   onAction(s, playerId, raw, { now, rng }) {
     if (playerId === HOST_ID) {
@@ -232,8 +241,7 @@ export const doubleModule: GameModule<DoubleState, PublicDoubleState, PrivateDou
   outcome: (s) => ({
     kind: 'prize',
     scores: s.scores,
-    split: 'rank',
-    prizePerPlayer: DOUBLE_DECKS[s.deck].prize,
+    prizePerPlayer: potPerPlayer(DOUBLE_DECKS[s.deck].minutes),
     share: Math.min(1, s.played / s.total),
     stats: Object.fromEntries(s.playerIds.map((id) => [id, { cards: s.scores[id] }])),
   }),

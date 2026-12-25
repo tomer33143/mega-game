@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkBalance } from '@/lib/economy';
 import { AIM_CLUE_SECONDS, AIM_GUESS_SECONDS } from '@/lib/economy/config';
-import {
-  createEvening,
-  hostPickGame,
-  hostStartGame,
-  splitPrizeByRank,
-  startEvening,
-} from '@/lib/evening/evening';
+import { createEvening, hostPickGame, hostStartGame, startEvening } from '@/lib/evening/evening';
 import { GAME_CATALOG, unavailableReason, type GameId } from '@/lib/evening/games';
 import { playEvening } from '@/lib/evening/simulate';
 import type { PublicAimState } from '@/lib/protocol';
@@ -70,31 +64,6 @@ describe('points', () => {
   });
   it('rounds by the number of players', () => {
     expect([4, 5, 6, 7, 8, 9, 10, 12].map(autoRounds)).toEqual([3, 2, 2, 1, 1, 1, 1, 1]);
-  });
-});
-
-describe('the prize by place', () => {
-  const split = (scores: number[], total: number) =>
-    Object.values(splitPrizeByRank(Object.fromEntries(scores.map((s, i) => [`p${i}`, s])), total));
-  it('six players share 1200 in a straight line', () => {
-    expect(split([60, 50, 40, 30, 20, 10], 1200)).toEqual([343, 286, 229, 171, 114, 57]);
-  });
-  it('a tie shares the average of its places', () => {
-    const [a, b, c, d] = split([9, 5, 5, 1], 1000);
-    expect([a, b, c, d]).toEqual([400, 250, 250, 100]);
-    expect(split([0, 0, 0, 0], 800)).toEqual([200, 200, 200, 200]);
-  });
-  it('gives exactly the total', () => {
-    const rng = seededRng(5);
-    for (let i = 0; i < 500; i++) {
-      const n = 1 + Math.floor(rng() * 12);
-      const total = Math.floor(rng() * 3000);
-      const out = split(
-        Array.from({ length: n }, () => Math.floor(rng() * 6)),
-        total,
-      );
-      expect(out.reduce((x, y) => x + y, 0)).toBe(total);
-    }
   });
 });
 
@@ -308,7 +277,7 @@ describe('full evenings', () => {
     (game, n) => {
       for (let seed = 1; seed <= 3; seed++) {
         const { final, history } = playEvening(people(n), 1, seed, {
-          config: { chooser: 'host', gamePool: [game, 'coin_flip'] },
+          config: { chooser: 'host', gamePool: [game, 'dummy'] },
           vote: () => game,
         });
         expect(checkBalance(final.economy).ok).toBe(true);

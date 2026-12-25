@@ -47,7 +47,7 @@ const trivia = (what: string): RuleSheet => ({
     },
   ],
   phone: 'בוחרים תשובה בטלפון. אפשר לשנות עד שהזמן נגמר.',
-  win: 'הפרס מתחלק לפי הנקודות. יותר נקודות, יותר צ׳יפים.',
+  win: 'הפרס מתחלק לפי המקום. יותר נקודות, מקום גבוה יותר.',
 });
 
 const simple = (id: string, tagline: string): RuleSheet => ({
@@ -58,20 +58,6 @@ const simple = (id: string, tagline: string): RuleSheet => ({
 });
 
 export const GAME_RULES: Readonly<Record<GameId, RuleSheet>> = {
-  coin_flip: {
-    tagline: 'מטבע אחד, שני צדדים, וקופה אחת',
-    steps: [
-      {
-        title: 'מהמרים',
-        text: 'כל אחד בוחר כמה צ׳יפים לשים בקופה (סודי עד החשיפה).',
-        art: Art.chipsIn,
-      },
-      { title: 'מנחשים', text: 'עץ או פלי? בוחרים בטלפון לפני ההטלה.', art: Art.coinSpin },
-      { title: 'מחלקים', text: 'מי שצדק מתחלק בקופה. ההימור הגדול לוקח יותר.', art: Art.podium },
-    ],
-    phone: 'מגדל צ׳יפים להימור, ואז עץ או פלי.',
-    win: 'צדקת? לוקחים חלק מהקופה לפי ההימור.',
-  },
   poker: {
     tagline: 'טקסס הולדם: שני קלפים ביד, חמישה על השולחן',
     steps: [

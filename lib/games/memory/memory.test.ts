@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { MEMORY_BOARDS, MEMORY_TURN_SECONDS } from '@/lib/economy/config';
 import { checkBalance } from '@/lib/economy';
 import { driveBotsOnly } from '@/lib/bots/drive';
-import { splitPrizeByRank } from '@/lib/evening/evening';
 import { liteMiniView } from '@/lib/protocol/minigames';
 import type { PublicMemoryState } from '@/lib/protocol/memory';
 import { seededRng } from '@/lib/random';
@@ -161,7 +160,7 @@ describe('turns', () => {
     }
     const o = memoryModule.outcome(s);
     expect(Object.values((o as { scores: Record<string, number> }).scores).sort()).toEqual([0, 12]);
-    expect(o).toMatchObject({ share: 1, split: 'rank' });
+    expect(o).toMatchObject({ share: 1 });
   });
 });
 
@@ -193,18 +192,11 @@ describe('what leaves the TV', () => {
 });
 
 describe('the prize', () => {
-  it('grows with the board, and by place', () => {
+  it('grows with the board', () => {
     const per = MEMORY_BOARDS.map(
       (b) => (memoryModule.outcome(start(5, b.size)) as { prizePerPlayer: number }).prizePerPlayer,
     );
-    expect(per.map(Math.round)).toEqual([200, 300, 400, 533]);
-    expect(splitPrizeByRank({ a: 6, b: 5, c: 1, d: 0, e: 0 }, 1000)).toEqual({
-      a: 333,
-      b: 267,
-      c: 200,
-      d: 100,
-      e: 100,
-    });
+    expect(per.map(Math.round)).toEqual([100, 200, 200, 300]);
   });
   it('a whole game of bots stays balanced and pays the whole prize', () => {
     const r = driveBotsOnly('memory', 4, 3);
@@ -213,7 +205,7 @@ describe('the prize', () => {
     const paid = r.final.economy.ledger
       .filter((e) => e.type === 'trivia_prize')
       .reduce((a, e) => a + e.amount, 0);
-    expect(paid).toBe(4 * 300);
+    expect(paid).toBe(4 * 200);
   });
 });
 

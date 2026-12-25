@@ -7,7 +7,6 @@ import {
   CHEAT_MAX_SECONDS,
   CHEAT_ONE_DECK_SEATS,
   CHEAT_OVER_SECONDS,
-  CHEAT_PRIZE_PER_PLAYER,
   CHEAT_REVEAL_SECONDS,
   CHEAT_TURN_SECONDS,
 } from '@/lib/economy/config';
@@ -327,7 +326,6 @@ export const cheatModule: GameModule<CheatState, PublicCheatState, PrivateCheatS
   outcome: (s) => ({
     kind: 'prize',
     scores: cheatScores(s),
-    prizePerPlayer: CHEAT_PRIZE_PER_PLAYER,
     stats: Object.fromEntries(s.playerIds.map((id) => [id, { cheatWon: s.winner === id ? 1 : 0 }])),
   }),
   nextDeadline: (s) => {

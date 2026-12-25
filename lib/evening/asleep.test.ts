@@ -18,7 +18,7 @@ describe('asleep phones watch', () => {
     startEvening(createEvening(), ids, T0, seeded(4), {
       chooser: 'host',
       rulesGate: true,
-      gamePool: ['president', 'dummy_house', 'coin_flip'],
+      gamePool: ['president', 'dummy_house', 'dummy'],
     });
   const awake = (asleep: string[]) => (id: string) => !asleep.includes(id);
 
@@ -34,7 +34,7 @@ describe('asleep phones watch', () => {
   it('the same through the clock (no rules screen) and for a house game', () => {
     let s = startEvening(createEvening(), ['a', 'b', 'c'], T0, seeded(2), {
       chooser: 'host',
-      gamePool: ['dummy_house', 'coin_flip'],
+      gamePool: ['dummy_house', 'dummy'],
     });
     s = hostPickGame(s, 'dummy_house', T0);
     s = tick(s, s.phaseEndsAt!, { rng: seeded(3), isConnected: awake(['b']) });
@@ -52,9 +52,9 @@ describe('asleep phones watch', () => {
   it('a ranked game: a sleeper who bet still plays, one who did not watches', () => {
     let s = startEvening(createEvening(), ['a', 'b', 'c'], T0, seeded(5), {
       chooser: 'host',
-      gamePool: ['coin_flip', 'dummy_house'],
+      gamePool: ['dummy', 'dummy_house'],
     });
-    s = hostPickGame(s, 'coin_flip', T0);
+    s = hostPickGame(s, 'dummy', T0);
     s = tick(s, s.phaseEndsAt!, { rng: seeded(6), isConnected: () => true });
     expect(s.phase).toBe('betting');
     // b bets then falls asleep; c never bets and sleeps.

@@ -69,6 +69,7 @@ function teamsOf(world: SoccerWorld): Record<string, SoccerSide> {
 
 export const soccerModule = makeRealtimeModule<SoccerWorld, PublicSoccerWorld, PrivateSoccerState>({
   id: 'soccer',
+  teams: true,
   minPlayers: SOCCER_MIN_PLAYERS,
   maxPlayers: SOCCER_MAX_PLAYERS,
   readySeconds: SOCCER_READY_SECONDS,

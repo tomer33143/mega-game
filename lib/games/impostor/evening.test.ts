@@ -14,7 +14,7 @@ describe('full evenings', () => {
     (game, n) => {
       for (let seed = 1; seed <= 4; seed++) {
         const { final, history } = playEvening(people(n), 1, seed, {
-          config: { chooser: 'host', gamePool: [game, 'coin_flip'] },
+          config: { chooser: 'host', gamePool: [game, 'dummy'] },
           vote: () => game,
         });
         expect(checkBalance(final.economy).ok).toBe(true);

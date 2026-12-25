@@ -170,10 +170,6 @@
   display: inline-block;
   animation: spinIt 3s linear infinite;
 }
-.coinSpin {
-  display: inline-block;
-  animation: coinFlip 1.4s ease-in-out infinite;
-}
 .pickLeft,
 .pickRight {
   position: absolute;
@@ -623,11 +619,6 @@
 @keyframes spinIt {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes coinFlip {
-  50% {
-    transform: rotateY(180deg) translateY(-14px);
   }
 }
 @keyframes blink {

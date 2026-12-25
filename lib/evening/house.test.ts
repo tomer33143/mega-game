@@ -21,7 +21,7 @@ const ALL = () => true;
 describe('stage 4 M1: categories, host pick, house economy', () => {
   it('every game has a category from the config', () => {
     for (const g of Object.values(GAME_CATALOG)) expect(CATEGORIES[g.category]).toBeDefined();
-    expect(GAME_CATALOG.coin_flip.category).toBe('casino');
+    expect(GAME_CATALOG.dummy.category).toBe('casino');
     expect(GAME_CATALOG.poker.category).toBe('casino');
     expect(GAME_CATALOG.trivia.category).toBe('trivia');
     expect(CATEGORIES.trivia.betting).toBe(false);
@@ -33,14 +33,14 @@ describe('stage 4 M1: categories, host pick, house economy', () => {
       chooser: 'host',
       waitForPlayers: true,
       totalGames: 0,
-      gamePool: ['coin_flip', 'dummy_house'],
+      gamePool: ['dummy', 'dummy_house'],
     });
     expect(s.phase).toBe('choosing');
     expect(s.phaseEndsAt).toBeNull();
-    expect(() => voteGame(s, 'a', 'coin_flip', T0, rng)).toThrow();
+    expect(() => voteGame(s, 'a', 'dummy', T0, rng)).toThrow();
     // Nothing happens on its own while the host thinks.
     expect(tick(s, T0 + 600_000, { rng, isConnected: ALL })).toBe(s);
-    s = hostPickGame(s, 'coin_flip', T0);
+    s = hostPickGame(s, 'dummy', T0);
     expect(toPublicEvening(s, T0).choice?.pickedBy).toBe('host');
     s = tick(s, s.phaseEndsAt!, { rng, isConnected: ALL });
     expect(s.phase).toBe('betting');
@@ -50,7 +50,7 @@ describe('stage 4 M1: categories, host pick, house economy', () => {
     const rng = seeded(5);
     let s = startEvening(createEvening(), ['a', 'b', 'c'], T0, rng, {
       chooser: 'host',
-      gamePool: ['coin_flip', 'dummy_house'],
+      gamePool: ['dummy', 'dummy_house'],
     });
     s = hostPickGame(s, 'dummy_house', T0);
     s = tick(s, s.phaseEndsAt!, { rng, isConnected: ALL });
@@ -69,11 +69,11 @@ describe('stage 4 M1: categories, host pick, house economy', () => {
     const rng = seeded(6);
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
       chooser: 'host',
-      gamePool: ['dummy_house', 'coin_flip'],
+      gamePool: ['dummy_house', 'dummy'],
     });
     s = hostPickGame(s, 'dummy_house', T0);
     s = tick(s, s.phaseEndsAt!, { rng, isConnected: ALL });
-    s = gameAction(s, 'a', { type: 'bet', amount: 200 }, T0, rng);
+    s = gameAction(s, 'a', { type: 'bet', amount: 100 }, T0, rng);
     s = cancelGame(s, T0);
     expect(s.phase).toBe('results');
     expect(s.economy.wallets.a).toBe(1000);
@@ -85,7 +85,7 @@ describe('stage 4 M1: categories, host pick, house economy', () => {
   it('random full evenings with every kind (ranked, pure, house) stay balanced at every step', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const { final, history } = playEvening(['a', 'b', 'c', 'd', 'e', 'f'], 8, seed, {
-        config: { chooser: 'host', gamePool: ['coin_flip', 'dummy_pure', 'dummy_house'] },
+        config: { chooser: 'host', gamePool: ['dummy', 'dummy_pure', 'dummy_house'] },
       });
       expect(final.phase).toBe('finished');
       expect(checkBalance(final.economy).ok).toBe(true);
@@ -106,7 +106,7 @@ describe('stage 4 M1: categories, host pick, house economy', () => {
     let lost = false;
     for (let seed = 1; seed <= 20 && !(won && lost); seed++) {
       const { history } = playEvening(['a', 'b', 'c', 'd'], 3, seed, {
-        config: { chooser: 'host', gamePool: ['dummy_house', 'coin_flip'] },
+        config: { chooser: 'host', gamePool: ['dummy_house', 'dummy'] },
         vote: () => 'dummy_house',
       });
       for (const h of history) {

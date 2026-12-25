@@ -2,7 +2,6 @@ import {
   TRIPLES_INTRO_SECONDS,
   TRIPLES_MAX_SECONDS,
   TRIPLES_OVER_SECONDS,
-  TRIPLES_PRIZE_PER_PLAYER,
   TRIPLES_SESSION_SETS,
   TRIPLES_WRONG_LOCK_SECONDS,
   TRIPLES_WRONG_PENALTY,
@@ -319,7 +318,6 @@ export const triplesModule: GameModule<TriplesState, PublicTriplesState, Private
   outcome: (s) => ({
     kind: 'prize',
     scores: Object.fromEntries(s.playerIds.map((id) => [id, Math.max(0, s.scores[id] ?? 0)])),
-    prizePerPlayer: TRIPLES_PRIZE_PER_PLAYER,
     stats: Object.fromEntries(
       s.playerIds.map((id) => [
         id,

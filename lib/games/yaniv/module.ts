@@ -11,7 +11,6 @@ import {
   YANIV_ONE_DECK_SEATS,
   YANIV_OUT_OVER,
   YANIV_OVER_SECONDS,
-  YANIV_PRIZE_PER_PLAYER,
   YANIV_RESET_AT,
   YANIV_REVEAL_SECONDS,
   YANIV_SLAM_SECONDS,
@@ -507,7 +506,6 @@ export const yanivModule: GameModule<YanivState, PublicYanivState, PrivateYanivS
   outcome: (s) => ({
     kind: 'prize',
     scores: yanivScores(s),
-    prizePerPlayer: YANIV_PRIZE_PER_PLAYER,
     stats: Object.fromEntries(s.playerIds.map((id) => [id, { yanivWon: s.winner === id ? 1 : 0 }])),
   }),
   nextDeadline: (s) => {

@@ -1,4 +1,10 @@
-import { toGamePrivate, toPublicEvening, toWalletState, type EveningState } from '@/lib/evening';
+import {
+  toGamePrivate,
+  toPublicEvening,
+  toWalletState,
+  type EveningState,
+  type FullAction,
+} from '@/lib/evening';
 import { getGameEntry } from '@/lib/games/registry';
 import { BOT_BET_MAX_SHARE, BOT_BET_MIN_SHARE, BOT_READY_MS } from '@/lib/economy/config';
 import type { PublicPlayer } from '@/lib/protocol';
@@ -19,9 +25,9 @@ export type BotMessage =
   | { type: 'BET_REQUEST'; playerId: string; roundId: string; amount: number; confirm: boolean }
   | { type: 'READY_NEXT'; playerId: string; gameNumber: number }
   | { type: 'GAME_VOTE'; playerId: string; gameId: string }
+  | { type: 'EVENING_ACTION'; playerId: string; gameNumber: number; action: FullAction }
   | { type: 'BUY_IN_REQUEST'; playerId: string; tableId: string; amount: number; confirm: boolean }
   | { type: 'GAME_ACTION'; playerId: string; gameNumber: number; action: unknown }
-  | { type: 'COIN_GUESS'; playerId: string; flip: number; side: 'heads' | 'tails' }
   | { type: 'WHEEL_SPIN_REQUEST'; playerId: string; power: number };
 
 export interface BotPlan {
@@ -122,11 +128,15 @@ export function botKey(view: BotView, botId: string): string {
     r: view.wallet?.roundId ?? null,
     lb: view.wallet?.lockedBet ?? null,
     bi: view.wallet?.buyIn ? [view.wallet.buyIn.tableId, view.wallet.buyIn.locked] : null,
+    full: e.full && [
+      e.full.asleep.includes(botId),
+      e.full.duel && [e.full.duel.step, e.full.duel.picker],
+      e.choice?.power?.open,
+      e.choice?.picker?.id,
+      e.choice?.rules,
+    ],
     ready: e.readyIds.includes(botId),
     wheel: e.wheel?.current ? [e.wheel.current.playerId, e.wheel.current.status] : null,
-    coin: e.coinFlip
-      ? [e.coinFlip.flip, e.coinFlip.stage, e.coinFlip.guessed.includes(botId)]
-      : null,
     sig: strip(sig),
     // In an arena the private view (length, ammo, the clock) changes all the time: the
     // beat is the bot's moment there.
@@ -148,9 +158,31 @@ export function planBot(
   const t = profile.traits;
   const w = view.wallet;
 
+  const act = (action: FullAction, ms: number): BotPlan => ({
+    msg: { type: 'EVENING_ACTION', playerId: botId, gameNumber: e.gameNumber, action },
+    delayMs: thinkDelay(ctx, ms),
+  });
+  const any = <T>(list: T[]): T => list[Math.floor(rng() * list.length)];
+  if (e.full?.asleep.includes(botId) && e.phase !== 'finished') return act({ type: 'here' }, 1000);
+
   switch (e.phase) {
+    case 'duel': {
+      const d = e.full?.duel;
+      if (!d || d.picker !== botId) return null;
+      if (d.step === 'opponent') return act({ type: 'opponent', id: any(d.candidates) }, 4000);
+      return d.step === 'game' ? act({ type: 'duel_game', game: any(d.options).id }, 4000) : null;
+    }
     case 'choosing': {
       const c = e.choice;
+      if (e.full && c?.rules)
+        // A joker is for once in an evening: not on the first game that comes.
+        return e.full.jokers.includes(botId) && rng() < 0.15 ? act({ type: 'joker' }, 2500) : null;
+      if (c?.picker)
+        return c.picker.id === botId && !c.picked
+          ? act({ type: 'pick', game: any(c.options).id }, 5000)
+          : null;
+      if (c?.power?.open)
+        return c.power.id === botId ? act({ type: 'veto', game: any(c.options).id }, 4000) : null;
       if (!c || c.picked || c.chooser !== 'vote' || c.votes[botId]) return null;
       const open = c.options.filter((o) => !o.disabled);
       if (!open.length) return null;
@@ -191,6 +223,7 @@ export function planBot(
         delayMs: thinkDelay(ctx, 2500, 0.5, 3000, 9000),
       };
     }
+    case 'halftime':
     case 'results': {
       if (e.readyIds.includes(botId)) return null;
       return {
@@ -213,14 +246,6 @@ export function planBot(
       if (!entry?.bot) return null;
       const d = entry.bot.decide(ctx, view, botId);
       if (!d) return null;
-      if (kind === 'coin_flip' && e.coinFlip) {
-        const side = (d.action as { side: 'heads' | 'tails' }).side;
-        return {
-          msg: { type: 'COIN_GUESS', playerId: botId, flip: e.coinFlip.flip, side },
-          delayMs: d.delayMs,
-          why: d.why,
-        };
-      }
       return {
         msg: { type: 'GAME_ACTION', playerId: botId, gameNumber: e.gameNumber, action: d.action },
         delayMs: Math.max(0, Math.round(d.delayMs)),

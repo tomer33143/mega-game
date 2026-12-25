@@ -192,7 +192,7 @@ describe('מבצע רמז: turns', () => {
         .filter(([, v]) => v === 1)
         .map(([id]) => id);
       expect(winners.sort()).toEqual(team === 'red' ? ['a', 'b'] : ['c', 'd']);
-      expect(out.prizePerPlayer).toBeGreaterThan(0);
+      expect(out.split).toBe('side');
     }
   });
 });

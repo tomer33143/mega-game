@@ -1,6 +1,8 @@
 import {
   BOT_RACE_DECIDE_MS,
   MINI_TICK_HZ,
+  gameMinutes,
+  potPerPlayer,
   RACE_COUNTS,
   RACE_GAP_SPEED,
   RACE_GRACE_SECONDS,
@@ -57,7 +59,8 @@ export const raceModule = makeRealtimeModule<RaceWorld, PublicRaceWorld, Private
   readySeconds: RACE_READY_SECONDS,
   overSeconds: RACE_OVER_SECONDS,
   playSeconds: LONGEST,
-  split: 'rank',
+  prizePerPlayer: (world) =>
+    potPerPlayer(RACE_COUNTS.find((c) => c.races === world.races)?.minutes ?? gameMinutes('race')),
   isOver: (world) => world.moment === 'done',
   share: (world) => world.ended / world.races,
   canStart: (world) => world.picked,
@@ -67,7 +70,11 @@ export const raceModule = makeRealtimeModule<RaceWorld, PublicRaceWorld, Private
     if (!RACE_COUNTS.some((c) => c.races === a.races)) throw fail('BAD_COUNT');
     return { ...world, races: a.races!, picked: true };
   },
-  newWorld: (ids, _now, seed) => newRaceWorld(ids, seed),
+  // A duel is one race, picked already.
+  newWorld: (ids, _now, seed, duel) => ({
+    ...newRaceWorld(ids, seed),
+    ...(duel ? { races: 1, picked: true } : {}),
+  }),
   onPlay: (world, at) => startRaceWorld(world, at),
   step: (world, inputs, at, startedAt) => stepRace(world, inputs, at, startedAt),
   prizeScores: (world, ids) =>

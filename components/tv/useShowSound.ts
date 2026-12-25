@@ -29,10 +29,13 @@ export function songOf(
     case 'reveal':
       return ['tension', 1];
     case 'playing':
-      // Only the coin has no music of its own.
-      return e.currentGame === 'coin_flip' ? ['bets', 3] : [null, 0];
+      return [null, 0];
     case 'results':
       return ['party', 2];
+    case 'duel':
+      return ['tension', 2];
+    case 'halftime':
+      return ['party', 1];
     case 'wheel':
       return ['wheel', 2];
     case 'finished':

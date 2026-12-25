@@ -13,7 +13,9 @@ type Choice = NonNullable<PublicEveningState['choice']>;
  * Wheel highlight for a tie: hops between the tied cards, slowing down, and
  * lands on the picked game.
  */
-function useWheelHighlight(choice: Choice): string | null {
+export function useWheelHighlight(
+  choice: Pick<Choice, 'wheelFrom'> & { picked?: string | null; pickedBy: Choice['pickedBy'] },
+): string | null {
   // A string key: the public state object is rebuilt on every TV render.
   const fromKey = choice.pickedBy === 'wheel' && choice.wheelFrom ? choice.wheelFrom.join('|') : '';
   const picked = choice.picked;

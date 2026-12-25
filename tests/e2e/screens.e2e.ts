@@ -27,6 +27,7 @@ import type { EveningState } from '@/lib/evening';
 import { getPlayableGames, type GameId } from '@/lib/evening/games';
 import { hostPause, hostPickGame } from '@/lib/evening/evening';
 import { playEvening, registerBot } from '@/lib/evening/simulate';
+import { simulateFull } from '@/lib/evening/fullSim';
 import { legalActions, type PokerState } from '@/lib/games/poker/engine';
 import { pokerBotMove } from '@/lib/games/poker/bot';
 import type { HostPlayer, HostRoomState } from '@/lib/host';
@@ -137,6 +138,76 @@ interface Shot {
   name: string;
   evening?: EveningState;
   ids: string[];
+  /** Whose phone to show (default: whoever is on turn). */
+  me?: string;
+}
+
+/** Stage 20: every screen of a full evening, by 12 and by 5 players. */
+function fullShots(all: string[]): Shot[] {
+  const found = new Map<string, Shot>();
+  for (const count of [12, 5]) {
+    const ids = all.slice(0, count);
+    const add = (name: string, s: EveningState, me?: string) => {
+      const key = `full:${name}${count === 5 ? ':p5' : ''}`;
+      if (found.has(key)) return;
+      // Nothing moves on by itself while the screen is looked at.
+      const phaseEndsAt = s.phaseEndsAt === null ? null : s.phaseEndsAt + 3_600_000;
+      found.set(key, { name: key, evening: { ...s, phaseEndsAt }, ids, me });
+    };
+    for (let seed = 1; seed <= 14; seed++)
+      simulateFull({
+        players: count,
+        minutes: 180,
+        seed,
+        sleepy: seed % 2 ? 0.12 : 0,
+        onStep: (s) => {
+          const f = s.full!;
+          const c = s.choice;
+          const d = f.duel;
+          if (s.phase === 'choosing' && c && !f.redeal) {
+            if (c.picked && c.rules) {
+              if (f.jokers.length === 0) add('rules', s);
+              if (c.mystery === c.picked) add('rules-mystery', s);
+              if (c.picker?.why === 'leader')
+                add(
+                  'rules-bounty',
+                  s,
+                  ids.find((x) => x !== c.picker!.id),
+                );
+            } else if (c.picked) add(c.wheelFrom ? 'tie' : 'picked', s);
+            else if (c.picker) {
+              add(`pick-${c.picker.why}`, s, c.picker.id);
+              add(
+                'pick-other',
+                s,
+                ids.find((x) => x !== c.picker!.id),
+              );
+            } else if (c.power) add(`power-${c.power.kind}`, s, c.power.id);
+            else if (Object.keys(c.votes).length === 3) {
+              add(c.mystery ? 'cards-mystery' : 'cards', s);
+              if (f.asleep.length) add('cards-asleep', s, f.asleep[0]);
+            }
+          }
+          if (s.phase === 'duel' && d) {
+            const king = d.kind === 'king' ? 'king-' : '';
+            const me = d.step === 'game' ? d.picker! : d.step === 'stakes' ? undefined : d.a;
+            const out = ids.find((x) => x !== d.a && x !== d.b);
+            add(`duel-${king}${d.step}`, s, me ?? out);
+            if (d.step === 'intro') add(`duel-kind-${d.kind}`, s, out);
+          }
+          if (s.phase === 'playing' && d)
+            add(
+              'duel-watch',
+              s,
+              ids.find((x) => x !== d.a && x !== d.b),
+            );
+          if (s.phase === 'results' && f.news.length) add('results', s);
+          if (s.phase === 'halftime') add('halftime', s);
+          if (s.phase === 'finished') add('finished', s);
+        },
+      });
+  }
+  return [...found.values()];
 }
 
 /** A few snapshots of every game, from evenings of 12 players. */
@@ -144,7 +215,6 @@ function snapshots(): Shot[] {
   const ids = Array.from({ length: 12 }, (_, i) => `p${i + 1}`);
   const shots: Shot[] = [{ name: 'lobby', ids }];
   const games: GameId[] = [
-    'coin_flip',
     'poker',
     'blackjack',
     'roulette',
@@ -177,7 +247,7 @@ function snapshots(): Shot[] {
   ];
   games.forEach((game, gi) => {
     const { history } = playEvening(ids, 1, 101 + gi, {
-      config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
+      config: { chooser: 'host', gamePool: [game, 'dummy', 'crash'] },
       vote: () => game,
       bet: () => 50,
     });
@@ -208,7 +278,7 @@ function snapshots(): Shot[] {
     (['blackjack', 'grab', 'liar', 'yaniv', 'queen', 'cheat', 'president'] as GameId[]).forEach(
       (game, gi) => {
         const playing = playEvening(few, 1, 401 + count * 10 + gi, {
-          config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
+          config: { chooser: 'host', gamePool: [game, 'dummy', 'crash'] },
           vote: () => game,
           bet: () => 50,
         }).history.filter((s) => s.phase === 'playing');
@@ -233,7 +303,7 @@ function snapshots(): Shot[] {
   for (const count of [4, 7, 10]) {
     const few = ids.slice(0, count);
     const playing = playEvening(few, 1, 909 + count, {
-      config: { chooser: 'host', gamePool: ['poker', 'coin_flip', 'crash'] },
+      config: { chooser: 'host', gamePool: ['poker', 'dummy', 'crash'] },
       vote: () => 'poker',
       buyIn: () => 200,
     }).history.filter((s) => s.phase === 'playing');
@@ -246,7 +316,7 @@ function snapshots(): Shot[] {
   });
   // Stage 7, "שקרן!": the cups open (a reveal) and a last-die round, with 6 players.
   const liar = playEvening(ids.slice(0, 6), 1, 707, {
-    config: { chooser: 'host', gamePool: ['liar', 'coin_flip', 'crash'] },
+    config: { chooser: 'host', gamePool: ['liar', 'dummy', 'crash'] },
     vote: () => 'liar',
   }).history.filter((s) => s.phase === 'playing');
   const liarAt = (test: (g: { stage?: string; palifico?: unknown }) => boolean) =>
@@ -442,7 +512,7 @@ function snapshots(): Shot[] {
     // Stage 19: some moments need a certain role or luck, so a few games are tried.
     for (let k = 0; !at && k < (game === 'double' || game === 'town' ? 25 : 1); k++)
       at = playEvening(some, 1, 808 + i + k * 100, {
-        config: { chooser: 'host', gamePool: [game, 'coin_flip', 'crash'] },
+        config: { chooser: 'host', gamePool: [game, 'dummy', 'crash'] },
         vote: () => game,
       }).history.find(
         (s) => s.phase === 'playing' && test((s.game ?? {}) as Record<string, unknown>),
@@ -469,7 +539,7 @@ function snapshots(): Shot[] {
   });
   // Poker with one player holding everything: the table waits for the others to buy in again.
   const table = playEvening(ids.slice(0, 4), 1, 404, {
-    config: { chooser: 'host', gamePool: ['poker', 'coin_flip', 'crash'] },
+    config: { chooser: 'host', gamePool: ['poker', 'dummy', 'crash'] },
     vote: () => 'poker',
   }).history.find((s) => s.phase === 'playing' && s.game?.kind === 'poker');
   if (table) {
@@ -499,7 +569,7 @@ function snapshots(): Shot[] {
   }
   // Trivia pictures (stage 5.5): a flag and a country shape on screen, mid-question.
   const geo = playEvening(ids, 1, 303, {
-    config: { chooser: 'host', gamePool: ['trivia_geography', 'coin_flip', 'crash'] },
+    config: { chooser: 'host', gamePool: ['trivia_geography', 'dummy', 'crash'] },
     vote: () => 'trivia_geography',
   }).history;
   for (const kind of ['flag', 'shape']) {
@@ -549,6 +619,7 @@ function snapshots(): Shot[] {
   // Paused at the snapshot's own last moment, so `shiftTimes` moves it with the rest.
   const lastTs = (e: EveningState) => e.economy.ledger[e.economy.ledger.length - 1]?.ts ?? 0;
   if (mid) shots.push({ name: 'paused', evening: hostPause(mid, lastTs(mid)), ids });
+  shots.push(...fullShots(ids));
   return shots;
 }
 
@@ -646,6 +717,19 @@ async function measure() {
         cut,
         footer.getBoundingClientRect().bottom - main.getBoundingClientRect().bottom,
       );
+    // Stage 20: a row or a button that sticks out at the sides is cut by the frame.
+    const frame = inner?.getBoundingClientRect();
+    const side = frame
+      ? Math.max(
+          0,
+          ...[...inner!.querySelectorAll('li, button, h1, h2, h3')]
+            // Rows still flying in are not in their place yet.
+            .filter((e) => !e.getAnimations().some((x) => x.playState === 'running'))
+            .map((e) => e.getBoundingClientRect())
+            .filter((b) => b.width > 0)
+            .map((b) => Math.max(frame.left - b.left, b.right - frame.right)),
+        )
+      : 0;
     // Something drawn in the game area: a canvas with a size, or a good amount of text.
     const stage = inner;
     const canvases = [...(stage?.querySelectorAll('canvas') ?? [])].filter(
@@ -660,6 +744,7 @@ async function measure() {
       mainScroll: main ? main.scrollHeight - main.clientHeight : 0,
       scale,
       cut,
+      side,
     };
   });
 }
@@ -671,7 +756,7 @@ async function openPhone(shot: Shot) {
   const game = shot.evening?.game as { toAct?: number; seats?: Array<{ id: string }> } | null;
   const turn = game?.seats?.[game.toAct ?? -1]?.id;
   // Its own origin would be a second phone; here it shares the TV's storage under its own key.
-  const id = turn ?? shot.evening?.gamePlayers?.[0] ?? shot.ids[0];
+  const id = shot.me ?? turn ?? shot.evening?.gamePlayers?.[0] ?? shot.ids[0];
   const me = room(shot.ids, Date.now()).players.find((x) => x.id === id)!;
   await p.setViewportSize({ width: 375, height: 812 });
   await p.goto(`${BASE}/`);
@@ -766,6 +851,8 @@ describe.runIf(!PHONES)('TV screens never scroll (stage 5.5)', () => {
           expect(r.docScroll, `page scrolls: ${where}`).toBeLessThanOrEqual(1);
           expect(r.mainScroll, `stage overflows: ${where}`).toBeLessThanOrEqual(1);
           expect(r.cut, `content cut below the floor: ${where}`).toBeLessThanOrEqual(2);
+          if (shot.name.startsWith('full:'))
+            expect(r.side, `cut at the side: ${where}`).toBeLessThanOrEqual(6);
         }
       },
       60_000,

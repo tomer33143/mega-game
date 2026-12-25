@@ -73,6 +73,8 @@ import styles from './TvLobby.module.css';
 const SAFE_FRAME_KEY = 'mega_game_tv_safe_v1';
 import { WorldBackdrop } from '@/components/world/WorldBackdrop';
 import { worldOfEvening } from '@/components/world/worlds';
+import type { FullSettings } from '@/lib/evening/full';
+import { FullSetup } from './full/FullSetup';
 import { useEveningHost } from './useEveningHost';
 import { useShowSound } from './useShowSound';
 import { useBotRunner } from './useBotRunner';
@@ -144,6 +146,7 @@ export function TvLobby() {
   const eveningActive = evening.phase !== 'lobby';
   /** Whose profile is open on the TV, "end the evening?", and a line for the host. */
   const [profileId, setProfileId] = useState<string | null>(null);
+  const [askFull, setAskFull] = useState(false);
   const [askEnd, setAskEnd] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
@@ -568,9 +571,9 @@ export function TvLobby() {
       'BET_REQUEST',
       'GAME_CHOICE',
       'WHEEL_SPIN_REQUEST',
-      'COIN_GUESS',
       'AUDIENCE_BET',
       'GAME_VOTE',
+      'EVENING_ACTION',
       'BUY_IN_REQUEST',
       'GAME_ACTION',
       'READY_NEXT',
@@ -799,6 +802,23 @@ export function TvLobby() {
     eveningHost.start(
       room.players.map((p) => p.id),
       0,
+    );
+  };
+
+  /** Stage 20: "ערב שלם". Without bots, the ones in the room leave first. */
+  const handleStartFull = (settings: FullSettings) => {
+    if (!room) return;
+    setAskFull(false);
+    animateStage();
+    const stay = room.players.filter((p) => settings.bots || !p.isBot);
+    if (stay.length !== room.players.length) {
+      const next = { ...room, players: stay };
+      roomRef.current = next;
+      setRoom(next);
+    }
+    eveningHost.startFull(
+      stay.map((p) => p.id),
+      settings,
     );
   };
 
@@ -1084,6 +1104,14 @@ export function TvLobby() {
                           : `צריך עוד ${Math.max(1, room.minPlayers - room.players.length)} כדי להתחיל`}
                       </span>
                       <Button
+                        variant="secondary"
+                        size="xl"
+                        disabled={!canStartGame(room)}
+                        onClick={() => setAskFull(true)}
+                      >
+                        🌙 ערב שלם
+                      </Button>
+                      <Button
                         variant="success"
                         size="xl"
                         disabled={!canStartGame(room)}
@@ -1116,8 +1144,10 @@ export function TvLobby() {
                   joinUrl={fullJoinUrl}
                   onRemoveBot={removeBotNow}
                   onProfile={setProfileId}
+                  onFullEvening={() => setAskFull(true)}
+                  onBench={eveningHost.bench}
                   onAddBot={
-                    room.players.length < room.maxPlayers
+                    room.players.length < room.maxPlayers && evening.full?.bots !== false
                       ? (level) => addBotNow(level, 'TV')
                       : undefined
                   }
@@ -1199,6 +1229,14 @@ export function TvLobby() {
             </Button>
           )}
         </TvDialog>
+      )}
+      {askFull && room && (
+        <FullSetup
+          players={room.players}
+          running={eveningActive}
+          onStart={handleStartFull}
+          onClose={() => setAskFull(false)}
+        />
       )}
       {askEnd && eveningActive && (
         <TvDialog title="לסיים את הערב?" onClose={() => setAskEnd(false)}>

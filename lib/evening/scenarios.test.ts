@@ -1,5 +1,5 @@
 /**
- * Stage 2, M7: end-to-end scenarios over the real coin-flip game (see simulate.ts:
+ * Stage 2, M7: end-to-end scenarios over the dummy ranked game (see simulate.ts:
  * every step is checked for balance).
  */
 import { describe, expect, it } from 'vitest';
@@ -19,7 +19,7 @@ import {
 import { granted, ids, injected, playEvening, refresh, totalChips } from './simulate';
 
 describe('M7: full evenings', () => {
-  it('6 phones, 5 coin-flip games: every chip accounted for, escrow empty at the end', () => {
+  it('6 phones, 5 ranked games: every chip accounted for, escrow empty at the end', () => {
     for (let seed = 1; seed <= 25; seed++) {
       const { final, history } = playEvening(ids(6), 5, seed);
       expect(final.gameNumber).toBe(5);
@@ -93,10 +93,10 @@ describe('M7: scenarios from the plan', () => {
   });
 
   it('full bankruptcy: an all-in loser hits 0, spins the wheel, and is back in the game', () => {
-    // p1 bets the maximum every game and never guesses (0 points, always last).
+    // p1 bets the maximum every game and never scores (always last).
     const { final, history } = playEvening(ids(6), 10, 11, {
       bet: () => 'max', // everyone bets big, so p1 really loses what they put in
-      guess: (id) => (id === 'p1' ? null : Number(id.slice(1)) % 2 ? 'heads' : 'tails'),
+      points: (id) => Number(id.slice(1)) - 1,
     });
     expect(history.some((h) => h.economy.wallets.p1 === 0)).toBe(true);
     expect(history.some((h) => h.phase === 'wheel' && h.wheel.current?.playerId === 'p1')).toBe(
@@ -167,19 +167,18 @@ describe('M7: scenarios from the plan', () => {
     expect(totalChips(s)).toBe(granted(s) + injected(s));
   });
 
-  it('multi-way tie: everyone guesses the same → all tied, every bet comes back', () => {
-    const { history } = playEvening(ids(6), 1, 5, { bet: () => 100, guess: () => 'heads' });
+  it('multi-way tie: everyone has the same points → all tied, every bet comes back', () => {
+    const { history } = playEvening(ids(6), 1, 5, { bet: () => 100, points: () => 1 });
     const r = history.find((h) => h.phase === 'results')!.lastResult!;
     expect(r.ranking).toHaveLength(1);
     for (const id of ids(6)) expect(r.payouts[id]).toBe(100);
   });
 
   it('three-way tie on top among 6 bettors shares the 3 paid places equally', () => {
-    // p1–p3 always right, p4–p6 always wrong → k = 3, top group of 3 shares places 1–3.
+    // p1–p3 above p4–p6 → k = 3, top group of 3 shares places 1–3.
     const { history } = playEvening(ids(6), 1, 6, {
       bet: () => 100,
-      // Over 3 flips one trio scores h, the other 3 − h, so one trio is always on top.
-      guess: (id) => (Number(id.slice(1)) <= 3 ? 'heads' : 'tails'),
+      points: (id) => (Number(id.slice(1)) <= 3 ? 1 : 0),
     });
     const r = history.find((h) => h.phase === 'results')!.lastResult!;
     expect(r.ranking).toHaveLength(2);

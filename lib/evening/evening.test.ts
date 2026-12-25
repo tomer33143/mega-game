@@ -61,12 +61,12 @@ describe('evening start and game vote', () => {
   it('gives every player 1,000 and opens a vote on every available game', () => {
     const s = startEvening(createEvening(), ['a', 'b', 'c'], T0, seeded(1), {
       totalGames: 3,
-      gamePool: ['coin_flip', 'poker'],
+      gamePool: ['dummy', 'poker'],
     });
     expect(s.phase).toBe('choosing');
     expect(s.gameNumber).toBe(1);
     expect(s.economy.wallets).toEqual({ a: 1000, b: 1000, c: 1000 });
-    expect(s.choice?.options).toEqual(['coin_flip', 'poker']);
+    expect(s.choice?.options).toEqual(['dummy', 'poker']);
     expect(s.choice?.disabled).toEqual({});
     expect(s.choice?.picked).toBeNull();
     expect(s.phaseEndsAt).toBe(T0 + 15_000);
@@ -76,48 +76,48 @@ describe('evening start and game vote', () => {
     const rng = seeded(5);
     let s = startEvening(createEvening(), ['a', 'b', 'c'], T0, rng, {
       totalGames: 3,
-      gamePool: ['coin_flip', 'poker'],
+      gamePool: ['dummy', 'poker'],
     });
     s = voteGame(s, 'a', 'poker', T0, rng);
-    s = voteGame(s, 'a', 'coin_flip', T0, rng); // changed my mind
+    s = voteGame(s, 'a', 'dummy', T0, rng); // changed my mind
     s = voteGame(s, 'b', 'poker', T0, rng);
     expect(s.choice?.picked).toBeNull();
     expect(toPublicEvening(s, T0).choice?.options.map((o) => o.votes)).toEqual([1, 1]);
     s = voteGame(s, 'c', 'poker', T0, rng);
     expect(s.choice).toMatchObject({ picked: 'poker', pickedBy: 'vote', wheelFrom: null });
-    expect(() => voteGame(s, 'a', 'coin_flip', T0, rng)).toThrow('ALREADY_PICKED');
+    expect(() => voteGame(s, 'a', 'dummy', T0, rng)).toThrow('ALREADY_PICKED');
   });
 
   it('a tie goes to the wheel between the tied games; no vote → wheel among all', () => {
     const rng = seeded(7);
     let s = startEvening(createEvening(), ['a', 'b', 'c'], T0, rng, {
       totalGames: 3,
-      gamePool: ['coin_flip', 'poker'],
+      gamePool: ['dummy', 'poker'],
     });
     s = voteGame(s, 'a', 'poker', T0, rng);
-    s = voteGame(s, 'b', 'coin_flip', T0, rng);
+    s = voteGame(s, 'b', 'dummy', T0, rng);
     const tied = tick(
       s,
       s.phaseEndsAt!,
       ctx(rng, (id) => id !== 'c'),
     );
     expect(tied.choice?.pickedBy).toBe('wheel');
-    expect(tied.choice?.wheelFrom).toEqual(['coin_flip', 'poker']);
+    expect(tied.choice?.wheelFrom).toEqual(['dummy', 'poker']);
 
     const fresh = startEvening(createEvening(), ['a', 'b'], T0, rng, {
       totalGames: 3,
-      gamePool: ['coin_flip', 'poker'],
+      gamePool: ['dummy', 'poker'],
     });
     const none = tick(fresh, fresh.phaseEndsAt!, ctx(rng));
     expect(none.choice?.pickedBy).toBe('wheel');
-    expect(none.choice?.wheelFrom).toEqual(['coin_flip', 'poker']);
+    expect(none.choice?.wheelFrom).toEqual(['dummy', 'poker']);
   });
 
   it('greys out poker without 2 players with chips, and blocks repeats with 3+ games', () => {
     const rng = seeded(3);
     const solo = startEvening(createEvening(), ['a'], T0, rng, {
       totalGames: 3,
-      gamePool: ['coin_flip', 'poker'],
+      gamePool: ['dummy', 'poker'],
     });
     expect(solo.choice?.disabled.poker).toMatch(/לפחות 2/);
     expect(() => voteGame(solo, 'a', 'poker', T0, rng)).toThrow('GAME_DISABLED');
@@ -125,10 +125,10 @@ describe('evening start and game vote', () => {
     const now = { t: T0 };
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
       totalGames: 3,
-      gamePool: ['coin_flip', 'dummy_pure', 'poker'],
+      gamePool: ['dummy', 'dummy_pure', 'poker'],
     });
-    s = voteGame(s, 'a', 'coin_flip', now.t, rng);
-    s = voteGame(s, 'b', 'coin_flip', now.t, rng);
+    s = voteGame(s, 'a', 'dummy', now.t, rng);
+    s = voteGame(s, 'b', 'dummy', now.t, rng);
     s = advanceUntil(s, 'betting', now, rng);
     s = placeBet(s, 'a', 100, true, now.t);
     s = placeBet(s, 'b', 100, true, now.t);
@@ -136,19 +136,19 @@ describe('evening start and game vote', () => {
     s = finishGame({ ...s, game: null }, [['a'], ['b']], now.t);
     s = advanceUntil(s, 'choosing', now, rng);
     // Stage 6.5: no repeat block, the same game can be picked twice in a row.
-    expect(s.lastPlayed).toBe('coin_flip');
-    expect(s.choice?.disabled.coin_flip).toBeUndefined();
-    s = voteGame(s, 'a', 'coin_flip', now.t, rng);
-    s = voteGame(s, 'b', 'coin_flip', now.t, rng);
+    expect(s.lastPlayed).toBe('dummy');
+    expect(s.choice?.disabled.dummy).toBeUndefined();
+    s = voteGame(s, 'a', 'dummy', now.t, rng);
+    s = voteGame(s, 'b', 'dummy', now.t, rng);
     s = advanceUntil(s, 'betting', now, rng);
-    expect(s.currentGame).toBe('coin_flip');
+    expect(s.currentGame).toBe('dummy');
   });
 
   it('the picker counts only connected players (stage 6.5)', () => {
     const rng = seeded(11);
     let s = startEvening(createEvening(), ['a', 'b', 'c', 'd'], T0, rng, {
       totalGames: 3,
-      gamePool: ['coin_flip', 'clue', 'poker'],
+      gamePool: ['dummy', 'clue', 'poker'],
       chooser: 'host',
       waitForPlayers: true,
     });
@@ -177,7 +177,7 @@ describe('betting phase', () => {
   function bettingState(rng: Rng, totalGames = 3) {
     const now = { t: T0 };
     let s = startEvening(createEvening(), ['a', 'b', 'c'], T0, rng, {
-      gamePool: ['coin_flip'],
+      gamePool: ['dummy'],
       totalGames,
     });
     s = advanceUntil(s, 'betting', now, rng);
@@ -282,7 +282,7 @@ describe('bankrupt wheel rules', () => {
     const rng = seeded(23);
     const now = { t: T0 };
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
-      gamePool: ['coin_flip'],
+      gamePool: ['dummy'],
       totalGames: 10,
     });
     // Force 'a' to bankruptcy over a few all-in games.
@@ -311,7 +311,7 @@ describe('bankrupt wheel rules', () => {
   it('auto-spins when the player does not pull in time', () => {
     const rng = seeded(29);
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
-      gamePool: ['coin_flip'],
+      gamePool: ['dummy'],
       totalGames: 3,
     });
     s = {
@@ -333,7 +333,7 @@ describe('bankrupt wheel rules', () => {
   it('keeps the pull strength (clamped, cosmetic) and leaves time for the spin animation', () => {
     const rng = seeded(31);
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
-      gamePool: ['coin_flip'],
+      gamePool: ['dummy'],
       totalGames: 3,
     });
     s = {
@@ -365,7 +365,7 @@ describe('M2 acceptance: a full evening with a random-ranking dummy game', () =>
       const now = { t: T0 };
       const ids = Array.from({ length: 2 + (seed % 9) }, (_, i) => `p${i}`);
       const totalGames = 3 + (seed % 4);
-      let s = startEvening(createEvening(), ids, T0, rng, { gamePool: ['coin_flip'], totalGames });
+      let s = startEvening(createEvening(), ids, T0, rng, { gamePool: ['dummy'], totalGames });
       let injected = 0;
       let games = 0;
 
@@ -422,11 +422,11 @@ describe('M2 acceptance: a full evening with a random-ranking dummy game', () =>
   it('catchUp moves a restored state past stale deadlines', () => {
     const rng = seeded(31);
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
-      gamePool: ['coin_flip'],
+      gamePool: ['dummy'],
       totalGames: 2,
     });
-    s = voteGame(s, 'a', 'coin_flip', T0, rng);
-    s = voteGame(s, 'b', 'coin_flip', T0, rng);
+    s = voteGame(s, 'a', 'dummy', T0, rng);
+    s = voteGame(s, 'b', 'dummy', T0, rng);
     const late = T0 + 10 * 60_000;
     s = catchUp(refresh(s), late, ctx(rng));
     // The stale "picked" hold expires; betting then opens with a full fresh timer.
@@ -451,15 +451,15 @@ describe('no game limit, no timer between games (waitForPlayers)', () => {
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
       totalGames: 0,
       waitForPlayers: true,
-      gamePool: ['coin_flip'],
+      gamePool: ['dummy'],
     });
     expect(s.phase).toBe('choosing');
     expect(s.phaseEndsAt).toBeNull();
     // An hour later, still waiting for the vote.
     expect(tick(s, T0 + 3_600_000, ctx(rng)).phase).toBe('choosing');
     for (let game = 1; game <= 12; game++) {
-      s = voteGame(s, 'a', 'coin_flip', now.t, rng);
-      s = voteGame(s, 'b', 'coin_flip', now.t, rng);
+      s = voteGame(s, 'a', 'dummy', now.t, rng);
+      s = voteGame(s, 'b', 'dummy', now.t, rng);
       s = play(s, now, rng);
       expect(s.phase).toBe('results');
       expect(s.phaseEndsAt).toBeNull();
@@ -480,16 +480,16 @@ describe('no game limit, no timer between games (waitForPlayers)', () => {
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
       totalGames: 0,
       waitForPlayers: true,
-      gamePool: ['coin_flip'],
+      gamePool: ['dummy'],
     });
-    s = voteGame(s, 'a', 'coin_flip', now.t, rng);
+    s = voteGame(s, 'a', 'dummy', now.t, rng);
     // b dropped: the next tick counts the vote.
     s = tick(
       s,
       now.t,
       ctx(rng, (id) => id === 'a'),
     );
-    expect(s.choice?.picked).toBe('coin_flip');
+    expect(s.choice?.picked).toBe('dummy');
     s = play(s, now, rng);
     s = hostAdvance(s, now.t, rng);
     expect(s.phase).not.toBe('results');
@@ -501,7 +501,7 @@ describe('no game limit, no timer between games (waitForPlayers)', () => {
     let s = startEvening(createEvening(), ['a', 'b'], T0, rng, {
       totalGames: 0,
       waitForPlayers: true,
-      gamePool: ['coin_flip'],
+      gamePool: ['dummy'],
     });
     // Marked while the vote of game 1 is open: game 1 is the last.
     s = toggleFinalGame(s);
@@ -511,8 +511,8 @@ describe('no game limit, no timer between games (waitForPlayers)', () => {
     s = toggleFinalGame(s);
     expect(s.finalAt).toBeNull();
     s = toggleFinalGame(s);
-    s = voteGame(s, 'a', 'coin_flip', now.t, rng);
-    s = voteGame(s, 'b', 'coin_flip', now.t, rng);
+    s = voteGame(s, 'a', 'dummy', now.t, rng);
+    s = voteGame(s, 'b', 'dummy', now.t, rng);
     s = play(s, now, rng);
     s = readyNext(s, 'a', now.t, rng);
     s = readyNext(s, 'b', now.t, rng);

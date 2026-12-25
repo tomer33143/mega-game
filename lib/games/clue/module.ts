@@ -2,7 +2,6 @@ import {
   CLUE_BOARD_TURN_SECONDS,
   CLUE_CAPTAIN_SWAP_SECONDS,
   CLUE_OVER_SECONDS,
-  CLUE_PRIZE_PER_PLAYER,
   CLUE_RECENT_WORDS,
   CLUE_VOTE_SECONDS,
 } from '@/lib/economy/config';
@@ -601,7 +600,7 @@ export const clueModule: GameModule<ClueState, PublicClueState, PrivateClueState
       scores: Object.fromEntries(
         inGame.map((id) => [id, s.winner && s.teams[id] === s.winner ? 1 : 0]),
       ),
-      prizePerPlayer: CLUE_PRIZE_PER_PLAYER,
+      split: 'side',
       stats: Object.fromEntries(
         inGame.map((id) => [
           id,

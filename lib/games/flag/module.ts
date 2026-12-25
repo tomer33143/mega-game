@@ -74,6 +74,7 @@ export function flagHint(w: FlagWorld, id: string, at: number) {
 
 export const flagModule = makeRealtimeModule<FlagWorld, PublicFlagWorld, PrivateFlagState>({
   id: 'capture_flag',
+  teams: true,
   minPlayers: FLAG_MIN_PLAYERS,
   maxPlayers: FLAG_MAX_PLAYERS,
   readySeconds: FLAG_READY_SECONDS,

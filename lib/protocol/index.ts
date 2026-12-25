@@ -1,3 +1,5 @@
+import type { FullAction } from '@/lib/evening/full';
+import type { PublicFull } from './full';
 import type { RemoteControlMessage } from './remote';
 
 export const PROTOCOL_VERSION = 1 as const;
@@ -170,6 +172,8 @@ export type EveningPhaseName =
   | 'playing'
   | 'results'
   | 'wheel'
+  | 'duel'
+  | 'halftime'
   | 'finished';
 
 export interface PublicGameInfo {
@@ -189,6 +193,8 @@ export interface PublicGameOption extends PublicGameInfo {
   disabled: string | null;
   /** Live vote count. */
   votes: number;
+  /** Stage 20, a card of the full evening. Null minutes and pot = the closed card. */
+  card?: { minutes: number | null; pot: number | null; mystery: boolean };
 }
 
 /** Public view of the running game, by game (`kind` = GameId). */
@@ -197,23 +203,11 @@ export interface PublicGameView {
   view: unknown;
 }
 
-/** Public view of a running coin-flip game (M4). Guesses stay secret until the reveal. */
-export interface PublicCoinFlipState {
-  flip: number;
-  totalFlips: number;
-  stage: 'guessing' | 'flipping' | 'reveal' | 'done';
-  remainingMs: number | null;
-  stageDurationMs: number | null;
-  /** Who already guessed this flip (not what). */
-  guessed: string[];
-  /** Everyone's guess for this flip — only once the coin has landed. */
-  guesses: Record<string, 'heads' | 'tails'> | null;
-  /** This flip's result — only once the coin has landed. */
-  result: 'heads' | 'tails' | null;
-  /** Results of all landed flips. */
-  results: Array<'heads' | 'tails'>;
-  correct: string[];
-  scores: Record<string, number>;
+export interface PublicTableWallet {
+  start: number;
+  stake: number;
+  cap: number;
+  capped: boolean;
 }
 
 export interface PublicEveningState {
@@ -245,6 +239,11 @@ export interface PublicEveningState {
   currentGame: PublicGameInfo | null;
   /** Stage 9: who is in the running game (an asleep phone at the start only watches). */
   gamePlayers?: string[] | null;
+  /**
+   * Stage 20, house games: everyone's table wallet. `stake` is what they may still bet (the
+   * most they can lose), `cap` the most the game can win them, `capped` = reached it.
+   */
+  tables: Record<string, PublicTableWallet> | null;
   /** The vote on the next game (stage 3). */
   choice: {
     /** Stage 4: 'host' = the host picks on the TV, phones wait. */
@@ -253,12 +252,20 @@ export interface PublicEveningState {
     /** playerId → gameId (votes are public: everyone sees who leads). */
     votes: Record<string, string>;
     picked: string | null;
-    pickedBy: 'vote' | 'wheel' | 'host' | null;
+    pickedBy: 'vote' | 'wheel' | 'host' | 'player' | null;
     /** The games the wheel chose between (a tie, or nobody voted). */
     wheelFrom: string[] | null;
     /** Stage 7.5: the picked game's rules are on the TV until the host starts it. */
     rules?: boolean;
+    /** Stage 20: the last place's power in this vote; a veto (`open`) comes before it. */
+    power?: { id: string; kind: 'double' | 'veto'; open: boolean } | null;
+    /** Stage 20: no vote, this player picks from `options`. */
+    picker?: { id: string; why: 'leader' | 'power' | 'crown' } | null;
+    /** Stage 20: "עוד פעם!", the last game again. */
+    again?: boolean;
   } | null;
+  /** Stage 20: the full evening, when one is on. */
+  full?: PublicFull | null;
   /** Pure gambling game seating (buy-in phase and while it runs). */
   table: {
     tableId: string;
@@ -295,6 +302,8 @@ export interface PublicEveningState {
     mode: 'ranked' | 'pure' | 'house' | 'prize';
     /** Prize games: points per player. */
     scores: Record<string, number> | null;
+    /** Stage 20: what came on top of the pot (already inside `payouts`). */
+    bonuses: Record<string, { moment?: number; joker?: number; bounty?: number }> | null;
     /** M6: near misses, audience bets and duels of this game. */
     extras: PublicExtrasResult | null;
   } | null;
@@ -312,9 +321,7 @@ export interface PublicEveningState {
     prizes: number[];
     chances: number[];
   } | null;
-  /** Running coin-flip game, while phase is 'playing'. */
-  coinFlip: PublicCoinFlipState | null;
-  /** Running game on the common interface (coin flip, poker...), while phase is 'playing'. */
+  /** Running game on the common interface (poker, trivia...), while phase is 'playing'. */
   game: PublicGameView | null;
 }
 
@@ -422,6 +429,16 @@ export interface GameVoteMessage {
   gameId: string;
 }
 
+/** Player → host: everything else of a full evening (stage 20): "אני כאן", a veto, a joker… */
+export interface EveningActionMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'EVENING_ACTION';
+  playerId: string;
+  token: string;
+  gameNumber: number;
+  action: FullAction;
+}
+
 /** Player → host: buy-in slider (confirm=false) or lock (confirm=true) for a pure game. */
 export interface BuyInRequestMessage {
   v: typeof PROTOCOL_VERSION;
@@ -510,16 +527,6 @@ export interface GameChoiceMessage {
   gameId: string;
 }
 
-/** Player → host: secret heads/tails guess for the current flip. */
-export interface CoinGuessMessage {
-  v: typeof PROTOCOL_VERSION;
-  type: 'COIN_GUESS';
-  playerId: string;
-  token: string;
-  flip: number;
-  side: 'heads' | 'tails';
-}
-
 /** Player → host: challenge another player to a duel on the coming game (betting phase). */
 export interface ChallengeSendMessage {
   v: typeof PROTOCOL_VERSION;
@@ -578,11 +585,11 @@ export type ProtocolMessage =
   | BetAckMessage
   | GameChoiceMessage
   | WheelSpinRequestMessage
-  | CoinGuessMessage
   | ChallengeSendMessage
   | ChallengeRespondMessage
   | AudienceBetMessage
   | GameVoteMessage
+  | EveningActionMessage
   | BuyInRequestMessage
   | GameActionMessage
   | ProfileUpdateMessage
@@ -608,11 +615,11 @@ export type ActionChannelMessage =
   | BetRequestMessage
   | GameChoiceMessage
   | WheelSpinRequestMessage
-  | CoinGuessMessage
   | ChallengeSendMessage
   | ChallengeRespondMessage
   | AudienceBetMessage
   | GameVoteMessage
+  | EveningActionMessage
   | BuyInRequestMessage
   | GameActionMessage
   | ProfileUpdateMessage
@@ -686,3 +693,4 @@ export * from './town';
 export * from './sketch';
 export * from './remote';
 export * from './aim';
+export * from './full';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkBalance, TRIVIA_LEVELS, TRIVIA_PRIZE_PER_PLAYER, triviaMinted } from '@/lib/economy';
+import { gamePot } from '@/lib/evening/prize';
+import { checkBalance, TRIVIA_LEVELS, triviaMinted } from '@/lib/economy';
 import { createEvening, hostPickGame, startEvening, tick } from '@/lib/evening';
 import { playEvening, refresh, seeded } from '@/lib/evening/simulate';
 import DIFFICULTY from '@/scripts/difficulty-5.5.json';
@@ -313,7 +314,7 @@ describe('trivia in the evening', () => {
     const rng = seeded(8);
     let s = startEvening(createEvening(), ['a', 'b', 'c', 'd', 'e', 'f'], T0, rng, {
       chooser: 'host',
-      gamePool: ['coin_flip', 'trivia'],
+      gamePool: ['dummy', 'trivia'],
     });
     // Player f lost everything earlier.
     s = { ...s, economy: { ...s.economy, wallets: { ...s.economy.wallets } } };
@@ -322,14 +323,13 @@ describe('trivia in the evening', () => {
     expect(s.phase).toBe('playing');
     expect((s.game as TriviaState).playerIds).toHaveLength(6);
     const { final } = playEvening(['a', 'b', 'c', 'd', 'e', 'f'], 1, 8, {
-      config: { chooser: 'host', gamePool: ['trivia', 'coin_flip'] },
+      config: { chooser: 'host', gamePool: ['trivia', 'dummy'] },
       vote: () => 'trivia',
     });
     const r = final.lastResult!;
     expect(r.mode).toBe('prize');
     const total = Object.values(r.payouts).reduce((a, b) => a + b, 0);
-    const anyPoints = Object.values(r.scores!).some((v) => v > 0);
-    expect(total).toBe(anyPoints ? TRIVIA_PRIZE_PER_PLAYER * 6 : 0);
+    expect(total).toBe(gamePot('trivia', 6));
     expect(triviaMinted(final.economy)).toBe(total);
     expect(checkBalance(final.economy).ok).toBe(true);
     // Shares follow the scores.
@@ -341,7 +341,7 @@ describe('trivia in the evening', () => {
   it('full evenings mixing trivia and casino stay balanced, also with a refresh every step', () => {
     for (let seed = 1; seed <= 6; seed++) {
       const { final } = playEvening(['a', 'b', 'c', 'd'], 4, seed, {
-        config: { chooser: 'host', gamePool: ['coin_flip', 'trivia', 'dummy_house'] },
+        config: { chooser: 'host', gamePool: ['dummy', 'trivia', 'dummy_house'] },
         refreshEveryStep: seed % 2 === 0,
       });
       expect(final.phase).toBe('finished');
