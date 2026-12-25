@@ -42,6 +42,5 @@ export const colourCueModule = makeAimModule({
     typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw < COLS * ROWS ? raw : null,
   distance: cellDistance,
   bands: COLOUR_BANDS,
-  tooEasy: () => false,
-  clueScore: (hits, guessers) => cueScore(hits, guessers),
+  clueScore: cueScore,
 });

@@ -50,6 +50,15 @@
   height: 34px;
   margin: 0;
 }
+/* Over an upright drawing board (drawn sideways): in its top line, turned with it. */
+@media (orientation: portrait) {
+  .toggle[data-floating] {
+    top: 24%;
+    right: 0;
+    left: auto;
+    transform: rotate(90deg);
+  }
+}
 
 .panel {
   position: fixed;

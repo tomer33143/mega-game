@@ -239,7 +239,8 @@ function takeOut(w: PongWorld, ids: string[], at: number) {
     // Whoever is more to the right on the screen goes right.
     if (Math.cos(mids[0]) < Math.cos(mids[1])) ring.reverse();
     w.layout = { shape: 'square', ring, rot: 0 };
-    for (const id of ring) Object.assign(w.players[id], { lives: PONG_LIVES, u: 0 });
+    // With the hearts they have left (asked for): surviving well is worth something.
+    for (const id of ring) w.players[id].u = 0;
     go(w, 'final', at, PONG_FINAL_SECONDS);
     return;
   }

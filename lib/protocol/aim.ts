@@ -31,9 +31,8 @@ export interface PublicAimState {
     target: number | null;
     /** This turn's points per player (the giver too), only at step 2. */
     points: Record<string, number> | null;
-    /** At step 2: how many understood, and whether the clue was too easy. */
+    /** At step 2: how many understood. */
     hits: number | null;
-    tooEasy: boolean;
   } | null;
   /** Without this turn's points until step 2. */
   scores: Record<string, number>;

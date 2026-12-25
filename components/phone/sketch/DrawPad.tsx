@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { fsSupported, goFullscreen, useLandscape } from '@/components/minigames/fullscreen';
+import { fillScreen, fsSupported, useLandscape } from '@/components/minigames/fullscreen';
 import { usePhoneLink } from '@/components/minigames/usePhoneLink';
 import { SketchPainter } from '@/components/sketch/painter';
 import { useHostClock } from '@/components/ui/useHostClock';
@@ -30,6 +30,9 @@ const STEP = 5;
  * (or every 100 ms through the room). The TV confirms every bundle: with no word from it
  * for a while the whole drawing is sent again, so what is here and what is there are the
  * same in the end.
+ *
+ * It never needs the phone to rotate: on an upright screen the whole layer is drawn turned a
+ * quarter (`turned`), and the finger is turned back in `place`.
  */
 export function DrawPad({
   view,
@@ -46,7 +49,7 @@ export function DrawPad({
   const drawing = stage === 'draw';
   const now = useHostClock(view.now, true, 200);
   const left = view.endsAt ? Math.max(0, Math.ceil((view.endsAt - now) / 1000)) : 0;
-  const landscape = useLandscape();
+  const turned = !useLandscape();
   const [colour, setColour] = useState(0);
   const [width, setWidth] = useState(1);
   const [erasing, setErasing] = useState(false);
@@ -64,7 +67,17 @@ export function DrawPad({
     painter.current ??= new SketchPainter(g);
     painter.current.sync(board.current);
   }, []);
-  useEffect(paint, [paint]);
+  useEffect(() => {
+    paint();
+    // The phone took the picture's memory back (it may, on a big change of the screen).
+    const again = () => {
+      painter.current = null;
+      paint();
+    };
+    const c = canvas.current;
+    c?.addEventListener('contextrestored', again);
+    return () => c?.removeEventListener('contextrestored', again);
+  }, [paint]);
 
   // --- to the TV ------------------------------------------------------------------------
   const out = useRef<{ ops: SketchOp[]; n: number; ack: number; ackAt: number; sentAt: number }>({
@@ -150,13 +163,36 @@ export function DrawPad({
   const place = (e: { clientX: number; clientY: number }): [number, number] => {
     const r = canvas.current!.getBoundingClientRect();
     const clamp = (v: number, max: number) => Math.round(Math.max(0, Math.min(1, v)) * max);
-    return [
-      clamp((e.clientX - r.left) / r.width, BOARD_W),
-      clamp((e.clientY - r.top) / r.height, BOARD_H),
-    ];
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    // Turned clockwise: down the screen is along the board, and right is up.
+    return turned
+      ? [clamp(y, BOARD_W), clamp(1 - x, BOARD_H)]
+      : [clamp(x, BOARD_W), clamp(y, BOARD_H)];
   };
+  const lift = useCallback(() => {
+    if (!pen.current) return;
+    pen.current = null;
+    say(['e']);
+    flush();
+  }, [say, flush]);
+  // A finger can vanish without a word when the screen turns or changes size.
+  useEffect(() => {
+    lift();
+    document.addEventListener('fullscreenchange', lift);
+    document.addEventListener('visibilitychange', lift);
+    return () => {
+      document.removeEventListener('fullscreenchange', lift);
+      document.removeEventListener('visibilitychange', lift);
+    };
+  }, [lift, turned]);
   const down = (e: React.PointerEvent) => {
-    if (!drawing || pen.current) return;
+    if (!drawing) return;
+    if (pen.current) {
+      // A second finger is ignored. A first finger means that the old one is long gone.
+      if (!e.isPrimary) return;
+      lift();
+    }
     try {
       (e.target as Element).setPointerCapture(e.pointerId);
     } catch {
@@ -181,10 +217,7 @@ export function DrawPad({
     if (pts.length) say(['p', ...pts]);
   };
   const up = (e: React.PointerEvent) => {
-    if (pen.current?.id !== e.pointerId) return;
-    pen.current = null;
-    say(['e']);
-    flush();
+    if (pen.current?.id === e.pointerId) lift();
   };
   const tool = (op: SketchOp) => {
     vibrate(12);
@@ -195,11 +228,6 @@ export function DrawPad({
   // --- the screen -----------------------------------------------------------------------
   useEffect(
     () => () => {
-      try {
-        screen.orientation?.unlock?.();
-      } catch {
-        // Was not locked.
-      }
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     },
     [],
@@ -215,13 +243,18 @@ export function DrawPad({
     return () => el?.removeEventListener('touchmove', stop);
   }, []);
   const start = () => {
-    if (fsSupported() && window.matchMedia('(pointer: coarse)').matches) void goFullscreen();
+    if (fsSupported() && window.matchMedia('(pointer: coarse)').matches) void fillScreen();
     triggerSuccessHaptic();
     onAction({ type: 'start', turn });
   };
 
   return createPortal(
-    <div ref={layer} className={styles.pad} data-stage={stage}>
+    <div
+      ref={layer}
+      className={styles.pad}
+      data-stage={stage}
+      data-turned={turned ? '' : undefined}
+    >
       <header className={styles.top}>
         <span className={styles.got}>
           ✔ {view.got.length}/{view.playerIds.length - 1}
@@ -256,10 +289,11 @@ export function DrawPad({
           onPointerMove={move}
           onPointerUp={up}
           onPointerCancel={up}
+          onLostPointerCapture={up}
         />
         {!drawing && (
           <div className={styles.begin}>
-            <small>המילה שלך</small>
+            <small>{turned ? '📱 מחזיקים את הטלפון לרוחב. המילה שלך:' : 'המילה שלך'}</small>
             <b>{me.word}</b>
             <button type="button" className={styles.go} onClick={start}>
               מתחילים לצייר
@@ -315,20 +349,6 @@ export function DrawPad({
           <span>🗑️</span>נקה הכל
         </button>
       </div>
-      {!landscape && (
-        <div className={styles.rotate}>
-          <span>📱</span>
-          <b>סובב/י את הטלפון</b>
-          <p>
-            המילה שלך: <strong>{me.word}</strong>
-          </p>
-          {fsSupported() && (
-            <button type="button" className={styles.go} onClick={() => void goFullscreen()}>
-              לסובב בשבילי
-            </button>
-          )}
-        </div>
-      )}
     </div>,
     document.body,
   );

@@ -691,7 +691,7 @@ export const AIM_TABLE_SECONDS = 7;
 export const AIM_OVER_SECONDS = 12;
 /** A guess of this many points or more counts as a hit for the clue giver. */
 export const AIM_HIT_POINTS = 7;
-/** The most a clue giver gets in a turn. */
+/** רמז הצבע: the clue giver's points when everyone understood. */
 export const AIM_CLUE_POINTS = 15;
 /** אורך גל, the distance on a scale of 0–100 → points. */
 export const WAVE_BANDS = [
@@ -703,11 +703,8 @@ export const WAVE_BANDS = [
 /** The target never sits right at an end. */
 export const WAVE_TARGET_MIN = 8;
 export const WAVE_TARGET_MAX = 92;
-/**
- * אורך גל: a clue everyone gets is too easy and pays 0. 'hit' (strict): everyone got
- * AIM_HIT_POINTS or more. 'bullseye' (soft): only when everyone got the full points.
- */
-export const WAVE_TOO_EASY: 'hit' | 'bullseye' = 'hit';
+/** אורך גל: the clue giver gets the guessers' average times this (15 when all are spot on). */
+export const WAVE_CLUE_FACTOR = 1.5;
 /** רמז הצבע, squares away (the larger of columns and rows) → points. */
 export const COLOUR_BANDS = [
   { within: 0, points: 10 },

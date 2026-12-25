@@ -399,19 +399,17 @@ export const Art = {
       );
     };
   },
-  understood(all: boolean) {
-    return function UnderstoodArt() {
-      return (
-        <div className={`${styles.artCenter} ${styles.liftArt}`}>
-          <span className={styles.suspects}>
-            <i>🦊</i>
-            <i>🐼</i>
-            <i data-hit={all ? undefined : ''}>🦁</i>
-          </span>
-          <span className={styles.caption}>{all ? 'כולם הבינו = הכי טוב' : 'כולם חוץ מאחד'}</span>
-        </div>
-      );
-    };
+  understood() {
+    return (
+      <div className={`${styles.artCenter} ${styles.liftArt}`}>
+        <span className={styles.suspects}>
+          <i>🦊</i>
+          <i>🐼</i>
+          <i>🦁</i>
+        </span>
+        <span className={styles.caption}>כולם הבינו = הכי טוב</span>
+      </div>
+    );
   },
   colourCell() {
     return (

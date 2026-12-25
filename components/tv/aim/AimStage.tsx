@@ -14,7 +14,7 @@ type ById = Map<string, PublicPlayer>;
 
 /** The one line that tells the two games apart, all through the clue giver's turn. */
 const GOAL = {
-  wavelength: 'רמז טוב: שכולם חוץ מאחד יבינו',
+  wavelength: 'רמז טוב: שכולם יכוונו הכי קרוב',
   colour_cue: 'רמז טוב: שכולם יבינו',
 };
 
@@ -193,9 +193,7 @@ export function AimStage({
             )}
             <small>
               {reveal?.points
-                ? reveal.tooEasy
-                  ? '😅 כולם הבינו. קל מדי, אין נקודות על הרמז'
-                  : `הבינו ${reveal.hits} מתוך ${marks.length} · ${giver?.name ?? ''} מקבל/ת ${reveal.points[view.giver] ?? 0}`
+                ? `הבינו ${reveal.hits} מתוך ${marks.length} · ${giver?.name ?? ''} מקבל/ת ${reveal.points[view.giver] ?? 0}`
                 : stage === 'guess'
                   ? `נעלו ${locked} מתוך ${view.guessers.length}`
                   : reveal

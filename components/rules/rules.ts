@@ -597,9 +597,9 @@ export const GAME_RULES: Readonly<Record<GameId, RuleSheet>> = {
         art: Art.scaleGuesses,
       },
       {
-        title: 'לא קל מדי!',
-        text: 'נותן/ת הרמז מקבל/ת הכי הרבה כשכולם חוץ מאחד הבינו. כולם הבינו או אף אחד? אפס.',
-        art: Art.understood(false),
+        title: 'רמז מדויק שווה הרבה',
+        text: 'נותן/ת הרמז מקבל/ת את ממוצע הנקודות של המנחשים כפול 1.5. כולם פגעו בול? 15 נקודות.',
+        art: Art.understood,
       },
     ],
     phone: 'בתורך: רואים את המקום וכותבים רמז. בשאר התורות: גוררים ונועלים.',
@@ -626,7 +626,7 @@ export const GAME_RULES: Readonly<Record<GameId, RuleSheet>> = {
       {
         title: 'שכולם יבינו',
         text: 'כאן הפוך מאורך גל: ככל שיותר אנשים הבינו, נותן/ת הרמז מקבל/ת יותר.',
-        art: Art.understood(true),
+        art: Art.understood,
       },
     ],
     phone: 'בתורך: רואים את הגוון וכותבים רמז. בשאר התורות: אות, מספר, נועלים.',
@@ -691,7 +691,7 @@ export const GAME_RULES: Readonly<Record<GameId, RuleSheet>> = {
       },
       {
         title: '3 החמצות וחוץ',
-        text: 'מי שיצא/ה, הזירה נסגרת סביב מי שנשאר. שני האחרונים עוברים לגמר בריבוע, עם 3 לבבות חדשים.',
+        text: 'מי שיצא/ה, הזירה נסגרת סביב מי שנשאר. שני האחרונים עוברים לגמר בריבוע, עם הלבבות שנשארו להם.',
         art: Art.pongFinal,
       },
     ],

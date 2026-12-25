@@ -3,11 +3,11 @@ import { randomInt } from '@/lib/random';
 import { drawUnused } from '../impostor/bank';
 import { SPECTRA } from './bank';
 import { makeAimModule } from './round';
-import { clueScore, waveTooEasy } from './score';
+import { clueScore } from './score';
 
 /**
  * Stage 15, "אורך גל": a scale between two ends, a hidden place on it (0–100, never shown
- * as a number), one clue. Best when everyone understands but one.
+ * as a number), one clue. The better they all aim, the more the clue is worth.
  */
 export const wavelengthModule = makeAimModule({
   id: 'wavelength',
@@ -25,6 +25,5 @@ export const wavelengthModule = makeAimModule({
       : null,
   distance: (guess, target) => Math.abs(guess - target),
   bands: WAVE_BANDS,
-  tooEasy: waveTooEasy,
   clueScore,
 });

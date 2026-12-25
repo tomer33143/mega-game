@@ -26,7 +26,7 @@ import {
   ROWS,
 } from './colour';
 import { AimError, AimState, cleanClue } from './round';
-import { autoRounds, clueScore, cueScore, guessScore, waveTooEasy } from './score';
+import { autoRounds, clueScore, cueScore, guessScore } from './score';
 import { wavelengthModule } from './wavelength';
 import { COLOUR_BANDS, WAVE_BANDS } from '@/lib/economy/config';
 
@@ -50,30 +50,23 @@ describe('points', () => {
       10, 7, 4, 2, 0, 0,
     ]);
   });
-  it('the clue: nobody 0, everybody 0, best at all but one', () => {
-    for (let n = 2; n <= 11; n++) {
-      const all = Array.from({ length: n + 1 }, (_, hits) => clueScore(hits, n));
-      expect(all[0]).toBe(0);
-      expect(all[n]).toBe(0);
-      expect(all[n - 1]).toBe(15);
-      for (let h = 1; h < n; h++) expect(all[h]).toBeGreaterThan(all[h - 1]);
-    }
-    expect(clueScore(1, 1)).toBe(0);
-    expect(clueScore(0, 0)).toBe(0);
-  });
-  it('too easy means everyone hit', () => {
-    expect(waveTooEasy([10, 7, 7])).toBe(true);
-    expect(waveTooEasy([10, 7, 4])).toBe(false);
-    expect(waveTooEasy([])).toBe(false);
+  it('אורך גל, the clue: the average of the guesses times 1.5', () => {
+    expect(clueScore([10, 10, 10])).toBe(15);
+    expect(clueScore([10, 7, 4, 2])).toBe(9);
+    expect(clueScore([7])).toBe(11);
+    expect(clueScore([0, 0])).toBe(0);
+    expect(clueScore([])).toBe(0);
   });
   it('the colour clue only grows, up to 15 for everyone', () => {
     for (let n = 1; n <= 11; n++) {
-      const all = Array.from({ length: n + 1 }, (_, h) => cueScore(h, n));
+      const all = Array.from({ length: n + 1 }, (_, h) =>
+        cueScore(Array.from({ length: n }, (_, i) => (i < h ? 7 : 4))),
+      );
       expect(all[0]).toBe(0);
       expect(all[n]).toBe(15);
       expect([...all].sort((a, b) => a - b)).toEqual(all);
     }
-    expect(cueScore(0, 0)).toBe(0);
+    expect(cueScore([])).toBe(0);
   });
   it('rounds by the number of players', () => {
     expect([4, 5, 6, 7, 8, 9, 10, 12].map(autoRounds)).toEqual([3, 2, 2, 1, 1, 1, 1, 1]);
@@ -237,8 +230,7 @@ describe.each(GAMES)('a turn of %s', (id, mod) => {
     g.wait(2);
     const done = g.view().reveal!;
     expect(done.points![others[0]]).toBe(10);
-    expect(done.points![giver]).toBe(id === 'wavelength' ? 0 : 15);
-    expect(done.tooEasy).toBe(id === 'wavelength');
+    expect(done.points![giver]).toBe(15);
     expect(g.view().scores[others[0]]).toBe(10);
     g.act(HOST_ID, { type: 'next' });
     expect(g.s).toMatchObject({ stage: 'clue', turn: 1, clue: null, guesses: {} });

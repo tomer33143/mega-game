@@ -118,6 +118,13 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
     ? order.filter(lifted).reduce((n, id) => n + (r.dice[id] ?? []).filter(counts).length, 0)
     : 0;
   const verdict = !!r && since >= verdictAt(view.seats.length);
+  // The host has already taken the lost dice. Until the verdict lands, every seat shows what
+  // it had when the cups were called, else the number on a cup gives the result away.
+  const seats = view.seats.map((s) =>
+    view.stage === 'reveal' && r && !verdict && r.dice[s.id]?.length
+      ? { ...s, dice: r.dice[s.id].length, out: false }
+      : s,
+  );
 
   const verdictText = (() => {
     if (!r) return '';
@@ -187,7 +194,12 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
       <div className={styles.table} ref={tableRef}>
         <div className={styles.cssTable} />
         <LiarScene
-          seats={view.seats.map((s) => ({ ...s, color: color(s.id) }))}
+          seats={view.seats.map((s) => ({
+            ...s,
+            // Whoever just lost the last die still had a cup in this reveal.
+            out: s.out && !r?.dice[s.id]?.length,
+            color: color(s.id),
+          }))}
           turn={view.stage === 'bidding' ? view.turn : null}
           bid={view.bid}
           jokers={jokers}
@@ -243,7 +255,7 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
           </div>
         )}
 
-        {view.seats.map((s) => {
+        {seats.map((s) => {
           const p = byId.get(s.id);
           const pt = points[s.id];
           if (!pt) return null;

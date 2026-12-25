@@ -129,11 +129,12 @@ describe('from a circle to a square', () => {
     expect((padHalf(open(2).layout) * 2) / (RADIUS * 2)).toBeCloseTo(PADDLE_RATIO);
   });
 
-  it('three misses and out, the order is kept, and two are left in a square with new hearts', () => {
+  it('three misses and out, the order is kept, and two are left in a square with the hearts they had', () => {
     for (let seed = 1; seed <= 8; seed++) {
       const order = names(5);
       let ring = 5;
       let sawFinal = false;
+      let hearts: Record<string, number> = {};
       const [w] = run(
         open(5, seed),
         T0,
@@ -150,9 +151,13 @@ describe('from a circle to a square', () => {
               sawFinal = true;
               expect(x.moment).toBe('final');
               expect(x.layout.shape).toBe('square');
-              for (const id of x.layout.ring) expect(x.players[id].lives).toBe(PONG_LIVES);
+              for (const id of x.layout.ring) {
+                expect(x.players[id].lives).toBe(hearts[id]);
+                expect(x.players[id].lives).toBeGreaterThan(0);
+              }
             }
           }
+          hearts = Object.fromEntries(Object.values(x.players).map((p) => [p.id, p.lives]));
           return x.moment === 'done';
         },
       );

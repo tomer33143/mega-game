@@ -92,9 +92,7 @@ export function AimPhone({
       <Center emoji={got! >= 10 ? '🎯' : got! > 0 ? '👏' : '🫥'} title={`+${got}`} ltr>
         <p>
           {mine
-            ? reveal!.tooEasy
-              ? 'כולם הבינו. קל מדי!'
-              : `הבינו אותך ${reveal!.hits}`
+            ? `הבינו אותך ${reveal!.hits}`
             : got! >= 10
               ? 'בול!'
               : got! >= 7
@@ -223,7 +221,7 @@ function GiverScreen({
           <div className={styles.head}>
             <p>
               <b>הרמז שלך</b>
-              {kind === 'wavelength' ? 'שכולם חוץ מאחד יבינו' : 'שכולם יבינו'}
+              {kind === 'wavelength' ? 'שכולם יכוונו הכי קרוב' : 'שכולם יבינו'}
             </p>
             <Clock view={view} />
           </div>

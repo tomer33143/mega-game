@@ -6,12 +6,17 @@ export const fsSupported = () =>
   typeof document !== 'undefined' &&
   typeof document.documentElement.requestFullscreen === 'function';
 
-export async function goFullscreen() {
+/** Full screen as the phone is held, with no lock of its direction. */
+export async function fillScreen() {
   try {
     await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
   } catch {
     // Refused (iPhone Safari has no full screen for pages): the CSS layer still fills.
   }
+}
+
+export async function goFullscreen() {
+  await fillScreen();
   try {
     const o = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
     await o.lock?.('landscape');

@@ -44,7 +44,6 @@ export interface AimState extends Stoppable {
     step: number;
     points: Record<string, number>;
     hits: number;
-    tooEasy: boolean;
   } | null;
   scores: Record<string, number>;
   /** For the evening's log. */
@@ -63,8 +62,8 @@ export interface AimSpec {
   readGuess(raw: unknown): number | null;
   distance(guess: number, target: number): number;
   bands: ReadonlyArray<Band>;
-  tooEasy(points: number[]): boolean;
-  clueScore(hits: number, guessers: number, tooEasy: boolean): number;
+  /** The clue giver's points, from what the guessers got. */
+  clueScore(points: readonly number[]): number;
 }
 
 export class AimError extends Error {
@@ -129,8 +128,7 @@ export function makeAimModule(
     );
     const all = Object.values(points);
     const hits = all.filter(isHit).length;
-    const tooEasy = spec.tooEasy(all);
-    points[giver] = spec.clueScore(hits, ids.length, tooEasy);
+    points[giver] = spec.clueScore(all);
     const stats = { ...s.stats };
     for (const id of ids)
       stats[id] = {
@@ -142,7 +140,7 @@ export function makeAimModule(
     return {
       ...s,
       stage: 'reveal',
-      closed: { at: now, step: 0, points, hits, tooEasy },
+      closed: { at: now, step: 0, points, hits },
       scores: Object.fromEntries(s.playerIds.map((id) => [id, s.scores[id] + (points[id] ?? 0)])),
       stats,
       endsAt: now + sec(AIM_REVEAL_STEPS_SECONDS[0]),
@@ -296,7 +294,6 @@ export function makeAimModule(
           target: c.step >= 1 ? s.target : null,
           points,
           hits: points ? c.hits : null,
-          tooEasy: !!points && c.tooEasy,
         },
         scores:
           c && !points
