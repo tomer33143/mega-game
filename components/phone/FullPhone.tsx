@@ -2,7 +2,13 @@
 
 import React, { useState } from 'react';
 import { PlayerTag } from '@/components/avatar';
-import { chipsText, DUEL_WORDS, PICKER_WORDS, POWER_WORDS } from '@/components/full/words';
+import {
+  chipsText,
+  DUEL_WORDS,
+  lengthText,
+  PICKER_WORDS,
+  POWER_WORDS,
+} from '@/components/full/words';
 import { GameIcon } from '@/components/games/GameIcon';
 import { Button } from '@/components/ui';
 import { CATEGORIES, CATEGORY_ORDER, CategoryId } from '@/lib/evening/categories';
@@ -101,6 +107,7 @@ export function FullChoosing({
   const myVeto = vetoing && power.id === meId;
   return (
     <div className={styles.root}>
+      {full.lastRound && <p className={styles.badge}>🏁 הסיבוב האחרון: קופה כפולה!</p>}
       <p className={styles.title}>
         {myVeto
           ? POWER_WORDS.veto.phone
@@ -132,7 +139,7 @@ export function FullChoosing({
               <span className={styles.icon}>{cat ? <GameIcon id={g.id} /> : '❔'}</span>
               <span className={styles.name}>{g.name}</span>
               <span className={styles.facts}>
-                {g.card?.minutes ? `⏱ ${g.card.minutes} דק׳ · ` : ''}
+                {g.card?.minutes ? `⏱ ${lengthText(g.card.minutes)} · ` : ''}
                 {!cat
                   ? '🪙 קופה כפולה'
                   : g.card?.pot
@@ -199,7 +206,7 @@ function PickFromAll({
               </span>
               <span className={styles.name}>{o.name}</span>
               {o.card?.minutes ? (
-                <span className={styles.facts}>⏱ {o.card.minutes} דק׳</span>
+                <span className={styles.facts}>⏱ {lengthText(o.card.minutes)}</span>
               ) : null}
             </button>
           ))}
@@ -208,24 +215,52 @@ function PickFromAll({
   );
 }
 
+const JokerCard = () => (
+  <i className={styles.jokerCard} aria-hidden>
+    🃏
+  </i>
+);
+
 /** On the rules screen: the joker (once an evening), and what is on this game. */
 export function BeforeGame({ full, meId, players, onFull }: Common) {
   const played = full.boost.jokers.includes(meId);
   return (
     <div className={styles.before}>
-      {full.boost.pot > 1 && <p className={styles.badge}>❔ קופה כפולה!</p>}
+      {full.boost.pot > 1 && (
+        <p className={styles.badge}>
+          {full.lastRound ? '🏁 הסיבוב האחרון: קופה כפולה!' : '❔ קופה כפולה!'}
+        </p>
+      )}
       {full.boost.bounty && full.boost.bounty.on !== meId && (
         <p className={styles.badge}>
           🎯 מעל {nameOf(players, full.boost.bounty.on)}: עוד {chipsText(full.boost.bounty.chips)}
         </p>
       )}
       {played ? (
-        <p className={styles.badge}>🃏 הג׳וקר על השולחן: הפרס שלך כפול</p>
+        <div className={styles.joker} data-on="" role="status">
+          <JokerCard />
+          <span>
+            <b>הג׳וקר על השולחן!</b>
+            <small>הפרס שלך במשחק הזה כפול</small>
+          </span>
+        </div>
       ) : (
         full.jokers.includes(meId) && (
-          <Button variant="secondary" fullWidth onClick={() => onFull({ type: 'joker' })}>
-            🃏 ג׳וקר: להכפיל את הפרס שלי (פעם בערב)
-          </Button>
+          <button
+            type="button"
+            className={styles.joker}
+            onClick={() => {
+              triggerSuccessHaptic();
+              onFull({ type: 'joker' });
+            }}
+          >
+            <JokerCard />
+            <span>
+              <b>הפעלת ג׳וקר</b>
+              <small>פעם אחת בערב</small>
+            </span>
+            <em>×2</em>
+          </button>
         )
       )}
     </div>
@@ -280,7 +315,7 @@ export function DuelPhone({
         <p className={styles.badge}>
           {w.emoji} {w.name}
         </p>
-        <p className={styles.title}>את מי מזמינים?</p>
+        <p className={styles.title}>{d.kind === 'head' ? 'את מי צדים?' : 'את מי מזמינים?'}</p>
         <div className={styles.people}>
           {d.candidates.map((id) => {
             const p = players.find((x) => x.id === id);
@@ -358,6 +393,13 @@ export function DuelPhone({
                 ? 'הדו-קרב שלך!'
                 : `${nameOf(players, d.a)} נגד ${d.b ? nameOf(players, d.b) : '...'}`}
       </p>
+      {d.step === 'intro' && (
+        <ul className={styles.how}>
+          {w.how.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
       {d.amount > 0 && d.step !== 'done' && (
         <p className={styles.amount}>🪙 {chipsText(d.amount)}</p>
       )}

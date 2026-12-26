@@ -29,7 +29,7 @@ import { Lights, RaceFinal, RaceList, RaceSetup, RaceTable, TrackCard } from './
 import { drawFlag, resetFlagFx } from './drawFlag';
 import { FlagFinal, FlagOverlay, FlagScoreDots } from './FlagPanels';
 import { drawPong, resetPongFx } from './drawPong';
-import { PongBanner, PongFinal, PongOut, PongTags } from './PongPanels';
+import { PongBanner, PongHow, PongFinal, PongOut, PongTags } from './PongPanels';
 import { MINI_SONG, MiniSound } from '@/lib/minigames/sound';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
@@ -420,6 +420,7 @@ export function MiniStage({
           {!sides && view.phase === 'ready' && (
             <div className={styles.cover} data-race={race ? '' : undefined}>
               <b>📱 מסך מלא ומסובבים את הטלפון לרוחב</b>
+              {pong && <PongHow />}
               <div className={styles.readyRow}>
                 {view.playerIds.map((id) => {
                   const p = byId.get(id);
@@ -455,6 +456,7 @@ export function MiniStage({
             <>
               <PongTags world={pong} byId={byId} />
               <PongOut world={pong} byId={byId} />
+              {(view.phase === 'countdown' || now - view.startedAt < 9000) && <PongHow sides />}
               {view.phase === 'play' && <PongBanner world={pong} byId={byId} now={now} />}
             </>
           )}

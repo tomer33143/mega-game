@@ -73,6 +73,8 @@ export interface RealtimeSpec<W, WPub, Priv> {
   closeReady?(world: W): W;
   /** `duel`: the short version, for a duel of the full evening. */
   newWorld(playerIds: string[], now: number, seed: number, duel?: boolean): W;
+  /** One step while everyone gets ready: phones that are in already move around. */
+  warmUp?(world: W, inputs: Readonly<Record<string, RtInput>>, at: number): W;
   /** The round starts: `endsAt` is when it ends (host time). */
   onPlay(world: W, at: number, endsAt: number): W;
   step(world: W, inputs: Readonly<Record<string, RtInput>>, at: number, startedAt: number): W;
@@ -224,6 +226,12 @@ export function tickRound<W, WPub, Priv>(
 ): RoundState<W> {
   if (state.done) return state;
   let s = state;
+  if (s.phase === 'ready' && spec.warmUp && Object.keys(s.inputs).length) {
+    const { warmUp } = spec;
+    const { inputs } = s;
+    const r = advanceFixed(s.world, s.lastStepAt, now, (w, at) => warmUp(w, inputs, at));
+    if (r.world !== s.world) s = { ...s, world: r.world, lastStepAt: r.lastStepAt };
+  }
   if (s.phase === 'ready') {
     const waiting = s.playerIds.filter((id) => isConnected(id) && !s.ready.includes(id));
     const fair = spec.canStart ? spec.canStart(s.world) : true;

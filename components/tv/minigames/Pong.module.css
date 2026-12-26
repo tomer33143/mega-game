@@ -125,3 +125,80 @@
     transform: scale(0.4);
   }
 }
+
+/* The two buttons of the phone, with arrows that turn the way they move you. */
+.how {
+  display: flex;
+  justify-content: center;
+  gap: 2.4vw;
+}
+.how[data-sides] {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.2vw;
+  pointer-events: none;
+}
+.howBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3vw;
+  width: 13vw;
+  padding: 1vw 0.8vw;
+  border-radius: 1.4vw;
+  color: #fff;
+  background: linear-gradient(180deg, #16557f, #0b2745);
+  border: 3px solid #22e3ff;
+  box-shadow:
+    0 0.6vw 0 #061728,
+    0 1.2vw 2vw rgba(0, 0, 0, 0.5);
+}
+.howBtn[data-way='ccw'] {
+  background: linear-gradient(180deg, #7a2a6a, #3a0f38);
+  border-color: #ff7ae0;
+  box-shadow:
+    0 0.6vw 0 #1f061e,
+    0 1.2vw 2vw rgba(0, 0, 0, 0.5);
+}
+.howBtn svg {
+  width: 7vw;
+  height: 7vw;
+}
+/* Drawn clockwise; the other way is its mirror. */
+.howBtn[data-way='ccw'] svg {
+  transform: scaleX(-1);
+}
+.howBtn path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.howBtn .howHead {
+  fill: currentColor;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.howSpin {
+  transform-origin: 50px 50px;
+  animation: howSpin 2.4s ease-in-out infinite;
+}
+@keyframes howSpin {
+  0%,
+  15% {
+    transform: rotate(0);
+  }
+  85%,
+  100% {
+    transform: rotate(360deg);
+  }
+}
+.howBtn b {
+  font-size: 1.35vw;
+}
+.howBtn small {
+  font-size: 1.05vw;
+  opacity: 0.85;
+}

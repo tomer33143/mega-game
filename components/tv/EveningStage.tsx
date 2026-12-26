@@ -112,6 +112,8 @@ interface EveningStageProps {
   onProfile?: (playerId: string) => void;
   /** Stage 20: "ערב שלם", from the picker. */
   onFullEvening?: () => void;
+  /** On the podium: free games again, with the same chips. */
+  onCarryOn?: () => void;
   /** Stage 20: "להוציא מהמשחק הזה". */
   onBench?: (playerId: string) => void;
 }
@@ -202,6 +204,7 @@ export function EveningStage({
   onRemoveBot,
   onProfile,
   onFullEvening,
+  onCarryOn,
   onBench,
 }: EveningStageProps) {
   const now = useNow();
@@ -799,6 +802,7 @@ export function EveningStage({
                 key={pub.gameNumber}
                 view={pub.game.view as PublicTriplesState}
                 players={players}
+                onHostAction={onHostGameAction}
               />
             )}
 
@@ -1084,6 +1088,19 @@ export function EveningStage({
                   house={houseProfit(evening.economy)}
                   prizes={triviaMinted(evening.economy)}
                 />
+                {onCarryOn && (
+                  <div className={styles.goOn}>
+                    <div>
+                      <Button variant="success" size="xl" onClick={onCarryOn} data-remote-main="">
+                        🎮 ממשיכים לשחק
+                      </Button>
+                      <Button variant="secondary" size="xl" onClick={onFullEvening}>
+                        🌙 עוד ערב שלם
+                      </Button>
+                    </div>
+                    <small>הצ׳יפים של כולם נשארים</small>
+                  </div>
+                )}
               </div>
               {full && <FullSummary full={full} byId={byId} />}
             </div>

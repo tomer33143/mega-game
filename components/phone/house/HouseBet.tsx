@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import type { OutboxResult } from '@/lib/net/outbox';
 import { BetTower } from '../BetTower';
 
 /**
@@ -28,9 +29,16 @@ export function HouseBet({
   deadline: number | null;
   totalSeconds: number;
   lockLabel?: string;
-  onBet: (amount: number) => void;
+  /** Tells back what the TV said, so the button never lies. */
+  onBet: (amount: number, onResult: (r: OutboxResult) => void) => void;
   onSkip?: () => void;
 }) {
+  const [state, setState] = useState<{ key: string; sending: boolean; refused: string | null }>({
+    key: roundKey,
+    sending: false,
+    refused: null,
+  });
+  const mine = state.key === roundKey ? state : null;
   return (
     <BetTower
       roundId={roundKey}
@@ -52,17 +60,33 @@ export function HouseBet({
       lastAck={null}
       isFinalGame={false}
       sendDrafts={false}
+      sending={mine?.sending}
+      refused={mine?.refused}
       tapBelowMax
       skip={onSkip ? { label: 'מדלג/ת הסיבוב' } : null}
       labels={{ cap: 'תקרה', lock: lockLabel, unit: 'הימור' }}
       onBet={(_, amount, confirm) => {
         if (!confirm) return;
         if (amount <= 0) onSkip?.();
-        else onBet(amount);
+        else {
+          setState({ key: roundKey, sending: true, refused: null });
+          onBet(amount, (r) =>
+            // Taken: the screen changes with the TV's next word. A little longer in case it is late.
+            r.ok
+              ? setTimeout(
+                  () => setState((s) => (s.key === roundKey ? { ...s, sending: false } : s)),
+                  2500,
+                )
+              : setState({ key: roundKey, sending: false, refused: r.code ?? '' }),
+          );
+        }
       }}
     />
   );
 }
+
+/** Sends a game action; `onResult` gets the TV's answer. */
+export type SendAction = (action: unknown, onResult?: (r: OutboxResult) => void) => void;
 
 /** Deadline on the phone clock from a view's remainingMs, re-anchored when `key` changes. */
 export function useDeadline(remainingMs: number | null, key: string): number | null {

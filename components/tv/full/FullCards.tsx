@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Avatar } from '@/components/avatar';
-import { chipsText, PICKER_WORDS, POWER_WORDS } from '@/components/full/words';
+import { chipsText, lengthText, PICKER_WORDS, POWER_WORDS } from '@/components/full/words';
 import { GameIcon } from '@/components/games/GameIcon';
 import { Button } from '@/components/ui';
 import { CATEGORIES, CategoryId } from '@/lib/evening/categories';
@@ -47,6 +47,7 @@ export function FullCards({
     const w = PICKER_WORDS[picker.why];
     return (
       <div className={styles.root}>
+        {full.lastRound && <LastRound />}
         <div className={styles.turn}>
           <span className={styles.turnTag}>
             {w.emoji} {w.name}
@@ -68,9 +69,39 @@ export function FullCards({
     );
   }
 
+  // One player picked out of everything: that game alone, big, with who picked it.
+  const chosen = picker && picked ? choice.options.find((o) => o.id === picked) : null;
+  if (picker && chosen) {
+    const w = PICKER_WORDS[picker.why];
+    return (
+      <div className={styles.root}>
+        {full.lastRound && <LastRound />}
+        <span className={styles.turnTag}>
+          {w.emoji} {w.name}
+        </span>
+        <h2 className={styles.title} data-final="">
+          {owner?.name} בחר/ה!
+        </h2>
+        <div className={styles.chosen}>
+          <Face p={owner} big />
+          <GameCard
+            option={chosen}
+            index={0}
+            lit={false}
+            leading={false}
+            dim={false}
+            picked
+            voters={[]}
+          />
+        </div>
+      </div>
+    );
+  }
+
   const top = Math.max(0, ...choice.options.map((o) => o.votes));
   return (
     <div className={styles.root}>
+      {full.lastRound && <LastRound />}
       <h2 className={styles.title} data-final={settled ? '' : undefined}>
         {!picked
           ? power?.open
@@ -120,6 +151,11 @@ export function FullCards({
   );
 }
 
+/** The round before the king duel. */
+const LastRound = () => (
+  <span className={styles.lastRound}>🏁 הסיבוב האחרון! הקופה כפולה, ואחריו דו-קרב המלך</span>
+);
+
 function GameCard({
   option: o,
   index,
@@ -155,8 +191,8 @@ function GameCard({
       <span className={styles.cat}>{cat ? `${cat.emoji} ${cat.name}` : '❔ קלף מסתורי'}</span>
       <span className={styles.icon}>{closed ? '❔' : <GameIcon id={o.id} />}</span>
       <span className={styles.name}>{o.name}</span>
+      {o.card?.minutes ? <span className={styles.len}>⏱ {lengthText(o.card.minutes)}</span> : null}
       <span className={styles.facts}>
-        {o.card?.minutes ? <span>⏱ כ-{o.card.minutes} דק׳</span> : null}
         <span>
           {closed
             ? '🪙 קופה כפולה!'

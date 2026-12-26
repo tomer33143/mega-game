@@ -126,16 +126,25 @@
   font-size: 0.32em;
   white-space: nowrap;
 }
-.bidEmpty {
+.total {
   position: absolute;
   inset-inline-start: 1.5%;
-  top: 42%;
-  max-width: 9em;
+  bottom: 7%;
   z-index: 3;
-  font-size: clamp(1.3rem, 2.6vh, 2rem);
-  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35em 0.9em;
+  border-radius: 1rem;
+  font-size: clamp(0.95rem, 1.9vh, 1.4rem);
+  font-weight: 700;
   color: #ffe9a8;
-  opacity: 0.85;
+  background: rgba(30, 14, 6, 0.72);
+  border: 2px solid rgba(217, 169, 60, 0.65);
+}
+.total b {
+  font-size: 2em;
+  line-height: 1.1;
 }
 
 .count {

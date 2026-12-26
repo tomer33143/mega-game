@@ -117,11 +117,13 @@ export function RoulettePhone({
         🎡 סיבוב {view.round}/{view.rounds}
       </span>
       <div className={styles.history} dir="ltr">
-        {view.history.slice(-7).map((n, i) => (
-          <span key={i} style={{ background: numberBg(n) }}>
-            {n}
-          </span>
-        ))}
+        {(view.stage === 'result' && !revealed ? view.history.slice(0, -1) : view.history)
+          .slice(-7)
+          .map((n, i) => (
+            <span key={i} style={{ background: numberBg(n) }}>
+              {n}
+            </span>
+          ))}
       </div>
       {view.stage === 'betting' && secs !== null && (
         <span className={styles.timer} data-low={secs <= 5 ? '' : undefined}>

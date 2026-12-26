@@ -222,9 +222,11 @@ export function TvLobby() {
     return () => document.documentElement.classList.remove('tv-screen');
   }, []);
 
+  // Also when the room itself says otherwise: a phone that joins in the very moment the
+  // evening starts writes the room back as it was, still in the lobby.
   useEffect(() => {
     setRoom((prev) => (prev ? setRoomPhase(prev, eveningActive ? 'playing' : 'lobby') : prev));
-  }, [eveningActive]);
+  }, [eveningActive, room]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -469,7 +471,7 @@ export function TvLobby() {
         token: msg.token,
         preferredColor: msg.color,
         preferredAvatar: msg.avatar,
-        allowLateJoin: eveningHostRef.current.evening.phase !== 'finished',
+        allowLateJoin: true,
       });
 
       debugLog(
@@ -567,6 +569,22 @@ export function TvLobby() {
     });
 
     // Stage 2: bets, game choice and wheel pulls from phones
+    const receive = (msg: ActionChannelMessage) => {
+      // A phone that acts is awake (stage 6.5): count it as seen right now.
+      const pid = (msg as { playerId?: string }).playerId;
+      const known = pid ? roomRef.current?.players.find((p) => p.id === pid) : undefined;
+      if (pid && known && (!known.connected || Date.now() - known.lastSeenAt > 3000)) {
+        asleepRef.current.delete(pid);
+        const next = setPlayerConnection(roomRef.current!, pid, true);
+        roomRef.current = next;
+        setRoom(next);
+      }
+      eveningHostRef.current.handleAction(msg);
+    };
+    // The same from a phone's direct line.
+    eveningHostRef.current.onTapRef.current = (msg) => {
+      if (!disposed && isValidProtocolMessage(msg)) receive(msg);
+    };
     for (const event of [
       'BET_REQUEST',
       'GAME_CHOICE',
@@ -585,16 +603,7 @@ export function TvLobby() {
     ] as const) {
       onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
         if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;
-        // A phone that acts is awake (stage 6.5): count it as seen right now.
-        const pid = (msg as { playerId?: string }).playerId;
-        const known = pid ? roomRef.current?.players.find((p) => p.id === pid) : undefined;
-        if (pid && known && (!known.connected || Date.now() - known.lastSeenAt > 3000)) {
-          asleepRef.current.delete(pid);
-          const next = setPlayerConnection(roomRef.current!, pid, true);
-          roomRef.current = next;
-          setRoom(next);
-        }
-        eveningHostRef.current.handleAction(msg);
+        receive(msg);
       });
     }
 
@@ -620,6 +629,7 @@ export function TvLobby() {
         return;
       }
       if (msg.playerId) {
+        if (msg.seen) eveningHostRef.current.checkSeen(msg.playerId, msg.seen);
         asleepRef.current.delete(msg.playerId);
         seenPlayersOnceRef.current.add(msg.playerId);
         presentRef.current.add(msg.playerId);
@@ -824,7 +834,7 @@ export function TvLobby() {
 
   const handleEndEvening = () => {
     animateStage();
-    // "סיום ערב" → the podium; "ערב חדש" on the podium → back to the lobby.
+    // "סיום ערב" → the podium; "להתחיל מאפס" on the podium → back to the lobby.
     if (eveningHost.evening.phase === 'finished') eveningHost.backToLobby();
     else eveningHost.endEvening();
   };
@@ -990,11 +1000,10 @@ export function TvLobby() {
                 variant="danger"
                 size="sm"
                 onClick={() => {
-                  if (evening.phase === 'finished') handleEndEvening();
-                  else setAskEnd(true);
+                  setAskEnd(true);
                 }}
               >
-                {evening.phase === 'finished' ? 'ערב חדש' : '🏁 סיום ערב'}
+                {evening.phase === 'finished' ? '🔄 להתחיל מאפס' : '🏁 סיום ערב'}
               </Button>
             )}
           </div>
@@ -1145,6 +1154,7 @@ export function TvLobby() {
                   onRemoveBot={removeBotNow}
                   onProfile={setProfileId}
                   onFullEvening={() => setAskFull(true)}
+                  onCarryOn={eveningHost.carryOn}
                   onBench={eveningHost.bench}
                   onAddBot={
                     room.players.length < room.maxPlayers && evening.full?.bots !== false
@@ -1239,8 +1249,15 @@ export function TvLobby() {
         />
       )}
       {askEnd && eveningActive && (
-        <TvDialog title="לסיים את הערב?" onClose={() => setAskEnd(false)}>
-          <p className={styles.modalText}>משחק שרץ מתבטל וההימורים חוזרים, ואז הפודיום.</p>
+        <TvDialog
+          title={evening.phase === 'finished' ? 'להתחיל מאפס?' : 'לסיים את הערב?'}
+          onClose={() => setAskEnd(false)}
+        >
+          <p className={styles.modalText}>
+            {evening.phase === 'finished'
+              ? 'חוזרים ללובי, וכולם מתחילים שוב עם 1,000 צ׳יפים.'
+              : 'משחק שרץ מתבטל וההימורים חוזרים, ואז הפודיום. אחריו אפשר להמשיך עם אותם צ׳יפים.'}
+          </p>
           <Button
             variant="danger"
             size="lg"
@@ -1249,7 +1266,7 @@ export function TvLobby() {
               handleEndEvening();
             }}
           >
-            🏁 כן, לסיים
+            {evening.phase === 'finished' ? '🔄 כן, מאפס' : '🏁 כן, לסיים'}
           </Button>
         </TvDialog>
       )}

@@ -43,6 +43,8 @@ export interface Flight {
   /** Face-up cards (null: face down), drawn as a small fan. */
   cards: Array<string | null>;
   delayMs?: number;
+  /** A card taken from the table: slower, so everybody sees where it came from. */
+  slow?: boolean;
 }
 
 export function CardTable({
@@ -133,6 +135,7 @@ export function CardTable({
           <div
             key={f.key}
             className={styles.flight}
+            data-slow={f.slow ? '' : undefined}
             style={{
               ['--x0' as string]: `${f.from.x}%`,
               ['--y0' as string]: `${f.from.y}%`,

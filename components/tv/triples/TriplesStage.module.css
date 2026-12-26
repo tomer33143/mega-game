@@ -402,3 +402,43 @@
     transform: translateY(-8px);
   }
 }
+
+.setup {
+  width: min(92%, 1100px);
+  pointer-events: auto;
+}
+.lengths {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.4vw;
+  margin: 2vh 0;
+}
+.lengths button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8vh;
+  padding: 2.4vh 1.4vw;
+  border: 2px solid rgba(182, 107, 255, 0.6);
+  border-radius: 24px;
+  color: #fff;
+  background: linear-gradient(180deg, #4b2a8c, #24124d);
+  box-shadow: var(--slab), var(--lift);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.lengths button:hover,
+.lengths button:focus-visible {
+  transform: translateY(-4px);
+  border-color: #ffd23f;
+}
+.lengths strong {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+}
+.lengths em {
+  font-style: normal;
+  opacity: 0.8;
+}

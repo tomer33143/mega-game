@@ -927,3 +927,20 @@ div.stage {
     max-width: 60rem;
   }
 }
+
+/* After the podium: the night goes on with the same chips. */
+.goOn {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+}
+.goOn > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+.goOn small {
+  font-size: 1.1rem;
+  font-weight: 700;
+}

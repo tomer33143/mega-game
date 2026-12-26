@@ -274,3 +274,70 @@
     );
   }
 }
+
+/* Where a player took from: it stays readable while the card is still on its way. */
+.takeTag {
+  padding: 0.2vw 0.8vw;
+  border-radius: 999px;
+  background: #2b74ff;
+  color: #fff;
+  font-weight: 900;
+  font-size: 1vw;
+  white-space: nowrap;
+  animation: drop 0.5s ease-out 0.9s both;
+}
+.takeTag[data-pile] {
+  background: #1fae5b;
+}
+
+/* יניב: exactly 50 or 100, over the whole screen. */
+.resetScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3vw;
+  direction: rtl;
+  background: radial-gradient(circle, rgba(60, 10, 70, 0.82), rgba(5, 3, 16, 0.92));
+  pointer-events: none;
+  animation: resetIn 4.6s ease both;
+}
+.resetCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6vw;
+  font-size: 2.6vw;
+  font-weight: 900;
+  color: #fff;
+  animation: resetPop 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.resetCard b {
+  font-size: 4vw;
+}
+.resetNum {
+  font-size: 10vw;
+  line-height: 1;
+  color: #ffd23f;
+  text-shadow: 0 0 3vw rgba(255, 184, 0, 0.8);
+}
+.resetScreen .resetCard:nth-child(n + 3) {
+  display: none;
+}
+@keyframes resetIn {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  88% {
+    opacity: 1;
+  }
+}
+@keyframes resetPop {
+  from {
+    transform: scale(0.4);
+  }
+}

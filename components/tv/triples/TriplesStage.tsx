@@ -4,6 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { TriplesCard } from '@/components/triples/TriplesCard';
 import { useHostClock } from '@/components/ui/useHostClock';
+import { potPerPlayer, TRIPLES_LENGTHS, TRIPLES_SESSION_SETS } from '@/lib/economy/config';
 import { PublicPlayer, PublicTriplesState } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
@@ -18,12 +19,14 @@ import styles from './TriplesStage.module.css';
 export function TriplesStage({
   view,
   players,
+  onHostAction,
 }: {
   view: PublicTriplesState;
   players: PublicPlayer[];
+  onHostAction?: (action: unknown) => void;
 }) {
   const byId = new Map(players.map((p) => [p.id, p]));
-  const hostNow = useHostClock(view.now, view.stage === 'play', 250);
+  const hostNow = useHostClock(view.now, view.stage === 'play' || view.stage === 'setup', 250);
 
   useEffect(() => {
     tableMusic.setFlavor('neon');
@@ -160,9 +163,15 @@ export function TriplesStage({
   // "No triple! adding 3 cards".
   const extraKey = view.extra ? `${view.extra.at}:${view.extra.count}` : '';
   const [extra, setExtra] = useState(false);
-  const seenExtra = useRef(view.stage === 'intro' ? '' : extraKey);
+  const seenExtra = useRef(view.stage === 'intro' || view.stage === 'setup' ? '' : extraKey);
   useEffect(() => {
-    if (!extraKey || extraKey === seenExtra.current || view.stage === 'intro') return;
+    if (
+      !extraKey ||
+      extraKey === seenExtra.current ||
+      view.stage === 'intro' ||
+      view.stage === 'setup'
+    )
+      return;
     seenExtra.current = extraKey;
     soundManager.effect('whoosh');
     setExtra(true);
@@ -190,7 +199,8 @@ export function TriplesStage({
         <div className={styles.head}>
           <span className={styles.title}>🔺 שלישייה</span>
           <span className={styles.progress}>
-            <b>{view.totalSets}</b>/{view.target} שלישיות
+            <b>{view.totalSets}</b>
+            {view.all ? ' שלישיות · כל החבילה' : `/${view.target} שלישיות`}
           </span>
           {view.stage === 'intro' && <span className={styles.hint}>מתחילים עוד רגע...</span>}
         </div>
@@ -226,6 +236,39 @@ export function TriplesStage({
           </div>
         </div>
 
+        {view.stage === 'setup' && (
+          <div className={`${styles.intro} ${styles.setup}`}>
+            <h2>🔺 כמה משחקים?</h2>
+            <div className={styles.lengths}>
+              {(['short', 'all'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  autoFocus={k === 'short'}
+                  onClick={() => {
+                    soundManager.effect('pop');
+                    onHostAction?.({ type: 'length', all: k === 'all' });
+                  }}
+                >
+                  <strong>{k === 'short' ? '⚡ משחק קצר' : '🃏 כל החבילה'}</strong>
+                  <span>
+                    {k === 'short'
+                      ? `עד ${TRIPLES_SESSION_SETS} שלישיות`
+                      : 'כל 81 הקלפים, עד השלישייה האחרונה'}
+                  </span>
+                  <em>
+                    בערך {TRIPLES_LENGTHS[k].minutes} דקות · פרס{' '}
+                    {potPerPlayer(TRIPLES_LENGTHS[k].minutes)} לכל משתתף/ת
+                  </em>
+                </button>
+              ))}
+            </div>
+            <p>
+              בלי בחירה מתחילים במשחק קצר בעוד{' '}
+              {Math.max(0, Math.ceil(((view.stageEndsAt ?? hostNow) - hostNow) / 1000))} שניות
+            </p>
+          </div>
+        )}
         {view.stage === 'intro' && (
           <div className={styles.intro}>
             <h2>🔺 שלישייה</h2>

@@ -3,6 +3,7 @@ import {
   FLAG_CROSS_SECONDS,
   FLAG_HOME_R,
   FLAG_MISS_LOCK_MS,
+  FLAG_PRESS_MS,
   FLAG_REACH,
   FLAG_SECONDS,
   FLAG_SHELTER_MS,
@@ -99,22 +100,21 @@ describe('catching', () => {
     expect(c.players.p0.outUntil).toBeNull();
     expect(c.players.p1.outUntil).toBeNull();
   });
-  it('a miss locks the hand for a second', () => {
+  it('a miss rests the hand for a moment, and a press meanwhile is not swallowed', () => {
     let w = put(open(), 'p0', { x: 14, y: 3 });
     let at = T0;
-    [w, at] = run(w, at, 200, { p0: { f: 1 } });
+    [w, at] = run(w, at, FLAG_PRESS_MS + 60, { p0: { f: 1 } });
     expect(kinds(w)).toContain('miss');
     w = put(w, 'p1', { x: 14 + FLAG_REACH - 0.5, y: 3 });
-    [w, at] = run(w, at, 400, { p0: { f: 2 } });
+    [w, at] = run(w, at, FLAG_MISS_LOCK_MS / 2, { p0: { f: 2 } });
     expect(w.players.p1.outUntil).toBeNull();
     [w, at] = run(w, at, FLAG_MISS_LOCK_MS, { p0: { f: 2 } });
-    [w, at] = run(w, at, 200, { p0: { f: 3 } });
     expect(w.players.p1.outUntil).not.toBeNull();
   });
-  it('back after 10 seconds (12 with more than six), at the back of the own half', () => {
+  it('back after 5 seconds with four players and 7 with eight, at the back of the own half', () => {
     for (const [n, s] of [
-      [4, 10],
-      [8, 12],
+      [4, 5],
+      [8, 7],
     ]) {
       let w = put(open(n), 'p0', { x: 14, y: 3 });
       w = put(w, 'p1', { x: 15, y: 3 });
@@ -198,6 +198,13 @@ describe('the flag', () => {
     expect(kinds(w)).toContain('saved');
     expect(w.players.p1.catches).toBe(1);
   });
+  it('is taken by running into it, with no button', () => {
+    let w = open();
+    const f = w.flags.blue;
+    w = put(w, 'p0', { x: f.x - 6, y: f.y });
+    [w] = run(w, T0, 1200, { p0: { x: 1 } });
+    expect(w.flags.blue.holder).toBe('p0');
+  });
   it('three flags end it; a tie plays on until the next one, and then it is a draw', () => {
     let [w, at] = steal();
     w = { ...w, score: { red: 2, blue: 2 } };
@@ -232,4 +239,23 @@ it('a whole round of the module: ready, countdown, play, over; the phones never 
   expect(s.phase).toBe('over');
   const o = flagModule.outcome(s);
   expect(o.kind === 'prize' && o.share).toBe(1);
+});
+
+it('while the others get ready, a phone that is in runs around its own half', () => {
+  const rng = seededRng(4);
+  const c = (now: number) => ({ now, rng, isConnected: () => true });
+  let s = flagModule.start({ playerIds: names(4), now: T0, rng, finalGame: false });
+  s = flagModule.onAction(s, 'p0', { type: 'ready' }, c(T0));
+  const was = s.world.players.p0;
+  const x = was.team === 'red' ? 1 : -1;
+  for (let i = 1; i <= 60; i++) {
+    const now = T0 + i * 50;
+    s = flagModule.onAction(s, 'p0', { type: 'input', seq: i, x, y: 0, b: 0, f: 0, u: 0 }, c(now));
+    s = flagModule.onTick(s, c(now));
+  }
+  expect(s.phase).toBe('ready');
+  const p = s.world.players.p0;
+  expect(Math.abs(p.x - was.x)).toBeGreaterThan(1);
+  expect(Math.abs(p.x - s.world.pitch.w / 2)).toBeLessThan(2);
+  expect(p.x < s.world.pitch.w / 2).toBe(was.team === 'red');
 });

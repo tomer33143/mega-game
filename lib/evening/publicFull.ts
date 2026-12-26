@@ -1,4 +1,4 @@
-import { FULL_BOUNTY, FULL_MYSTERY_POT } from '@/lib/economy';
+import { FULL_BOUNTY, FULL_LAST_ROUND_POT, FULL_MYSTERY_POT } from '@/lib/economy';
 import type { PublicDuel, PublicDuelGame, PublicFull } from '@/lib/protocol/full';
 import type { EveningState } from './evening';
 import { canAgain, canJoker, votesToClose } from './full';
@@ -50,12 +50,17 @@ export function toPublicFull(state: EveningState, now: number): PublicFull | nul
     bots: full.bots,
     leftMs: Math.max(0, full.endsAt - now),
     totalMs: full.endsAt - full.startedAt,
+    lastRound: full.lastRound === 'on',
     asleep: [...full.asleep],
     canClose: Object.keys(choice?.votes ?? {}).length >= votesToClose(state),
     boost: {
       pot:
         boost?.pot ??
-        (rules && choice?.rules && choice.mystery === choice.picked ? FULL_MYSTERY_POT : 1),
+        (rules && choice?.rules && choice.mystery === choice.picked
+          ? FULL_MYSTERY_POT
+          : full.lastRound === 'on' && ['choosing', 'playing'].includes(state.phase)
+            ? FULL_LAST_ROUND_POT
+            : 1),
       jokers: boost?.jokers ?? choice?.jokers ?? [],
       bounty:
         boost?.bounty ??

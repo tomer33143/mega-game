@@ -104,6 +104,20 @@ export interface PingMessage {
    * The TV marks the player asleep a moment later unless it hears from them again.
    */
   away?: boolean;
+  /**
+   * The newest state this phone has (`at` of each kind). Behind what the TV sent: the TV
+   * sends it all again.
+   */
+  seen?: { evening: number; wallet: number; game: number };
+}
+
+/** Host → one player: "got your tap" (or why it did not count). See `lib/net/outbox.ts`. */
+export interface ActionAckMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'ACTION_ACK';
+  n: string;
+  ok: boolean;
+  code?: string;
 }
 
 /** Stage 18, player → host: what time is it on the TV? (`lib/net/hostClock.ts`) */
@@ -311,6 +325,8 @@ export interface PublicEveningState {
   extras: PublicEveningExtras;
   wheel: {
     queue: string[];
+    /** A gift spin for the last places ("גלגל הלוזרים"), not a bankruptcy. */
+    bonus: boolean;
     current: {
       playerId: string;
       status: 'waiting' | 'spun';
@@ -362,6 +378,8 @@ export interface PublicExtrasResult {
 export interface EveningStateMessage {
   v: typeof PROTOCOL_VERSION;
   type: 'EVENING_STATE';
+  /** The TV's stamp: always growing, the newest wins. */
+  at?: number;
   state: PublicEveningState;
 }
 
@@ -369,6 +387,7 @@ export interface EveningStateMessage {
 export interface WalletStateMessage {
   v: typeof PROTOCOL_VERSION;
   type: 'WALLET_STATE';
+  at?: number;
   playerId: string;
   /** Chips available right now (after any locked bet). */
   balance: number;
@@ -474,8 +493,11 @@ export interface RtcOfferMessage {
   /** A new id per attempt, so an old answer never meets a new connection. */
   linkId: string;
   sdp: string;
-  /** The manager's remote has a link of its own, beside the game's. */
-  use?: 'remote';
+  /**
+   * The manager's remote has a link of its own, beside the game's. `talk` is the line every
+   * phone keeps open the whole evening: taps one way, states the other.
+   */
+  use?: 'remote' | 'talk';
 }
 
 /** Stage 11, host → one player (private channel): the answer to `RTC_OFFER`. */
@@ -490,6 +512,7 @@ export interface RtcAnswerMessage {
 export interface GamePrivateMessage {
   v: typeof PROTOCOL_VERSION;
   type: 'GAME_PRIVATE';
+  at?: number;
   playerId: string;
   gameNumber: number;
   kind: string;
@@ -597,6 +620,7 @@ export type ProtocolMessage =
   | ReactionMessage
   | GamePrivateMessage
   | RtcOfferMessage
+  | ActionAckMessage
   | RtcAnswerMessage
   | RemoteControlMessage
   | ClockPingMessage
@@ -642,6 +666,7 @@ export type PrivateChannelMessage =
   | BetAckMessage
   | GamePrivateMessage
   | RtcAnswerMessage
+  | ActionAckMessage
   | PingMessage
   | PongMessage;
 

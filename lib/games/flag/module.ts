@@ -28,6 +28,7 @@ import {
   safeUntil,
   startFlagWorld,
   stepFlag,
+  warmUpFlag,
 } from './engine';
 
 /**
@@ -93,6 +94,7 @@ export const flagModule = makeRealtimeModule<FlagWorld, PublicFlagWorld, Private
   },
   canStart: (w) => soccerTeamsProblem(w) === null,
   closeReady: (w) => lineUp(evenTeams(w)),
+  warmUp: warmUpFlag,
   onPlay: (w, at) => startFlagWorld(w, at),
   step: (w, inputs, at, startedAt) => stepFlag(w, inputs, at, startedAt),
   prizeScores: (w, ids) => Object.fromEntries(ids.map((id) => [id, flagPoints(w, id)])),

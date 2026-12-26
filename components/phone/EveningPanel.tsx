@@ -79,6 +79,7 @@ import type {
   PublicTriplesState,
 } from '@/lib/protocol';
 import { CrashPhone } from './house/CrashPhone';
+import type { SendAction } from './house/HouseBet';
 import { RoulettePhone } from './house/RoulettePhone';
 import { BlackjackPhone } from './house/BlackjackPhone';
 import styles from './EveningPanel.module.css';
@@ -114,7 +115,7 @@ interface EveningPanelProps {
   gamePrivate: GamePrivateMessage | null;
   onBet: (roundId: string, amount: number, confirm: boolean) => void;
   onBuyIn: (tableId: string, amount: number, confirm: boolean) => void;
-  onGameAction: (action: unknown) => void;
+  onGameAction: SendAction;
   /** The direct link to the TV (the drawing). */
   rtc: PhoneRtc;
   onChoose: (gameId: string) => void;
@@ -189,6 +190,8 @@ export function EveningPanel({
       ? rawBalance - (evening.wheel.current.chips ?? 0)
       : rawBalance;
 
+  const shownBalance = useBallSecret(balance, evening);
+
   if (waiting && evening.phase !== 'finished') {
     return (
       <div className={styles.panel}>
@@ -217,7 +220,7 @@ export function EveningPanel({
           <span className={styles.who}>
             <PlayerTag player={me} />
           </span>
-          <WalletCounter balance={balance} />
+          <WalletCounter balance={shownBalance} />
         </div>
         {evening.exitPending && (
           <div className={styles.lastRound}>🏁 סיבוב אחרון, אחריו חוזרים לבחירת משחק</div>
@@ -566,7 +569,7 @@ function PureGamePanel({
   meId: string;
   gamePrivate: GamePrivateMessage | null;
   players: PublicPlayer[];
-  onAction: (action: unknown) => void;
+  onAction: SendAction;
   rtc: PhoneRtc;
 }) {
   if (evening.game && isRealtimeGame(evening.game.kind)) {
@@ -875,4 +878,28 @@ function BettingView({
 function gameLabel(evening: PublicEveningState): string {
   const last = evening.finalAt ?? (evening.totalGames > 0 ? evening.totalGames : null);
   return last ? `משחק ${evening.gameNumber}/${last}` : `משחק ${evening.gameNumber}`;
+}
+
+/**
+ * Roulette pays the moment the ball starts to land: while it is still moving, the wallet on
+ * the phone may only go down, or it would tell the number first.
+ */
+function useBallSecret(balance: number, evening: PublicEveningState): number {
+  const v =
+    evening.game?.kind === 'roulette' ? (evening.game.view as PublicRouletteState | null) : null;
+  const key = v ? `${v.round}:${v.stage}` : '';
+  const landsIn =
+    v?.stage === 'result' ? v.settleMs - ((v.stageDurationMs ?? 0) - (v.remainingMs ?? 0)) : 0;
+  const [landed, setLanded] = useState('');
+  useEffect(() => {
+    if (!landsIn) return;
+    const t = setTimeout(() => setLanded(key), Math.max(0, landsIn));
+    return () => clearTimeout(t);
+    // Once per stage: the anchor is the first view of it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const low = useRef(balance);
+  const moving = v?.stage === 'spinning' || (v?.stage === 'result' && landed !== key);
+  low.current = moving ? Math.min(low.current, balance) : balance;
+  return low.current;
 }

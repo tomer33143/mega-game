@@ -25,6 +25,10 @@ interface BetTowerProps {
   tapBelowMax?: boolean;
   /** Send slider drafts to the host (default true). */
   sendDrafts?: boolean;
+  /** The bet is on its way to the TV. */
+  sending?: boolean;
+  /** Why the TV refused the last one. */
+  refused?: string | null;
 }
 
 const FULL_CHIPS = 20;
@@ -42,6 +46,10 @@ const ACK_REASONS: Record<string, string> = {
   ALREADY_CONFIRMED: 'ההימור כבר ננעל',
   ROUND_LOCKED: 'ההימורים נסגרו',
   WRONG_PHASE: 'ההימורים נסגרו',
+  WRONG_STEP: 'ההימורים נסגרו',
+  ALREADY_BET: 'ההימור כבר ננעל',
+  STALE: 'ההימורים נסגרו',
+  NO_ANSWER: 'ההימור לא הגיע לטלוויזיה, נסו שוב',
   STALE_ROUND: 'ההימורים נסגרו',
 };
 
@@ -70,13 +78,17 @@ export function BetTower({
   skip = { label: 'לא מהמר' },
   tapBelowMax = false,
   sendDrafts = true,
+  sending = false,
+  refused = null,
 }: BetTowerProps) {
   const min = wallet.minBet;
   const max = wallet.maxBet;
   const span = Math.max(1, max - min);
-  const [amount, setAmount] = useState<number>(() =>
+  const [picked, setAmount] = useState<number>(() =>
     Math.min(max, Math.max(min, wallet.draft ?? min)),
   );
+  // The limits may arrive a moment after the screen: a bet over the new cap was refused.
+  const amount = Math.min(max, Math.max(min, picked));
   const [dragging, setDragging] = useState(false);
   const [holdProgress, setHoldProgress] = useState(0);
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -154,7 +166,14 @@ export function BetTower({
     [onBet, roundId],
   );
 
-  const startHold = () => {
+  const startHold = (e?: React.PointerEvent) => {
+    // The finger may slide a little: the hold goes on until it is lifted.
+    try {
+      e?.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // No active pointer (a synthetic event).
+    }
+    if (sending) return;
     holdStart.current = performance.now();
     vibrate(10);
     const step = () => {
@@ -196,7 +215,9 @@ export function BetTower({
     if (secondsLeft <= 5) vibrate(15);
   }, [secondsLeft, totalSeconds]);
 
-  const rejected = lastAck && !lastAck.ok && lastAck.roundId === roundId ? lastAck : null;
+  const rejected =
+    refused ??
+    (lastAck && !lastAck.ok && lastAck.roundId === roundId ? (lastAck.reason ?? '') : null);
   const ringLen = 2 * Math.PI * 46;
   const timerFrac = msLeft === null ? 0 : Math.min(1, msLeft / (totalSeconds * 1000));
 
@@ -303,9 +324,9 @@ export function BetTower({
         )}
       </div>
 
-      {rejected && (
+      {rejected !== null && !sending && (
         <p className={styles.error} role="alert">
-          {ACK_REASONS[rejected.reason ?? ''] ?? 'ההימור נדחה'}
+          {ACK_REASONS[rejected] ?? 'ההימור נדחה'}
         </p>
       )}
 
@@ -314,9 +335,12 @@ export function BetTower({
           type="button"
           className={styles.holdButton}
           data-tap=""
+          disabled={sending}
           onClick={() => confirm(amount)}
         >
-          <span className={styles.holdLabel}>{labels?.lock ?? '🔒 נעילה'}</span>
+          <span className={styles.holdLabel}>
+            {sending ? '⏳ נועלים...' : (labels?.lock ?? '🔒 נעילה')}
+          </span>
         </button>
       ) : (
         <button
@@ -324,7 +348,6 @@ export function BetTower({
           className={styles.holdButton}
           onPointerDown={startHold}
           onPointerUp={cancelHold}
-          onPointerLeave={cancelHold}
           onPointerCancel={cancelHold}
           onContextMenu={(e) => e.preventDefault()}
           onKeyDown={(e) => {
@@ -343,11 +366,13 @@ export function BetTower({
             />
           </svg>
           <span className={styles.holdLabel}>
-            {holdProgress > 0
-              ? 'ממשיכים להחזיק...'
-              : tapBelowMax
-                ? '🔥 החזק ל-ALL-IN'
-                : (labels?.lock ?? '🔒 החזק לנעילה')}
+            {sending
+              ? '⏳ נועלים...'
+              : holdProgress > 0
+                ? 'ממשיכים להחזיק...'
+                : tapBelowMax
+                  ? '🔥 החזק ל-ALL-IN'
+                  : (labels?.lock ?? '🔒 החזק לנעילה')}
           </span>
         </button>
       )}

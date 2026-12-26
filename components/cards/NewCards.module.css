@@ -1,0 +1,66 @@
+.new {
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  z-index: 18;
+  width: max-content;
+  max-width: 96%;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px 16px;
+  border-radius: 22px;
+  background: rgba(8, 14, 34, 0.94);
+  border: 3px solid #ffd23f;
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.6),
+    0 0 34px rgba(255, 210, 63, 0.45);
+  /* Only a look: the buttons under it still work. */
+  pointer-events: none;
+  animation: newCards 2.6s ease-in-out both;
+}
+.new b {
+  font-size: 1.15rem;
+  color: #ffe9a8;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.row > span {
+  display: inline-block;
+  animation: newCard 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+@keyframes newCards {
+  0% {
+    transform: translateY(-40%) scale(0.85);
+    opacity: 0;
+  }
+  10%,
+  84% {
+    transform: translateY(-50%) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-20%) scale(0.8);
+    opacity: 0;
+  }
+}
+@keyframes newCard {
+  from {
+    transform: translateY(-50px) rotate(-8deg);
+    opacity: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .new {
+    top: 42%;
+    gap: 5px;
+    padding: 6px 14px 8px;
+  }
+}

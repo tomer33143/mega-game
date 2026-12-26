@@ -70,6 +70,7 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
         to: posOf(c.taker),
         cards: Array(Math.min(6, c.pile)).fill(null),
         delayMs: 1800,
+        slow: true,
       });
     else if (last && view.stage === 'turn' && now - last.at < 1500)
       out.push({
@@ -79,7 +80,13 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
         cards: Array(last.count).fill(null),
       });
     if (view.lastDraw && now - view.lastDraw.at < 1500)
-      out.push({ key: `d${drawKey}`, from: STOCK, to: posOf(view.lastDraw.by), cards: [null] });
+      out.push({
+        key: `d${drawKey}`,
+        from: STOCK,
+        to: posOf(view.lastDraw.by),
+        cards: [null],
+        slow: true,
+      });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callKey, playKey, drawKey, view.stage]);

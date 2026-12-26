@@ -492,9 +492,15 @@ function KeypadBoard({ view, byId }: { view: PublicTriviaState; byId: Map<string
     : [];
   return (
     <div className={styles.keypadBoard}>
-      <span className={styles.keypadAnswer} data-revealed={reveal ? '' : undefined} dir="ltr">
-        {reveal ? fmtNum(reveal.correct as number) : '?'} {q.unit}
-      </span>
+      {reveal ? (
+        <span className={styles.keypadAnswer} data-revealed="" dir="ltr">
+          {fmtNum(reveal.correct as number)} {q.unit}
+        </span>
+      ) : (
+        <span className={styles.keypadAnswer} data-ask="">
+          כתבו תשובה{q.unit ? ` (${q.unit})` : ''}
+        </span>
+      )}
       {reveal && (
         <div className={styles.keypadGuesses}>
           {answers.map(([id, v], i) => {

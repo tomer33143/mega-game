@@ -52,7 +52,7 @@ export function QueenStage({ view, players }: { view: PublicQueenState; players:
   const flights = useMemo<Flight[]>(() => {
     const p = view.lastPass;
     if (!p || view.stage === 'intro') return [];
-    return [{ key: passKey, from: posOf(p.from), to: posOf(p.to), cards: [null] }];
+    return [{ key: passKey, from: posOf(p.from), to: posOf(p.to), cards: [null], slow: true }];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passKey]);
 

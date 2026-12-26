@@ -10,7 +10,7 @@ import {
   PublicBlackjackState,
 } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
-import { fmt, HouseBet, useDeadline } from './HouseBet';
+import { fmt, HouseBet, useDeadline, type SendAction } from './HouseBet';
 import styles from './BlackjackPhone.module.css';
 
 export const RESULT_TEXT: Record<BlackjackResult, string> = {
@@ -40,7 +40,7 @@ export function BlackjackPhone({
   me: PrivateBlackjackState | null;
   meId: string;
   balance: number;
-  onAction: (action: unknown) => void;
+  onAction: SendAction;
 }) {
   const key = `${view.hand}:${view.stage}`;
   const deadline = useDeadline(view.remainingMs, key);
@@ -85,7 +85,9 @@ export function BlackjackPhone({
     setSent(decisionKey + type);
     vibrate(type === 'stand' ? 25 : 12);
     soundManager.effect(type === 'stand' ? 'knock' : 'card');
-    onAction({ type, hand: view.hand });
+    onAction({ type, hand: view.hand }, (r) => {
+      if (!r.ok) setSent('');
+    });
   };
 
   // Swipe on the cards: right = hit, left = stand.
@@ -149,7 +151,7 @@ export function BlackjackPhone({
           deadline={deadline}
           totalSeconds={(view.stageDurationMs ?? 15000) / 1000}
           lockLabel="🃏 חלק לי!"
-          onBet={(amount) => onAction({ type: 'bet', hand: view.hand, amount })}
+          onBet={(amount, done) => onAction({ type: 'bet', hand: view.hand, amount }, done)}
           onSkip={() => onAction({ type: 'skip', hand: view.hand })}
         />
       </div>

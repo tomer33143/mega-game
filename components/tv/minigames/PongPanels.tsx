@@ -167,3 +167,27 @@ export function PongFinal({
   }));
   return <FinalTable title={winnerTitle(rows, byId)} rows={rows} byId={byId} />;
 }
+
+/**
+ * The two buttons, exactly as they lie on the phone: clockwise on the left, the other way on
+ * the right. In the middle of the waiting screen, and then (`sides`) beside the arena for the
+ * countdown and the first seconds.
+ */
+export function PongHow({ sides = false }: { sides?: boolean }) {
+  return (
+    <div className={styles.how} data-sides={sides ? '' : undefined} dir="ltr">
+      {(['cw', 'ccw'] as const).map((way) => (
+        <div key={way} className={styles.howBtn} data-way={way}>
+          <svg viewBox="0 0 100 100" aria-hidden>
+            <g className={styles.howSpin}>
+              <path d="M50 14 A36 36 0 1 1 18.8 32" />
+              <path className={styles.howHead} d="M27.3 17.3 L30.9 39 L6.7 25 Z" />
+            </g>
+          </svg>
+          <b dir="rtl">{way === 'cw' ? 'עם כיוון השעון' : 'נגד כיוון השעון'}</b>
+          <small dir="rtl">{way === 'cw' ? 'הכפתור השמאלי' : 'הכפתור הימני'}</small>
+        </div>
+      ))}
+    </div>
+  );
+}

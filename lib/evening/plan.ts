@@ -1,10 +1,13 @@
 import {
   FULL_CARDS,
   FULL_KING_RESERVE_MINUTES,
+  FULL_LAST_ROUND_MINUTES,
+  FULL_LAST_ROUND_POOL,
   FULL_LENGTH_MEMORY,
   FULL_POWER_DOUBLE_GAP,
   FULL_POWER_PICK_GAP,
   FULL_POWER_VETO_GAP,
+  FULL_ROUND_EXTRA_MINUTES,
   gameLength,
   gameMinutes,
 } from '@/lib/economy/config';
@@ -43,8 +46,32 @@ export function rememberLength(lengths: GameLengths, id: GameId, ms: number): Ga
 /** When the games must be over: the rest of the evening belongs to the king duel. */
 export const gamesUntil = (endsAt: number) => endsAt - FULL_KING_RESERVE_MINUTES * MINUTE;
 
+/** This game, with its vote, still leaves room for the last round. */
 export function fitsClock(id: GameId, now: number, endsAt: number, lengths: GameLengths): boolean {
-  return now + minutesOf(id, lengths) * MINUTE <= gamesUntil(endsAt);
+  const minutes = minutesOf(id, lengths) + FULL_ROUND_EXTRA_MINUTES + FULL_LAST_ROUND_MINUTES;
+  return now + minutes * MINUTE <= gamesUntil(endsAt);
+}
+
+/**
+ * The games of the last round: the ones that end closest to when the king duel should start.
+ * Running over counts double, so with little time left these are simply the shortest.
+ */
+export function lastRoundPool(
+  pool: ReadonlyArray<GameId>,
+  now: number,
+  endsAt: number,
+  lengths: GameLengths,
+): GameId[] {
+  const room = (gamesUntil(endsAt) - now) / MINUTE - FULL_ROUND_EXTRA_MINUTES;
+  const off = (id: GameId) => {
+    const over = minutesOf(id, lengths) - room;
+    return over > 0 ? over * 2 : -over;
+  };
+  // The pot is doubled, so games with a pot come first.
+  const prizes = pool.filter((id) => GAME_CATALOG[id].kind === 'prize');
+  return [...(prizes.length ? prizes : pool)]
+    .sort((a, b) => off(a) - off(b))
+    .slice(0, FULL_LAST_ROUND_POOL);
 }
 
 export interface CardInput {

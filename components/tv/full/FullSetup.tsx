@@ -28,7 +28,7 @@ export function FullSetup({
   onClose,
 }: {
   players: PublicPlayer[];
-  /** An evening is on: its chips do not carry over. */
+  /** An evening is on: everyone goes on with the chips they have. */
   running: boolean;
   onStart: (settings: FullSettings) => void;
   onClose: () => void;
@@ -118,7 +118,7 @@ export function FullSetup({
         {count < 2 ? 'צריך לפחות 2 שחקנים מחוברים.' : `${count} שחקנים, ${games} משחקים מתאימים.`}
         {!withBots && bots > 0 && count >= 2 && ' הבוטים יוצאים מהחדר.'}
         {withBots && bots === 0 && ' עוד אין בוטים בחדר: מוסיפים אותם ליד השחקנים.'}
-        {running && ' כולם מתחילים מחדש עם 1,000 צ׳יפים.'}
+        {running && ' כולם ממשיכים עם הצ׳יפים שיש להם.'}
       </p>
       <Button
         variant="success"

@@ -13,6 +13,7 @@ import {
   FLAG_REACH,
   FLAG_SECONDS,
   FLAG_SHELTER_MS,
+  FLAG_TOUCH,
   FLAG_WIN_SCORE,
 } from '@/lib/economy/config';
 import { isBotId } from '@/lib/evening/games';
@@ -47,6 +48,8 @@ export interface FlagPlayer {
   outUntil: number | null;
   dashUntil: number;
   dashReadyAt: number;
+  /** A dash asked for a moment too early waits until then. */
+  dashWant?: number;
   lockUntil: number;
   /** A press of A still looking for somebody (host time it gives up). */
   pressUntil: number;
@@ -106,7 +109,7 @@ export function flagBushes(n: number) {
 }
 
 export const flagSpeed = (w: number) => w / FLAG_CROSS_SECONDS;
-export const outSeconds = (n: number) => (n <= 6 ? FLAG_OUT_SECONDS.few : FLAG_OUT_SECONDS.many);
+export const outSeconds = (n: number) => FLAG_OUT_SECONDS.base + n * FLAG_OUT_SECONDS.per;
 /** On its own team's half. */
 export const isHome = (p: { x: number; team: SoccerSide }, pitchW: number) =>
   p.team === 'red' ? p.x < pitchW / 2 : p.x > pitchW / 2;
@@ -184,6 +187,8 @@ export function lineUp(world: FlagWorld): FlagWorld {
         vx: 0,
         vy: 0,
         dir: side === 'red' ? 0 : Math.PI,
+        dashUntil: 0,
+        dashReadyAt: 0,
       };
     });
   }
@@ -194,6 +199,30 @@ export const startFlagWorld = (world: FlagWorld, at: number): FlagWorld => ({
   ...lineUp(world),
   until: at + FLAG_SECONDS * 1000,
 });
+
+/** While everyone gets ready: the joystick already runs you around your own half. */
+export function warmUpFlag(
+  world: FlagWorld,
+  inputs: Readonly<Record<string, RtInput>>,
+  at: number,
+): FlagWorld {
+  if (!Object.keys(inputs).length) return world;
+  const w: FlagWorld = {
+    ...world,
+    players: Object.fromEntries(Object.entries(world.players).map(([id, p]) => [id, { ...p }])),
+  };
+  const top = flagSpeed(w.pitch.w);
+  for (const p of Object.values(w.players)) {
+    const inp = liveInput(inputs[p.id], at);
+    const dashed = (inp?.u ?? 0) > p.uDone;
+    p.uDone = Math.max(p.uDone, inp?.u ?? 0);
+    p.fDone = Math.max(p.fDone, inp?.f ?? 0);
+    move(w, p, inp, top, dashed, at);
+    const half = w.pitch.w / 2;
+    p.x = p.team === 'red' ? Math.min(half - EDGE, p.x) : Math.max(half + EDGE, p.x);
+  }
+  return w;
+}
 
 // --- one step ------------------------------------------------------------------------------
 
@@ -231,10 +260,16 @@ export function stepFlag(
       p.lockUntil = 0;
     }
     move(w, p, inp, top, dashed, at);
-    if (pressed && at >= p.lockUntil) p.pressUntil = at + FLAG_PRESS_MS;
+    // Pressed while the hand still rests: it tries again right after, nothing is swallowed.
+    if (pressed) p.pressUntil = Math.max(at, p.lockUntil) + FLAG_PRESS_MS;
   }
 
-  for (const p of all) if (p.outUntil === null && p.pressUntil) act(w, p, at);
+  for (const p of all) {
+    if (p.outUntil !== null) continue;
+    const flag = w.flags[other(p.team)];
+    const touching = !flag.holder && Math.hypot(p.x - flag.x, p.y - flag.y) <= FLAG_TOUCH;
+    if (touching || (p.pressUntil && at >= p.lockUntil)) act(w, p, at);
+  }
   for (const p of all) if (p.outUntil === null) score(w, p, at);
 
   if (!w.done && at >= w.until - STEP_MS / 2) {
@@ -264,7 +299,9 @@ function move(
   const sy = inp?.y ?? 0;
   const push = Math.min(1, Math.hypot(sx, sy));
   if (push > 0.08) p.dir = Math.atan2(sy, sx);
-  if (dashed && at >= p.dashReadyAt) {
+  if (dashed) p.dashWant = at + FLAG_DASH.bufferMs;
+  if (at <= (p.dashWant ?? 0) && at >= p.dashReadyAt) {
+    p.dashWant = 0;
     p.dashUntil = at + FLAG_DASH.ms;
     p.dashReadyAt = at + FLAG_DASH.cooldownMs;
   }

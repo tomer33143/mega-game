@@ -250,6 +250,11 @@ export interface PrivatePresidentState {
   /** Cards that can be part of a legal play now (the others are dimmed). */
   playable: string[];
   canPass: boolean;
+  /**
+   * The cards the president (or the vice) gave me this round. It stays after the exchange
+   * (which ends with the last gift, and a 3 is thrown at once), so the phone can show them.
+   */
+  gift?: { from: string; cards: string[]; at: number } | null;
   swap: {
     role: 'top' | 'bottom';
     other: string;

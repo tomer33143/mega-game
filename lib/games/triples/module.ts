@@ -1,13 +1,16 @@
 import {
+  potPerPlayer,
   TRIPLES_INTRO_SECONDS,
-  TRIPLES_MAX_SECONDS,
+  TRIPLES_LENGTHS,
   TRIPLES_OVER_SECONDS,
   TRIPLES_SESSION_SETS,
+  TRIPLES_SETUP_SECONDS,
   TRIPLES_WRONG_LOCK_SECONDS,
   TRIPLES_WRONG_PENALTY,
 } from '@/lib/economy/config';
 import { Rng, shuffle } from '@/lib/random';
 import type { PrivateTriplesState, PublicTriplesState, TriplesClaim } from '@/lib/protocol/triples';
+import { HOST_ID } from '../roles/stage';
 import { GameModule, Stoppable } from '../types';
 
 /**
@@ -87,7 +90,7 @@ export const hasSet = (board: readonly number[]) => findSetsOnBoard(board).lengt
 export interface TriplesState extends Stoppable {
   kind: 'triples';
   playerIds: string[];
-  stage: 'intro' | 'play' | 'over';
+  stage: PublicTriplesState['stage'];
   stageStartedAt: number;
   stageEndsAt: number | null;
   /** Secret order of the cards still to come. */
@@ -106,6 +109,8 @@ export interface TriplesState extends Stoppable {
   feedback: Record<string, { kind: 'ok' | 'wrong' | 'taken'; by?: string; at: number }>;
   totalSets: number;
   target: number;
+  /** The whole deck is played (missing in an old backup: the quick game). */
+  all?: boolean;
   endsAt: number;
   done: boolean;
 }
@@ -147,9 +152,9 @@ export function startTriples(
   return {
     kind: 'triples',
     playerIds: [...playerIds],
-    stage: 'intro',
+    stage: 'setup',
     stageStartedAt: now,
-    stageEndsAt: now + sec(TRIPLES_INTRO_SECONDS),
+    stageEndsAt: now + sec(TRIPLES_SETUP_SECONDS),
     deck: first.deck,
     board: first.board,
     boardVersion: 1,
@@ -164,8 +169,22 @@ export function startTriples(
     feedback: {},
     totalSets: 0,
     target,
-    endsAt: now + sec(TRIPLES_INTRO_SECONDS + TRIPLES_MAX_SECONDS),
+    all: false,
+    endsAt:
+      now + sec(TRIPLES_SETUP_SECONDS + TRIPLES_INTRO_SECONDS + TRIPLES_LENGTHS.short.seconds),
     done: false,
+  };
+}
+
+/** The length was chosen (or nobody did): the opening card, and then the game. */
+function toIntro(s: TriplesState, all: boolean, now: number): TriplesState {
+  return {
+    ...s,
+    all,
+    stage: 'intro',
+    stageStartedAt: now,
+    stageEndsAt: now + sec(TRIPLES_INTRO_SECONDS),
+    endsAt: now + sec(TRIPLES_INTRO_SECONDS + TRIPLES_LENGTHS[all ? 'all' : 'short'].seconds),
   };
 }
 
@@ -212,7 +231,8 @@ function takeSet(s: TriplesState, by: string, cards: number[], now: number): Tri
     feedback: { ...s.feedback, [by]: { kind: 'ok', at: now } },
     totalSets,
   };
-  if (totalSets >= s.target || !hasSet(next.board) || s.stopAfterRound) next = toOver(next, now);
+  if ((!s.all && totalSets >= s.target) || !hasSet(next.board) || s.stopAfterRound)
+    next = toOver(next, now);
   return next;
 }
 
@@ -222,7 +242,11 @@ export function triplesAction(
   action: unknown,
   now: number,
 ): TriplesState {
-  const a = action as { type?: string; cards?: unknown };
+  const a = action as { type?: string; cards?: unknown; all?: unknown };
+  if (playerId === HOST_ID) {
+    if (a?.type !== 'length' || s.stage !== 'setup') throw new TriplesError('NOT_NOW');
+    return toIntro(s, a.all === true, now);
+  }
   if (a?.type !== 'claim') throw new TriplesError('UNKNOWN_ACTION');
   if (s.stage !== 'play') throw new TriplesError('NOT_PLAYING');
   if (!s.playerIds.includes(playerId)) throw new TriplesError('NOT_IN_GAME');
@@ -265,6 +289,8 @@ export function triplesAction(
 
 export function triplesTick(s: TriplesState, now: number): TriplesState {
   if (s.done) return s;
+  if (s.stage === 'setup')
+    return s.stageEndsAt !== null && now >= s.stageEndsAt ? toIntro(s, false, now) : s;
   if (s.stage === 'intro' && s.stageEndsAt !== null && now >= s.stageEndsAt)
     return { ...s, stage: 'play', stageStartedAt: now, stageEndsAt: null };
   if (s.stage === 'play' && now >= s.endsAt) return toOver(s, now);
@@ -299,6 +325,7 @@ export function triplesPublic(s: TriplesState, now: number): PublicTriplesState 
     extra: s.extra,
     totalSets: s.totalSets,
     target: s.target,
+    all: !!s.all,
     endsAt: s.endsAt,
     now,
     playerIds: [...s.playerIds],
@@ -318,6 +345,7 @@ export const triplesModule: GameModule<TriplesState, PublicTriplesState, Private
   outcome: (s) => ({
     kind: 'prize',
     scores: Object.fromEntries(s.playerIds.map((id) => [id, Math.max(0, s.scores[id] ?? 0)])),
+    prizePerPlayer: potPerPlayer(TRIPLES_LENGTHS[s.all ? 'all' : 'short'].minutes),
     stats: Object.fromEntries(
       s.playerIds.map((id) => [
         id,

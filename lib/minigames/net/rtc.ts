@@ -17,6 +17,10 @@ import type { InputAction } from '../core';
  *   phone → TV  ["q", t]                          pong
  *   phone → TV  ["d", turn, key, n, ops]          a bundle of the drawing (stage 18), on a
  *                                                reliable, ordered channel of its own
+ *   phone → TV  ["a", message]                    a tap, on the line every phone keeps open
+ *                                                all evening (`use: 'talk'`, reliable)
+ *   TV → phone  ["k", n, ok, code]                the answer to it
+ *   TV → phone  ["s", message]                    a state (EVENING_STATE, WALLET_STATE...)
  *   phone → TV  ["r", op, ...]                    the manager's remote (lib/protocol/remote.ts),
  *                                                on a connection of its own
  *
@@ -203,6 +207,7 @@ interface HostLink {
   linkId: string;
   pc: RTCPeerConnection;
   dc: RTCDataChannel | null;
+  heardAt: number;
 }
 
 /**
@@ -248,6 +253,12 @@ export class HostLinks {
     return this.links.get(playerId)?.dc?.readyState === 'open';
   }
 
+  /** Open, and the phone was heard on it a moment ago. */
+  alive(playerId: string): boolean {
+    const l = this.links.get(playerId);
+    return l?.dc?.readyState === 'open' && Date.now() - l.heardAt < MINI_LINK_SILENT_MS;
+  }
+
   /** A small hint to one phone on its link (lost when the link is down: never vital). */
   sendTo(playerId: string, data: unknown[]): boolean {
     const dc = this.links.get(playerId)?.dc;
@@ -265,7 +276,7 @@ export class HostLinks {
     if (typeof RTCPeerConnection !== 'function') return null;
     this.drop(playerId);
     const pc = new RTCPeerConnection(RTC_CONFIG);
-    const link: HostLink = { linkId, pc, dc: null };
+    const link: HostLink = { linkId, pc, dc: null, heardAt: 0 };
     this.links.set(playerId, link);
     pc.ondatachannel = (e) => {
       const dc = e.channel;
@@ -277,6 +288,7 @@ export class HostLinks {
         } catch {
           return;
         }
+        link.heardAt = Date.now();
         if (Array.isArray(raw) && raw[0] === 'q') {
           const rtt = Date.now() - Number(raw[1]);
           const prev = this.info.get(playerId);
@@ -287,7 +299,7 @@ export class HostLinks {
             });
           return;
         }
-        if (Array.isArray(raw) && (raw[0] === 'd' || raw[0] === 'r')) {
+        if (Array.isArray(raw) && (raw[0] === 'd' || raw[0] === 'r' || raw[0] === 'a')) {
           this.onOther?.(playerId, raw);
           return;
         }

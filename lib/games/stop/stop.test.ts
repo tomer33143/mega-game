@@ -21,19 +21,19 @@ const press = (s: StopState, id: string, off: number, late = 30) => {
 };
 
 describe('the targets', () => {
-  it('a short one first, 6 up to 20 seconds, 2 longer, never a round number', () => {
+  it('a short one first, one over 20 seconds, never over 30, never a round number', () => {
     for (let seed = 1; seed <= 400; seed++) {
       const t = drawTargets(seededRng(seed));
       expect(t).toHaveLength(STOP_ROUNDS);
       expect(t[0]).toBeGreaterThanOrEqual(400);
       expect(t[0]).toBeLessThanOrEqual(800);
       expect(t.filter((x) => x > 2000)).toHaveLength(STOP_TARGETS.longCount);
-      expect(t.every((x) => x >= 400 && x < 4000 && x % 50 !== 0)).toBe(true);
+      expect(t.every((x) => x >= 400 && x <= 3000 && x % 50 !== 0)).toBe(true);
     }
   });
   it('a different way to hide in every round', () => {
     expect(new Set(start().hides).size).toBe(STOP_EFFECTS.length);
-    expect(STOP_EFFECTS).toHaveLength(STOP_ROUNDS);
+    expect(STOP_EFFECTS.length).toBeGreaterThanOrEqual(STOP_ROUNDS);
   });
 });
 
@@ -112,7 +112,7 @@ describe('points', () => {
       scores: { a: 9, b: 9, c: 2, d: 9 },
       off: { a: 90, b: 80, c: 5, d: 90 },
     };
-    const o = stopModule.outcome({ ...s, played: 8 });
+    const o = stopModule.outcome({ ...s, played: STOP_ROUNDS });
     if (o.kind !== 'prize') throw new Error();
     expect(o.scores.b).toBeGreaterThan(o.scores.a);
     expect(o.scores.a).toBe(o.scores.d);
@@ -129,5 +129,5 @@ it('leaving early: this round is played out, the prize is for the rounds that we
   s = stopModule.onTick(s, ctx(s.stageEndsAt));
   expect(s.stage).toBe('over');
   const o = stopModule.outcome(s);
-  expect(o.kind === 'prize' && o.share).toBe(1 / 8);
+  expect(o.kind === 'prize' && o.share).toBe(1 / STOP_ROUNDS);
 });

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/avatar';
 import { WIN_TIER_LABEL, WinTier, winTier } from '@/lib/evening';
 import { PublicPlayer } from '@/lib/protocol';
@@ -151,7 +152,8 @@ export function WinBanner({
   }, [gameKey, tier]);
   if (!open || !tier || !top) return null;
   const p = players.get(top[0]);
-  return (
+  // Over the whole screen: inside the stage it would be cut to the (scaled) FitBox.
+  return createPortal(
     <div className={styles.banner} data-tier={tier} role="status">
       <div className={styles.rays} />
       <div className={styles.bannerInner}>
@@ -179,7 +181,8 @@ export function WinBanner({
           🪙
         </span>
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }
 

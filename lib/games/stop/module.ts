@@ -26,7 +26,7 @@ import type { GameModule, Stoppable } from '../types';
  * Stage 18, "עצירה מושלמת": a timer rises, hides in under two seconds, and everyone
  * presses once when they feel the target has come.
  *
- *   lead → wait → reveal, eight times → over
+ *   lead → wait → reveal, four times → over
  *
  * The phone reports the moment of the touch on the TV's clock (`lib/net/hostClock.ts`), so
  * a slow network costs nobody a hundredth. Who pressed already is told to nobody.
@@ -60,7 +60,7 @@ function fail(code: string): never {
   throw Object.assign(new Error(code), { code });
 }
 
-/** The targets of one game, in order: a short one, then five medium and two long, mixed. */
+/** The targets of one game, in order: a short one, then two medium and a long one, mixed. */
 export function drawTargets(rng: Rng): number[] {
   const out: number[] = [];
   const draw = ([from, to]: readonly [number, number]) => {

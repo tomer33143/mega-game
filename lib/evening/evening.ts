@@ -724,7 +724,7 @@ export function lateJoinChips(state: EveningState): number {
 
 /** A new player joined the room while the evening runs: queue them for the next game. */
 export function queueLateJoin(state: EveningState, playerId: string): EveningState {
-  if (state.phase === 'lobby' || state.phase === 'finished') return state;
+  if (state.phase === 'lobby') return state;
   const pending = state.pendingIds ?? [];
   if (state.playerIds.includes(playerId) || pending.includes(playerId)) return state;
   return { ...state, pendingIds: [...pending, playerId] };
@@ -2096,6 +2096,15 @@ export function isExitPending(state: EveningState): boolean {
   return (
     state.phase === 'playing' &&
     !!(state.game as { stopAfterRound?: boolean } | null)?.stopAfterRound
+  );
+}
+
+/** After the podium: free games again, and everyone keeps their chips. */
+export function continueEvening(state: EveningState, now: number): EveningState {
+  if (state.phase !== 'finished') throw new EveningError('WRONG_PHASE');
+  return enterChoosing(
+    { ...state, full: null, lastResult: null, wheel: createEvening().wheel },
+    now,
   );
 }
 

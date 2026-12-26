@@ -47,10 +47,15 @@ import {
   RoomPhase,
   RtcAnswerMessage,
   WalletStateMessage,
+  EveningStateMessage,
 } from '@/lib/protocol';
 import { GAME_CATALOG, isRealtimeGame } from '@/lib/evening/games';
 import { MiniController } from '@/components/minigames/MiniController';
 import { hostClock } from '@/lib/net/hostClock';
+import { line } from '@/lib/net/line';
+import { NewestOnly, Outbox, type OutboxResult, type PushOptions } from '@/lib/net/outbox';
+import type { PhoneLink } from '@/lib/minigames/net/rtc';
+import { usePhoneLink } from '@/components/minigames/usePhoneLink';
 import {
   getPresenceEntries,
   isSupabaseConfigured,
@@ -99,6 +104,46 @@ function saveLook(look: SavedLook) {
   } catch {
     // Ignore (private mode)
   }
+}
+
+/** A tap that never reached the TV, or came when it no longer counted: said out loud. */
+const TAP_LOST = 'הלחיצה לא הגיעה לטלוויזיה, נסו שוב';
+
+/** The line to the TV that stays open all evening (no picture of its own). */
+function TalkLine({
+  onRtcOffer,
+  rtcAnswer,
+  onMessage: hear,
+  onLost,
+  lineRef,
+}: {
+  onRtcOffer: (linkId: string, sdp: string) => void;
+  rtcAnswer: RtcAnswerMessage | null;
+  onMessage: (m: unknown[]) => void;
+  onLost: () => void;
+  lineRef: React.MutableRefObject<React.MutableRefObject<PhoneLink | null> | null>;
+}) {
+  const { linkRef, open } = usePhoneLink({
+    onRtcOffer,
+    rtcAnswer,
+    onHint: hear,
+    reliable: true,
+    keep: true,
+  });
+  useEffect(() => {
+    lineRef.current = linkRef;
+    return () => {
+      lineRef.current = null;
+    };
+  }, [lineRef, linkRef]);
+  const was = useRef(false);
+  const lostRef = useRef(onLost);
+  lostRef.current = onLost;
+  useEffect(() => {
+    if (was.current && !open) lostRef.current();
+    was.current = open;
+  }, [open]);
+  return null;
 }
 
 interface PhoneControllerProps {
@@ -150,6 +195,34 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   useEffect(() => {
     if (lookError && me) setSelectedColor(me.color);
   }, [lookError, me]);
+
+  const [oops, setOops] = useState<{ n: number; text: string } | null>(null);
+  useEffect(() => {
+    if (!oops) return;
+    const t = setTimeout(() => setOops(null), 2600);
+    return () => clearTimeout(t);
+  }, [oops]);
+
+  // --- every tap arrives (lib/net/outbox.ts) ----------------------------------------------
+  const lineRef = useRef<React.MutableRefObject<PhoneLink | null> | null>(null);
+  const newestRef = useRef(new NewestOnly());
+  const outboxRef = useRef<Outbox | null>(null);
+  if (!outboxRef.current)
+    outboxRef.current = new Outbox((msg, attempt) => {
+      const link = lineRef.current?.current;
+      const onLine = !!link?.alive() && link.send(JSON.stringify(['a', msg]));
+      // A repeat takes both roads.
+      if (onLine && attempt === 0) return;
+      const ch = actionsChRef.current;
+      if (ch) void send(ch, String(msg.type), msg);
+    });
+  useEffect(() => {
+    line.alive = () => lineRef.current?.current?.alive() ?? false;
+    return () => {
+      line.alive = () => false;
+      outboxRef.current?.clear();
+    };
+  }, []);
 
   const sessionIdRef = useRef<string>(createRandomToken(16));
   const publicChRef = useRef<RealtimeChannelHandle | null>(null);
@@ -219,6 +292,34 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     };
   }, [cleanupChannels]);
 
+  /** A state from the TV, whichever road it came on; only the newest counts. */
+  const takeState = (
+    msg: EveningStateMessage | WalletStateMessage | GamePrivateMessage,
+    forId: string | null,
+  ) => {
+    if ('playerId' in msg && msg.playerId !== forId) return;
+    if (!newestRef.current.take(msg.type, msg.at)) return;
+    if (msg.type === 'WALLET_STATE') setWallet(msg);
+    else if (msg.type === 'GAME_PRIVATE') setGamePrivate(msg);
+    else {
+      // Convert the host's "time left" to a local deadline (devices' clocks differ).
+      const deadline = msg.state.remainingMs === null ? null : Date.now() + msg.state.remainingMs;
+      setEvening({ state: msg.state, deadline });
+    }
+  };
+  const takeStateRef = useRef(takeState);
+  takeStateRef.current = takeState;
+  const hearLine = (m: unknown[]) => {
+    if (m[0] === 'k') {
+      outboxRef.current?.ack(String(m[1]), { ok: m[2] === 1, code: m[3] as string | undefined });
+      return;
+    }
+    const msg = m[1];
+    if (m[0] !== 's' || !isValidProtocolMessage(msg)) return;
+    if (msg.type === 'EVENING_STATE' || msg.type === 'WALLET_STATE' || msg.type === 'GAME_PRIVATE')
+      takeState(msg, activeCredsRef.current?.playerId ?? null);
+  };
+
   const connectAndJoin = useCallback(
     async (params: {
       roomCode: string;
@@ -252,6 +353,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       );
       setError(null);
       if (!params.isReconnect) {
+        setEvening(null); // nothing of a room played before
         setStep('connecting');
       }
 
@@ -287,12 +389,17 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
         onMessage<PrivateChannelMessage>(privCh, 'WALLET_STATE', (msg) => {
           if (!isValidProtocolMessage(msg) || msg.type !== 'WALLET_STATE') return;
-          if (msg.playerId === playerId) setWallet(msg);
+          takeStateRef.current(msg, playerId);
         });
 
         onMessage<PrivateChannelMessage>(privCh, 'GAME_PRIVATE', (msg) => {
           if (!isValidProtocolMessage(msg) || msg.type !== 'GAME_PRIVATE') return;
-          if (msg.playerId === playerId) setGamePrivate(msg);
+          takeStateRef.current(msg, playerId);
+        });
+
+        onMessage<PrivateChannelMessage>(privCh, 'ACTION_ACK', (msg) => {
+          if (!isValidProtocolMessage(msg) || msg.type !== 'ACTION_ACK') return;
+          outboxRef.current?.ack(msg.n, { ok: msg.ok, code: msg.code });
         });
 
         onMessage<PrivateChannelMessage>(privCh, 'RTC_ANSWER', (msg) => {
@@ -383,9 +490,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
       onMessage<PublicChannelMessage>(pubCh, 'EVENING_STATE', (msg) => {
         if (!isValidProtocolMessage(msg) || msg.type !== 'EVENING_STATE') return;
-        // Convert the host's "time left" to a local deadline (devices' clocks differ).
-        const deadline = msg.state.remainingMs === null ? null : Date.now() + msg.state.remainingMs;
-        setEvening({ state: msg.state, deadline });
+        takeStateRef.current(msg, null);
       });
 
       // Stage 18: the TV's time, for a game that is decided by hundredths of a second.
@@ -413,6 +518,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         if (!isValidProtocolMessage(msg) || msg.type !== 'JOIN_ACCEPTED') return;
         if (msg.sessionId !== sessionId) return;
         settled = true;
+        newestRef.current.reset();
         debugLog(`JOIN_ACCEPTED ${msg.playerId}`);
         if (joinTimeoutRef.current) {
           clearTimeout(joinTimeoutRef.current);
@@ -556,6 +662,28 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** "I am here, and this is the newest I have." */
+  const ping = () => {
+    const creds = activeCredsRef.current;
+    if (!creds || !actionsChRef.current || document.visibilityState !== 'visible') return;
+    const have = newestRef.current;
+    void send(actionsChRef.current, 'PING', {
+      v: PROTOCOL_VERSION,
+      type: 'PING',
+      ts: Date.now(),
+      from: 'player',
+      playerId: creds.playerId,
+      sessionId: sessionIdRef.current,
+      seen: {
+        evening: have.newest('EVENING_STATE'),
+        wallet: have.newest('WALLET_STATE'),
+        game: have.newest('GAME_PRIVATE'),
+      },
+    });
+  };
+  const pingRef = useRef(ping);
+  pingRef.current = ping;
+
   // M4.1 & M4.2: Handle Safari / mobile visibilitychange & periodic heartbeat
   useEffect(() => {
     let lastReconnect = 0;
@@ -596,18 +724,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('online', handleVisibility);
 
-    const heartbeat = setInterval(() => {
-      const creds = activeCredsRef.current;
-      if (!creds || !actionsChRef.current || document.visibilityState !== 'visible') return;
-      void send(actionsChRef.current, 'PING', {
-        v: PROTOCOL_VERSION,
-        type: 'PING',
-        ts: Date.now(),
-        from: 'player',
-        playerId: creds.playerId,
-        sessionId: sessionIdRef.current,
-      });
-    }, PHONE_HEARTBEAT_SECONDS * 1000);
+    const heartbeat = setInterval(() => pingRef.current(), PHONE_HEARTBEAT_SECONDS * 1000);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
@@ -641,6 +758,27 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     },
     [],
   );
+  /** The same, repeated until the TV says it got it. For everything a player presses. */
+  const sendSure = useCallback(
+    (
+      build: (creds: { playerId: string; token: string }) => ActionChannelMessage,
+      { quiet, ...opts }: PushOptions & { quiet?: boolean } = {},
+    ) => {
+      const creds = activeCredsRef.current;
+      if (!creds) return;
+      outboxRef.current!.push(build({ playerId: creds.playerId, token: creds.secret }), {
+        ...opts,
+        onResult: (r) => {
+          if (!quiet && r.code === 'NO_ANSWER') {
+            soundManager.play('error');
+            setOops((o) => ({ n: (o?.n ?? 0) + 1, text: TAP_LOST }));
+          }
+          opts.onResult?.(r);
+        },
+      });
+    },
+    [],
+  );
   useEffect(() => {
     hostClock.connect((t) =>
       sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'CLOCK_PING', ...c, t })),
@@ -648,39 +786,58 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     return () => hostClock.connect(null);
   }, [sendAction]);
 
+  const liveGameKind = evening?.state.phase === 'playing' ? evening.state.game?.kind : undefined;
   const handleBet = (roundId: string, amount: number, confirm: boolean) =>
-    sendAction((c) => ({
-      v: PROTOCOL_VERSION,
-      type: 'BET_REQUEST',
-      ...c,
-      roundId,
-      amount,
-      confirm,
-    }));
+    sendSure(
+      (c) => ({ v: PROTOCOL_VERSION, type: 'BET_REQUEST', ...c, roundId, amount, confirm }),
+      { key: 'bet', quiet: !confirm },
+    );
   const handleChoose = (gameId: string) =>
-    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'GAME_VOTE', ...c, gameId }));
+    sendSure((c) => ({ v: PROTOCOL_VERSION, type: 'GAME_VOTE', ...c, gameId }));
   const handleBuyIn = (tableId: string, amount: number, confirm: boolean) =>
-    sendAction((c) => ({
-      v: PROTOCOL_VERSION,
-      type: 'BUY_IN_REQUEST',
-      ...c,
-      tableId,
-      amount,
-      confirm,
-    }));
-  const handleGameAction = (action: unknown) =>
-    sendAction((c) => ({
+    sendSure(
+      (c) => ({ v: PROTOCOL_VERSION, type: 'BUY_IN_REQUEST', ...c, tableId, amount, confirm }),
+      { key: 'buyin', quiet: !confirm },
+    );
+  const handleGameAction = (action: unknown, onResult?: (r: OutboxResult) => void) => {
+    const build = (c: { playerId: string; token: string }): ActionChannelMessage => ({
       v: PROTOCOL_VERSION,
       type: 'GAME_ACTION',
       ...c,
       gameNumber: evening?.state.gameNumber ?? 0,
       action,
-    }));
+    });
+    const type = (action as { type?: string } | null)?.type;
+    if (type === 'input') {
+      // The joystick, when its own link is not up: the evening's line carries it as well.
+      const creds = activeCredsRef.current;
+      const link = lineRef.current?.current;
+      if (creds && link?.alive()) {
+        const msg = build({ playerId: creds.playerId, token: creds.secret });
+        if (link.send(JSON.stringify(['a', msg]))) return;
+      }
+      sendAction(build);
+      return;
+    }
+    // The drawing counts and repeats its own bundles.
+    if (type === 'draw') return sendAction(build);
+    sendSure(build, {
+      onResult,
+      // Only the last place of a cursor matters.
+      key: type === 'move' && liveGameKind === 'memory' ? 'move' : undefined,
+      // Grabbing the totem a second late would be a mistake the player did not make.
+      giveUpMs: type === 'grab' ? 700 : undefined,
+      quiet: type === 'grab' || type === 'feedback' || type === 'ready',
+    });
+  };
   const handleRtcOffer = (linkId: string, sdp: string) =>
-    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'RTC_OFFER', ...c, linkId, sdp }));
+    sendSure((c) => ({ v: PROTOCOL_VERSION, type: 'RTC_OFFER', ...c, linkId, sdp }), {
+      key: 'rtc',
+      quiet: true,
+    });
   const handleReady = () => {
     soundManager.play('click');
-    sendAction((c) => ({
+    sendSure((c) => ({
       v: PROTOCOL_VERSION,
       type: 'READY_NEXT',
       ...c,
@@ -690,7 +847,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   /** Stage 20: "אני כאן", a veto, a joker, a duel… */
   const handleFull = (action: FullAction) => {
     soundManager.play('click');
-    sendAction((c) => ({
+    sendSure((c) => ({
       v: PROTOCOL_VERSION,
       type: 'EVENING_ACTION',
       ...c,
@@ -699,7 +856,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     }));
   };
   const handleAudienceBet = (targetId: string, amount: number) =>
-    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'AUDIENCE_BET', ...c, targetId, amount }));
+    sendSure((c) => ({ v: PROTOCOL_VERSION, type: 'AUDIENCE_BET', ...c, targetId, amount }));
   const profileTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Live look change after joining: the TV updates as you slide (debounced). */
   const handleLookChange = (next: { avatar: string; color: string }) => {
@@ -717,7 +874,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     }, 250);
   };
   const handleSpin = (power: number) =>
-    sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'WHEEL_SPIN_REQUEST', ...c, power }));
+    sendSure((c) => ({ v: PROTOCOL_VERSION, type: 'WHEEL_SPIN_REQUEST', ...c, power }));
 
   const handleCodeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -764,9 +921,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
   const nameCharsCount = Array.from(name.trim()).length;
   const supabaseConfigured = isSupabaseConfigured();
-  const inEvening = Boolean(
-    step === 'joined' && me && evening && evening.state.phase !== 'lobby' && phase === 'playing',
-  );
+  // The evening itself decides, not `phase`: that one comes in another message, which can be lost.
+  const inEvening = Boolean(step === 'joined' && me && evening && evening.state.phase !== 'lobby');
   const others = roster.filter((p) => p.id !== me?.id);
   // Stage 11: a mini game I am in takes the whole phone (a gamepad layer).
   const liveGame = evening?.state.phase === 'playing' ? evening.state.game : null;
@@ -796,6 +952,25 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           aria-hidden
         />
       )}
+      {step === 'joined' && (
+        <TalkLine
+          onRtcOffer={(linkId, sdp) =>
+            sendSure(
+              (c) => ({ v: PROTOCOL_VERSION, type: 'RTC_OFFER', ...c, linkId, sdp, use: 'talk' }),
+              { key: 'rtc-talk', quiet: true },
+            )
+          }
+          rtcAnswer={rtcAnswer}
+          onMessage={hearLine}
+          onLost={ping}
+          lineRef={lineRef}
+        />
+      )}
+      {oops && (
+        <p key={oops.n} className={styles.oops} role="alert">
+          📡 {oops.text}
+        </p>
+      )}
       <div className={styles.glowA} aria-hidden />
       <div className={styles.glowB} aria-hidden />
 
@@ -808,18 +983,23 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           <RemoteControl
             floating={!!miniView || drawing}
             onRtcOffer={(linkId, sdp) =>
-              sendAction((c) => ({
-                v: PROTOCOL_VERSION,
-                type: 'RTC_OFFER',
-                ...c,
-                linkId,
-                sdp,
-                use: 'remote',
-              }))
+              sendSure(
+                (c) => ({
+                  v: PROTOCOL_VERSION,
+                  type: 'RTC_OFFER',
+                  ...c,
+                  linkId,
+                  sdp,
+                  use: 'remote',
+                }),
+                { key: 'rtc-remote', quiet: true },
+              )
             }
             rtcAnswer={rtcAnswer}
             onSend={(ops) =>
-              sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'REMOTE_CONTROL', ...c, ops }))
+              ops.some(([op]) => op === 'move')
+                ? sendAction((c) => ({ v: PROTOCOL_VERSION, type: 'REMOTE_CONTROL', ...c, ops }))
+                : sendSure((c) => ({ v: PROTOCOL_VERSION, type: 'REMOTE_CONTROL', ...c, ops }))
             }
           />
         )}

@@ -25,6 +25,7 @@ import {
   toGamePrivate,
   voteGame,
   placeAudienceBet,
+  continueEvening,
   createEvening,
   EveningState,
   GameId,
@@ -48,11 +49,13 @@ import { HostLinks } from '@/lib/minigames/net/rtc';
 import { flagBits } from '@/lib/games/flag/bits';
 import { flagHint, type FlagState } from '@/lib/games/flag/module';
 import { getGameModule } from '@/lib/games/registry';
+import { setMemoryCursor } from '@/components/memory/feed';
 import { liteMiniView, type MiniHit } from '@/lib/protocol/minigames';
 import { pushFrame, resetFeed, setLinkInfo, setLiveInputs } from '@/components/minigames/feed';
 import { CLOCK_PONG_MS, REACTION_SHOW_MS } from '@/lib/economy/config';
 import { HostRoomState } from '@/lib/host';
 import {
+  ActionAckMessage,
   ActionChannelMessage,
   BetAckMessage,
   ClockPongMessage,
@@ -65,6 +68,7 @@ import {
   WalletStateMessage,
 } from '@/lib/protocol';
 import { cryptoRandom } from '@/lib/random';
+import { Inbox, Stamper, type OutboxResult } from '@/lib/net/outbox';
 import { joinChannel, RealtimeChannelHandle, send } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
 import { setTriviaHistory } from '@/lib/games/trivia/module';
@@ -99,6 +103,10 @@ function stripTimers(view: unknown): unknown {
   void _b;
   return rest;
 }
+/** For ids and the like: an error without a `throw`. */
+const refuse = (code: string) => ({ code });
+/** A state is "missing" on a phone only when it had this long to arrive. */
+const SEEN_SLACK_MS = 1500;
 /** An emoji floating over a player on the TV (stage 4.5 M6). Not part of the evening state. */
 export interface TvReaction {
   id: number;
@@ -232,7 +240,12 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     async (
       playerId: string,
       event: string,
-      payload: WalletStateMessage | BetAckMessage | GamePrivateMessage | RtcAnswerMessage,
+      payload:
+        | WalletStateMessage
+        | BetAckMessage
+        | GamePrivateMessage
+        | RtcAnswerMessage
+        | ActionAckMessage,
     ) => {
       const room = roomRef.current;
       const player = room?.players.find((p) => p.id === playerId);
@@ -329,6 +342,28 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     },
     [isConnected],
   );
+  // Memory: an arrow moves the cursor on the board and nothing else (components/memory/feed).
+  const applyCursor = useCallback(
+    (playerId: string, action: unknown): unknown => {
+      try {
+        const next = gameAction(
+          eveningRef.current,
+          playerId,
+          action,
+          Date.now(),
+          cryptoRandom,
+          isConnected,
+        );
+        eveningRef.current = next;
+        const game = next.game as unknown as { cursors: Record<string, number> };
+        setMemoryCursor({ by: playerId, cell: game.cursors[playerId] ?? 0 });
+        return null;
+      } catch (e) {
+        return e;
+      }
+    },
+    [isConnected],
+  );
   const applyDrawRef = useRef(applyDraw);
   applyDrawRef.current = applyDraw;
   useEffect(
@@ -361,6 +396,25 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         if (kind === 'r' && isManagerRef.current(id)) remoteRunRef.current?.(cleanOps(ops));
       },
     );
+  // The line every phone keeps open all evening: its taps come here, the states go out. The
+  // room channel carries the same (twice is fine, see lib/net/outbox.ts), so a phone with no
+  // direct line, or a line that just died, loses nothing.
+  const talkRef = useRef<HostLinks | null>(null);
+  const onTapRef = useRef<((msg: ActionChannelMessage) => void) | null>(null);
+  if (!talkRef.current && typeof window !== 'undefined')
+    talkRef.current = new HostLinks(
+      () => undefined,
+      (id, [kind, msg]) => {
+        const m = msg as (ActionChannelMessage & { playerId?: string }) | null;
+        if (kind === 'a' && m && m.playerId === id) onTapRef.current?.(m);
+      },
+    );
+  useEffect(() => () => talkRef.current?.closeAll(), []);
+  const stamper = useRef(new Stamper());
+  const inbox = useRef(new Inbox());
+  /** The newest stamp sent: the evening to all, the private ones per player. */
+  const sentStamps = useRef({ evening: 0, private: new Map<string, number>() });
+
   /** The button the ring is on, for the manager's phone. */
   const tellRemote = useCallback(
     (label: string) => {
@@ -471,6 +525,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   // A new game (or a new step of the evening) gets the game-show swoosh; a new
   // round inside a game only a short, gentle tick (stage 5.5).
   const phaseKey = `${evening.phase}:${evening.gameNumber}`;
+  useEffect(() => setMemoryCursor(null), [phaseKey]);
   const firstPhaseRef = useRef(true);
   useEffect(() => {
     if (firstPhaseRef.current) {
@@ -498,15 +553,27 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       const digest = digestOf(eveningRef.current);
       if (onlyIfChanged && digest === lastSentDigest.current) return;
       lastSentDigest.current = digest;
+      const at = stamper.current.next();
+      sentStamps.current.evening = at;
       const msg: EveningStateMessage = {
         v: PROTOCOL_VERSION,
         type: 'EVENING_STATE',
+        at,
         state: lite(toPublicEvening(eveningRef.current, Date.now())),
       };
-      await send(ch, 'EVENING_STATE', msg);
+      for (const p of roomRef.current?.players ?? [])
+        if (!p.isBot) talkRef.current?.sendTo(p.id, ['s', msg]);
+      const ok = await send(ch, 'EVENING_STATE', msg);
+      // Refused (the socket is just coming back): once more, unless a newer one left.
+      if (!ok)
+        setTimeout(() => {
+          if (sentStamps.current.evening === at) void broadcastRef.current();
+        }, 600);
     },
-    [publicChannelRef],
+    [publicChannelRef, roomRef],
   );
+  const broadcastRef = useRef(broadcastEvening);
+  broadcastRef.current = broadcastEvening;
 
   const publicDigest = useMemo(() => digestOf(evening), [evening]);
 
@@ -531,7 +598,13 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     ) => {
       if (digests.get(key) === digest) return;
       digests.set(key, digest);
-      void sendPrivate(playerId, event, msg).then((ok) => {
+      const at = stamper.current.next();
+      sentStamps.current.private.set(`${event}:${playerId}`, at);
+      const stamped = { ...msg, at };
+      const talk = talkRef.current;
+      // On a living line it surely arrives (in order, repeated below us): the room is spared.
+      if (talk?.alive(playerId) && talk.sendTo(playerId, ['s', stamped])) return;
+      void sendPrivate(playerId, event, stamped).then((ok) => {
         if (ok || digests.get(key) !== digest) return;
         digests.delete(key);
         if (!retryTimer.current)
@@ -590,6 +663,22 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     [broadcastEvening, pushWallets],
   );
 
+  /** A phone said what it has: if something newer never reached it, send it all again. */
+  const checkSeen = useCallback(
+    (playerId: string, seen: { evening: number; wallet: number; game: number }) => {
+      const late = (sent: number | undefined, has: number) =>
+        !!sent && has < sent && Date.now() - sent > SEEN_SLACK_MS;
+      const mine = sentStamps.current.private;
+      if (
+        late(sentStamps.current.evening, seen.evening) ||
+        late(mine.get(`WALLET_STATE:${playerId}`), seen.wallet) ||
+        late(mine.get(`GAME_PRIVATE:${playerId}`), seen.game)
+      )
+        resyncPlayer(playerId);
+    },
+    [resyncPlayer],
+  );
+
   // --- Phone actions -----------------------------------------------------------
   const authorized = useCallback(
     (playerId: string, token: string) =>
@@ -612,8 +701,9 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       } satisfies ClockPongMessage);
   }, [publicChannelRef]);
 
-  const handleAction = useCallback(
-    (msg: ActionChannelMessage) => {
+  /** Does what a phone asked; returns why not, when it did not count. */
+  const applyAction = useCallback(
+    (msg: ActionChannelMessage): unknown => {
       const now = Date.now();
       if (msg.type === 'CLOCK_PING') {
         if (!authorized(msg.playerId, msg.token) || typeof msg.t !== 'number') return;
@@ -642,13 +732,14 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           confirm: msg.confirm,
         });
         if (msg.confirm && !err) soundManager.play('click');
+        return err;
       } else if (msg.type === 'READY_NEXT') {
         if (!authorized(msg.playerId, msg.token)) return;
         if (eveningRef.current.gameNumber !== msg.gameNumber) return;
-        commit((s) => readyNext(s, msg.playerId, now, cryptoRandom, isConnected));
+        return commit((s) => readyNext(s, msg.playerId, now, cryptoRandom, isConnected));
       } else if (msg.type === 'GAME_CHOICE' || msg.type === 'GAME_VOTE') {
         if (!authorized(msg.playerId, msg.token)) return;
-        commit((s) =>
+        return commit((s) =>
           voteGame(s, msg.playerId, cardOf(s, String(msg.gameId)), now, cryptoRandom, isConnected),
         );
       } else if (msg.type === 'EVENING_ACTION') {
@@ -659,6 +750,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           fullAction(s, msg.playerId, msg.action, now, cryptoRandom, isConnected),
         );
         if (!err) soundManager.play('click');
+        return err;
       } else if (msg.type === 'BUY_IN_REQUEST') {
         if (!authorized(msg.playerId, msg.token)) return;
         if (eveningRef.current.table?.id !== msg.tableId) return;
@@ -674,11 +766,17 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           ),
         );
         if (msg.confirm && !err) soundManager.play('click');
+        return err;
       } else if (msg.type === 'RTC_OFFER') {
         // Stage 11: a phone opens its joystick link; the answer goes back privately.
         if (!authorized(msg.playerId, msg.token)) return;
         if (msg.use === 'remote' && !isManager(msg.playerId)) return;
-        const links = msg.use === 'remote' ? remoteLinksRef.current : linksRef.current;
+        const links =
+          msg.use === 'remote'
+            ? remoteLinksRef.current
+            : msg.use === 'talk'
+              ? talkRef.current
+              : linksRef.current;
         if (!links || typeof msg.sdp !== 'string' || msg.sdp.length > 20000) return;
         void links.accept(msg.playerId, String(msg.linkId), msg.sdp).then((sdp) => {
           if (!sdp) return;
@@ -691,12 +789,13 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         });
       } else if (msg.type === 'GAME_ACTION') {
         if (!authorized(msg.playerId, msg.token)) return;
-        if (eveningRef.current.gameNumber !== msg.gameNumber) return;
+        if (eveningRef.current.gameNumber !== msg.gameNumber) return refuse('STALE');
         // Stage 11: a joystick over the room channel (no link): straight into the world,
         // no commit, no broadcast. The TV marks the phone "slow connection".
         if (isInputAction(msg.action) && isRealtimeGame(eveningRef.current.currentGame)) {
-          if (!msg.playerId.startsWith('bot_')) linksRef.current?.noteRoomInput(msg.playerId);
-          applyInput(msg.playerId, msg.action);
+          const slow = !msg.playerId.startsWith('bot_') && !talkRef.current?.alive(msg.playerId);
+          if (slow) linksRef.current?.noteRoomInput(msg.playerId);
+          applyInput(msg.playerId, { ...msg.action, slow });
           return;
         }
         if (
@@ -706,6 +805,15 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           applyDraw(msg.playerId, msg.action as Record<string, unknown>);
           return;
         }
+        if (
+          eveningRef.current.currentGame === 'memory' &&
+          (msg.action as { type?: string } | null)?.type === 'move' &&
+          // A bot takes its next step from the state it sees.
+          !msg.playerId.startsWith('bot_')
+        )
+          return applyCursor(msg.playerId, msg.action);
+        // Any other move knows its own place.
+        if (eveningRef.current.currentGame === 'memory') setMemoryCursor(null);
         // Stage 5.5: a player's rating of a trivia question is a note for the bank, not a move.
         if (saveTriviaFeedback(eveningRef.current.game, msg.playerId, msg.action, now)) return;
         const err = commit((s) =>
@@ -721,9 +829,12 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           lastWalletDigestRef.current.delete(`game:${msg.playerId}`);
           pushWalletsRef.current();
         }
+        return err;
       } else if (msg.type === 'AUDIENCE_BET') {
         if (!authorized(msg.playerId, msg.token)) return;
-        commit((s) => placeAudienceBet(s, msg.playerId, msg.targetId, Number(msg.amount), now));
+        return commit((s) =>
+          placeAudienceBet(s, msg.playerId, msg.targetId, Number(msg.amount), now),
+        );
       } else if (msg.type === 'REACTION') {
         if (!authorized(msg.playerId, msg.token) || !isReactionEmoji(msg.emoji)) return;
         const next = allowReaction(reactionLastRef.current, msg.playerId, now);
@@ -742,12 +853,15 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         );
       } else if (msg.type === 'WHEEL_SPIN_REQUEST') {
         if (!authorized(msg.playerId, msg.token)) return;
-        commit((s) => spinWheel(s, msg.playerId, now, cryptoRandom, Number(msg.power ?? 0.5)));
+        return commit((s) =>
+          spinWheel(s, msg.playerId, now, cryptoRandom, Number(msg.power ?? 0.5)),
+        );
       }
     },
     [
       isManager,
       applyDraw,
+      applyCursor,
       answerClocks,
       applyInput,
       authorized,
@@ -756,6 +870,28 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       isConnected,
       sendPrivate,
     ],
+  );
+  /** A message from a phone (or a bot). With an id: counted once, and answered. */
+  const handleAction = useCallback(
+    (msg: ActionChannelMessage & { n?: unknown }) => {
+      const { n } = msg;
+      if (typeof n !== 'string' || !('playerId' in msg) || !('token' in msg)) {
+        applyAction(msg);
+        return;
+      }
+      const id = msg.playerId as string;
+      if (!authorized(id, msg.token as string)) return;
+      let r: OutboxResult | null = inbox.current.answered(id, n);
+      if (!r) {
+        const err = applyAction(msg);
+        r = err ? { ok: false, code: errorCode(err) } : { ok: true };
+        inbox.current.note(id, n, r);
+      }
+      const talk = talkRef.current;
+      if (talk?.alive(id) && talk.sendTo(id, ['k', n, r.ok ? 1 : 0, r.code])) return;
+      void sendPrivate(id, 'ACTION_ACK', { v: PROTOCOL_VERSION, type: 'ACTION_ACK', n, ...r });
+    },
+    [applyAction, authorized, sendPrivate],
   );
 
   // --- Host controls -----------------------------------------------------------
@@ -784,7 +920,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     (playerIds: string[], settings: FullSettings) =>
       commit((s) =>
         startFullEvening(
-          { ...resetToLobby(s), lengths: loadLengths() },
+          { ...s, lengths: loadLengths() },
           playerIds,
           Date.now(),
           cryptoRandom,
@@ -850,6 +986,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     (botId: string) => commit((s) => removeBotFromEvening(s, botId, Date.now())),
     [commit],
   );
+  /** After the podium: free games again, with the same chips. */
+  const carryOn = useCallback(() => commit((s) => continueEvening(s, Date.now())), [commit]);
   const backToLobby = useCallback(() => commit((s) => resetToLobby(s)), [commit]);
   const restore = useCallback(
     (saved: EveningState) => {
@@ -867,6 +1005,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     eveningRef,
     reactions,
     handleAction,
+    onTapRef,
+    checkSeen,
     resyncPlayer,
     start,
     startFull,
@@ -883,6 +1023,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     resume,
     endGameNow,
     backToLobby,
+    carryOn,
     removeBot,
     canRemoveBot: () => canRemoveBot(eveningRef.current),
     restore,
@@ -952,5 +1093,10 @@ function lite(pub: PublicEveningState): PublicEveningState {
 
 /** The public view without times, to tell a real change from the clock moving. */
 function digestOf(state: EveningState): string {
-  return JSON.stringify({ ...lite(toPublicEvening(state, 0)), remainingMs: null });
+  const pub = lite(toPublicEvening(state, 0));
+  // Memory: the phone in turn moves its cursor by itself, and the others look at the TV. A
+  // message to every phone for every step was what made the arrows late.
+  if (pub.game?.kind === 'memory')
+    pub.game = { ...pub.game, view: { ...(pub.game.view as object), cursor: 0 } };
+  return JSON.stringify({ ...pub, remainingMs: null });
 }

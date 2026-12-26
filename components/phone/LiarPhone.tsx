@@ -225,15 +225,17 @@ export function LiarPhone({
           <p className={styles.bidLine}>🥤 מנערים! סיבוב {view.round}</p>
         ) : view.bid ? (
           <p className={styles.bidLine}>
-            {myTurn ? 'לפניך' : name(view.bid.by)}: <b>{view.bid.count}</b> ×{' '}
-            <DieFace face={view.bid.face} joker={jokers} />
+            <bdi>{myTurn ? 'לפניך' : name(view.bid.by)}</bdi>:{' '}
+            <span dir="ltr">
+              <b>{view.bid.count}</b> × <DieFace face={view.bid.face} joker={jokers} />
+            </span>
           </p>
         ) : (
           <p className={styles.bidLine}>
-            {myTurn ? 'את/ה פותח/ת את הסיבוב' : `${name(view.turn)} פותח/ת`} · {view.totalDice}{' '}
-            קוביות בשולחן
+            {myTurn ? 'את/ה פותח/ת את הסיבוב' : `${name(view.turn)} פותח/ת`}
           </p>
         )}
+        <span className={styles.left}>🎲 {view.totalDice} קוביות בשולחן</span>
       </div>
 
       <div className={styles.cupArea}>
@@ -249,7 +251,9 @@ export function LiarPhone({
           aria-label="גררו את הכוס למעלה כדי להציץ בקוביות"
         >
           {me?.blind && peeking && (
-            <p className={styles.blindNote}>🙈 סיבוב עיוור: רק מי שיש לו קובייה אחת מציץ</p>
+            <p className={styles.blindNote} role="img" aria-label="סיבוב עיוור">
+              🙈
+            </p>
           )}
           <div className={styles.dice} data-open={peeking ? '' : undefined}>
             {dice.map((v, i) => (
@@ -269,7 +273,7 @@ export function LiarPhone({
         </div>
         <p className={styles.hint}>
           {me?.blind
-            ? '🙈 סיבוב עיוור: אסור להציץ, מהמרים בלי לראות'
+            ? '👀 הביטו בטלוויזיה'
             : peeking
               ? 'עזבו כדי לסגור'
               : '☝️ גררו את הכוס למעלה להצצה'}

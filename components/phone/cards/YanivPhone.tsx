@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { CardHand } from '@/components/cards/CardHand';
+import { NewCards, useNewCards } from '@/components/cards/NewCards';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { YANIV_SLAM_SECONDS, YANIV_TURN_SECONDS } from '@/lib/economy/config';
@@ -52,6 +53,9 @@ export function YanivPhone({
     vibrate([60, 40, 60]);
     soundManager.effect('shimmer');
   }, [slamOpen]);
+
+  const got = useNewCards(me?.hand, view.round);
+  const fromPile = view.last?.by === meId && !!view.last.took;
 
   const group = useMemo(() => (sel.length ? readGroup(sel) : null), [sel]);
   const toggle = (c: string) => {
@@ -110,9 +114,13 @@ export function YanivPhone({
         </p>
         <p className={styles.status} data-kind={mine ? 'bad' : 'good'}>
           {mine ? `+${mine} נקודות` : 'בלי נקודות בסיבוב הזה'}
-          {reset === 'fifty' && ' · 🎉 בדיוק 50: חזרת ל-0!'}
-          {reset === 'hundred' && ' · 🎉 בדיוק 100: ירדת ל-50!'}
         </p>
+        {reset && (
+          <p className={styles.resetBig}>
+            <b>{reset === 'fifty' ? '🎉 התאפסת!' : '🎉 ירדת ל-50!'}</b>
+            {reset === 'fifty' ? 'בדיוק 50 נקודות, חוזרים ל-0' : 'בדיוק 100 נקודות, חוזרים ל-50'}
+          </p>
+        )}
         {r.out.includes(meId) && (
           <p className={styles.status} data-kind="bad">
             💥 יצאת מהמשחק
@@ -185,10 +193,12 @@ export function YanivPhone({
           cards={me.hand ?? []}
           selected={sel}
           onTap={toggle}
+          fresh={got.cards}
           color={myColor}
           disabled={!myTurn}
         />
       </div>
+      {!slamOpen && <NewCards {...got} from={fromPile ? 'מהערימה' : 'מהקופה'} />}
 
       <div className={styles.actions}>
         {myTurn && (

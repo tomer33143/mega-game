@@ -29,7 +29,11 @@ export function BoostTags({ full, byId }: { full: PublicFull; byId: ById }) {
   const name = nameIn(byId);
   return (
     <>
-      {boost.pot > 1 && <span className={styles.tag}>❔ קופה כפולה</span>}
+      {boost.pot > 1 && (
+        <span className={styles.tag}>
+          {full.lastRound ? '🏁 סיבוב אחרון: קופה כפולה' : '❔ קופה כפולה'}
+        </span>
+      )}
       {boost.bounty && (
         <span className={styles.tag} data-tone="pink">
           🎯 מי שמסיים/ת מעל {name(boost.bounty.on)} מקבל/ת {chipsText(boost.bounty.chips)}

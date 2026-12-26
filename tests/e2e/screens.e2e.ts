@@ -324,6 +324,13 @@ function snapshots(): Shot[] {
   const reveal = liarAt((g) => g.stage === 'reveal');
   if (reveal) shots.push({ name: 'liar:reveal', evening: reveal, ids: ids.slice(0, 6) });
   const pal = liarAt((g) => g.stage === 'bidding' && !!g.palifico);
+  // The last two, one of them down to one die: no blind round, and the TV says so.
+  const two = liarAt((g) => {
+    const l = g as { stage?: string; dice?: Record<string, number[]> };
+    const left = Object.values(l.dice ?? {}).filter((d) => d.length);
+    return l.stage === 'bidding' && left.length === 2 && left.some((d) => d.length === 1);
+  });
+  if (two) shots.push({ name: 'liar:lasttwo', evening: two, ids: ids.slice(0, 6) });
   if (pal) shots.push({ name: 'liar:palifico', evening: pal, ids: ids.slice(0, 6) });
   // Stage 8, the card games' big moments: a יניב reveal, the black queen, a צ'יט call.
   const len = (list: unknown) => (list as unknown[]).length;
@@ -334,6 +341,11 @@ function snapshots(): Shot[] {
   const moment = (g: Record<string, unknown>) => (g.world as { moment?: string }).moment;
   const moments: Array<[GameId, string, (g: Record<string, unknown>) => boolean]> = [
     ['yaniv', 'yaniv:reveal', (g) => g.stage === 'reveal'],
+    ['yaniv', 'yaniv:took', (g) => g.stage === 'turn' && !!g.last],
+    ['yaniv', 'yaniv:reset', (g) => g.stage === 'reveal'],
+    ['roulette', 'roulette:lands', (g) => g.stage === 'result'],
+    ['triples', 'triples:setup', (g) => g.stage === 'setup'],
+    ['triples', 'triples:play', (g) => g.stage === 'play'],
     ['queen', 'queen:take', (g) => g.stage === 'take'],
     ['queen', 'queen:over', (g) => g.stage === 'over'],
     ['cheat', 'cheat:call', (g) => g.stage === 'reveal'],
@@ -440,6 +452,7 @@ function snapshots(): Shot[] {
     ['town', 'town:flip', (g) => (g.closed as { step?: number } | null)?.step === 2],
     ['town', 'town:over', (g) => g.stage === 'over'],
     ['pong', 'pong:ready', (g) => g.phase === 'ready'],
+    ['pong', 'pong:count', (g) => g.phase === 'countdown'],
     ['pong', 'pong:play', (g) => g.phase === 'play' && moment(g) === 'play'],
     ['pong', 'pong:final', (g) => g.phase === 'play' && moment(g) === 'final'],
     ['pong', 'pong:over', (g) => g.phase === 'over'],
@@ -530,6 +543,12 @@ function snapshots(): Shot[] {
             game: { ...g, ...rounds, [key]: g[key]! + 120_000 } as unknown as typeof at.game,
           }
         : at;
+    if (name === 'yaniv:reset') {
+      // Exactly 50 for one of them, just when the big sign is up.
+      const y = hold.game as unknown as { reveal: { at: number; caller: string } };
+      const reveal = { ...y.reveal, at: y.reveal.at + 1500, resets: { p1: 'fifty' } };
+      hold.game = { ...y, reveal } as unknown as typeof at.game;
+    }
     shots.push({ name, evening: hold, ids: some });
     if (name === 'president:out') {
       const p = hold.game as unknown as { cut: object };
@@ -587,6 +606,23 @@ function snapshots(): Shot[] {
     });
     if (at) shots.push({ name: `trivia:${kind}`, evening: at, ids });
   }
+  // A maths question that is typed in.
+  const math = playEvening(ids, 1, 304, {
+    config: { chooser: 'host', gamePool: ['trivia_math', 'dummy', 'crash'] },
+    vote: () => 'trivia_math',
+  }).history.find((s) => {
+    const g = s.game as {
+      stage?: string;
+      index?: number;
+      questions?: Array<{ type: string }>;
+    } | null;
+    return (
+      s.phase === 'playing' &&
+      g?.stage === 'question' &&
+      g.questions?.[g.index ?? 0]?.type === 'keypad'
+    );
+  });
+  if (math) shots.push({ name: 'trivia:keypad', evening: math, ids });
   // Stage 7.5: the rules screen of every game (before "start the game"), and a pause.
   const choosing = shots.find((x) => x.name === 'choosing')?.evening;
   if (choosing)
@@ -619,7 +655,8 @@ function snapshots(): Shot[] {
   // Paused at the snapshot's own last moment, so `shiftTimes` moves it with the rest.
   const lastTs = (e: EveningState) => e.economy.ledger[e.economy.ledger.length - 1]?.ts ?? 0;
   if (mid) shots.push({ name: 'paused', evening: hostPause(mid, lastTs(mid)), ids });
-  shots.push(...fullShots(ids));
+  if (!ONLY.length || ONLY.some((o) => 'full:'.startsWith(o) || o.startsWith('full')))
+    shots.push(...fullShots(ids));
   return shots;
 }
 
@@ -683,6 +720,20 @@ async function open(shot: Shot) {
       ?.click(),
   );
   await page.waitForSelector('[data-fitbox-inner]', { timeout: 25_000 });
+  // The big sign of a win is up for a few seconds only: shot as soon as it is there.
+  if (process.env.E2E_SHOTS && shot.evening?.phase === 'results') {
+    const sign = page.locator('[data-tier]').first();
+    if (
+      await sign.waitFor({ timeout: 4000 }).then(
+        () => true,
+        () => false,
+      )
+    ) {
+      await page.waitForTimeout(1000);
+      const file = `${shot.name.replace(':', '-')}-sign.png`;
+      await page.screenshot({ path: `${process.env.E2E_SHOTS}/${file}` });
+    }
+  }
   await page.waitForTimeout(900);
 }
 

@@ -324,6 +324,8 @@ registerBot('clue', (game, rng, isConnected) => {
 // Stage 6: one claim per step, so the game moves on; now and then a wrong one.
 registerBot('triples', (game, rng, isConnected) => {
   const g = game as TriplesState;
+  if (g.stage === 'setup')
+    return [{ playerId: HOST_ID, action: { type: 'length', all: rng() < 0.3 } }];
   if (g.stage !== 'play') return [];
   const free = g.playerIds.filter((id) => isConnected(id) && !g.lockedUntil[id]);
   if (!free.length) return [];

@@ -200,7 +200,7 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **`RTC_OFFER`** (שחקן → מארח, `room:{CODE}:actions`): `{playerId, token, linkId, sdp}`. הטלפון פותח WebRTC data channel לג׳ויסטיק (לא מסודר, בלי שליחה חוזרת), ושולח את ההצעה אחרי איסוף ICE (עד 2.5 שניות, בלי trickle). `linkId` חדש לכל ניסיון.
 - **`RTC_ANSWER`** (מארח → שחקן, `room:{CODE}:p:{secret}`): `{linkId, sdp}`. הטלפון מתעלם מתשובה עם `linkId` אחר.
 - **בקישור עצמו** (לא בערוץ החדר): `[seq, x, y, b, ax, ay, f, u]` (x, y, ax, ay כפול 100) 30 פעמים בשנייה מהטלפון (ומיד בלחיצה או בשחרור), ו-`["p", t]` / `["q", t]` כל 300ms: זמן הלוך-חזור, וסימן חיים. טלפון שלא שמע כלום 1.2 שניות שולח בערוץ החדר ופותח קישור חדש.
-- **בלי קישור:** אותו קלט ב-`GAME_ACTION` עם `action: {type: 'input', seq, x, y, b, ax, ay, f, u}`, 8 פעמים בשנייה. המארח מכניס אותו ישר לעולם (בלי commit ובלי שידור), והטלוויזיה מראה "🐢 חיבור איטי". `{type: 'ready'}` ב-`GAME_ACTION` אומר שהטלפון לרוחב (ובמסך מלא).
+- **בלי קישור:** אותו קלט ב-`GAME_ACTION` עם `action: {type: 'input', seq, x, y, b, ax, ay, f, u}`, רק כשהוא משתנה, וחזרה פעם ב-500ms. המארח מכניס אותו ישר לעולם (בלי commit ובלי שידור), והטלוויזיה מראה "🐢 חיבור איטי". `{type: 'ready'}` ב-`GAME_ACTION` אומר שהטלפון לרוחב (ובמסך מלא).
 - **`EVENING_STATE` בלי העולם:** בזמן מיני גיים התצוגה הציבורית בשידור היא `liteMiniView` (שלב, מוכנים, זמנים, `board`, `now`), בלי `world`. את הזירה רואים רק בטלוויזיה. `GAME_PRIVATE` (אורך, חיים, תחמושת, יכולת, `respawnAt`, `now`) נשלח עד פעמיים בשנייה.
 - **כדורגל (שלב 12):** בזמן `ready`: `{type: 'team', team: 'red'|'blue'}` מהטלפון, ו-`{type: 'split'}` מהטלפון או מהטלוויזיה (`HOST_ID`). בתצוגה הציבורית (גם בשידור לטלפונים): `teams` (מי באיזו קבוצה), `teamsProblem` (למה עוד לא מתחילים, או `null`) ו-`score`. בעולם (רק בטלוויזיה) `log`: כל הגולים של המשחק לסיכום. בעולם גם `ball.holder` (מי מחזיק בכדור) ולכל שחקן `dashUntil` ו-`dizzyUntil`. `GAME_PRIVATE` בכדורגל: קבוצה, גולים, בישולים, מונים של לחיצות A (בעיטה/חטיפה) ודאש (`shots`, `uses`), `hasBall`, `dizzyUntil`, `dashReadyAt`. בערוץ ה-WebRTC הטלוויזיה שולחת לטלפון `['b', 1]` / `['b', 0]` (הכדור אצלך או לא) ברגע שזה משתנה ושוב פעם בשנייה, כדי שהכפתור יתחלף מיד.
 - **מרוץ מכוניות (שלב 17):** אותו קלט: `x`,`y` הם הכיוון שההגה מצביע אליו על המסך (באורך 1), `b` גז (1) וברקס (2), `f` מונה לחיצות בוסט. מ-`HOST_ID`: `{type:'races', races}`. ב-WebRTC הטלוויזיה שולחת `['c', n]` כשמספר הטעינות משתנה (ולכולם פעם בשנייה), ו-`['h', …]` על התנגשות. `GAME_PRIVATE` (`PrivateRaceState`): מרוץ, רגע, הקפה, מקום, טעינות, `wrong`, `heading` (הכיוון על קו הזינוק), נקודות.
@@ -246,6 +246,7 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 
 ## 8.12 שלב 19: דאבל ועיירה
 
+- **שלישייה:** מ-`HOST_ID` `{type:'length', all}` בשלב `setup`; `all` בתצוגה הציבורית.
 - **דאבל** (`lib/protocol/double.ts`): `{type:'tap', round, symbol, t}` (`t` = זמן הלחיצה בשעון המארח, או `null`), ומ-`HOST_ID` `{type:'deck', deck:'full'|'short'}`. הקלף שבאמצע (`center`) מגיע רק כשהוא נפתח. פרטי: `lockedUntil`, `found`. קודים: `TOO_LATE`, `LOCKED`, `TOO_SOON`, `ALREADY`.
 - **עיירה** (`lib/protocol/town.ts`): `{type:'seen'}`, `{type:'pick', night, target}`, `{type:'answer', night, target, yes}`, `{type:'vote', target}`, אותן הודעות לכל התפקידים. מ-`HOST_ID`: `{type:'deal', count}`, `{type:'more'}`, `{type:'vote'}`. התפקיד והבחירות רק ב-`PrivateTownState`; `result` עם התפקידים רק ב-`over`.
 
@@ -259,6 +260,14 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **`PublicEveningState.full`** (`lib/protocol/full.ts`): זמן שנשאר, `asleep`, `canClose`, `boost` (קופה כפולה, ג׳וקרים, פרס על הראש), `jokers` (מי עוד יכול/ה), `again`, `news` (הכרוז), `duel` ו-`summary`.
 - **`choice`:** `power`, `picker`, `again`, ולכל קלף `card` (`minutes`, `pot`, `mystery`). קלף סגור נשלח בלי שם, קטגוריה או זמן.
 - **בכל ערב:** `tables` (ארנק השולחן והתקרה בקזינו) ו-`result.bonuses` (רגע יפה, ג׳וקר, פרס על הראש).
+
+## 8.14 לחיצות שלא הולכות לאיבוד
+
+- **מספר לכל לחיצה:** כל פעולה של שחקן נושאת `n`. הטלפון (`Outbox`, `lib/net/outbox.ts`) שולח שוב אחרי 350, 800, 1,500, 2,500 ו-4,000ms עד שהטלוויזיה עונה, ומוותר אחרי 5.5 שניות. הטלוויזיה (`Inbox`) מבצעת כל מספר פעם אחת.
+- **תשובה:** `ACTION_ACK` בערוץ הפרטי, או `["k", n, ok, code]` בקו הישיר.
+- **הקו הישיר:** לכל טלפון קישור WebRTC אמין לאורך כל הערב (`RTC_OFFER` עם `use: 'talk'`, `lib/net/line.ts`). בלעדיו הכול עובר בערוץ החדר כמו קודם.
+- **מצב שאבד:** כל מצב נושא חותמת `at`, ו-`PING.seen` אומר מה הטלפון ראה, כך שהטלוויזיה שולחת שוב מה שחסר.
+- **פעולה חדשה בטלפון** עוברת תמיד דרך `onAction` (`SendAction`), לא ישר לערוץ.
 
 ## 9. מראה השחקן
 

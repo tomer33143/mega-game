@@ -2,6 +2,7 @@
 
 import { fsSupported, goFullscreen, useFullscreen, useLandscape } from './fullscreen';
 import { usePhoneLink } from './usePhoneLink';
+import { line } from '@/lib/net/line';
 import { flagBits } from '@/lib/games/flag/bits';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -34,7 +35,7 @@ import {
   BRAWL_PUNCH,
   RACE_INPUT_GAP_MS,
   RACE_INPUT_HZ,
-  RACE_ROOM_REPEAT_MS,
+  MINI_ROOM_REPEAT_MS,
   MINI_INPUT_FALLBACK_HZ,
   MINI_INPUT_GAP_MS,
   MINI_INPUT_HZ,
@@ -285,7 +286,9 @@ function Controller({
 
   const actRef = useRef(onAction);
   actRef.current = onAction;
-  const sending = view.phase === 'countdown' || view.phase === 'play';
+  // Capture the flag: the joystick already moves you while the others get ready.
+  const warm = flag && view.phase === 'ready' && view.ready.includes(meId);
+  const sending = warm || view.phase === 'countdown' || view.phase === 'play';
   const sendingRef = useRef(sending);
   sendingRef.current = sending;
   const sentAt = useRef({ link: 0, room: 0, said: '' });
@@ -298,14 +301,19 @@ function Controller({
       const l = linkRef.current;
       const alive = l?.alive() ?? false;
       const i = inp.current;
-      // The race: far more often on the link; on the slow path only what changed, so the few
-      // messages it has are free the moment the thumb moves.
-      const said = race ? `${i.x.toFixed(1)}|${i.y.toFixed(1)}|${i.b}|${i.f}` : '';
-      const roomGap = urgent
-        ? 60
-        : race && said === sent.said
-          ? RACE_ROOM_REPEAT_MS
-          : 1000 / MINI_INPUT_FALLBACK_HZ;
+      // The evening's own line is as good as the game's (it is up before the game starts). With
+      // neither, the room gets only what changed, so the few messages it has are free the
+      // moment the thumb moves, and a room full of phones does not choke it.
+      const said = `${i.x.toFixed(1)}|${i.y.toFixed(1)}|${i.b}|${i.f}|${i.u}|${i.ax.toFixed(1)}|${i.ay.toFixed(1)}`;
+      const roomGap = line.alive()
+        ? urgent
+          ? 0
+          : 1000 / MINI_INPUT_HZ - 4
+        : urgent
+          ? 60
+          : said === sent.said
+            ? MINI_ROOM_REPEAT_MS
+            : 1000 / MINI_INPUT_FALLBACK_HZ;
       const viaRoom = !alive && now - sent.room >= roomGap;
       const viaLink =
         !!l && (urgent || now - sent.link >= (race ? RACE_INPUT_GAP_MS : MINI_INPUT_GAP_MS));
@@ -424,7 +432,11 @@ function Controller({
   const [pressed, setPressed] = useState<'a' | 'dash' | null>(null);
   const [dashAt, setDashAt] = useState(0);
   const dashMs = brawl ? BRAWL_DASH_MS : flag ? FLAG_DASH.cooldownMs : SOCCER_DASH_COOLDOWN_MS;
-  const dashEarly = brawl ? BRAWL_BUFFER_TICKS * STEP_MS : flag ? 0 : SOCCER_BUFFER_MS;
+  const dashEarly = brawl
+    ? BRAWL_BUFFER_TICKS * STEP_MS
+    : flag
+      ? FLAG_DASH.bufferMs
+      : SOCCER_BUFFER_MS;
   const dashCooling = (soccer || brawl || flag) && Date.now() - dashAt < dashMs;
   const tapA = (e: React.PointerEvent) => {
     capture(e);
@@ -648,8 +660,8 @@ function Controller({
             {hasBall && <span className={styles.ballTag}>⚽ אצלך</span>}
           </span>
         )}
-        <span className={styles.net} data-slow={open ? undefined : ''}>
-          {open ? '⚡' : connecting ? '…' : '🐢 איטי'}
+        <span className={styles.net} data-slow={open || line.alive() ? undefined : ''}>
+          {open || line.alive() ? '⚡' : connecting ? '…' : '🐢 איטי'}
         </span>
       </div>
 
@@ -786,7 +798,7 @@ function Controller({
               onPointerCancel={untap}
             >
               <span>{carrying ? '🏃' : atHome ? '✋' : '🚩'}</span>
-              <small>{carrying ? 'הביתה!' : atHome ? 'תפוס שחקן' : 'קח דגל'}</small>
+              <small>{carrying ? 'הביתה!' : atHome ? 'תפוס שחקן' : 'רוצו לדגל'}</small>
             </button>
           </>
         )}
@@ -874,7 +886,9 @@ function Controller({
               ? 'ההגה מצביע לאן נוסעים על המסך. מחזיקים גז, וברקס לפני פנייה חדה'
               : pong
                 ? 'הכיוונים כמו שרואים בטלוויזיה. מחזיקים כדי לזוז'
-                : 'אפשר כבר לנסות את הג׳ויסטיק'}
+                : flag
+                  ? 'אפשר כבר לרוץ: הג׳ויסטיק מזיז אותך בטלוויזיה'
+                  : 'אפשר כבר לנסות את הג׳ויסטיק'}
           </small>
         </div>
       )}

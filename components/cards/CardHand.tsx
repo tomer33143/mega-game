@@ -27,7 +27,7 @@ export function CardHand({
   cards: string[];
   selected?: string[];
   onTap?: (card: string) => void;
-  fresh?: string | null;
+  fresh?: string | string[] | null;
   /** A label over some cards (#1, #2…). */
   tags?: Record<string, string>;
   disabled?: boolean;
@@ -48,6 +48,8 @@ export function CardHand({
   }, []);
 
   const items = cards.map((c) => ({ card: c, picked: selected.includes(c) ? 1 : 0 }));
+
+  const lit = Array.isArray(fresh) ? fresh : fresh ? [fresh] : [];
 
   const n = items.length;
   const wide = size.w / Math.max(1, size.h) > 2.4;
@@ -101,7 +103,7 @@ export function CardHand({
             type="button"
             className={styles.card}
             data-on={on ? '' : undefined}
-            data-fresh={fresh === it.card ? '' : undefined}
+            data-fresh={lit.includes(it.card) ? '' : undefined}
             style={{
               width: w,
               transform: `translate(${x}px, ${y + arc - (on ? w * 0.28 : 0)}px) rotate(${angle}deg)`,

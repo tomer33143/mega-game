@@ -143,6 +143,16 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
   const turnLeft = view.turnEndsAt ? Math.max(0, view.turnEndsAt - hostNow) : 0;
   const turnTotal = 25000;
 
+  // The last two never play a blind round: say so while one of them is down to one die.
+  const inPlay = view.seats.filter((s) => !s.out);
+  const lastTwoDie =
+    !r && !view.palifico && view.stage !== 'over' && inPlay.length === 2
+      ? inPlay
+          .filter((s) => s.dice === 1)
+          .map((s) => name(s.id))
+          .join(' ו-')
+      : '';
+
   const banner = (() => {
     if (view.stage === 'intro')
       return <span>🎲 שקרן! מעלים טענות על כל הקוביות שבשולחן. לא מאמינים? צ׳יט!</span>;
@@ -191,8 +201,21 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
         </div>
       )}
 
+      {lastTwoDie && (
+        <div className={styles.palifico}>
+          ☝️ {lastTwoDie} עם קובייה אחת. בשניים האחרונים אין סיבוב עיוור: כולם מציצים, ו-1 הוא ג׳וקר
+        </div>
+      )}
+
       <div className={styles.table} ref={tableRef}>
         <div className={styles.cssTable} />
+        {/* How many dice are left, all through the round (the reveal has its own count). */}
+        {!r && view.stage !== 'over' && (
+          <div className={styles.total} aria-label={`${view.totalDice} קוביות על השולחן`}>
+            <b>🎲 {view.totalDice}</b>
+            <span>קוביות על השולחן</span>
+          </div>
+        )}
         <LiarScene
           seats={view.seats.map((s) => ({
             ...s,
@@ -231,9 +254,6 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
               {name(view.bid.by)}
             </span>
           </div>
-        )}
-        {view.stage === 'bidding' && !view.bid && (
-          <div className={styles.bidEmpty}>🎲 {view.totalDice} קוביות על השולחן</div>
         )}
 
         {/* The live count during the reveal. */}

@@ -95,6 +95,10 @@
   touch-action: none;
   cursor: grab;
 }
+.left {
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
 .dice {
   position: absolute;
   bottom: 4%;
@@ -337,10 +341,21 @@
 /* Stage 7.5: a blind round hides the dice from players with more than one. */
 .blindNote {
   position: absolute;
-  inset-inline: 0;
-  bottom: 18%;
+  inset: 0;
+  display: grid;
+  place-items: center;
   margin: 0;
-  text-align: center;
-  font-weight: 800;
-  font-size: 0.95rem;
+  font-size: clamp(6rem, 34vmin, 11rem);
+  line-height: 1;
+  /* In front of the cup: nothing else to see here. */
+  z-index: 5;
+  pointer-events: none;
+  animation: peekNo 0.25s ease-out;
+}
+
+@keyframes peekNo {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
 }

@@ -370,7 +370,8 @@
 }
 
 .placeholder {
-  opacity: 0.35;
+  opacity: 0.6;
+  font-size: 0.55em;
 }
 
 .keys {

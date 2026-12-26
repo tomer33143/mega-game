@@ -106,6 +106,8 @@ export interface PresidentState extends Stoppable {
   finishers: string[];
   twoOuts: string[];
   swaps: SwapState[] | null;
+  /** What the top of each pair gave this round (by the player who got it). */
+  gifts?: Record<string, { from: string; cards: Card[]; at: number }>;
   roundResult: PublicPresidentState['roundResult'];
   winner: string | null;
   done: boolean;
@@ -440,6 +442,7 @@ function nextRound(s: PresidentState, now: number, rng: Rng): PresidentState {
     threes: {},
     finishers: [],
     twoOuts: [],
+    gifts: {},
     roundResult: null,
   };
   const t = s.titles!;
@@ -508,7 +511,9 @@ function taken(s: PresidentState, i: number, card: Card, now: number): President
 
 function gave(s: PresidentState, i: number, cards: Card[], now: number): PresidentState {
   const sw = s.swaps![i];
-  const st = setSwap(move(s, sw.top, sw.bottom, cards), i, {
+  const moved = move(s, sw.top, sw.bottom, cards);
+  const gifts = { ...s.gifts, [sw.bottom]: { from: sw.top, cards, at: now } };
+  const st = setSwap({ ...moved, gifts }, i, {
     ...sw,
     step: 'done',
     received: cards,
@@ -770,6 +775,7 @@ export function presidentPrivate(s: PresidentState, id: string): PrivatePresiden
     myTurn,
     playable: myTurn ? playableCards(hand, s.top) : [],
     canPass: myTurn && !!s.top,
+    gift: s.gifts?.[id] ?? null,
     swap:
       sw && s.stage === 'exchange'
         ? sw.top === id

@@ -13,6 +13,9 @@ import {
   FULL_DUEL_EVERY,
   FULL_DUEL_MIN_GAMES,
   FULL_KING_RESERVE_MINUTES,
+  FULL_LAST_ROUND_LATE_MINUTES,
+  FULL_LAST_ROUND_MINUTES,
+  FULL_LAST_ROUND_POT,
   FULL_LEADER_EVERY,
   FULL_MINUTES_DEFAULT,
   FULL_MINUTES_MAX,
@@ -33,12 +36,14 @@ import { DuelState, kingDuel, newDuel, withOpponent } from './duel';
 import {
   admitLateJoiners,
   AnyGameState,
+  createEvening,
   disabledGames,
   EveningConfig,
   EveningError,
   EveningState,
   gamePool,
   getExtras,
+  removeBotFromEvening,
   sec,
   settleExtras,
   startEvening,
@@ -52,6 +57,7 @@ import {
   dueNow,
   fitsClock,
   gamesUntil,
+  lastRoundPool,
   pickCards,
   PlayedGame,
   powerFor,
@@ -118,6 +124,8 @@ export interface FullEvening extends FullSettings {
   /** What the announcer says now. */
   news: NewsLine[];
   redeal?: boolean;
+  /** The last round before the king duel: it is on now, or it was played. */
+  lastRound?: 'on' | 'done' | null;
   king: string | null;
 }
 
@@ -143,8 +151,37 @@ export function clampFullMinutes(minutes: number): number {
   return Math.min(FULL_MINUTES_MAX, Math.max(FULL_MINUTES_MIN, step));
 }
 
+/**
+ * A full evening is a stretch of time inside a longer night: whoever is already playing
+ * brings the chips they have, and new players get what a late joiner gets.
+ */
+function carryOn(
+  state: EveningState,
+  playerIds: string[],
+  now: number,
+  config: Partial<EveningConfig>,
+): EveningState {
+  if (state.phase !== 'finished' && (state.phase !== 'choosing' || state.choice?.picked))
+    throw new EveningError('WRONG_PHASE');
+  let s = state;
+  for (const id of state.playerIds)
+    if (isBotId(id) && !playerIds.includes(id)) s = removeBotFromEvening(s, id, now);
+  s = admitLateJoiners(
+    { ...s, pendingIds: playerIds.filter((id) => !s.playerIds.includes(id)) },
+    now,
+  );
+  return {
+    ...s,
+    config: { ...s.config, ...config, totalGames: 0 },
+    // The round that waited in the picker was never played.
+    gameNumber: state.phase === 'choosing' ? s.gameNumber - 1 : s.gameNumber,
+    wheel: createEvening().wheel,
+    lastResult: null,
+  };
+}
+
 export function startFullEvening(
-  lobby: EveningState,
+  from: EveningState,
   playerIds: string[],
   now: number,
   rng: Rng,
@@ -153,7 +190,13 @@ export function startFullEvening(
   isConnected: Awake = () => true,
 ): EveningState {
   const minutes = clampFullMinutes(settings.minutes);
-  const s = startEvening(lobby, playerIds, now, rng, { ...config, totalGames: 0 });
+  const s =
+    from.phase === 'lobby'
+      ? {
+          ...startEvening(from, playerIds, now, rng, { ...config, totalGames: 0 }),
+          gameNumber: 0,
+        }
+      : carryOn(from, playerIds, now, config);
   const full: FullEvening = {
     minutes,
     bots: settings.bots,
@@ -178,7 +221,7 @@ export function startFullEvening(
     news: [],
     king: null,
   };
-  const ready = { ...s, gameNumber: 0, full, lengths: lobby.lengths };
+  const ready = { ...s, full, lengths: from.lengths };
   return deal(ready, now, rng, isConnected);
 }
 
@@ -202,24 +245,39 @@ export function fullPool(
   );
 }
 
-/** No more games: fewer than a full vote fit before the king duel. */
-export function timeUp(state: EveningState, now: number, isConnected: Awake): boolean {
+/** After this round there is no time for another: fewer than a full vote fit before it. */
+export function isLastRound(state: EveningState, now: number, isConnected: Awake): boolean {
   const all = fullPool(state, now, isConnected, false).length;
   const fit = fullPool(state, now, isConnected).length;
   return fit < Math.max(1, Math.min(FULL_CARDS, all));
+}
+
+/** The king duel: the last round was played, or the evening is already too late for one. */
+export function timeUp(state: EveningState, now: number): boolean {
+  const full = state.full!;
+  const late = now - gamesUntil(full.endsAt) > FULL_LAST_ROUND_LATE_MINUTES * 60_000;
+  return full.lastRound === 'done' || late;
+}
+
+/** What this round is played with: everything that fits, or the games of the last round. */
+function roundPool(state: EveningState, now: number, isConnected: Awake): GameId[] {
+  if (state.full!.lastRound !== 'on') return fullPool(state, now, isConnected);
+  const all = fullPool(state, now, isConnected, false);
+  return lastRoundPool(all, now, state.full!.endsAt, state.lengths ?? {});
 }
 
 /** A new round: the crown's pick, the leader's turn, or three cards with whatever is due. */
 function deal(prev: EveningState, now: number, rng: Rng, isConnected: Awake): EveningState {
   const joined = admitLateJoiners(prev, now);
   const again = !!joined.full!.redeal;
-  const state = withFull(joined, { redeal: false });
+  const lastRound = isLastRound(joined, now, isConnected) ? 'on' : null;
+  const state = withFull(joined, { redeal: false, lastRound });
   const full = state.full!;
   const rounds = full.rounds + (again ? 0 : 1);
   const awake = awakeIn(state, isConnected);
   const here = state.playerIds.filter(awake);
   const wallets = state.economy.wallets;
-  const pool = fullPool(state, now, isConnected);
+  const pool = roundPool(state, now, isConnected);
   const base: EveningState = {
     ...state,
     phase: 'choosing',
@@ -263,7 +321,9 @@ function deal(prev: EveningState, now: number, rng: Rng, isConnected: Awake): Ev
     rng,
   )[0];
   const mystery =
-    closed && dueNow(rounds - full.last.mystery, FULL_MYSTERY_EVERY, rng) ? closed : null;
+    closed && !lastRound && dueNow(rounds - full.last.mystery, FULL_MYSTERY_EVERY, rng)
+      ? closed
+      : null;
   // A veto needs a card to spare.
   const usable = power && (power.kind === 'double' || cards.length > 2) ? power : null;
   return withFull(
@@ -306,6 +366,7 @@ export function fullBoost(state: EveningState): EveningState {
     ...withFull(state, { jokers: [...full.jokers, ...jokers], news: [] }),
     boost: {
       ...(choice.mystery && choice.mystery === choice.picked ? { pot: FULL_MYSTERY_POT } : {}),
+      ...(full.lastRound === 'on' ? { pot: FULL_LAST_ROUND_POT } : {}),
       ...(jokers.length ? { jokers } : {}),
       ...(choice.picker?.why === 'leader'
         ? { bounty: { on: choice.picker.id, chips: FULL_BOUNTY } }
@@ -337,6 +398,7 @@ export function canAgain(state: EveningState, now: number): boolean {
     !!full &&
     state.phase === 'results' &&
     !full.again.used &&
+    !full.lastRound &&
     !!lastResult &&
     !lastResult.refunded &&
     fitsClock(lastResult.gameId, now, full.endsAt, state.lengths ?? {})
@@ -354,6 +416,7 @@ export function closeFullGame(state: EveningState, now: number): EveningState {
   return mark(
     withFull(state, {
       played: [...full.played, { id: r.gameId, at: now }],
+      lastRound: full.lastRound ? 'done' : null,
       again: { ...full.again, votes: [] },
     }),
     'game',
@@ -435,7 +498,7 @@ export function fullNext(
   }
   const awake = awakeIn(state, isConnected);
   const here = state.playerIds.filter(awake);
-  if (timeUp(state, now, isConnected)) {
+  if (timeUp(state, now)) {
     const king = full.duels.some((d) => d.kind === 'king')
       ? null
       : kingDuel(here, state.economy.wallets, gamePool(state), rng);
@@ -443,7 +506,10 @@ export function fullNext(
   }
   if (!full.halftimeDone && now >= full.halfAt && full.played.length > 0)
     return halftime(state, here, now);
-  if (duelDue(full, rng) && now + 5 * 60_000 <= gamesUntil(full.endsAt)) {
+  if (
+    duelDue(full, rng) &&
+    now + (5 + FULL_LAST_ROUND_MINUTES) * 60_000 <= gamesUntil(full.endsAt)
+  ) {
     const duel = newDuel({
       ids: here,
       duelled: full.duelled,
@@ -714,7 +780,7 @@ function tickDuel(state: EveningState, now: number, ctx: TickContext): EveningSt
   switch (d.step) {
     case 'intro':
       if (d.kind === 'king') return toGamePick(state, d.a, now);
-      if (d.kind === 'head') return pickOpponent(state, d.candidates[0], now, rng);
+      if (d.kind === 'rob') return pickOpponent(state, d.candidates[0], now, rng);
       return {
         ...setDuel(state, { step: 'opponent', picker: d.a }),
         phaseEndsAt: now + sec(DUEL_PICK_SECONDS),
@@ -787,7 +853,7 @@ function spendVeto(state: EveningState, id: GameId | null): EveningState {
 
 /** The one whose turn it is does not pick: three cards for everyone instead. */
 function toCards(state: EveningState, now: number, rng: Rng, isConnected: Awake): EveningState {
-  const pool = fullPool(state, now, isConnected);
+  const pool = roundPool(state, now, isConnected);
   const options = pickCards({
     pool,
     played: state.full!.played,

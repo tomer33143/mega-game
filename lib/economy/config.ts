@@ -129,7 +129,7 @@ export const GAME_MINUTES: Readonly<Record<string, number>> = {
   race: 6,
   pong: 4,
   capture_flag: 4,
-  perfect_stop: 4,
+  perfect_stop: 3,
   impostor: 7,
   impostor_questions: 6,
   wavelength: 8,
@@ -292,6 +292,16 @@ export const TRIPLES_WRONG_PENALTY = 0;
 export const TRIPLES_SESSION_SETS = 15;
 /** Hard end of a session, whatever the count. */
 export const TRIPLES_MAX_SECONDS = 600;
+/**
+ * The two lengths the TV offers: a quick game to `TRIPLES_SESSION_SETS`, or the whole deck
+ * (until no triple is left). `minutes` sets the pot, `seconds` is the hard end.
+ */
+export const TRIPLES_LENGTHS = {
+  short: { minutes: 5, seconds: TRIPLES_MAX_SECONDS },
+  all: { minutes: 12, seconds: 1500 },
+} as const;
+/** Nobody chose on the TV: the quick game starts after this. */
+export const TRIPLES_SETUP_SECONDS = 20;
 /** The opening card on the TV before the board opens. */
 export const TRIPLES_INTRO_SECONDS = 4;
 /** The final board and the scores stay this long. */
@@ -494,6 +504,9 @@ export const MINI_INPUT_GAP_MS = 25;
 export const MINI_INPUT_FALLBACK_HZ = 8;
 /** An input older than this counts as "let go" (the joystick back in the middle). */
 export const MINI_INPUT_STALE_MS = 400;
+/** On the room channel a joystick that did not move is repeated this often, and holds this long. */
+export const MINI_ROOM_REPEAT_MS = 500;
+export const MINI_ROOM_STALE_MS = 1400;
 /** The TV pings each link this often; a link silent for longer than the second is dead. */
 export const MINI_PING_MS = 300;
 export const MINI_LINK_SILENT_MS = 1200;
@@ -819,8 +832,8 @@ export const MEMORY_MATCH_SECONDS = 1.5;
 export const MEMORY_ASLEEP_SECONDS = 4;
 export const MEMORY_OVER_SECONDS = 9;
 /** The phone's arrows: a held one repeats after this, at this pace. */
-export const MEMORY_REPEAT_DELAY_MS = 350;
-export const MEMORY_REPEAT_MS = 125;
+export const MEMORY_REPEAT_DELAY_MS = 260;
+export const MEMORY_REPEAT_MS = 105;
 /**
  * A bot remembers a card it saw with this chance (rolled once, when the card opened), and
  * for this many turns on a board of `MEMORY_BOT_FULL_PAIRS` pairs or more (fewer below it).
@@ -901,8 +914,6 @@ export const RACE_WIN_BONUS = 2;
 export const RACE_INPUT_GAP_MS = 12;
 /** ...and this often even when nothing moved (a lost message is replaced within a frame). */
 export const RACE_INPUT_HZ = 60;
-/** On the slow path an unchanged wheel is only repeated this often, to leave room for changes. */
-export const RACE_ROOM_REPEAT_MS = 250;
 /** The TV draws a car this far ahead of the last step at most (a late step, a pause). */
 export const RACE_PREDICT_MAX_MS = 80;
 export const BOT_RACE_DECIDE_MS = 100;
@@ -915,13 +926,13 @@ export const REMOTE_SEND_MS = 33;
 export const REMOTE_SEND_ROOM_MS = 100;
 
 // --- Stage 18: עצירה מושלמת --------------------------------------------------------------
-export const STOP_ROUNDS = 8;
-/** Targets in hundredths of a second: the first is short, most are medium, two are long. */
+export const STOP_ROUNDS = 4;
+/** Targets in hundredths of a second: the first is short, two are medium, one is long. */
 export const STOP_TARGETS = {
   first: [400, 800],
   medium: [400, 2000],
-  long: [2000, 4000],
-  longCount: 2,
+  long: [2000, 3000],
+  longCount: 1,
   /** Two targets of one game are at least this far apart. */
   gap: 60,
 } as const;
@@ -1004,16 +1015,19 @@ export const FLAG_PITCH_RATIO = 0.4;
 /** From one end to the other, at every size. */
 export const FLAG_CROSS_SECONDS = 5;
 export const FLAG_CARRY_SPEED = 0.9;
-export const FLAG_DASH = { speed: 3, ms: 180, cooldownMs: 4000 } as const;
+/** `bufferMs`: a tap this long before the dash is ready again still counts. */
+export const FLAG_DASH = { speed: 3, ms: 180, cooldownMs: 3000, bufferMs: 350 } as const;
 /** How far a hand reaches (centre to centre), and how long a press keeps trying. */
-export const FLAG_REACH = 2.9;
-export const FLAG_PRESS_MS = 130;
-export const FLAG_MISS_LOCK_MS = 1000;
+export const FLAG_REACH = 3.2;
+export const FLAG_PRESS_MS = 320;
+export const FLAG_MISS_LOCK_MS = 350;
+/** Running into the flag this close takes it, with no button at all. */
+export const FLAG_TOUCH = 2;
 /** The circle round a flag: its size, and how long it protects an attacker. */
 export const FLAG_HOME_R = 4;
 export const FLAG_SHELTER_MS = 3000;
-/** Caught: back after this long (up to six players, and above). */
-export const FLAG_OUT_SECONDS = { few: 10, many: 12 } as const;
+/** Caught: back after `base` seconds and `per` more for every player (4: 5 s, 12: 9 s). */
+export const FLAG_OUT_SECONDS = { base: 3, per: 0.5 } as const;
 export const FLAG_POINTS = { flag: 5, catch: 1, win: 3 } as const;
 export const BOT_FLAG_DECIDE_MS = 160;
 /** How long the bot looks before it catches, ms: [least, most]. */
@@ -1111,7 +1125,17 @@ export const FULL_MINUTES_STEP = 15;
 export const FULL_MINUTES_SHORTCUTS: ReadonlyArray<number> = [60, 120, 180];
 export const FULL_MINUTES_DEFAULT = 120;
 /** Kept free at the end of the evening for the king duel. */
-export const FULL_KING_RESERVE_MINUTES = 10;
+export const FULL_KING_RESERVE_MINUTES = 5;
+/** Every round also has a vote, the rules and the results. */
+export const FULL_ROUND_EXTRA_MINUTES = 1.5;
+/** Kept free before the king duel for the last round (a short game and its vote). */
+export const FULL_LAST_ROUND_MINUTES = 5.5;
+/** This late the last round is skipped, and the king duel starts. */
+export const FULL_LAST_ROUND_LATE_MINUTES = 3;
+/** The cards of the last round are drawn from this many games that end closest to on time. */
+export const FULL_LAST_ROUND_POOL = 6;
+/** The pot of the last round. */
+export const FULL_LAST_ROUND_POT = 2;
 /** Cards in every vote. */
 export const FULL_CARDS = 3;
 /** A game's length is the median of this many last times it was really played. */
@@ -1139,8 +1163,8 @@ export const DUEL_MIN = 150;
 export const DUEL_MAX = 400;
 /** The blind duel is on this much more. */
 export const DUEL_BLIND_FACTOR = 1.5;
-/** A head-hunter who beats first place gets this from the house too. */
-export const DUEL_HEAD_BONUS = 200;
+/** A hunter who beats the prey they picked gets this from the house too. */
+export const DUEL_HEAD_BONUS = 100;
 /** Games the one who invites picks from. */
 export const DUEL_GAME_OPTIONS = 3;
 /** The short two-player games. */
@@ -1155,7 +1179,8 @@ export const DUEL_GAMES: ReadonlyArray<string> = [
 /** The short versions: rounds of perfect stop, cards of double. */
 export const DUEL_STOP_ROUNDS = 3;
 export const DUEL_DOUBLE_CARDS = 5;
-export const DUEL_INTRO_SECONDS = 6;
+/** Time to read what kind of duel it is. */
+export const DUEL_INTRO_SECONDS = 11;
 /** Nobody picked an opponent or a game: a random one after this. */
 export const DUEL_PICK_SECONDS = 30;
 /** The others bet on the duel. */

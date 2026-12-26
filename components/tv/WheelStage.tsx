@@ -52,6 +52,8 @@ export function WheelStage({ evening, players, prizes, chances }: WheelStageProp
   const won = cur?.chips ?? 0;
   const jackpot = cur?.prizeIndex === prizes.length - 1 && won > 0;
   const queueLeft = evening.wheel.queue.length - 1;
+  // Only somebody who ran out of chips is on the bankrupt wheel.
+  const losers = !!evening.wheel.bonus;
 
   return (
     <div
@@ -60,14 +62,16 @@ export function WheelStage({ evening, players, prizes, chances }: WheelStageProp
       data-jackpot={jackpot && landed ? '' : undefined}
     >
       <div className={styles.side}>
-        <h2 className={styles.title}>🎡 גלגל פושטי הרגל</h2>
+        <h2 className={styles.title}>🎡 {losers ? 'גלגל הלוזרים' : 'גלגל פושטי הרגל'}</h2>
         {player && (
           <div className={styles.player} style={{ ['--c' as string]: player.color }}>
             <span className={styles.avatar}>
               <Avatar value={player.avatar} color={player.color} />
             </span>
             <span className={styles.name}>{player.name}</span>
-            <span className={styles.broke}>פשט/ה רגל 💸</span>
+            <span className={styles.broke}>
+              {losers ? 'בתחתית הטבלה, אז מגיעה מתנה 🎁' : 'פשט/ה רגל 💸'}
+            </span>
           </div>
         )}
         {!spin && <p className={styles.hint}>👆 מושך/ת את הגלגל בטלפון...</p>}
@@ -78,12 +82,14 @@ export function WheelStage({ evening, players, prizes, chances }: WheelStageProp
               <>
                 {jackpot && <span className={styles.jackpot}>💰 ג׳קפוט! 💰</span>}
                 <span className={styles.amount}>{ltr(`+${won.toLocaleString('he-IL')}`)} 🪙</span>
-                <span className={styles.back}>חוזר/ת למשחק!</span>
+                <span className={styles.back}>{losers ? 'מתחילים לטפס!' : 'חוזר/ת למשחק!'}</span>
               </>
             ) : (
               <>
                 <span className={styles.amount}>💀 כלום!</span>
-                <span className={styles.back}>אפשר לנסות שוב אחרי המשחק הבא</span>
+                <span className={styles.back}>
+                  {losers ? 'לא נורא, המשחק הבא שלך' : 'אפשר לנסות שוב אחרי המשחק הבא'}
+                </span>
               </>
             )}
           </div>
@@ -96,14 +102,10 @@ export function WheelStage({ evening, players, prizes, chances }: WheelStageProp
           prizes={prizes}
           chances={chances}
           spin={spin}
-          onTick={(slow) => soundManager.chip(slow)}
+          onTick={(speed) => soundManager.wheelTick(speed)}
           onLand={() => {
             setLandedKey(spinKey);
-            if (won === 0) soundManager.effect('lose');
-            else {
-              soundManager.effect('win');
-              if (jackpot) soundManager.effect('fire');
-            }
+            soundManager.effect(won === 0 ? 'wheelnone' : jackpot ? 'tada' : 'wheelwin');
           }}
         />
         {landed && won > 0 && (

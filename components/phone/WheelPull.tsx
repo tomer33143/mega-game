@@ -150,7 +150,9 @@ export function WheelPull({
       <p className={styles.title}>
         {mine
           ? cur.status === 'waiting' && !pulled
-            ? 'פשטת רגל 😬 אבל יש גלגל!'
+            ? wheel.bonus
+              ? '🎡 גלגל הלוזרים: סיבוב מתנה!'
+              : 'פשטת רגל 😬 אבל יש גלגל!'
             : landed
               ? won > 0
                 ? `🎉 זכית ב-${won.toLocaleString('he-IL')}!`
@@ -188,7 +190,9 @@ export function WheelPull({
           או לחצו כאן לסיבוב
         </button>
       )}
-      {landed && mine && won > 0 && <p className={styles.sub}>חוזרים להמר במשחק הבא 💪</p>}
+      {landed && mine && won > 0 && (
+        <p className={styles.sub}>{wheel.bonus ? 'מתחילים לטפס 💪' : 'חוזרים להמר במשחק הבא 💪'}</p>
+      )}
     </div>
   );
 }

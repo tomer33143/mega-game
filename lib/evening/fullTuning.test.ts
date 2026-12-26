@@ -64,7 +64,7 @@ describe('many full evenings', () => {
     expect(avg('broke at the end')).toBeLessThan(0.1);
     const crown = avg('king changed the crown', sum['king n']);
     expect(crown).toBeGreaterThan(0.1);
-    expect(crown).toBeLessThan(0.5);
+    expect(crown).toBeLessThan(0.6);
     expect(avg('crown from the lower half at halftime')).toBeGreaterThan(0.05);
   }, 600_000);
 });

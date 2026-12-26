@@ -76,6 +76,8 @@ export const EFFECT_NAMES = [
   'punch',
   'swing',
   'bell',
+  'wheelwin',
+  'wheelnone',
 ] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
@@ -291,6 +293,18 @@ class SoundManager {
       type: 'triangle',
       delay: 0.025,
     });
+  }
+
+  private wheelTickAt = 0;
+  /** A peg of the wheel: a small wooden knock, softer and lower as the wheel slows down. */
+  public wheelTick(speed = 0): void {
+    const now = Date.now();
+    // While it is fast the pegs would blur into a buzz.
+    if (now - this.wheelTickAt < 75) return;
+    this.wheelTickAt = now;
+    const freq = 330 + speed * 150;
+    this.blip({ freq, endFreq: freq * 0.72, duration: 0.07, gain: 0.1, type: 'sine', room: 0.08 });
+    this.noise(0.018, 0.03, 1500, true, { room: 0 });
   }
 
   /** Timer heartbeat; `urgency` 0..1 makes it louder and higher. */
@@ -767,6 +781,23 @@ class SoundManager {
           type: 'sine',
           delay: 0.32,
         });
+        break;
+      case 'wheelwin':
+        // The wheel stopped on chips: a warm marimba going up, and a little shine.
+        duckMusic(0.7);
+        this.run([392, 493.88, 587.33, 783.99], 0.11, { duration: 0.5, gain: 0.15, type: 'sine' });
+        this.run([196, 293.66], 0.22, { duration: 0.6, gain: 0.12, type: 'triangle' });
+        this.run([1567.98, 1975.53], 0.12, {
+          duration: 0.6,
+          gain: 0.025,
+          type: 'sine',
+          delay: 0.46,
+        });
+        break;
+      case 'wheelnone':
+        // Nothing this time: two soft notes down, no trombone.
+        this.run([392, 311.13], 0.2, { duration: 0.45, gain: 0.11, type: 'sine' });
+        this.blip({ freq: 130.81, duration: 0.6, gain: 0.12, type: 'sine', delay: 0.2 });
         break;
       case 'lose':
         // A muted trombone that gives up.

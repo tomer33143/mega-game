@@ -800,6 +800,9 @@
   text-shadow: 0 0 30px var(--cat);
 }
 
+.keypadAnswer[data-ask] {
+  font-size: 4rem;
+}
 .keypadAnswer[data-revealed] {
   color: var(--neon-lime);
   text-shadow: 0 0 30px var(--neon-lime);

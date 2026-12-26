@@ -111,6 +111,7 @@ export function PresidentStage({
             from: posOf(a),
             to: posOf(b),
             cards: e.kind === 'take' ? [null] : Array.from({ length: x.need }, () => null),
+            slow: true,
           },
         ];
       });

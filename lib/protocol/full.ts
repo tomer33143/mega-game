@@ -52,6 +52,8 @@ export interface PublicFull {
   /** Left until the end of the evening (0 = over time), and of the whole evening. */
   leftMs: number;
   totalMs: number;
+  /** The last round before the king duel: its pot is doubled. */
+  lastRound: boolean;
   asleep: string[];
   /** Enough votes to start without the others. */
   canClose: boolean;

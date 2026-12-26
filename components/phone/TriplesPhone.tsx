@@ -109,7 +109,7 @@ export function TriplesPhone({
   const ranking = [...view.playerIds].sort((a, b) => (view.scores[b] ?? 0) - (view.scores[a] ?? 0));
   const myPlace = ranking.indexOf(meId) + 1;
 
-  if (view.stage === 'intro')
+  if (view.stage === 'intro' || view.stage === 'setup')
     return (
       <div className={styles.root}>
         <h2 className={styles.title}>🔺 שלישייה</h2>
@@ -126,7 +126,11 @@ export function TriplesPhone({
             </div>
           ))}
         </div>
-        <p className={styles.small}>דוגמה: הכל שונה. מתחילים עוד רגע...</p>
+        <p className={styles.small}>
+          {view.stage === 'setup'
+            ? 'בוחרים בטלוויזיה: משחק קצר, או כל החבילה'
+            : 'דוגמה: הכל שונה. מתחילים עוד רגע...'}
+        </p>
       </div>
     );
 

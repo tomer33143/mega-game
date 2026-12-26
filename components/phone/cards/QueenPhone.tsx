@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CardHand } from '@/components/cards/CardHand';
+import { NewCards, useNewCards } from '@/components/cards/NewCards';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { QUEEN_OFFER_SECONDS, QUEEN_TAKE_SECONDS } from '@/lib/economy/config';
@@ -47,6 +48,7 @@ export function QueenPhone({
     if (me?.received) soundManager.effect('card');
   }, [me?.received, view.passes]);
 
+  const got = useNewCards(me?.hand, view.stage === 'intro');
   const tags: Record<string, string> = {};
   (me?.myOffer ?? []).forEach((c, i) => (tags[c] = `קלף ${i + 1}`));
 
@@ -178,6 +180,7 @@ export function QueenPhone({
           disabled={!me.mustOffer}
         />
       </div>
+      <NewCards {...got} from={`מ-${name(view.lastPass?.from)}`} />
 
       <div className={styles.actions}>
         {me.mustOffer && (

@@ -4,6 +4,7 @@ import React, { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'r
 import { Avatar } from '@/components/avatar';
 import { GameIcon } from '@/components/games/GameIcon';
 import { MemoryCard } from '@/components/memory/Card';
+import { useMemoryCursor } from '@/components/memory/feed';
 import { renderScale } from '@/components/ui/renderScale';
 import { useHostClock } from '@/components/ui/useHostClock';
 import {
@@ -218,15 +219,7 @@ export function MemoryStage({
           );
         })}
         {turn && !over && (
-          <span
-            className={styles.cursor}
-            data-wait={view.stage === 'show' ? '' : undefined}
-            style={{
-              transform: `translate(${(view.cursor % view.size) * 100}%, ${Math.floor(view.cursor / view.size) * 100}%)`,
-            }}
-          >
-            <i />
-          </span>
+          <Cursor by={view.turn} cell={view.cursor} size={view.size} wait={view.stage === 'show'} />
         )}
       </div>
 
@@ -258,6 +251,21 @@ export function MemoryStage({
         })}
       </ol>
     </div>
+  );
+}
+
+function Cursor(p: { by: string | null; cell: number; size: number; wait: boolean }) {
+  const at = useMemoryCursor(p.by, p.cell);
+  return (
+    <span
+      className={styles.cursor}
+      data-wait={p.wait ? '' : undefined}
+      style={{
+        transform: `translate(${(at % p.size) * 100}%, ${Math.floor(at / p.size) * 100}%)`,
+      }}
+    >
+      <i />
+    </span>
   );
 }
 

@@ -376,7 +376,7 @@ function KeypadAnswer({ unit, onLock }: { unit: string; onLock: (v: number) => v
   return (
     <div className={styles.keypad}>
       <p className={styles.keypadValue} dir="ltr">
-        {text === '' ? <span className={styles.placeholder}>?</span> : text}{' '}
+        {text === '' ? <span className={styles.placeholder}>כתבו תשובה</span> : text}{' '}
         {unit && <span className={styles.unit}>{unit}</span>}
       </p>
       <div className={styles.keys} dir="ltr">

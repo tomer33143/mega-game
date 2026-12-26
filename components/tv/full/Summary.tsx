@@ -184,7 +184,7 @@ export function Halftime({ full, byId }: { full: PublicFull; byId: ById }) {
           })}
         </ol>
       </div>
-      <p className={styles.lead}>🎡 ועכשיו סיבוב גלגל מתנה למי שבתחתית הטבלה</p>
+      <p className={styles.lead}>🎡 ועכשיו גלגל הלוזרים: סיבוב מתנה למי שבתחתית הטבלה</p>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { toPublicFull } from './publicFull';
 import { MYSTERY_CARD, vetoOpen } from './full';
 import { minutesOf } from './plan';
 import { gamePot } from './prize';
-import { FULL_MYSTERY_POT } from '@/lib/economy';
+import { FULL_LAST_ROUND_POT, FULL_MYSTERY_POT } from '@/lib/economy';
 import {
   AUDIENCE_BET_MAX,
   AUDIENCE_BET_MIN,
@@ -170,6 +170,7 @@ export function toPublicEvening(state: EveningState, realNow: number): PublicEve
       state.phase === 'wheel'
         ? {
             queue: state.wheel.queue,
+            bonus: !!state.wheel.bonus,
             current: state.wheel.current,
             prizes: scaledWheelPrizes(state.wheel.factor).map((p) => p.chips),
             chances: scaledWheelPrizes().map((p) => p.chance),
@@ -224,7 +225,12 @@ function toPublicChoice(
                 minutes: Math.max(1, Math.round(minutesOf(id, state.lengths))),
                 pot:
                   g.kind === 'prize'
-                    ? gamePot(id, seats) * (choice.mystery === id ? FULL_MYSTERY_POT : 1)
+                    ? gamePot(id, seats) *
+                      (choice.mystery === id
+                        ? FULL_MYSTERY_POT
+                        : state.full.lastRound === 'on'
+                          ? FULL_LAST_ROUND_POT
+                          : 1)
                     : null,
                 mystery: choice.mystery === id,
               },

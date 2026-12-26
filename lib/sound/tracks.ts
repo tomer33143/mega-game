@@ -420,17 +420,17 @@ export const TRACKS: Record<MusicFlavor, Track> = {
     ],
     leadVoice: 'brass',
   },
-  // The wheel of the broke: a fairground, a bit crooked.
+  // The wheel: a small music box in the fairground, light enough to hear the pegs.
   wheel: {
-    tempo: 128,
-    swing: 0.15,
+    tempo: 104,
+    swing: 0.2,
     bars: [
       { chord: [60, 64, 67], bass: 36 },
-      { chord: [61, 64, 69], bass: 33 },
-      { chord: [62, 65, 69], bass: 38 },
-      { chord: [59, 65, 67], bass: 31 },
+      { chord: [60, 64, 69], bass: 33 },
+      { chord: [60, 65, 69], bass: 41 },
+      { chord: [59, 62, 67], bass: 31 },
     ],
-    keys: 'organ',
+    keys: 'marimba',
     comp: '..x...x...x...x.',
     bass: '0 . . . 7 . . . 0 . . . 7 . . .',
     bassVoice: 'up',
@@ -438,12 +438,12 @@ export const TRACKS: Record<MusicFlavor, Track> = {
     snare: '....o.......o...',
     hat: '..x...x...x...x.',
     lead: [
-      '76 . 75 . 76 . 79 . 76 . . . 72 . . .',
-      '73 . 72 . 73 . 76 . 81 . . . . . . .',
-      '77 . 76 . 77 . 81 . 77 . . . 74 . . .',
-      '71 . 74 . 77 . 79 . 83 . . . . . . .',
+      '76 . . . 79 . . . 76 . . . 72 . . .',
+      '72 . . . 76 . . . 81 . . . . . . .',
+      '77 . . . 81 . . . 77 . . . 72 . . .',
+      '74 . . . 71 . . . 67 . . . . . . .',
     ],
-    leadVoice: 'square',
+    leadVoice: 'bell',
   },
   // Snakes: a machine that has eaten a lot of coins.
   arcade: {

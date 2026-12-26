@@ -12,7 +12,8 @@ export interface TriplesClaim {
 }
 
 export interface PublicTriplesState {
-  stage: 'intro' | 'play' | 'over';
+  /** setup: the TV chooses how long to play. */
+  stage: 'setup' | 'intro' | 'play' | 'over';
   stageEndsAt: number | null;
   /** The cards on the table, by slot (12, or 15/18 when no triple was there). */
   board: number[];
@@ -33,6 +34,8 @@ export interface PublicTriplesState {
   extra: { at: number; count: number } | null;
   totalSets: number;
   target: number;
+  /** The whole deck: until no triple is left (no target). */
+  all: boolean;
   endsAt: number;
   now: number;
   playerIds: string[];

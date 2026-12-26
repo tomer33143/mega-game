@@ -60,7 +60,10 @@ export function RouletteStage({
   const since = (view.stageDurationMs ?? 0) - left;
   const revealed = view.stage === 'result' && view.result !== null && since >= view.settleMs;
   const result = revealed ? view.result : null;
-  const rest = view.history.length ? view.history[view.history.length - 1] : null;
+  // The host adds the number the moment the ball starts to land: until it has landed,
+  // nothing on the screen may know it.
+  const history = view.stage === 'result' && !revealed ? view.history.slice(0, -1) : view.history;
+  const rest = history.length ? history[history.length - 1] : null;
 
   // Sounds and music.
   useEffect(() => {
@@ -192,7 +195,7 @@ export function RouletteStage({
 
       <div className={styles.boardSide}>
         <div className={styles.history} dir="ltr">
-          {view.history.slice(-14).map((n, i, arr) => (
+          {history.slice(-14).map((n, i, arr) => (
             <span
               key={`${i}-${n}`}
               style={{ background: numberBg(n) }}

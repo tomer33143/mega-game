@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CardHand } from '@/components/cards/CardHand';
+import { NewCards, useNewCards } from '@/components/cards/NewCards';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { CHEAT_CALL_SECONDS, CHEAT_TURN_SECONDS } from '@/lib/economy/config';
@@ -57,6 +58,8 @@ export function CheatPhone({
     vibrate([30, 40, 30]);
     soundManager.effect('turn');
   }, [myTurn]);
+
+  const got = useNewCards(me?.hand, view.stage === 'intro');
 
   const lastPlay = view.plays[view.plays.length - 1] ?? null;
 
@@ -164,10 +167,12 @@ export function CheatPhone({
           cards={me.hand ?? []}
           selected={sel}
           onTap={toggle}
+          fresh={got.cards}
           color={myColor}
           disabled={!myTurn || !!lastCard || step !== 1}
         />
       </div>
+      <NewCards {...got} from={got.cards.length === 1 && !c ? 'מהקופה' : 'מהערימה'} />
 
       <div className={styles.actions}>
         {canCall && (

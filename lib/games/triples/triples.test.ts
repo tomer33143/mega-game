@@ -18,10 +18,11 @@ import {
 const ids = ['a', 'b', 'c'];
 const T0 = 1_000_000;
 
-/** A game already past the intro. */
+/** A game already past the choice of length and the intro. */
 function playing(seed = 1, target = 15): TriplesState {
   const s = startTriples(ids, T0, seededRng(seed), target);
-  return triplesTick(s, s.stageEndsAt!);
+  const intro = triplesTick(s, s.stageEndsAt!);
+  return triplesTick(intro, intro.stageEndsAt!);
 }
 const now = (s: TriplesState) => s.stageStartedAt + 1000;
 
@@ -145,6 +146,38 @@ describe('the table', () => {
     expect(() => triplesAction(intro, 'a', { type: 'claim', cards: [1, 2, 3] }, T0)).toThrow(
       'NOT_PLAYING',
     );
+  });
+});
+
+describe('how long to play (the TV chooses)', () => {
+  const HOST = '__host__';
+  const play = (all: boolean) => {
+    let s = triplesAction(startTriples(ids, T0, seededRng(4)), HOST, { type: 'length', all }, T0);
+    expect(s.stage).toBe('intro');
+    s = triplesTick(s, s.stageEndsAt!);
+    let t = now(s);
+    while (s.stage === 'play') {
+      t += 1000;
+      s = triplesAction(s, 'a', { type: 'claim', cards: findSetsOnBoard(s.board)[0] }, t);
+    }
+    return s;
+  };
+  it('the quick game ends at 15, the whole deck only when no triple is left', () => {
+    expect(play(false).totalSets).toBe(15);
+    const all = play(true);
+    expect(all.totalSets).toBeGreaterThan(20);
+    expect(all.deck).toHaveLength(0);
+    expect(hasSet(all.board)).toBe(false);
+  });
+  it('the whole deck pays more, and only the TV chooses', () => {
+    const pay = (all: boolean) => {
+      const o = triplesModule.outcome(play(all));
+      return o.kind === 'prize' ? o.prizePerPlayer! : 0;
+    };
+    expect(pay(true)).toBeGreaterThan(pay(false));
+    const s = startTriples(ids, T0, seededRng(4));
+    expect(() => triplesAction(s, 'a', { type: 'length', all: true }, T0)).toThrow();
+    expect(() => triplesAction(playing(4), HOST, { type: 'length', all: true }, T0)).toThrow();
   });
 });
 

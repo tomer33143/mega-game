@@ -8,12 +8,15 @@ export function usePhoneLink({
   rtcAnswer,
   onHint,
   reliable = false,
+  keep = false,
 }: {
   onRtcOffer: (linkId: string, sdp: string) => void;
   rtcAnswer: RtcAnswerMessage | null;
   onHint?: (m: unknown[]) => void;
   /** Everything arrives, in order (the drawing); else only the newest matters. */
   reliable?: boolean;
+  /** A line for the whole evening: it never stops trying, only slower. */
+  keep?: boolean;
 }) {
   const hintRef = useRef(onHint);
   hintRef.current = onHint;
@@ -58,8 +61,8 @@ export function usePhoneLink({
         return;
       }
       if (!deadSince) deadSince = now;
-      if (now - startedAt > LINK_OPEN_TIMEOUT_MS + 1000 && now - deadSince > 2000 && tries < 6)
-        void connect();
+      if (now - startedAt > LINK_OPEN_TIMEOUT_MS + 1000 && now - deadSince > 2000)
+        if (tries < 6 || (keep && now - startedAt > 30_000)) void connect();
     }, 300);
     return () => {
       mounted = false;
@@ -67,7 +70,7 @@ export function usePhoneLink({
       linkRef.current?.close();
       linkRef.current = null;
     };
-  }, [reliable]);
+  }, [reliable, keep]);
   useEffect(() => {
     const l = linkRef.current;
     if (rtcAnswer && l && rtcAnswer.linkId === l.linkId) void l.accept(rtcAnswer.sdp);

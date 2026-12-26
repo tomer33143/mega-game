@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { CardHand } from '@/components/cards/CardHand';
+import { NewCards } from '@/components/cards/NewCards';
 import { PANEL_POWERS, TITLE_INFO, groupName, powerName } from '@/components/cards/president';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { useHostClock } from '@/components/ui/useHostClock';
@@ -78,6 +79,22 @@ export function PresidentPhone({
     setSel((s) => (s.includes(c) ? s.filter((x) => x !== c) : [...s, c]));
   };
 
+  // What the president gave me, big, and through the next stage too.
+  const gift = me?.gift ?? null;
+  const [giftAt, setGiftAt] = useState(0);
+  const giftKey = gift?.at ?? 0;
+  useEffect(() => {
+    // An old gift (the page was reloaded mid-round) is not news.
+    if (!giftKey || view.now - giftKey > 4000) return;
+    setGiftAt(giftKey);
+    soundManager.effect('card');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [giftKey]);
+  const giftNote = gift && giftAt === gift.at && (
+    <NewCards cards={gift.cards} at={giftAt} from={`מ-${name(gift.from)}`} ms={4200} />
+  );
+  const giftLit = gift && view.now - gift.at < 15_000 ? gift.cards : null;
+
   if (!me) {
     return (
       <div className={styles.root}>
@@ -152,9 +169,11 @@ export function PresidentPhone({
               cards={me.hand}
               color={myColor}
               disabled
+              fresh={giftLit}
               tags={Object.fromEntries((swap?.received ?? []).map((c) => [c, 'קיבלת']))}
             />
           </div>
+          {giftNote}
           <div className={styles.actions}>
             <p className={styles.hint}>מחכים שכל ההחלפות ייגמרו</p>
           </div>
@@ -381,6 +400,8 @@ export function PresidentPhone({
       left={left}
       total={total}
       onAction={onAction}
+      gift={giftLit}
+      giftNote={giftNote}
     />
   );
 }
@@ -397,7 +418,11 @@ function PlayView({
   left,
   total,
   onAction,
+  gift,
+  giftNote,
 }: {
+  gift: string[] | null;
+  giftNote: React.ReactNode;
   view: PublicPresidentState;
   me: PrivatePresidentState;
   sel: string[];
@@ -473,10 +498,13 @@ function PlayView({
           selected={sel}
           onTap={me.myTurn ? tapCard : undefined}
           dim={dim}
+          fresh={gift}
+          tags={Object.fromEntries((gift ?? []).map((c) => [c, 'קיבלת']))}
           disabled={!me.myTurn}
           color={myColor}
         />
       </div>
+      {giftNote}
 
       <div className={styles.actions}>
         {me.myTurn && (

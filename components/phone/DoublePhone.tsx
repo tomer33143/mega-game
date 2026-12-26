@@ -136,7 +136,7 @@ export function DoublePhone({
   const status = locked
     ? 'לא הסמל הזה...'
     : mineNow
-      ? 'שלך! זה הקלף החדש'
+      ? '✨ מעולה! הקלף שלך'
       : late
         ? null
         : stage === 'count'
@@ -161,10 +161,35 @@ export function DoublePhone({
             'אף אחד לא מצא'
           ))}
       </p>
+      {mineNow && (
+        // I was right: the old card gives one last glow and slips away, and the new one
+        // glides in clean. The found symbol shines only on the card it was found on.
+        <div className={styles.swap} key={`w${round}`}>
+          <div className={`${styles.card} ${styles.goes}`}>
+            <DoubleCard
+              order={order}
+              symbols={symbols}
+              card={view.hands[meId]}
+              mark={last!.symbol}
+            />
+          </div>
+          <div className={`${styles.card} ${styles.comes}`}>
+            <DoubleCard order={order} symbols={symbols} card={card} />
+          </div>
+          <span className={styles.sparks} aria-hidden>
+            {Array.from({ length: 12 }, (_, i) => (
+              <i key={i} style={{ ['--a' as string]: `${i * 30}deg` }} />
+            ))}
+          </span>
+          <b className={styles.plus} dir="ltr">
+            +1
+          </b>
+        </div>
+      )}
       <div
         className={styles.card}
         key={card}
-        data-new={mineNow ? '' : undefined}
+        hidden={mineNow}
         data-locked={locked ? '' : undefined}
         data-testid="double-card"
         onPointerDown={press}
@@ -174,8 +199,8 @@ export function DoublePhone({
           order={order}
           symbols={symbols}
           card={card}
-          mark={mineNow ? last!.symbol : mine && (mine.right || locked) ? mine.symbol : null}
-          tone={mine && !mine.right && !mineNow ? 'bad' : 'good'}
+          mark={mine && (mine.right || locked) ? mine.symbol : null}
+          tone={mine && !mine.right ? 'bad' : 'good'}
         />
         {locked && <b className={styles.lock}>{Math.ceil((lockedUntil - now) / 1000)}</b>}
         {stage === 'count' && (
@@ -184,7 +209,7 @@ export function DoublePhone({
           </b>
         )}
       </div>
-      <p className={styles.points}>
+      <p className={styles.points} key={points} data-up={mineNow ? '' : undefined}>
         🃏 {points} <small>קלפים</small>
       </p>
     </div>

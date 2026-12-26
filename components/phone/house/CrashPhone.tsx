@@ -5,7 +5,7 @@ import { ltr, multText } from '@/lib/ltr';
 import React, { useEffect, useRef, useState } from 'react';
 import { PrivateCrashState, PublicCrashState } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
-import { fmt, HouseBet, useDeadline } from './HouseBet';
+import { fmt, HouseBet, useDeadline, type SendAction } from './HouseBet';
 import styles from './CrashPhone.module.css';
 
 const AUTO_PRESETS: Array<number | null> = [null, 1.5, 2, 3, 5, 10];
@@ -39,7 +39,7 @@ export function CrashPhone({
   me: PrivateCrashState | null;
   meId: string;
   balance: number;
-  onAction: (action: unknown) => void;
+  onAction: SendAction;
 }) {
   const key = `${view.round}:${view.stage}`;
   const deadline = useDeadline(view.remainingMs, key);
@@ -163,7 +163,7 @@ export function CrashPhone({
           deadline={deadline}
           totalSeconds={(view.stageDurationMs ?? 15000) / 1000}
           lockLabel="🚀 עולים!"
-          onBet={(amount) => onAction({ type: 'bet', round: view.round, amount, auto })}
+          onBet={(amount, done) => onAction({ type: 'bet', round: view.round, amount, auto }, done)}
           onSkip={() => setSkipped(view.round)}
         />
       </div>
@@ -231,10 +231,13 @@ export function CrashPhone({
             setSentCash(view.round);
             soundManager.effect('cashout');
             vibrate(30);
-            onAction({ type: 'cashout', round: view.round });
+            onAction({ type: 'cashout', round: view.round }, (r) => {
+              // Refused while still flying, or lost: the button works again.
+              if (!r.ok && r.code !== 'TOO_LATE') setSentCash(null);
+            });
           }}
         >
-          <span className={styles.takeWord}>קח!</span>
+          <span className={styles.takeWord}>{sentCash === view.round ? 'לוקחים...' : 'קח!'}</span>
           <span className={styles.takeAmount}>{fmt(amount)} 🪙</span>
           <span className={styles.takeMult} dir="ltr">
             {live.toFixed(2)}×

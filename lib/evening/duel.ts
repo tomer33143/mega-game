@@ -17,8 +17,8 @@ import { standings } from './plan';
  * Stage 20, the duels of the full evening: who, against whom and for how much. Pure
  * decisions; the flow (steps, clock, chips) is in `full.ts`.
  *
- * - `rob` (שוד): the regular one.
- * - `head` (ציד ראשים): the opponent is always first place; a winner who invited gets more.
+ * - `rob` (שוד): the opponent is always first place, so there is nobody to pick.
+ * - `head` (ציד): the one who invited picks the prey, and gets a bonus for a win.
  * - `crown` (על הכתר): the winner also picks the next game.
  * - `blind` (עיוור): the wheel draws the game, and it is on half as much more.
  * - `king` (דו-קרב המלך): first against second at the end of the evening.
@@ -138,10 +138,10 @@ export function newDuel(input: {
   const roll = rng() < DUEL_LOWER_HALF ? lower : upper;
   const half = roll.length ? roll : free;
   const a = shuffle(half, rng)[0];
-  const kinds: DuelKind[] = ['rob', 'crown', 'blind'];
-  if (a !== leader && free.includes(leader)) kinds.push('head');
+  const kinds: DuelKind[] = ['head', 'crown', 'blind'];
+  if (a !== leader && free.includes(leader)) kinds.push('rob');
   const kind = shuffle(kinds, rng)[0];
-  const candidates = kind === 'head' ? [leader] : free.filter((id) => id !== a);
+  const candidates = kind === 'rob' ? [leader] : free.filter((id) => id !== a);
   return {
     ...empty(kind, a),
     candidates,
