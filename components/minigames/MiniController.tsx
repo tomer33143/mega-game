@@ -178,12 +178,20 @@ function Controller({
   const [hasBall, setHasBall] = useState(false);
   const hintAtRef = useRef(0);
   // Brawl and the roof: I hit somebody ("+1"), or somebody hit me (a red flash).
-  const [felt, setFelt] = useState<{ kind: 'hit' | 'hurt'; n: number } | null>(null);
+  const [felt, setFelt] = useState<{ kind: 'hit' | 'hurt'; n: number; points: number } | null>(
+    null,
+  );
   const feltAt = useRef(0);
-  const feel = useRef((kind: 'hit' | 'hurt') => {
+  const feel = useRef((kind: 'hit' | 'hurt', points = 1) => {
+    // One blast on several people: their points together.
+    const same = Date.now() - feltAt.current < 60;
     feltAt.current = Date.now();
     buzz(kind === 'hit' ? [12, 20, 24] : 75);
-    setFelt((f) => ({ kind, n: (f?.n ?? 0) + 1 }));
+    setFelt((f) => ({
+      kind,
+      n: (f?.n ?? 0) + 1,
+      points: points + (same && f?.kind === 'hit' ? f.points : 0),
+    }));
   });
   // Race: the boosts in store (the TV says so the moment it changes).
   const [charges, setCharges] = useState(0);
@@ -206,7 +214,7 @@ function Controller({
       if (race) return buzz(45);
       // Pong: my paddle met the ball, or I missed it.
       if (pong && m[1] === 1) return buzz(16);
-      feel.current(m[1] === 1 ? 'hit' : 'hurt');
+      feel.current(m[1] === 1 ? 'hit' : 'hurt', Number(m[2]) || 1);
       return;
     }
     hintAtRef.current = Date.now();
@@ -241,7 +249,7 @@ function Controller({
   }, [privBall, soccerMe]);
   // Without the link the private view tells the same, a little later.
   const tally = shootMe
-    ? { hit: shootMe.hits, hurt: shootMe.alive ? SHOOTER_HP - shootMe.hp : 0 }
+    ? { hit: shootMe.points + shootMe.deaths, hurt: shootMe.alive ? SHOOTER_HP - shootMe.hp : 0 }
     : brawlMe
       ? { hit: 0, hurt: brawlMe.pct }
       : null;
@@ -252,7 +260,7 @@ function Controller({
     const was = tallyRef.current;
     tallyRef.current = { hit: tallyHit, hurt: tallyHurt };
     if (Date.now() - feltAt.current < 1500) return;
-    if (tallyHit > was.hit) feel.current('hit');
+    if (tallyHit > was.hit) feel.current('hit', tallyHit - was.hit);
     else if (tallyHurt > was.hurt) feel.current('hurt');
   }, [tallyHit, tallyHurt]);
   const hadBall = useRef(false);
@@ -575,7 +583,7 @@ function Controller({
     >
       {felt && (view.phase === 'play' || null) && (
         <div key={felt.n} className={styles.felt} data-kind={felt.kind} aria-hidden>
-          {felt.kind === 'hit' && <b>{brawl ? '🥊' : flag ? '✋' : '+1'}</b>}
+          {felt.kind === 'hit' && <b>{brawl ? '🥊' : flag ? '✋' : `+${felt.points}`}</b>}
         </div>
       )}
       <div className={styles.hud}>

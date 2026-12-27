@@ -471,7 +471,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           if (top > hitAt)
             for (const hit of hits)
               if (hit.at > hitAt) {
-                links.sendTo(hit.by, ['h', 1]);
+                links.sendTo(hit.by, ['h', 1, hit.power]);
                 links.sendTo(hit.to, ['h', 2]);
               }
           hitAt = Math.max(hitAt, top);

@@ -44,7 +44,7 @@ import {
   stepShooter,
 } from '@/lib/games/shooter/engine';
 import { snakeModule } from '@/lib/games/snake/module';
-import { shooterModule } from '@/lib/games/shooter/module';
+import { shooterModule, shooterPoints } from '@/lib/games/shooter/module';
 import { shooterArena, shooterMap } from '@/lib/games/shooter/map';
 import { splitPrizeWithFloor } from '@/lib/evening/prize';
 import { seededRng } from '@/lib/random';
@@ -439,6 +439,34 @@ describe('shooter', () => {
     );
     expect(w.players.a.hp).toBe(SHOOTER_HP);
     expect(w.players.a.ability).toBeNull();
+  });
+  it('a bomb takes 3 lives after 2 seconds and gives 3 points for each; a missile 2 and 2', () => {
+    let w = arena([
+      { id: 'a', x: 300, y: 500 },
+      { id: 'b', x: 430, y: 500 },
+      { id: 'c', x: 200, y: 500 },
+    ]);
+    w.players.a.ability = 'bomb';
+    let at = T;
+    const step = (u: number, ax = 0) => {
+      at += STEP_MS;
+      w = stepShooter(w, live({ a: { seq: at, x: 0, y: 0, b: 0, u, ax, ay: 0 } }, at), at, T);
+    };
+    step(1);
+    const planted = at;
+    while (at < planted + 1900) step(1);
+    expect(w.players.b.hp).toBe(SHOOTER_HP);
+    while (at < planted + 2100) step(1);
+    expect(w.players.a.hp).toBe(SHOOTER_HP);
+    expect(w.players.b.hp).toBe(SHOOTER_HP - 3);
+    expect(w.players.c.hp).toBe(SHOOTER_HP - 3);
+    expect(shooterPoints(w.players.a)).toBe(6);
+    w.players.c.x = 300;
+    w.players.c.y = 800;
+    w.players.a.ability = 'missile';
+    for (let i = 0; i < 40; i++) step(2, 1);
+    expect(w.players.b.alive).toBe(false);
+    expect(shooterPoints(w.players.a)).toBe(8);
   });
   it('walls stop players', () => {
     let w = arena([{ id: 'a', x: 540, y: 540 }]);

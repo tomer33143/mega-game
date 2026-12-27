@@ -188,7 +188,9 @@ export function DoublePhone({
       )}
       <div
         className={styles.card}
-        key={card}
+        // Its own kind of key: a bare number met the points' key below, and React then left a
+        // copy of the card on the screen at every change.
+        key={`card${card}`}
         hidden={mineNow}
         data-locked={locked ? '' : undefined}
         data-testid="double-card"
@@ -209,7 +211,7 @@ export function DoublePhone({
           </b>
         )}
       </div>
-      <p className={styles.points} key={points} data-up={mineNow ? '' : undefined}>
+      <p className={styles.points} key={`points${points}`} data-up={mineNow ? '' : undefined}>
         🃏 {points} <small>קלפים</small>
       </p>
     </div>

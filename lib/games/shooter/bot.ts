@@ -134,7 +134,7 @@ export const shooterBot: BotModule<
       const use =
         (me.ability === 'heal' && me.hp <= 2) ||
         ((me.ability === 'missile' || me.ability === 'ricochet') && !!seen) ||
-        (me.ability === 'bomb' && !!nearest && nearest.d < 220);
+        (me.ability === 'bomb' && !!nearest && nearest.d < 150);
       if (use) u = me.uses + 1;
     }
     return {

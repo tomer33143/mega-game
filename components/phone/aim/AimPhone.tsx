@@ -184,6 +184,21 @@ function Clock({ view }: { view: PublicAimState }) {
   );
 }
 
+/**
+ * The square's colour, painted on a canvas: a phone browser's own dark mode darkens light
+ * CSS backgrounds, and never touches a canvas, so this is the TV's colour to the digit.
+ */
+function Paint({ color }: { color: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const g = ref.current?.getContext('2d');
+    if (!g) return;
+    g.fillStyle = color;
+    g.fillRect(0, 0, 8, 8);
+  }, [color]);
+  return <canvas ref={ref} width={8} height={8} aria-hidden />;
+}
+
 function GiverScreen({
   kind,
   view,
@@ -205,7 +220,8 @@ function GiverScreen({
         {kind === 'wavelength' && view.scale ? (
           <Dial scale={view.scale} target={target} />
         ) : (
-          <div className={styles.swatch} style={{ background: GRID[target] }}>
+          <div className={styles.swatch}>
+            <Paint color={GRID[target]} />
             <b>{cellName(target)}</b>
           </div>
         )}

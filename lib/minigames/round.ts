@@ -155,11 +155,11 @@ export function makeRealtimeModule<W, WPub, Priv>(
     },
     isDone: (state) => !!state.done,
     outcome(state): GameOutcome {
-      const played =
-        state.playedMs ?? (state.phase === 'over' || state.done ? MINI_ROUND_SECONDS * 1000 : 0);
+      const whole = (spec.playSeconds ?? MINI_ROUND_SECONDS) * 1000;
+      const played = state.playedMs ?? (state.phase === 'over' || state.done ? whole : 0);
       const share = spec.share
         ? Math.max(0, Math.min(1, spec.share(state.world)))
-        : Math.min(1, played / (MINI_ROUND_SECONDS * 1000));
+        : Math.min(1, played / whole);
       return {
         kind: 'prize',
         scores: spec.prizeScores(state.world, state.playerIds),

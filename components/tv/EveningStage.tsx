@@ -302,7 +302,8 @@ export function EveningStage({
 
   return (
     <Card className={styles.stage}>
-      <TvFilm />
+      {/* Not over the colour board: its shades must be exactly the phone's. */}
+      {!(pub.phase === 'playing' && pub.game?.kind === 'colour_cue') && <TvFilm />}
       {back && (
         <div key={back.key} className={styles.welcomeBack} role="status">
           👋 {back.name} חזר/ה למשחק

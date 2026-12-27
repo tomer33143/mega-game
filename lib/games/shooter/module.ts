@@ -1,4 +1,9 @@
-import { BOT_MINI_DECIDE_MS, SHOOTER_ARENA, SHOOTER_POINTS } from '@/lib/economy/config';
+import {
+  BOT_MINI_DECIDE_MS,
+  SHOOTER_ARENA,
+  SHOOTER_POINTS,
+  SHOOTER_ROUND_SECONDS,
+} from '@/lib/economy/config';
 import type {
   MiniScoreRow,
   PrivateShooterState,
@@ -21,9 +26,9 @@ import {
 export type ShooterState = RoundState<ShooterWorld>;
 export type PublicShooterState = PublicMiniState<PublicShooterWorld>;
 
-/** A point for every hit on somebody else, one less for every death. */
+/** A point for every hit on somebody else (more with a missile or a bomb), one less for a death. */
 export const shooterPoints = (p: Shooter | undefined): number =>
-  p ? (p.hits ?? 0) * SHOOTER_POINTS.hit + p.deaths * SHOOTER_POINTS.death : 0;
+  p ? (p.hits ?? 0) * SHOOTER_POINTS.hit + (p.extra ?? 0) + p.deaths * SHOOTER_POINTS.death : 0;
 
 function board(world: ShooterWorld, ids: string[]): MiniScoreRow[] {
   return ids
@@ -48,6 +53,7 @@ export const shooterModule = makeRealtimeModule<
   PrivateShooterState
 >({
   id: 'shooter',
+  playSeconds: SHOOTER_ROUND_SECONDS,
   newWorld: (ids, now, seed) => newShooterWorld(ids, now, seed),
   onPlay: (world, at) => startShooterWorld(world, at),
   step: (world, inputs, at, startedAt) => stepShooter(world, inputs, at, startedAt),

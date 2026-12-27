@@ -175,7 +175,7 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **`result.mode`:** `'house'` בסיום משחק נגד הבית (`bets` = כמה כל אחד הימר, `payouts` = כמה חזר), `'prize'` בטריוויה.
 - **סיום ערב:** פעולת מארח בטלוויזיה (`finishEvening`), בלי הודעה מהטלפון.
 
-## 8.5 שלב 5: משחקי קופסה
+## 8.5 שלב 5: משחקי קופסא
 
 - **מבצע רמז** (`kind: 'prize'`, `clue`) עובר מ-choosing ישר ל-playing כמו טריוויה. הפעולות (`team`, `start`, `captain`, `clue`, `propose`, `vote`, `cancel`) מתוארות ב-[`docs/board-games.md`](board-games.md).
 - **`PublicClueState`** (`lib/protocol/clue.ts`) כולל את המילים, `revealed` (צבע רק לקלפים שנחשפו), `left`, `turn`, `clue`, `history`, `vote` (בעד/נגד וזמן שנותר) ו-`teamsProblem`. המפתח המלא מופיע בו רק בשלב `over`.

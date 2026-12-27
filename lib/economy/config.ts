@@ -123,7 +123,7 @@ export const GAME_MINUTES: Readonly<Record<string, number>> = {
   cheat: 7,
   president: 15,
   snake: 4,
-  shooter: 4,
+  shooter: 3,
   brawl: 4,
   soccer: 4,
   race: 6,
@@ -581,8 +581,13 @@ export const SHOOTER_AIM_RANGE = 900;
 export const SHOOTER_AIM_BEHIND = 1.6;
 export const SHOOTER_AIM_LEAD = 0.85;
 export const SHOOTER_AIM_SNAP_DEG = 24;
-/** Points: a hit on somebody else (whoever takes the last life too), and a death. */
+/** The round is shorter than the other mini games' (`MINI_ROUND_SECONDS`). */
+export const SHOOTER_ROUND_SECONDS = 140;
+/** Points: a bullet that hits somebody else (whoever takes the last life too), and a death. */
 export const SHOOTER_POINTS = { hit: 1, death: -1 } as const;
+/** An ability's blast: the life it takes from everybody else in it, and the points for each. */
+export const SHOOTER_BOMB = { lives: 3, points: 3 } as const;
+export const SHOOTER_MISSILE = { lives: 2, points: 2 } as const;
 /** Life points and the blinking immunity after coming back. */
 export const SHOOTER_HP = 5;
 export const SHOOTER_IMMUNE_MS = 1800;
@@ -591,7 +596,7 @@ export const SHOOTER_RESPAWN_SECONDS = 2;
 /** A new ability appears in the centre this often (when the centre is empty). */
 export const SHOOTER_ABILITY_EVERY_S = 12;
 /** Bomb fuse and the ricochet's length, seconds. */
-export const SHOOTER_BOMB_SECONDS = 8;
+export const SHOOTER_BOMB_SECONDS = 2;
 export const SHOOTER_RICOCHET_SECONDS = 8;
 
 /**

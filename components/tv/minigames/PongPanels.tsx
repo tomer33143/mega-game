@@ -170,21 +170,40 @@ export function PongFinal({
 
 /**
  * The two buttons, exactly as they lie on the phone: clockwise on the left, the other way on
- * the right. In the middle of the waiting screen, and then (`sides`) beside the arena for the
- * countdown and the first seconds.
+ * the right; between two players (`square`) down on the left, up on the right. In the middle
+ * of the waiting screen, and then (`sides`) beside the arena for the countdown and the first
+ * seconds, and again when the final begins.
  */
-export function PongHow({ sides = false }: { sides?: boolean }) {
+export function PongHow({ sides = false, square }: { sides?: boolean; square: boolean }) {
   return (
     <div className={styles.how} data-sides={sides ? '' : undefined} dir="ltr">
       {(['cw', 'ccw'] as const).map((way) => (
         <div key={way} className={styles.howBtn} data-way={way}>
           <svg viewBox="0 0 100 100" aria-hidden>
-            <g className={styles.howSpin}>
-              <path d="M50 14 A36 36 0 1 1 18.8 32" />
-              <path className={styles.howHead} d="M27.3 17.3 L30.9 39 L6.7 25 Z" />
-            </g>
+            {square ? (
+              <g className={styles.howPush} data-up={way === 'ccw' ? '' : undefined}>
+                <path d={way === 'cw' ? 'M50 16 V62' : 'M50 84 V38'} />
+                <path
+                  className={styles.howHead}
+                  d={way === 'cw' ? 'M26 58 H74 L50 88 Z' : 'M26 42 H74 L50 12 Z'}
+                />
+              </g>
+            ) : (
+              <g className={styles.howSpin}>
+                <path d="M50 14 A36 36 0 1 1 18.8 32" />
+                <path className={styles.howHead} d="M27.3 17.3 L30.9 39 L6.7 25 Z" />
+              </g>
+            )}
           </svg>
-          <b dir="rtl">{way === 'cw' ? 'עם כיוון השעון' : 'נגד כיוון השעון'}</b>
+          <b dir="rtl">
+            {square
+              ? way === 'cw'
+                ? 'למטה'
+                : 'למעלה'
+              : way === 'cw'
+                ? 'עם כיוון השעון'
+                : 'נגד כיוון השעון'}
+          </b>
           <small dir="rtl">{way === 'cw' ? 'הכפתור השמאלי' : 'הכפתור הימני'}</small>
         </div>
       ))}

@@ -49,7 +49,7 @@ const falls = new Seen();
 const booms = new Seen();
 const strikes = new Seen();
 /** "+1" rising from whoever was hit, in the colour of the one who scored it. */
-let plus: Array<{ x: number; y: number; at: number; color: string }> = [];
+let plus: Array<{ x: number; y: number; at: number; color: string; points: number }> = [];
 
 export function resetShooterFx() {
   bits.clear();
@@ -419,7 +419,13 @@ export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
     shake.hit(6, now);
   });
   strikes.each(cur.hits, now, (h) => {
-    plus.push({ x: h.x + (plus.length % 3) * 12 - 12, y: h.y, at: now, color: colorOf(h.by) });
+    plus.push({
+      x: h.x + (plus.length % 3) * 12 - 12,
+      y: h.y,
+      at: now,
+      color: colorOf(h.by),
+      points: h.power,
+    });
     bits.burst(now, h.x, h.y - 14, 12, ['#ffffff', '#ffe066', colorOf(h.by)], {
       speed: 190,
       up: 200,
@@ -735,9 +741,9 @@ export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
     g.globalAlpha = Math.min(1, (1 - k) * 2);
     g.lineWidth = 9;
     g.strokeStyle = 'rgba(30,5,30,0.9)';
-    g.strokeText('+1', p.x, p.y - 62 - k * 46);
+    g.strokeText(`+${p.points}`, p.x, p.y - 62 - k * 46);
     g.fillStyle = shade(p.color, 0.35);
-    g.fillText('+1', p.x, p.y - 62 - k * 46);
+    g.fillText(`+${p.points}`, p.x, p.y - 62 - k * 46);
   }
   g.globalAlpha = 1;
   g.direction = 'inherit';

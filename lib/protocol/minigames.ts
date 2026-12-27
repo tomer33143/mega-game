@@ -281,7 +281,7 @@ export interface MiniHit {
   to: string;
   x: number;
   y: number;
-  /** Brawl: the push; shooter: 1. */
+  /** Brawl: the push; shooter: the points it was worth. */
   power: number;
 }
 

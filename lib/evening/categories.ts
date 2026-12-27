@@ -41,7 +41,7 @@ export const CATEGORIES: Readonly<Record<CategoryId, CategoryDefinition>> = {
   // Stage 5: team and party games played on the phones, no betting.
   board: {
     id: 'board',
-    name: 'משחקי קופסה',
+    name: 'משחקי קופסא',
     emoji: '🧩',
     color: '#ff4fd8',
     betting: false,

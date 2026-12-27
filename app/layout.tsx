@@ -22,6 +22,8 @@ export const metadata: Metadata = {
   description: 'קונסולת משחקי מסיבה בעברית — הטלוויזיה היא הבמה, הטלפון הוא השלט',
   manifest: '/manifest.json',
   themeColor: '#060711',
+  // Already dark: keeps a phone browser's own dark mode from changing our colours.
+  colorScheme: 'dark',
   // Content may use the full screen on notched phones; safe-area padding keeps it clear.
   viewport: { width: 'device-width', initialScale: 1, viewportFit: 'cover' },
   icons: {

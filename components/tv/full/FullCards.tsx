@@ -6,6 +6,7 @@ import { chipsText, lengthText, PICKER_WORDS, POWER_WORDS } from '@/components/f
 import { GameIcon } from '@/components/games/GameIcon';
 import { Button } from '@/components/ui';
 import { CATEGORIES, CategoryId } from '@/lib/evening/categories';
+import { gameTitle } from '@/lib/evening/games';
 import type { PublicEveningState, PublicGameOption, PublicPlayer } from '@/lib/protocol';
 import type { PublicFull } from '@/lib/protocol/full';
 import { useWheelHighlight } from '../GameVote';
@@ -41,7 +42,8 @@ export function FullCards({
   const spinning = !!highlight && highlight !== picked;
   const settled = !!picked && !spinning;
   const owner = byId.get((picker ?? power)?.id ?? '');
-  const name = picked ? choice.options.find((o) => o.id === picked)?.name : '';
+  const game = choice.options.find((o) => o.id === picked);
+  const name = game ? gameTitle(game) : '';
 
   if (picker && !picked) {
     const w = PICKER_WORDS[picker.why];
@@ -190,7 +192,7 @@ function GameCard({
     >
       <span className={styles.cat}>{cat ? `${cat.emoji} ${cat.name}` : '❔ קלף מסתורי'}</span>
       <span className={styles.icon}>{closed ? '❔' : <GameIcon id={o.id} />}</span>
-      <span className={styles.name}>{o.name}</span>
+      <span className={styles.name}>{gameTitle(o)}</span>
       {o.card?.minutes ? <span className={styles.len}>⏱ {lengthText(o.card.minutes)}</span> : null}
       <span className={styles.facts}>
         <span>

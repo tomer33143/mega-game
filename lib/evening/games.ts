@@ -94,6 +94,13 @@ function triviaGame(id: GameId, name: string, emoji: string, blurb: string): Gam
   };
 }
 
+/**
+ * A game's name where its category is not all around it (the cards of the full evening):
+ * "טריוויה: תנ״ך", because "תנ״ך" alone does not say what will be played.
+ */
+export const gameTitle = (g: { name: string; category?: string }): string =>
+  g.category === 'trivia' && !g.name.startsWith('טריוויה') ? `טריוויה: ${g.name}` : g.name;
+
 export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   dummy: {
     id: 'dummy',

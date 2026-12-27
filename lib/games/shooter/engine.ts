@@ -5,6 +5,7 @@ import {
   SHOOTER_AIM_RANGE,
   SHOOTER_AIM_SNAP_DEG,
   SHOOTER_ARENA,
+  SHOOTER_BOMB,
   SHOOTER_BOMB_SECONDS,
   SHOOTER_BULLET_SPEED,
   SHOOTER_FIRE_GAP_MS,
@@ -12,6 +13,7 @@ import {
   SHOOTER_HP,
   SHOOTER_IMMUNE_MS,
   SHOOTER_MAGAZINE,
+  SHOOTER_MISSILE,
   SHOOTER_REFILL_MS,
   SHOOTER_RELOAD_MS,
   SHOOTER_RESPAWN_SECONDS,
@@ -46,7 +48,8 @@ import { shooterArena, shooterMap, ShooterMap } from './map';
  * one closest to that line; with nobody there it goes straight. Holding the button
  * keeps firing. The host owns every bullet (swept against walls and players, so a fast
  * bullet never skips a thin wall). Bullets come back while resting; an empty magazine
- * reloads. Every hit on somebody else is a point (`hits`), every death costs one.
+ * reloads. Every hit on somebody else is a point (`hits`; a missile's is worth 2 and a
+ * bomb's 3, `extra`), every death costs one.
  * Blinking immunity after coming back, at the spawn farthest from the living. An
  * ability waits in the centre every 12 s; one at a time, lost on death.
  */
@@ -77,6 +80,8 @@ export interface Shooter {
   deaths: number;
   /** Hits on others: a point each (missing in old backups). */
   hits?: number;
+  /** What hits by abilities were worth beyond that one point. */
+  extra?: number;
   /** The last bullet that came back while resting. */
   refillAt?: number;
   /** Shots and ability uses handled (the input's counters are compared to these). */
@@ -184,6 +189,7 @@ function born(
     ability: null,
     ricochetUntil: 0,
     hits: prev?.hits ?? 0,
+    extra: prev?.extra ?? 0,
     kills: prev?.kills ?? 0,
     deaths: prev?.deaths ?? 0,
     fDone: prev?.fDone ?? 0,
@@ -305,23 +311,23 @@ export function stepShooter(
   let nextPickupAt = world.nextPickupAt;
   const kill = new Map<string, string | null>();
 
-  const damage = (victim: Shooter, n: number, by: string) => {
+  const damage = (victim: Shooter, n: number, by: string, points = 1) => {
     if (!victim.alive || at < victim.immuneUntil || kill.has(victim.id)) return;
     victim.hp -= n;
     victim.hitAt = at;
     if (by !== victim.id && players[by]) {
       players[by].hits = (players[by].hits ?? 0) + 1;
-      hits.push({ at, by, to: victim.id, x: victim.x, y: victim.y, power: 1 });
+      players[by].extra = (players[by].extra ?? 0) + points - 1;
+      hits.push({ at, by, to: victim.id, x: victim.x, y: victim.y, power: points });
     }
     if (victim.hp <= 0) kill.set(victim.id, by);
   };
-  const explode = (x: number, y: number, r: number, owner: string) => {
+  type Blast = { lives: number; points: number };
+  const explode = (x: number, y: number, r: number, owner: string, blast: Blast) => {
     blasts.push({ x: r1(x), y: r1(y), at, r });
     for (const v of Object.values(players)) {
       if (v.id === owner) continue;
-      const d2 = dist2(x, y, v.x, v.y);
-      if (d2 < (r * 0.42) ** 2) damage(v, 2, owner);
-      else if (d2 < (r + PLAYER_R) ** 2) damage(v, 1, owner);
+      if (dist2(x, y, v.x, v.y) < (r + PLAYER_R) ** 2) damage(v, blast.lives, owner, blast.points);
     }
   };
 
@@ -502,7 +508,7 @@ export function stepShooter(
   }
   bullets = flying;
 
-  // 3. Missiles: fly, explode on cover, a player or at range (2 in the middle, 1 at the edge).
+  // 3. Missiles: fly, explode on cover, a player or at range.
   for (const m0 of world.missiles) {
     const m = { ...m0 };
     const step = MISSILE_SPEED * STEP_S;
@@ -513,14 +519,14 @@ export function stepShooter(
       (p) => p.alive && p.id !== m.owner && dist2(p.x, p.y, nx, ny) < (PLAYER_R + 10) ** 2,
     );
     if (hitsPlayer || blocked(M, nx, ny, 6) || m.travelled >= MISSILE_RANGE) {
-      explode(nx, ny, 140, m.owner);
+      explode(nx, ny, 140, m.owner, SHOOTER_MISSILE);
       continue;
     }
     missiles.push({ ...m, x: r1(nx), y: r1(ny) });
   }
   // 4. Bombs: a fuse, then a bigger blast.
   for (const b of world.bombs) {
-    if (at >= b.at) explode(b.x, b.y, 170, b.owner);
+    if (at >= b.at) explode(b.x, b.y, 170, b.owner, SHOOTER_BOMB);
     else bombs.push(b);
   }
 

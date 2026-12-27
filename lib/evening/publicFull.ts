@@ -2,12 +2,12 @@ import { FULL_BOUNTY, FULL_LAST_ROUND_POT, FULL_MYSTERY_POT } from '@/lib/econom
 import type { PublicDuel, PublicDuelGame, PublicFull } from '@/lib/protocol/full';
 import type { EveningState } from './evening';
 import { canAgain, canJoker, votesToClose } from './full';
-import { GAME_CATALOG, GameId } from './games';
+import { GAME_CATALOG, GameId, gameTitle } from './games';
 import { bestMoment, biggestUpset, movedTable, titlesOf } from './titles';
 
 const game = (id: GameId): PublicDuelGame => ({
   id,
-  name: GAME_CATALOG[id].name,
+  name: gameTitle(GAME_CATALOG[id]),
   emoji: GAME_CATALOG[id].emoji,
 });
 
@@ -79,7 +79,7 @@ export function toPublicFull(state: EveningState, now: number): PublicFull | nul
           upset: biggestUpset(full, state.playerIds),
           moment: moment && {
             ...moment,
-            game: moment.gameId ? GAME_CATALOG[moment.gameId].name : null,
+            game: moment.gameId ? gameTitle(GAME_CATALOG[moment.gameId]) : null,
           },
           chart: full.history.map((m) => ({ t: m.at - full.startedAt, wallets: m.wallets })),
           table: movedTable(full, state.playerIds),

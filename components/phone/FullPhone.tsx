@@ -15,6 +15,7 @@ import { CATEGORIES, CATEGORY_ORDER, CategoryId } from '@/lib/evening/categories
 import type { FullAction } from '@/lib/evening/full';
 import { TITLES } from '@/lib/evening/titles';
 import { ltr } from '@/lib/ltr';
+import { gameTitle } from '@/lib/evening/games';
 import type { PublicEveningState, PublicGameOption, PublicPlayer } from '@/lib/protocol';
 import type { PublicFull, PublicFullSummary } from '@/lib/protocol/full';
 import { triggerSuccessHaptic } from '@/lib/sound';
@@ -64,7 +65,7 @@ export function FullChoosing({
         <p className={styles.huge}>
           <GameIcon id={game?.id} />
         </p>
-        <p className={styles.title}>{game?.name}</p>
+        <p className={styles.title}>{game && gameTitle(game)}</p>
         <p className={styles.sub}>
           {choice.again
             ? '🔁 עוד פעם!'
@@ -137,7 +138,7 @@ export function FullChoosing({
               }}
             >
               <span className={styles.icon}>{cat ? <GameIcon id={g.id} /> : '❔'}</span>
-              <span className={styles.name}>{g.name}</span>
+              <span className={styles.name}>{gameTitle(g)}</span>
               <span className={styles.facts}>
                 {g.card?.minutes ? `⏱ ${lengthText(g.card.minutes)} · ` : ''}
                 {!cat

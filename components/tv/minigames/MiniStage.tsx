@@ -420,7 +420,7 @@ export function MiniStage({
           {!sides && view.phase === 'ready' && (
             <div className={styles.cover} data-race={race ? '' : undefined}>
               <b>📱 מסך מלא ומסובבים את הטלפון לרוחב</b>
-              {pong && <PongHow />}
+              {pong && <PongHow square={pong.layout.shape === 'square'} />}
               <div className={styles.readyRow}>
                 {view.playerIds.map((id) => {
                   const p = byId.get(id);
@@ -456,7 +456,11 @@ export function MiniStage({
             <>
               <PongTags world={pong} byId={byId} />
               <PongOut world={pong} byId={byId} />
-              {(view.phase === 'countdown' || now - view.startedAt < 9000) && <PongHow sides />}
+              {(view.phase === 'countdown' ||
+                now - view.startedAt < 9000 ||
+                pong.moment === 'final') && (
+                <PongHow sides square={pong.layout.shape === 'square'} />
+              )}
               {view.phase === 'play' && <PongBanner world={pong} byId={byId} now={now} />}
             </>
           )}
