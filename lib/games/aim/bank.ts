@@ -1,6 +1,6 @@
 import file from './banks/spectra.he.json';
 
-/** Stage 15: the scales of אורך גל (format in `banks/FORMAT.md`). */
+/** Stage 15: the scales of על הסקאלה (format in `banks/FORMAT.md`). */
 export interface Spectrum {
   id: string;
   topic: string;

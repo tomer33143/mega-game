@@ -1,26 +1,28 @@
-/* Stage 11, "חטוף!": the 2.5D totem and the cards under it. */
+/* "חטוף!": the statue (a cat or a dog) and the cards under it. The figure fills the box, so
+   the box's centre (the table's centre) is the statue's centre. */
 .wrap {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
+  display: grid;
+  /* Explicit: in an auto row `height: 100%` is ignored, and the statue slides off the centre. */
+  grid-template: 100% / 100%;
+  place-items: center;
 }
 
-.totem {
+.statue {
   position: relative;
   z-index: 2;
   height: 100%;
-  aspect-ratio: 200 / 330;
-  animation: bob 2.8s ease-in-out infinite;
-  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 45%, transparent));
+  aspect-ratio: 200 / 240;
+  transform-origin: 50% 92%;
+  animation: breathe 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 40%, transparent));
 }
 
-.totem[data-hit] {
+.statue[data-hit] {
   animation:
     jump 0.7s cubic-bezier(0.2, 1.4, 0.4, 1),
-    bob 2.8s ease-in-out 0.7s infinite;
+    breathe 2.8s ease-in-out 0.7s infinite;
 }
 
 .svg {
@@ -30,32 +32,20 @@
   overflow: visible;
 }
 
-.eye {
-  animation: blink 2.4s ease-in-out infinite;
+.eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4.2s ease-in-out infinite;
 }
 
-.band {
-  filter: drop-shadow(0 0 4px var(--glow));
-}
-
-.baseRing {
-  filter: drop-shadow(0 0 6px var(--glow));
-}
-
-/* The stack under the stick: behind the base, peeking out on both sides. */
+/* The cards under the statue: behind the base, peeking out on both sides. */
 .under {
   position: absolute;
   z-index: 1;
-  bottom: 4%;
+  bottom: 0;
   left: 50%;
   width: 0;
   height: 0;
-}
-
-.stack {
-  position: absolute;
-  left: 0;
-  bottom: 0;
 }
 
 .stackCard {
@@ -64,8 +54,8 @@
   bottom: 0;
   width: 4.6vh;
   height: 4.6vh;
-  transform: translate(-50%, 0) translateX(calc(var(--i) * 2.6vh - 2.5vh))
-    rotate(calc(var(--i) * 16deg)) translateY(calc(var(--k) * -0.25vh));
+  transform: translate(-50%, 0) translateX(calc(var(--i) * 3.2vh)) rotate(calc(var(--i) * 12deg))
+    translateY(calc(var(--k) * -0.25vh));
   filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
   animation: slideIn 0.4s ease-out backwards;
 }
@@ -74,11 +64,11 @@
   position: absolute;
   z-index: 3;
   left: 50%;
-  bottom: -0.5vh;
-  translate: 2.2vh 0;
+  top: 100%;
+  transform: translate(-50%, 0.4vh);
   padding: 0.25vh 1.1vh;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(20, 8, 40, 0.82);
   border: 2px solid var(--glow);
   box-shadow: 0 0 14px color-mix(in srgb, var(--glow) 60%, transparent);
   font-size: clamp(0.8rem, 1.7vh, 1.3rem);
@@ -92,19 +82,19 @@
 }
 
 .count[data-empty] {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.25);
   box-shadow: none;
-  color: rgba(255, 255, 255, 0.55);
+  color: rgba(255, 255, 255, 0.75);
   font-weight: 700;
 }
 
-@keyframes bob {
+@keyframes breathe {
   0%,
   100% {
-    transform: translateY(0);
+    transform: scale(1);
   }
   50% {
-    transform: translateY(-1.5%);
+    transform: scale(1.015, 0.985);
   }
 }
 
@@ -114,7 +104,6 @@
   }
   35% {
     transform: translateY(-14%) scale(1.1) rotate(-4deg);
-    filter: drop-shadow(0 0 40px var(--glow)) brightness(1.5);
   }
   100% {
     transform: translateY(0) scale(1);
@@ -123,12 +112,12 @@
 
 @keyframes blink {
   0%,
-  92%,
+  94%,
   100% {
-    opacity: 1;
+    transform: scaleY(1);
   }
-  95% {
-    opacity: 0.2;
+  97% {
+    transform: scaleY(0.1);
   }
 }
 

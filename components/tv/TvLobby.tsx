@@ -4,7 +4,6 @@ import { debugLog } from '@/lib/debug/log';
 import { DebugLog } from '@/components/ui/DebugLog';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import gsap from 'gsap';
 import { Button, Card, FitBox } from '@/components/ui';
 import {
   addOrReconnectPlayer,
@@ -86,6 +85,9 @@ import { TvRemote } from './TvRemote';
 import { cryptoRandom } from '@/lib/random';
 import { Avatar } from '@/components/avatar';
 
+/** The whole opening: the two words land, then it fades (TvLobby.module.css). */
+const SPLASH_MS = 1500;
+
 export function TvLobby() {
   const [room, setRoom] = useState<HostRoomState | null>(null);
   const [backupPrompt, setBackupPrompt] = useState<{
@@ -112,7 +114,6 @@ export function TvLobby() {
    */
   const asleepRef = useRef<Set<string>>(new Set());
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const splashRef = useRef<HTMLDivElement | null>(null);
 
   const supabaseConfigured = isSupabaseConfigured();
   useWakeLock(Boolean(room));
@@ -234,22 +235,12 @@ export function TvLobby() {
     }
   }, []);
 
-  // M5: Animated intro splash screen
+  // The opening is drawn in CSS (`splashOverlay`); a plain timer ends it, so it also ends in
+  // a tab nobody is looking at.
   useEffect(() => {
-    const el = splashRef.current;
-    if (!showSplash || !el) return;
-    const tl = gsap.timeline({
-      onComplete: () => setShowSplash(false),
-    });
-    tl.fromTo(
-      el.querySelector('[data-splash-logo]'),
-      { scale: 0.72, opacity: 0 },
-      { scale: 1, opacity: 1, duration: 0.55, ease: 'back.out(1.6)' },
-    ).to(el, { opacity: 0, duration: 0.35, delay: 0.45, ease: 'power2.out' });
-
-    return () => {
-      tl.kill();
-    };
+    if (!showSplash) return;
+    const t = setTimeout(() => setShowSplash(false), SPLASH_MS);
+    return () => clearTimeout(t);
   }, [showSplash]);
 
   const allocateUniqueRoom = useCallback(async () => {
@@ -796,13 +787,13 @@ export function TvLobby() {
 
   const animateStage = () => {
     soundManager.play('transition');
-    if (stageRef.current) {
-      gsap.fromTo(
-        stageRef.current,
-        { opacity: 0.35, scale: 0.98 },
-        { opacity: 1, scale: 1, duration: 0.4, ease: 'power2.out' },
-      );
-    }
+    stageRef.current?.animate?.(
+      [
+        { opacity: 0.35, transform: 'scale(0.98)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 400, easing: 'ease-out' },
+    );
   };
 
   const handleStartEvening = () => {
@@ -941,13 +932,12 @@ export function TvLobby() {
 
       {showSplash && (
         <div
-          ref={splashRef}
           className={styles.splashOverlay}
           onClick={() => setShowSplash(false)}
           role="presentation"
         >
-          <div className={styles.splashLogo} data-splash-logo="">
-            מגה גיים
+          <div className={styles.splashLogo}>
+            <span>מגה</span> <span>גיים</span>
           </div>
           <p className={styles.splashSub}>מכין את הבמה...</p>
         </div>

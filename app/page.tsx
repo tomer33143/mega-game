@@ -52,6 +52,9 @@ export default function HomePage() {
       <p className={styles.footerHint}>
         טיפ: בטלפון אפשר גם לסרוק ישירות את קוד ה-QR שמופיע על מסך הטלוויזיה
       </p>
+      <Link href="/credits/" className={styles.credits}>
+        קרדיטים
+      </Link>
     </main>
   );
 }

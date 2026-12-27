@@ -30,7 +30,7 @@ interface Pending {
 export interface PushOptions {
   /** A newer message with the same key takes the place of an older one still on its way. */
   key?: string;
-  /** A tap that is only good for a moment (grabbing a totem) is not repeated for long. */
+  /** A tap that is only good for a moment (grabbing the statue) is not repeated for long. */
   giveUpMs?: number;
   onResult?: (r: OutboxResult) => void;
 }

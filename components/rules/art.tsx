@@ -5,7 +5,8 @@ import { Dial } from '@/components/aim/Dial';
 import { GameIcon } from '@/components/games/GameIcon';
 import { GrabCardFace } from '@/components/grab/GrabCard';
 import { DieFace } from '@/components/liar/dice';
-import { cellName, cellOf, GRID } from '@/lib/games/aim/colour';
+import { hexCentre, hexPoints } from '@/components/aim/hex';
+import { cellDistance, cellName, cellOf, GRID } from '@/lib/games/aim/colour';
 import { PlayingCard } from '@/components/poker/PlayingCard';
 import { TriplesCard } from '@/components/triples/TriplesCard';
 import { MemoryCard } from '@/components/memory/Card';
@@ -16,14 +17,14 @@ import styles from './Rules.module.css';
 
 /**
  * Stage 7.5: the little animated pictures on the rules cards. Each loops on its own
- * (CSS only), built from the games' real pieces: cards, dice, chips, the stick.
+ * (CSS only), built from the games' real pieces: cards, dice, chips, the statue.
  */
 
 const Chip = ({ color = '#1f6fe0', delay = 0 }: { color?: string; delay?: number }) => (
   <i className={styles.chip} style={{ background: color, animationDelay: `${delay}s` }} />
 );
 
-/** Two real cards of the short deck of דאבל, and the symbol they share. */
+/** Two real cards of the short deck of סמל כפול, and the symbol they share. */
 const DOUBLE_IDS = Array.from(
   { length: 31 },
   (_, i) => `MEM-${String(i * 4 + 2).padStart(3, '0')}`,
@@ -267,14 +268,14 @@ export const Art = {
   // --- board games --------------------------------------------------------------------
   clueTeams() {
     const c = [
-      '#e5484d',
-      '#3b82f6',
+      '#ff8412',
+      '#9a4dff',
       '#d9c7a3',
-      '#e5484d',
-      '#3b82f6',
-      '#e5484d',
+      '#ff8412',
+      '#9a4dff',
+      '#ff8412',
       '#d9c7a3',
-      '#3b82f6',
+      '#9a4dff',
       '#222',
     ];
     return (
@@ -410,20 +411,23 @@ export const Art = {
     );
   },
   colourPatch() {
+    const target = cellOf(4, 6);
+    const c = hexCentre(target);
     return (
       <div className={styles.artCenter}>
-        <div className={styles.patch} dir="ltr">
-          {[4, 5, 6, 7, 8].flatMap((row) =>
-            [1, 2, 3, 4, 5, 6, 7].map((col) => {
-              const far = Math.max(Math.abs(col - 4), Math.abs(row - 6));
-              return (
-                <i key={`${row}:${col}`} style={{ background: GRID[cellOf(col, row)] }}>
+        <svg className={styles.patch} viewBox={`${c.x - 3.6} ${c.y - 2.9} 7.2 5.8`} aria-hidden>
+          {GRID.map((fill, i) => ({ fill, i, far: cellDistance(i, target) }))
+            .filter((t) => t.far <= 3)
+            .map(({ fill, i, far }) => (
+              <g key={i}>
+                <polygon points={hexPoints(i)} fill={fill} />
+                <text x={hexCentre(i).x} y={hexCentre(i).y + 0.16}>
                   {[10, 7, 4, 2][far]}
-                </i>
-              );
-            }),
-          )}
-        </div>
+                </text>
+              </g>
+            ))}
+          <polygon points={hexPoints(target)} data-target="" fill="none" />
+        </svg>
       </div>
     );
   },
@@ -453,7 +457,7 @@ export const Art = {
   },
   grabFlip() {
     return (
-      <div className={styles.cardsRow}>
+      <div className={styles.grabRow}>
         <span className={styles.slap}>
           <GrabCardFace id={3} />
         </span>
@@ -463,7 +467,18 @@ export const Art = {
       </div>
     );
   },
-  grabStick() {
+  grabSpecial() {
+    return (
+      <div className={styles.grabRow}>
+        {[72, 75, 78].map((id, i) => (
+          <span key={id} className={styles.slap} style={{ animationDelay: `${i * 0.5}s` }}>
+            <GrabCardFace id={id} />
+          </span>
+        ))}
+      </div>
+    );
+  },
+  grabStatue() {
     return (
       <div className={styles.artCenter}>
         <span className={styles.bob}>

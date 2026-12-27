@@ -5,7 +5,7 @@
  * slides them against each other. Nothing here runs per frame.
  */
 export type WorldId =
-  'city' | 'casino' | 'studio' | 'tavern' | 'salon' | 'jungle' | 'arcade' | 'noir';
+  'city' | 'casino' | 'studio' | 'tavern' | 'salon' | 'playroom' | 'arcade' | 'noir';
 
 export type LayerId = 'far' | 'mid' | 'near' | 'front';
 export const LAYERS: LayerId[] = ['far', 'mid', 'near', 'front'];
@@ -1156,160 +1156,133 @@ const salon: Record<LayerId, Painter> = {
   },
 };
 
-function leaf(g: G, x: number, y: number, len: number, ang: number, c0: string, c1: string) {
-  g.save();
-  g.translate(x, y);
-  g.rotate(ang);
-  g.fillStyle = lin(g, 0, 0, len, 0, [
-    [0, c0],
-    [1, c1],
-  ]);
-  g.beginPath();
-  g.moveTo(0, 0);
-  g.quadraticCurveTo(len * 0.4, -len * 0.26, len, 0);
-  g.quadraticCurveTo(len * 0.4, len * 0.26, 0, 0);
-  g.fill();
-  g.strokeStyle = 'rgba(255,255,255,0.12)';
-  g.lineWidth = 2;
-  g.beginPath();
-  g.moveTo(0, 0);
-  g.lineTo(len * 0.95, 0);
-  g.stroke();
-  g.restore();
-}
-
-const jungle: Record<LayerId, Painter> = {
+/** "חטוף!": a warm room at dusk, toys on the shelves and lights on a string. */
+const playroom: Record<LayerId, Painter> = {
   far(g, r) {
     fill(
       g,
-      down(g, 0, H, [
-        [0, '#032a2c'],
-        [0.4, '#0f6a58'],
-        [0.7, '#8fd08a'],
-        [1, '#123c24'],
+      down(g, 0, H * 0.8, [
+        [0, '#4a2a7c'],
+        [1, '#c2608e'],
       ]),
     );
-    glow(g, W * 0.5, H * 0.34, 620, '#f6ffb0', 0.75);
-    for (let i = 0; i < 34; i++) {
-      const x = (i / 33) * W + r() * 20;
-      const w = 12 + r() * 22;
-      fill(g, `rgba(12,74,62,${0.3 + r() * 0.35})`, x, 0, w, H * 0.8);
-      disc(g, x + w / 2, r() * 110, 70 + r() * 60, `rgba(10,80,60,${0.3 + r() * 0.3})`, 0.6);
-    }
-    for (let i = 0; i < 6; i++)
-      beam(g, W * (0.28 + i * 0.09), -20, W * (0.12 + i * 0.15), H * 0.9, 80, '#f8ffc0', 0.24);
+    // Wallpaper: soft dots in rows.
+    for (let y = 30, j = 0; y < H * 0.76; y += 62, j++)
+      for (let x = (j % 2) * 46; x < W; x += 92) disc(g, x, y, 9, 'rgba(255,225,200,0.13)');
+    // A round-topped window on the evening.
+    const wx = W / 2;
+    g.save();
+    g.beginPath();
+    g.roundRect(wx - 260, H * 0.1, 520, H * 0.52, [240, 240, 18, 18]);
+    g.clip();
+    fill(
+      g,
+      down(g, H * 0.1, H * 0.62, [
+        [0, '#2f3f9c'],
+        [0.55, '#ff8f7a'],
+        [1, '#ffd98a'],
+      ]),
+      wx - 260,
+      H * 0.1,
+      520,
+      H * 0.52,
+    );
+    glow(g, wx + 90, H * 0.46, 260, '#fff0b0', 0.8);
+    disc(g, wx + 90, H * 0.46, 44, '#fff6d0');
+    disc(g, wx - 150, H * 0.68, 210, '#7a4a9a', 0.6);
+    disc(g, wx + 170, H * 0.7, 230, '#5f3a86', 0.55);
+    g.restore();
+    g.strokeStyle = '#fff0dc';
+    g.lineWidth = 16;
+    g.beginPath();
+    g.roundRect(wx - 260, H * 0.1, 520, H * 0.52, [240, 240, 18, 18]);
+    g.stroke();
+    fill(g, '#fff0dc', wx - 5, H * 0.1, 10, H * 0.52);
+    fill(g, '#fff0dc', wx - 256, H * 0.38, 512, 10);
+    glow(g, wx, H * 0.4, 700, '#ffb080', 0.35);
+    for (let i = 0; i < 5; i++) glow(g, r() * W, H * 0.2, 200, '#ffb0d0', 0.12);
   },
   mid(g, r) {
-    // A stepped temple.
-    const cx = W / 2;
-    for (let i = 0; i < 6; i++) {
-      const w = 720 - i * 104;
-      const y = H * 0.76 - (i + 1) * 52;
-      fill(
-        g,
-        lin(g, cx - w / 2, 0, cx + w / 2, 0, [
-          [0, '#2c4a3c'],
-          [0.5, '#8aa684'],
-          [1, '#22392f'],
-        ]),
-        cx - w / 2,
-        y,
-        w,
-        53,
-      );
-      fill(g, 'rgba(240,255,200,0.35)', cx - w / 2, y, w, 4);
-      fill(g, 'rgba(0,20,10,0.35)', cx - w / 2, y + 42, w, 11);
-      for (let x = cx - w / 2 + 10; x < cx + w / 2 - 40; x += 58) {
-        g.strokeStyle = 'rgba(10,30,20,0.35)';
-        g.lineWidth = 2;
-        g.strokeRect(x, y + 9, 50, 30);
+    const toys = ['#ff5f7a', '#ffc53d', '#4dc3ff', '#7ddc7a', '#c08bff', '#ff9a4d'];
+    // Two shelf units with blocks, balls and books.
+    for (const s of [-1, 1]) {
+      const x0 = s < 0 ? 40 : W - 400;
+      rr(g, x0 - 14, H * 0.14, 388, H * 0.64, 16, '#8a4f2a');
+      for (let j = 0; j < 4; j++) {
+        const top = H * 0.16 + j * H * 0.15;
+        const floor = top + H * 0.13;
+        fill(g, '#4a2440', x0, top, 360, H * 0.13);
+        fill(g, '#c07a44', x0 - 14, floor, 388, 18);
+        fill(g, '#ffd0a0', x0 - 14, floor, 388, 4);
+        for (let x = x0 + 14; x < x0 + 320;) {
+          const c = toys[Math.floor(r() * toys.length)];
+          const kind = r();
+          if (kind < 0.4) {
+            const n = 2 + Math.floor(r() * 3);
+            for (let b = 0; b < n; b++) {
+              const h = 62 + r() * 34;
+              rr(g, x, floor - h, 17, h, 3, toys[Math.floor(r() * toys.length)]);
+              fill(g, 'rgba(255,255,255,0.3)', x + 3, floor - h + 10, 3, h - 20);
+              x += 19;
+            }
+            x += 12;
+          } else if (kind < 0.7) {
+            const q = 25 + r() * 10;
+            disc(g, x + q, floor - q, q, c);
+            disc(g, x + q * 0.7, floor - q * 1.35, q * 0.28, 'rgba(255,255,255,0.65)');
+            x += q * 2 + 14;
+          } else {
+            const q = 38;
+            rr(g, x, floor - q, q, q, 5, c);
+            rr(g, x + 20, floor - q * 2, q, q, 5, toys[Math.floor(r() * toys.length)]);
+            rr(g, x + 42, floor - q, q, q, 5, toys[Math.floor(r() * toys.length)]);
+            x += 96;
+          }
+        }
       }
     }
-    poly(
-      g,
-      [cx - 62, H * 0.76, cx + 62, H * 0.76, cx + 36, H * 0.42, cx - 36, H * 0.42],
-      '#3c5a48',
-    );
-    for (let y = H * 0.44; y < H * 0.76; y += 14)
-      fill(g, 'rgba(220,240,190,0.3)', cx - 50, y, 100, 3);
-    // Torches by the stairs.
-    for (const s of [-1, 1]) {
-      const x = cx + s * 250;
-      fill(g, '#3a2412', x - 6, H * 0.56, 12, H * 0.2);
-      glow(g, x, H * 0.53, 230, '#ff9a2a', 0.95);
-      poly(g, [x - 16, H * 0.56, x + 16, H * 0.56, x + 3, H * 0.47], '#ffb02a');
-      poly(g, [x - 8, H * 0.56, x + 8, H * 0.56, x, H * 0.51], '#fff6b0');
-    }
-    // Big trunks and vines.
-    for (const s of [-1, 1]) {
-      const x = cx + s * W * 0.41;
-      g.fillStyle = lin(g, x - 70, 0, x + 70, 0, [
-        [0, '#0e1c10'],
-        [0.4, '#4a5a30'],
-        [1, '#0a140a'],
-      ]);
-      g.beginPath();
-      g.moveTo(x - 46, 0);
-      g.quadraticCurveTo(x - 34, H * 0.5, x - 110, H * 0.84);
-      g.lineTo(x + 110, H * 0.84);
-      g.quadraticCurveTo(x + 34, H * 0.5, x + 46, 0);
-      g.fill();
-      for (let i = 0; i < 6; i++) {
-        const vx = x - s * (40 + i * 40);
-        g.strokeStyle = '#1e5a2c';
-        g.lineWidth = 5;
-        g.beginPath();
-        g.moveTo(vx, 0);
-        g.quadraticCurveTo(vx + 30 * s, 90 + r() * 90, vx - 20 * s, 130 + r() * 150);
-        g.stroke();
-      }
+    // Lights on a string.
+    g.strokeStyle = '#3a1c4c';
+    g.lineWidth = 4;
+    const Y = (x: number) => 26 + 52 * Math.abs(Math.sin((x / W) * Math.PI * 4));
+    g.beginPath();
+    for (let x = 0; x <= W; x += 10) g.lineTo(x, Y(x));
+    g.stroke();
+    for (let x = 25, i = 0; x < W; x += 74, i++) {
+      const c = toys[i % toys.length];
+      glow(g, x, Y(x) + 16, 90, c, 0.6);
+      disc(g, x, Y(x) + 15, 10, '#fff6dc', 1.3);
     }
   },
-  near(g, r) {
-    const hy = H * 0.75;
+  near(g) {
+    const hy = H * 0.76;
+    floorTiles(g, hy, ['#b8713c', '#a9632f', '#c27d48', '#9c5a2a'], 14, 8);
     fill(
       g,
       down(g, hy, H, [
-        [0, '#3a6a34'],
-        [0.3, '#1c421f'],
-        [1, '#04100a'],
+        [0, 'rgba(60,20,60,0.45)'],
+        [0.4, 'rgba(60,20,60,0)'],
+        [1, 'rgba(30,5,40,0.55)'],
       ]),
       0,
       hy,
       W,
       H - hy,
     );
-    glow(g, W / 2, hy + 60, 620, '#e8ff9a', 0.4, 0.2);
-    for (let i = 0; i < 150; i++) {
-      const y = hy + r() * (H - hy);
-      const k = (y - hy) / (H - hy);
-      leaf(g, r() * W, y, 16 + k * 40, -Math.PI / 2 + (r() - 0.5) * 1.2, '#1c4a22', '#7ab84a');
-    }
+    fill(g, '#fff0dc', 0, hy - 14, W, 14);
+    // A round rug, in rings.
+    ['#ff8fb0', '#fff0dc', '#8a6bff', '#fff0dc', '#ffc53d'].forEach((c, i) =>
+      disc(g, W / 2, H * 0.92, 560 - i * 70, c, 0.17),
+    );
+    glow(g, W / 2, hy + 40, 620, '#ffd0a0', 0.35, 0.25);
   },
   front(g, r) {
-    for (const s of [-1, 1])
-      for (let i = 0; i < 9; i++) {
-        const x = s < 0 ? -30 : W + 30;
-        leaf(
-          g,
-          x,
-          H * (0.86 + r() * 0.16),
-          220 + r() * 150,
-          s < 0 ? -1.25 + i * 0.16 : Math.PI + 1.25 - i * 0.16,
-          '#02130a',
-          '#14602a',
-        );
-        leaf(
-          g,
-          x,
-          -10,
-          180 + r() * 130,
-          s < 0 ? 0.15 + i * 0.15 : Math.PI - 0.15 - i * 0.15,
-          '#02130a',
-          '#14602a',
-        );
-      }
-    bokeh(g, r, ['#d8ff7a', '#ffe08a'], 22, 0, H, 16);
+    // Two soft balls close to the camera.
+    disc(g, 70, H - 20, 130, '#c23a6a');
+    disc(g, 40, H - 70, 40, 'rgba(255,255,255,0.35)');
+    disc(g, W - 60, H - 10, 120, '#2f6fc0');
+    disc(g, W - 95, H - 55, 34, 'rgba(255,255,255,0.35)');
+    bokeh(g, r, ['#ffd98a', '#ff9ac0'], 22, 0, H, 20);
   },
 };
 
@@ -1645,7 +1618,7 @@ export const WORLDS: Record<WorldId, Record<LayerId, Painter>> = {
   studio,
   tavern,
   salon,
-  jungle,
+  playroom,
   arcade,
   noir,
 };

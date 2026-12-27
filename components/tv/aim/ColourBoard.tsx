@@ -3,77 +3,81 @@
 import React, { memo } from 'react';
 import { Avatar } from '@/components/avatar';
 import type { DialMark } from '@/components/aim/Dial';
-import { COLS, GRID, placeOf, ROW_LETTERS, ROWS } from '@/lib/games/aim/colour';
+import { HEX_H, HEX_W, hexCentre, hexPoints, hexRing } from '@/components/aim/hex';
+import { GRID, placeOf, ROW_LETTERS } from '@/lib/games/aim/colour';
 import styles from './Aim.module.css';
 
-const NUMBERS = Array.from({ length: COLS }, (_, i) => i + 1);
+const at = (cell: number, dx = 0) => {
+  const c = hexCentre(cell);
+  return { left: `${((c.x + dx) / HEX_W) * 100}%`, top: `${(c.y / HEX_H) * 100}%` };
+};
+const inkOn = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b > 130 ? '#000' : '#fff';
+};
 
-/** The 480 squares and their names. Drawn once: nothing on it ever moves. */
-const Squares = memo(function Squares() {
-  const numbers = (
-    <div className={styles.axis} data-side="numbers" aria-hidden>
-      {NUMBERS.map((n) => (
-        <b key={n}>{n}</b>
-      ))}
-    </div>
-  );
-  const letters = (
-    <div className={styles.axis} data-side="letters" aria-hidden>
-      {ROW_LETTERS.map((l) => (
-        <b key={l}>{l}</b>
-      ))}
-    </div>
-  );
+/** The tiles, each with its number, and the letter of every row. Drawn once: nothing moves. */
+const Tiles = memo(function Tiles() {
+  const letters = ROW_LETTERS.map((l, row) => (
+    <b key={l} style={{ top: `${((row * 0.75 + 0.5) / HEX_H) * 100}%` }}>
+      {l}
+    </b>
+  ));
   return (
     <>
-      <i />
-      {numbers}
-      <i />
-      {letters}
+      <div className={styles.letters} aria-hidden>
+        {letters}
+      </div>
       <div className={styles.cells}>
+        <svg viewBox={`0 0 ${HEX_W} ${HEX_H}`} preserveAspectRatio="none" aria-hidden>
+          {GRID.map((c, i) => (
+            <polygon key={i} points={hexPoints(i)} fill={c} />
+          ))}
+        </svg>
         {GRID.map((c, i) => (
-          <i key={i} style={{ background: c }} />
+          <small key={i} style={{ ...at(i), color: inkOn(c) }}>
+            {placeOf(i).col + 1}
+          </small>
         ))}
       </div>
-      {letters}
-      <i />
-      {numbers}
-      <i />
+      <div className={styles.letters} aria-hidden>
+        {letters}
+      </div>
     </>
   );
 });
 
-const at = (col: number, row: number, reach = 0) => ({
-  left: `${((col - reach) / COLS) * 100}%`,
-  top: `${((row - reach) / ROWS) * 100}%`,
-  width: `${((2 * reach + 1) / COLS) * 100}%`,
-  height: `${((2 * reach + 1) / ROWS) * 100}%`,
-});
-
 /**
- * Stage 15, "רמז הצבע": the board on the TV. It stays in the same place in every state of a
- * turn; the guesses and the target land on top of it.
+ * "רמז הצבע": the honeycomb of colours on the TV. A row has a letter at both ends and every
+ * tile its own number, so nobody has to follow a line across the board. It stays in the same
+ * place in every state of a turn; the guesses and the target land on top of it.
  */
 export function ColourBoard({ target, marks }: { target: number | null; marks: DialMark[] }) {
-  const t = target === null ? null : placeOf(target);
-  // The first and the last column are neighbours, so the rings go round.
-  const copies = t ? [t.col, t.col - COLS, t.col + COLS] : [];
   return (
     <div className={styles.board} dir="ltr">
-      <Squares />
+      <Tiles />
       <div className={styles.over}>
-        <div className={styles.rings}>
-          {t &&
-            copies.flatMap((col) =>
-              [3, 2, 1].map((reach) => (
-                <i key={`${col}:${reach}`} data-reach={reach} style={at(col, t.row, reach)} />
-              )),
-            )}
-        </div>
-        {t && <i className={styles.targetCell} style={at(t.col, t.row)} />}
+        {target !== null && (
+          <svg
+            key={target}
+            className={styles.rings}
+            viewBox={`0 0 ${HEX_W} ${HEX_H}`}
+            preserveAspectRatio="none"
+            aria-hidden
+          >
+            {[3, 2, 1, 0].map((reach) => {
+              const d = hexRing(target, reach);
+              return (
+                <g key={reach} data-reach={reach}>
+                  <path d={d} data-edge="" />
+                  <path d={d} />
+                </g>
+              );
+            })}
+          </svg>
+        )}
         {marks.map((m, i) => {
-          const p = placeOf(m.value);
-          // Two on the same square stand side by side.
+          // Two on the same tile stand side by side.
           const same = marks.filter((o) => o.value === m.value);
           const shift = same.indexOf(m) - (same.length - 1) / 2;
           return (
@@ -81,8 +85,7 @@ export function ColourBoard({ target, marks }: { target: number | null; marks: D
               key={m.id}
               className={styles.mark}
               style={{
-                left: `${((p.col + 0.5 + shift * 0.7) / COLS) * 100}%`,
-                top: `${((p.row + 0.5) / ROWS) * 100}%`,
+                ...at(m.value, shift * 0.7),
                 ['--c' as string]: m.color,
                 animationDelay: `${i * 0.04}s`,
               }}

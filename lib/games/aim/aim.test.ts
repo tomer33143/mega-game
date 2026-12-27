@@ -16,6 +16,7 @@ import {
   colourCueModule,
   COLS,
   GRID,
+  neighbours,
   ROW_LETTERS,
   ROWS,
 } from './colour';
@@ -33,18 +34,18 @@ const GAMES: Array<[string, Mod]> = [
 ];
 
 describe('points', () => {
-  it('אורך גל: the bands, on both sides of every edge', () => {
+  it('על הסקאלה: the bands, on both sides of every edge', () => {
     const at = (d: number) => guessScore(d, WAVE_BANDS);
     expect([0, 4, 5, 10, 11, 18, 19, 28, 29, 100].map(at)).toEqual([
       10, 10, 7, 7, 4, 4, 2, 2, 0, 0,
     ]);
   });
-  it('רמז הצבע: by squares', () => {
+  it('רמז הצבע: by tiles', () => {
     expect([0, 1, 2, 3, 4, 20].map((d) => guessScore(d, COLOUR_BANDS))).toEqual([
       10, 7, 4, 2, 0, 0,
     ]);
   });
-  it('אורך גל, the clue: the average of the guesses times 1.5', () => {
+  it('על הסקאלה, the clue: the average of the guesses times 1.5', () => {
     expect(clueScore([10, 10, 10])).toBe(15);
     expect(clueScore([10, 7, 4, 2])).toBe(9);
     expect(clueScore([7])).toBe(11);
@@ -97,7 +98,7 @@ describe('the colours', () => {
       0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
     ];
   };
-  it('480 different squares, 16 letters', () => {
+  it('288 different colours, 12 letters', () => {
     expect(GRID).toHaveLength(COLS * ROWS);
     expect(new Set(GRID).size).toBe(COLS * ROWS);
     expect(GRID.every((c) => /^#[0-9a-f]{6}$/.test(c))).toBe(true);
@@ -116,15 +117,32 @@ describe('the colours', () => {
       }
     near.sort((a, b) => a - b);
     expect(near[0]).toBeGreaterThan(1.5);
-    // Worth nothing (4 squares off) never looks closer than 9 of 10 pairs of neighbours.
+    // Worth nothing (4 tiles off) never looks closer than 9 of 10 pairs of neighbours.
     expect(far).toBeGreaterThan(near[Math.floor(near.length * 0.9)]);
   });
-  it('distance: corners count one, and the edges meet', () => {
-    expect(cellDistance(cellOf(5, 5), cellOf(6, 6))).toBe(1);
-    expect(cellDistance(cellOf(5, 5), cellOf(8, 4))).toBe(3);
-    expect(cellDistance(cellOf(0, 3), cellOf(29, 3))).toBe(1);
-    expect(cellDistance(cellOf(0, 0), cellOf(0, 15))).toBe(15);
+  it('distance: the six around count one, and the edges meet', () => {
+    expect(cellDistance(cellOf(5, 5), cellOf(5, 5))).toBe(0);
+    // Row 5 sits half a tile to the right: its upper neighbours are columns 5 and 6.
+    expect([4, 5, 6, 7].map((col) => cellDistance(cellOf(5, 5), cellOf(col, 4)))).toEqual([
+      2, 1, 1, 2,
+    ]);
+    expect(cellDistance(cellOf(0, 3), cellOf(COLS - 1, 3))).toBe(1);
+    expect(cellDistance(cellOf(0, 0), cellOf(0, ROWS - 1))).toBe(ROWS - 1);
     expect(cellName(cellOf(16, 6))).toBe('ז-17');
+  });
+  it('distance is the number of steps from tile to tile, everywhere', () => {
+    for (const from of [cellOf(0, 0), cellOf(11, 5), cellOf(COLS - 1, 6), cellOf(3, ROWS - 1)]) {
+      const steps = new Map([[from, 0]]);
+      const queue = [from];
+      for (const c of queue)
+        for (const n of neighbours(c))
+          if (n !== null && !steps.has(n)) {
+            steps.set(n, steps.get(c)! + 1);
+            queue.push(n);
+          }
+      expect(steps.size).toBe(COLS * ROWS);
+      for (const [c, d] of steps) expect(cellDistance(from, c)).toBe(d);
+    }
   });
 });
 
@@ -267,7 +285,7 @@ describe('the hidden place', () => {
     expect(Math.min(...wave)).toBeGreaterThanOrEqual(8);
     expect(Math.max(...wave)).toBeLessThanOrEqual(92);
     expect(wave.size).toBe(85);
-    expect(cells.size).toBeGreaterThan(470);
+    expect(cells.size).toBeGreaterThan(284);
   });
 });
 

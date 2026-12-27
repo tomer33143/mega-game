@@ -9,8 +9,8 @@ import styles from './TriplesPhone.module.css';
 
 /**
  * Stage 6, "שלישייה" on the phone: every card on the table (no scrolling), tap
- * three to pick them (they lift and glow in my colour), and the big "קח סט!" button.
- * Stage 6.5, real time: pressing "קח סט!" marks the three cards as sent at once
+ * three to pick them (they lift and glow in my colour), and the big "שלישייה!" button.
+ * Stage 6.5, real time: pressing "שלישייה!" marks the three cards as sent at once
  * (no waiting for the host), and when one of my picked cards is taken by someone
  * else the whole pick resets, with a short note and no penalty.
  */
@@ -71,7 +71,7 @@ export function TriplesPhone({
     if (fb.kind === 'ok') {
       triggerSuccessHaptic();
       soundManager.effect('correct');
-      setBanner({ kind: 'ok', text: 'סט! +1' });
+      setBanner({ kind: 'ok', text: 'שלישייה! +1' });
       setPicked([]);
     } else if (fb.kind === 'wrong') {
       vibrate([60, 40, 60]);
@@ -117,7 +117,7 @@ export function TriplesPhone({
           שלושה קלפים שבכל תכונה (צורה, צבע, כמות, מילוי) <b>כולם זהים</b> או <b>כולם שונים</b>.
         </p>
         <p className={styles.rule}>
-          מסמנים שלושה ולוחצים &quot;קח סט!&quot;. טעות נועלת ל-4 שניות.
+          מסמנים שלושה ולוחצים &quot;שלישייה!&quot;. טעות נועלת ל-4 שניות.
         </p>
         <div className={styles.introCards}>
           {[0, 40, 80].map((c) => (
@@ -191,7 +191,11 @@ export function TriplesPhone({
               claim();
             }}
           >
-            {sent ? '⏳ נשלח...' : picked.length === 3 ? 'קח סט!' : `קח סט! (${picked.length}/3)`}
+            {sent
+              ? '⏳ נשלח...'
+              : picked.length === 3
+                ? 'שלישייה!'
+                : `שלישייה! (${picked.length}/3)`}
           </button>
         )}
       </div>

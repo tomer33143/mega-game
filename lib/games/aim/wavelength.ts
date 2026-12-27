@@ -6,7 +6,7 @@ import { makeAimModule } from './round';
 import { clueScore } from './score';
 
 /**
- * Stage 15, "אורך גל": a scale between two ends, a hidden place on it (0–100, never shown
+ * Stage 15, "על הסקאלה": a scale between two ends, a hidden place on it (0–100, never shown
  * as a number), one clue. The better they all aim, the more the clue is worth.
  */
 export const wavelengthModule = makeAimModule({

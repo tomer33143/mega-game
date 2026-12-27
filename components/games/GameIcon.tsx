@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { StatueArt } from '@/components/grab/Statue';
 import type { GameId } from '@/lib/evening/games';
 
 /**
@@ -201,14 +202,14 @@ function Quiz() {
 /** מבצע רמז: a 3×3 board of word cards in team colours. */
 function ClueBoard() {
   const c = [
-    '#e5484d',
-    '#3b82f6',
+    '#ff8412',
+    '#9a4dff',
     '#d9c7a3',
-    '#e5484d',
-    '#3b82f6',
-    '#e5484d',
+    '#ff8412',
+    '#9a4dff',
+    '#ff8412',
     '#d9c7a3',
-    '#3b82f6',
+    '#9a4dff',
     '#222',
   ];
   return (
@@ -233,10 +234,10 @@ function Triples() {
   return (
     <>
       {[
-        { x: 4, rot: -8, color: '#ff3b5c', shape: 'wave', fill: 'solid' },
-        { x: 22, rot: 0, color: '#22c55e', shape: 'diamond', fill: 'stripe' },
-        { x: 40, rot: 8, color: '#a855f7', shape: 'pill', fill: 'none' },
-      ].map((k) => (
+        { x: 3, rot: -8, color: '#1f7bff' },
+        { x: 22, rot: 0, color: '#f0283c' },
+        { x: 41, rot: 8, color: '#f5b800' },
+      ].map((k, i) => (
         <g key={k.x} transform={`rotate(${k.rot} ${k.x + 10} 32)`}>
           <rect
             x={k.x}
@@ -248,122 +249,55 @@ function Triples() {
             stroke="#333"
             strokeWidth="0.8"
           />
-          {k.shape === 'wave' && (
-            <path
-              d={`M${k.x + 4} 36 C ${k.x + 6} 26 ${k.x + 11} 34 ${k.x + 13} 28 S ${k.x + 17} 26 ${k.x + 16} 30 C ${k.x + 14} 40 ${k.x + 9} 32 ${k.x + 7} 38 S ${k.x + 3} 40 ${k.x + 4} 36 Z`}
-              fill={k.color}
-            />
-          )}
-          {k.shape === 'diamond' && (
-            <>
+          <g transform={`translate(${k.x + 10} 32)`} stroke={k.color} strokeWidth="1.7">
+            {i === 0 && <circle r="6.5" fill={k.color} />}
+            {i === 1 && (
+              <>
+                <rect x="-6.5" y="-6.5" width="13" height="13" fill="none" />
+                {[-3.2, 0, 3.2].map((y) => (
+                  <line key={y} x1="-6" y1={y} x2="6" y2={y} />
+                ))}
+              </>
+            )}
+            {i === 2 && (
               <path
-                d={`M${k.x + 10} 22 L${k.x + 16} 32 L${k.x + 10} 42 L${k.x + 4} 32 Z`}
+                d="M0 -8 L2.2 -2.6 L7.9 -2.2 L3.5 1.5 L4.9 7.1 L0 4 L-4.9 7.1 L-3.5 1.5 L-7.9 -2.2 L-2.2 -2.6 Z"
                 fill="none"
-                stroke={k.color}
-                strokeWidth="1.6"
+                strokeLinejoin="round"
               />
-              {[25, 28, 31, 34, 37, 40].map((y) => (
-                <line
-                  key={y}
-                  x1={k.x + 5}
-                  y1={y}
-                  x2={k.x + 15}
-                  y2={y}
-                  stroke={k.color}
-                  strokeWidth="0.8"
-                />
-              ))}
-            </>
-          )}
-          {k.shape === 'pill' && (
-            <rect
-              x={k.x + 6}
-              y="21"
-              width="8"
-              height="22"
-              rx="4"
-              fill="none"
-              stroke={k.color}
-              strokeWidth="1.8"
-            />
-          )}
+            )}
+          </g>
         </g>
       ))}
     </>
   );
 }
 
-/** חטוף!: the carved stick with neon rings, and a hand reaching for it. */
+/** חטוף!: the cat statue (components/grab/Statue) on a few cards, and a hand reaching. */
 function Grab() {
-  // The new 2.5D totem (components/grab/Totem): carved wood, glowing eyes, wings,
-  // a neon base ring and cards under it; a hand reaching for it.
   return (
     <>
-      <defs>
-        <linearGradient id="gi-grab-wood" x1="0" x2="1">
-          <stop offset="0" stopColor="#3d2010" />
-          <stop offset="0.3" stopColor="#a8642c" />
-          <stop offset="0.48" stopColor="#e0a05c" />
-          <stop offset="0.75" stopColor="#8a4f22" />
-          <stop offset="1" stopColor="#2e1708" />
-        </linearGradient>
-        <linearGradient id="gi-grab-wing" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#ffd36b" />
-          <stop offset="1" stopColor="#b5651d" />
-        </linearGradient>
-        <radialGradient id="gi-grab-eye">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="0.4" stopColor="#7dff9a" />
-          <stop offset="1" stopColor="#7dff9a" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="27" cy="58" rx="20" ry="4" fill="rgba(0,0,0,0.5)" />
-      {/* Cards under the stick. */}
-      {[-14, 0, 14].map((r) => (
+      <ellipse cx="28" cy="58" rx="22" ry="4" fill="rgba(0,0,0,0.45)" />
+      {[-14, 14].map((r) => (
         <rect
           key={r}
-          x="18"
+          x="17"
           y="47"
-          width="18"
-          height="10"
+          width="22"
+          height="11"
           rx="2"
-          fill="#1d3b8f"
-          stroke="#fff"
-          strokeWidth="1"
-          transform={`rotate(${r} 27 52)`}
+          fill="#6a3fe0"
+          stroke="#ffd98a"
+          strokeWidth="1.2"
+          transform={`rotate(${r} 28 52)`}
         />
       ))}
-      <ellipse cx="27" cy="50" rx="13" ry="3.6" fill="#6b3a18" />
-      <ellipse cx="27" cy="49" rx="11" ry="2.8" fill="none" stroke="#7dff9a" strokeWidth="1.4" />
-      {/* Wings on top. */}
-      <path d="M20 13 Q 8 9 6 2 Q 15 4 22 9 Z" fill="url(#gi-grab-wing)" />
-      <path d="M34 13 Q 46 9 48 2 Q 39 4 32 9 Z" fill="url(#gi-grab-wing)" />
-      {/* The carved column: two faces with glowing eyes. */}
-      <rect x="19" y="8" width="16" height="42" rx="5" fill="url(#gi-grab-wood)" />
-      <rect x="19" y="27" width="16" height="2.5" fill="#7dff9a" opacity="0.85" />
-      {[16, 37].map((y) => (
-        <g key={y}>
-          <circle cx="23.5" cy={y} r="3.4" fill="url(#gi-grab-eye)" />
-          <circle cx="30.5" cy={y} r="3.4" fill="url(#gi-grab-eye)" />
-          <path
-            d={`M22.5 ${y + 5} Q 27 ${y + 8} 31.5 ${y + 5}`}
-            stroke="#2e1708"
-            strokeWidth="1.6"
-            fill="none"
-            strokeLinecap="round"
-          />
-        </g>
-      ))}
-      {/* The hand coming in to grab it. */}
-      <text x="51" y="34" fontSize="17" textAnchor="middle">
+      <svg x="1" y="1" width="54" height="57" viewBox="0 0 200 240">
+        <StatueArt pet="cat" />
+      </svg>
+      <text x="53" y="50" fontSize="20" textAnchor="middle">
         ✋
       </text>
-      <path
-        d="M40 26 l4 -2 M40 32 h5 M40 38 l4 2"
-        stroke="#ffe066"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
     </>
   );
 }
@@ -908,62 +842,50 @@ function TwoQuestions() {
   );
 }
 
-/** אורך גל: a dial between two ends, open on its target. */
-function WaveDial() {
-  const slice = (from: number, to: number, r: number) => {
-    const p = (deg: number) => {
-      const a = ((180 - deg) * Math.PI) / 180;
-      return `${32 + Math.cos(a) * r} ${46 - Math.sin(a) * r}`;
-    };
-    return `M 32 46 L ${p(from)} A ${r} ${r} 0 0 1 ${p(to)} Z`;
-  };
+/** על הסקאלה: a long scale between two ends, with a pin on the hidden place. */
+function ScalePin() {
   return (
     <>
-      <path d="M4 46 a28 28 0 0 1 56 0 z" fill="#1d2a63" stroke="#fff" strokeWidth="2" />
-      <path d={slice(88, 152, 26)} fill="#1fa06e" />
-      <path d={slice(100, 140, 26)} fill="#ffc53d" />
-      <path d={slice(112, 128, 26)} fill="#fff" />
-      <path d="M32 46 L20 23" stroke="#ff3d6e" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="32" cy="46" r="7" fill="#ff3d6e" stroke="#fff" strokeWidth="2" />
-      <path d="M4 54 h20 M40 54 h20" stroke="#8fd0ff" strokeWidth="4" strokeLinecap="round" />
+      <rect x="3" y="39" width="58" height="17" rx="8.5" fill="#0d1238" />
+      <rect x="3" y="36" width="58" height="17" rx="8.5" fill="#fff" />
+      <path d="M11.5 38.5 h9 v12 h-9 a6 6 0 0 1 0 -12 Z" fill="#6a5cff" />
+      <path d="M20.5 38.5 h11.5 v12 h-11.5 Z" fill="#3f9bff" />
+      <path d="M32 38.5 h11 v12 h-11 Z" fill="#ffc53d" />
+      <path d="M43 38.5 h9.5 a6 6 0 0 1 0 12 h-9.5 Z" fill="#ff4f77" />
+      <path
+        d="M37.5 41 C29 30 25 25 25 19 a12.5 12.5 0 0 1 25 0 C50 25 46 30 37.5 41 Z"
+        fill="#ff3d6e"
+        stroke="#fff"
+        strokeWidth="2.5"
+      />
+      <circle cx="37.5" cy="19" r="5" fill="#fff" />
     </>
   );
 }
 
-/** רמז הצבע: a corner of the board, one square framed. */
-function ColourSquares() {
-  const colours = [
-    ['#ff8fa3', '#ffb04d', '#d8d84a', '#7ddc7a'],
-    ['#f2456a', '#f08000', '#a9ad00', '#22b04a'],
-    ['#b8286a', '#b05a00', '#6d7a00', '#00804f'],
-    ['#6b2f8f', '#3b4fc0', '#0077b0', '#006a6a'],
+/** רמז הצבע: seven tiles of the honeycomb, the middle one framed. */
+function ColourHive() {
+  const hex = (cx: number, cy: number, r: number) =>
+    [0, 1, 2, 3, 4, 5]
+      .map((k) => {
+        const a = (Math.PI / 3) * k - Math.PI / 2;
+        return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
+      })
+      .join(' ');
+  const tiles: Array<[number, number, string]> = [
+    [22, 15, '#ff5f6d'],
+    [42, 15, '#ffb02e'],
+    [12, 32, '#c44dff'],
+    [52, 32, '#7ed321'],
+    [22, 49, '#4d6bff'],
+    [42, 49, '#12c2a9'],
   ];
   return (
     <>
-      <rect x="4" y="4" width="56" height="56" rx="9" fill="#0a0d18" />
-      {colours.flatMap((row, y) =>
-        row.map((c, x) => (
-          <rect
-            key={c}
-            x={7 + x * 12.7}
-            y={7 + y * 12.7}
-            width="11.7"
-            height="11.7"
-            rx="2"
-            fill={c}
-          />
-        )),
-      )}
-      <rect
-        x="18.5"
-        y="18.5"
-        width="14"
-        height="14"
-        rx="3"
-        fill="#f08000"
-        stroke="#fff"
-        strokeWidth="3.5"
-      />
+      {tiles.map(([x, y, fill]) => (
+        <polygon key={fill} points={hex(x, y, 11.2)} fill={fill} />
+      ))}
+      <polygon points={hex(32, 32, 11.6)} fill="#ff8a1f" stroke="#fff" strokeWidth="3.4" />
     </>
   );
 }
@@ -1198,7 +1120,7 @@ function PerfectStop() {
   );
 }
 
-/** Stage 19, דאבל: two round cards, and the one thing they share. */
+/** Stage 19, סמל כפול: two cards, and the one thing they share. */
 function DoubleCards() {
   const star = 'M0 -7 L2 -2.2 L7 -2 L3 1.3 L4.4 6.4 L0 3.4 L-4.4 6.4 L-3 1.3 L-7 -2 L-2 -2.2 Z';
   return (
@@ -1208,9 +1130,9 @@ function DoubleCards() {
         { x: 42, y: 39, edge: '#1f6fe0', fill: '#fffaf0' },
       ].map((c) => (
         <g key={c.x} transform={`translate(${c.x} ${c.y})`}>
-          <circle cy="3" r="20.5" fill="#1b1030" />
-          <circle r="20.5" fill={c.edge} />
-          <circle r="17.5" fill={c.fill} />
+          <rect x="-20.5" y="-17.5" width="41" height="41" rx="12" fill="#1b1030" />
+          <rect x="-20.5" y="-20.5" width="41" height="41" rx="12" fill={c.edge} />
+          <rect x="-17.5" y="-17.5" width="35" height="35" rx="9.5" fill={c.fill} />
         </g>
       ))}
       <path d="M12 12 q5 -5 8 1 q5 -4 6 2 q-2 7 -9 9 q-6 -5 -5 -12 Z" fill="#e0142f" />
@@ -1274,8 +1196,8 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   town: { svg: NightTown },
   impostor: { svg: ImpostorCards },
   impostor_questions: { svg: TwoQuestions },
-  wavelength: { svg: WaveDial },
-  colour_cue: { svg: ColourSquares },
+  wavelength: { svg: ScalePin },
+  colour_cue: { svg: ColourHive },
   clue: { svg: ClueBoard },
   triples: { svg: Triples },
   grab: { svg: Grab },

@@ -1,7 +1,7 @@
 import { seededRng } from '@/lib/random';
 
 /**
- * Stage 19: the cards of דאבל, from a projective plane of a prime order `q`: q²+q+1 cards of
+ * Stage 19: the cards of סמל כפול, from a projective plane of a prime order `q`: q²+q+1 cards of
  * q+1 symbols, and every two cards share exactly one. Nothing here is written by hand.
  */
 export const deckSize = (q: number): number => q * q + q + 1;
@@ -31,7 +31,7 @@ export function shared(q: number, symbols: readonly string[], a: number, b: numb
   return symbols[plane(q)[a].find((i) => other.has(i))!];
 }
 
-/** Where a symbol sits on a round card of radius 1: its centre, its own circle, its turn. */
+/** Where a symbol sits on a card, in a circle of radius 1: its centre, its own circle, its turn. */
 export interface Spot {
   x: number;
   y: number;

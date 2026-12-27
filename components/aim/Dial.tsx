@@ -31,7 +31,7 @@ export function lanesOf(xs: number[], gap: number): number[] {
 }
 
 /**
- * Stage 15: the scale of אורך גל, on the TV and on the phone. A wide track between two ends,
+ * Stage 15: the scale of על הסקאלה, on the TV and on the phone. A wide track between two ends,
  * with no numbers at all. With `onChange` it is dragged (or moved with the arrow keys);
  * `target` opens the rings around the hidden place.
  */

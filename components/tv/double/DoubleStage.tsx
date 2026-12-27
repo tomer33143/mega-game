@@ -13,7 +13,7 @@ import { tableMusic } from '@/lib/sound/music';
 import styles from './DoubleStage.module.css';
 
 /**
- * Stage 19, "דאבל" on the TV: the middle card as big as the screen, and everyone on both
+ * Stage 19, "סמל כפול" on the TV: the middle card as big as the screen, and everyone on both
  * sides with their points and a small copy of their card. A taken card shows the symbol
  * that did it, then flies to its new owner.
  */

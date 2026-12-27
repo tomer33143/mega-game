@@ -1,8 +1,8 @@
 /* Stage 5, "מבצע רמז" on the TV. The side panel sits outside the board's grid. */
 .stage,
 .lobby {
-  --red: #ff3b5c;
-  --blue: #2e9bff;
+  --orange: #ff8412;
+  --purple: #9a4dff;
   --sand: #e9dcb8;
 }
 
@@ -36,7 +36,7 @@
 }
 
 .teamBox {
-  --c: var(--red);
+  --c: var(--orange);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -59,7 +59,7 @@
 }
 
 .teamBox[data-team='blue'] {
-  --c: var(--blue);
+  --c: var(--purple);
 }
 
 .teamBox[data-active] {
@@ -255,17 +255,17 @@
 }
 
 .card[data-cell='red'] .back {
-  background: radial-gradient(circle at 30% 20%, #ff7b93, var(--red) 60%, #a3122c);
+  background: radial-gradient(circle at 30% 20%, #ffb866, var(--orange) 60%, #b04c00);
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.5),
-    0 9px 0 #7a0a20,
+    0 9px 0 #7c3400,
     0 16px 16px rgba(0, 0, 0, 0.5);
 }
 .card[data-cell='blue'] .back {
-  background: radial-gradient(circle at 30% 20%, #7cc6ff, var(--blue) 60%, #0e4f9c);
+  background: radial-gradient(circle at 30% 20%, #c79bff, var(--purple) 60%, #5316b4);
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.5),
-    0 9px 0 #0a3a78,
+    0 9px 0 #3a0d84,
     0 16px 16px rgba(0, 0, 0, 0.5);
 }
 .card[data-cell='neutral'] .back {
@@ -378,7 +378,7 @@
 }
 
 .history li {
-  --c: var(--red);
+  --c: var(--orange);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -390,7 +390,7 @@
 }
 
 .history li[data-team='blue'] {
-  --c: var(--blue);
+  --c: var(--purple);
 }
 
 .history li[data-now] {
@@ -429,10 +429,10 @@
   background: #8a7a52;
 }
 .hPicks i[data-cell='red'] {
-  background: var(--red);
+  background: var(--orange);
 }
 .hPicks i[data-cell='blue'] {
-  background: var(--blue);
+  background: var(--purple);
 }
 .hPicks i[data-cell='bomb'] {
   background: #111;
@@ -447,7 +447,7 @@
 
 /* --- end ------------------------------------------------------------------------------ */
 .winBanner {
-  --c: var(--red);
+  --c: var(--orange);
   position: absolute;
   left: 50%;
   top: 46%;
@@ -466,7 +466,7 @@
 }
 
 .winBanner[data-team='blue'] {
-  --c: var(--blue);
+  --c: var(--purple);
 }
 
 .flash {
@@ -518,7 +518,7 @@
 }
 
 .lobbyTeam {
-  --c: var(--red);
+  --c: var(--orange);
   min-width: 0;
   min-height: 34vh;
   padding: 2vh 2vw;
@@ -535,7 +535,7 @@
 }
 
 .lobbyTeam[data-team='blue'] {
-  --c: var(--blue);
+  --c: var(--purple);
 }
 
 .lobbyTeam h3 {

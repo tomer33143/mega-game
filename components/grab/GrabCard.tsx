@@ -6,7 +6,8 @@ import { grabCard } from '@/lib/games/grab/module';
 /**
  * Stage 6, "חטוף!": a card as sharp vector art (thick neon strokes on a dark card,
  * readable from the couch). 18 symbols in six groups of three look-alikes, so the
- * eye gets fooled in the heat of the moment; 4 colours; and the arrow cards.
+ * eye gets fooled in the heat of the moment; 4 colours; and three cards that say what to do:
+ * "חטוף!", "שלוף!" and "צבע!" (in all four colours).
  */
 
 export const GRAB_CARD_COLORS = ['#ff8a1f', '#22e3ff', '#b4ff2a', '#ff3ec8'] as const;
@@ -141,44 +142,136 @@ function wave(y: number): string {
   return `M -32 ${y} C -22 ${y - 12}, -10 ${y - 12}, 0 ${y} S 22 ${y + 12}, 32 ${y}`;
 }
 
-/** Four arrows, pointing in (true) or out (false). */
-function arrows(inward: boolean, colors: readonly string[]) {
-  return [0, 90, 180, 270].map((deg, i) => (
-    <g key={deg} transform={`rotate(${deg})`} stroke={colors[i % colors.length]} {...S}>
-      {inward ? (
-        <>
-          <line x1={0} y1={-36} x2={0} y2={-12} />
-          <path d="M -8 -20 L 0 -11 L 8 -20" />
-        </>
-      ) : (
-        <>
-          <line x1={0} y1={-10} x2={0} y2={-34} />
-          <path d="M -8 -26 L 0 -35 L 8 -26" />
-        </>
-      )}
-    </g>
-  ));
+/** The word on a special card, big enough for the couch. */
+function Word({ text, y, size = 33 }: { text: string; y: number; size?: number }) {
+  return (
+    <text
+      y={y}
+      fontSize={size}
+      fontWeight={900}
+      textAnchor="middle"
+      direction="rtl"
+      fill="#fff"
+      stroke="#140a28"
+      strokeWidth={6}
+      strokeLinejoin="round"
+      paintOrder="stroke"
+      style={{ fontFamily: 'var(--font-display)' }}
+    >
+      {text}
+    </text>
+  );
 }
+
+/** "חטוף!": everybody grabs. An open hand on hot pink. */
+function GrabAll() {
+  return (
+    <>
+      <rect x={-48} y={-48} width={96} height={96} rx={12} fill="#ff2f6e" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <path key={i} d="M0 -8 L-7 -66 L7 -66 Z" fill="#ff6f9c" transform={`rotate(${i * 30})`} />
+      ))}
+      <text y={8} fontSize={46} textAnchor="middle">
+        ✋
+      </text>
+      <Word text="חטוף!" y={38} />
+    </>
+  );
+}
+
+/** "שלוף!": everybody flips a card. Three cards fanned out on blue. */
+function DrawAll() {
+  return (
+    <>
+      <rect x={-48} y={-48} width={96} height={96} rx={12} fill="#1f6bff" />
+      <circle cy={-10} r={33} fill="#4d8dff" />
+      {[-26, 0, 26].map((deg) => (
+        <g key={deg} transform={`rotate(${deg} 0 26)`}>
+          <rect
+            x={-12}
+            y={-41}
+            width={24}
+            height={34}
+            rx={4}
+            fill="#fff"
+            stroke="#140a28"
+            strokeWidth={2.5}
+          />
+          <path d="M0 -33 L6 -24 L0 -15 L-6 -24 Z" fill="#1f6bff" />
+        </g>
+      ))}
+      <Word text="שלוף!" y={38} />
+    </>
+  );
+}
+
+/** "צבע!": from now on by colour. The deck's four colours, and a letter in each. */
+function ByColor() {
+  const [a, b, c, d] = GRAB_CARD_COLORS;
+  return (
+    <>
+      <clipPath id="grabColorClip">
+        <rect x={-48} y={-48} width={96} height={96} rx={12} />
+      </clipPath>
+      <g clipPath="url(#grabColorClip)">
+        <path d="M0 0 L-60 -60 H60 Z" fill={a} />
+        <path d="M0 0 L60 -60 V60 Z" fill={b} />
+        <path d="M0 0 L60 60 H-60 Z" fill={c} />
+        <path d="M0 0 L-60 60 V-60 Z" fill={d} />
+      </g>
+      <rect x={-43} y={-21} width={86} height={42} rx={14} fill="#140a28" />
+      <text
+        y={12.5}
+        fontSize={37}
+        fontWeight={900}
+        textAnchor="middle"
+        direction="rtl"
+        style={{ fontFamily: 'var(--font-display)' }}
+      >
+        <tspan fill={a}>צ</tspan>
+        <tspan fill={b}>ב</tspan>
+        <tspan fill={c}>ע</tspan>
+        <tspan fill={d}>!</tspan>
+      </text>
+    </>
+  );
+}
+
+const SPECIAL = {
+  in: { label: 'חטוף!', art: GrabAll },
+  out: { label: 'שלוף!', art: DrawAll },
+  color: { label: 'צבע!', art: ByColor },
+} as const;
 
 export function GrabCardFace({ id, className }: { id: number; className?: string }) {
   const c = grabCard(id);
-  const color = c.type === 'symbol' ? GRAB_CARD_COLORS[c.color] : '#ffffff';
-  const body =
-    c.type === 'symbol'
-      ? SYMBOLS[c.symbol](color)
-      : c.type === 'in'
-        ? arrows(true, ['#ffffff'])
-        : c.type === 'out'
-          ? arrows(false, ['#ffffff'])
-          : arrows(true, GRAB_CARD_COLORS);
+  const frame = {
+    viewBox: '-50 -50 100 100',
+    className,
+    style: { display: 'block', width: '100%', height: '100%' },
+    role: 'img',
+  } as const;
+  if (c.type !== 'symbol') {
+    const { label, art: Art } = SPECIAL[c.type];
+    return (
+      <svg {...frame} aria-label={`קלף ${label}`}>
+        <Art />
+        <rect
+          x={-46}
+          y={-46}
+          width={92}
+          height={92}
+          rx={11}
+          fill="none"
+          stroke="#fff"
+          strokeWidth={4}
+        />
+      </svg>
+    );
+  }
+  const color = GRAB_CARD_COLORS[c.color];
   return (
-    <svg
-      viewBox="-50 -50 100 100"
-      className={className}
-      style={{ display: 'block', width: '100%', height: '100%' }}
-      role="img"
-      aria-label={c.type === 'symbol' ? `סמל ${c.symbol + 1}` : 'קלף חצים'}
-    >
+    <svg {...frame} aria-label={`סמל ${c.symbol + 1}`}>
       <rect x={-48} y={-48} width={96} height={96} rx={12} fill="#0d0f22" />
       <rect
         x={-48}
@@ -191,9 +284,7 @@ export function GrabCardFace({ id, className }: { id: number; className?: string
         strokeOpacity={0.45}
         strokeWidth={2.5}
       />
-      <g style={{ filter: `drop-shadow(0 0 2.5px ${c.type === 'color' ? '#fff' : color})` }}>
-        {body}
-      </g>
+      <g style={{ filter: `drop-shadow(0 0 2.5px ${color})` }}>{SYMBOLS[c.symbol](color)}</g>
     </svg>
   );
 }
@@ -209,8 +300,8 @@ export function GrabCardBack({ className }: { className?: string }) {
     >
       <defs>
         <linearGradient id="grabBack" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#1f5a2e" />
-          <stop offset="1" stopColor="#0b2414" />
+          <stop offset="0" stopColor="#7a4dff" />
+          <stop offset="1" stopColor="#3a1a9a" />
         </linearGradient>
       </defs>
       <rect x={-48} y={-48} width={96} height={96} rx={12} fill="url(#grabBack)" />
@@ -221,20 +312,18 @@ export function GrabCardBack({ className }: { className?: string }) {
         height={80}
         rx={8}
         fill="none"
-        stroke="#7dff9a"
-        strokeOpacity={0.5}
-        strokeWidth={2}
-      />
-      <path d="M -6 -26 L 6 -26 L 4 26 L -4 26 Z" fill="#c98a4a" stroke="#ffd59a" strokeWidth={2} />
-      <circle
-        cx={0}
-        cy={0}
-        r={22}
-        fill="none"
-        stroke="#7dff9a"
+        stroke="#ffd98a"
+        strokeOpacity={0.8}
         strokeWidth={3}
-        strokeDasharray="6 5"
       />
+      {/* A paw. */}
+      <g fill="#ffd98a">
+        <path d="M0 -2 C12 -2 20 10 17 18 C14 25 6 20 0 20 C-6 20 -14 25 -17 18 C-20 10 -12 -2 0 -2 Z" />
+        <ellipse cx={-20} cy={-6} rx={6} ry={8} transform="rotate(-24 -20 -6)" />
+        <ellipse cx={-8} cy={-17} rx={6.4} ry={9} />
+        <ellipse cx={8} cy={-17} rx={6.4} ry={9} />
+        <ellipse cx={20} cy={-6} rx={6} ry={8} transform="rotate(24 20 -6)" />
+      </g>
     </svg>
   );
 }

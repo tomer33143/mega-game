@@ -1,4 +1,4 @@
-/** Stage 19, "דאבל": what the TV and the phones see. */
+/** Stage 19, "סמל כפול": what the TV and the phones see. */
 export type DoubleDeck = 'full' | 'short';
 
 export interface PublicDoubleState {

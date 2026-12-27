@@ -825,7 +825,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       onResult,
       // Only the last place of a cursor matters.
       key: type === 'move' && liveGameKind === 'memory' ? 'move' : undefined,
-      // Grabbing the totem a second late would be a mistake the player did not make.
+      // Grabbing the statue a second late would be a mistake the player did not make.
       giveUpMs: type === 'grab' ? 700 : undefined,
       quiet: type === 'grab' || type === 'feedback' || type === 'ready',
     });

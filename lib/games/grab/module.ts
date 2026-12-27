@@ -8,24 +8,24 @@ import {
   GRAB_TURN_SECONDS,
 } from '@/lib/economy/config';
 import { Rng, shuffle } from '@/lib/random';
-import type { GrabKind, PrivateGrabState, PublicGrabState } from '@/lib/protocol/grab';
+import type { GrabKind, GrabPet, PrivateGrabState, PublicGrabState } from '@/lib/protocol/grab';
 import { GameModule, Stoppable } from '../types';
 
 /**
  * Stage 6, "חטוף!": 80 cards dealt face down to everyone. In turn, each player flips
  * the top of their hand onto their own face-up pile. When two face-up tops show the
- * same symbol (colour does not matter), those players race to grab the stick in the
+ * same symbol (colour does not matter), those players race to grab the statue in the
  * middle: the fastest wins the duel and the slower ones collect the winner's face-up
- * pile and the pile under the stick. Grabbing when nothing matches collects every
+ * pile and the pile under the statue. Grabbing when nothing matches collects every
  * face-up card on the table. First to have no cards at all wins.
  *
- * Special cards: arrows in (anyone may grab; the winner puts their pile under the
- * stick), arrows out (everyone flips at once), coloured arrows (match by colour
+ * Special cards: "חטוף!" (anyone may grab; the winner puts their pile under the
+ * statue), "שלוף!" (everyone flips at once), "צבע!" (match by colour
  * for as long as the card is face up on top of a pile; stage 6.5: the rule is read
  * from the table, never kept as a separate flag that a grab could switch off).
  *
  * Stage 6.5, sleeping phones: a player who is not connected is skipped in the turn
- * order, does not flip on arrows out and does not count in a match. Their cards stay
+ * order, does not flip on "שלוף!" and does not count in a match. Their cards stay
  * where they are, and they come back into the turn order when the phone wakes.
  *
  * The host decides who was first: actions are handled one at a time in arrival
@@ -37,9 +37,9 @@ export const GRAB_SYMBOLS = 18;
 export const GRAB_COLORS = 4;
 export const GRAB_DECK_SIZE = 80;
 /** Card numbers of the special cards. */
-export const ARROWS_IN = [72, 73, 74];
-export const ARROWS_OUT = [75, 76, 77];
-export const ARROWS_COLOR = [78, 79];
+export const GRAB_ALL = [72, 73, 74];
+export const DRAW_ALL = [75, 76, 77];
+export const BY_COLOR = [78, 79];
 
 export type GrabCard =
   | { type: 'symbol'; symbol: number; color: number }
@@ -50,8 +50,8 @@ export type GrabCard =
 export function grabCard(id: number): GrabCard {
   if (id < GRAB_SYMBOLS * GRAB_COLORS)
     return { type: 'symbol', symbol: id % GRAB_SYMBOLS, color: Math.floor(id / GRAB_SYMBOLS) };
-  if (ARROWS_IN.includes(id)) return { type: 'in' };
-  if (ARROWS_OUT.includes(id)) return { type: 'out' };
+  if (GRAB_ALL.includes(id)) return { type: 'in' };
+  if (DRAW_ALL.includes(id)) return { type: 'out' };
   return { type: 'color' };
 }
 
@@ -77,6 +77,8 @@ export interface GrabMoment {
 
 export interface GrabState extends Stoppable {
   kind: 'grab';
+  /** A cat or a dog on the table (missing in an old backup: a cat). */
+  pet?: GrabPet;
   playerIds: string[];
   stage: 'intro' | 'play' | 'grab' | 'over';
   stageStartedAt: number;
@@ -85,7 +87,7 @@ export interface GrabState extends Stoppable {
   hands: Record<string, number[]>;
   /** Face up. The top is the last element. */
   piles: Record<string, number[]>;
-  /** Under the stick. */
+  /** Under the statue. */
   middle: number[];
   turn: string | null;
   turnEndsAt: number | null;
@@ -137,7 +139,7 @@ export function startGrab(playerIds: string[], now: number, rng: Rng): GrabState
     stageEndsAt: now + sec(GRAB_INTRO_SECONDS),
     hands,
     piles,
-    // What does not divide evenly starts under the stick.
+    // What does not divide evenly starts under the statue.
     middle: deck.slice(n * each),
     turn: playerIds[Math.floor(rng() * n)] ?? null,
     turnEndsAt: null,
@@ -153,6 +155,7 @@ export function startGrab(playerIds: string[], now: number, rng: Rng): GrabState
     winner: null,
     endsAt: now + sec(GRAB_INTRO_SECONDS + GRAB_MAX_SECONDS),
     done: false,
+    pet: rng() < 0.5 ? 'cat' : 'dog',
   };
 }
 
@@ -167,7 +170,7 @@ const isAsleep = (s: GrabState, id: string) => (s.asleep ?? []).includes(id);
 const awakeIds = (s: GrabState) => s.playerIds.filter((id) => !isAsleep(s, id));
 
 /**
- * The matching rule right now: by colour while a coloured-arrows card lies face up on
+ * The matching rule right now: by colour while a "צבע!" card lies face up on
  * top of any pile (of a player who is in play), by symbol otherwise.
  */
 export function grabMode(s: GrabState): 'symbol' | 'color' {
@@ -191,7 +194,7 @@ export function matchesOf(s: GrabState, id: string): string[] {
   });
 }
 
-/** Is there anything to grab right now (a match anywhere, or arrows in)? */
+/** Is there anything to grab right now (a match anywhere, or "חטוף!")? */
 export function grabOpen(s: GrabState): boolean {
   return s.freeUntil !== null || s.playerIds.some((id) => matchesOf(s, id).length > 0);
 }
@@ -279,14 +282,14 @@ function flip(s: GrabState, id: string, now: number): { s: GrabState; card: numb
   const c = grabCard(card);
   if (c.type === 'in') next = { ...next, freeUntil: now + sec(GRAB_FREE_SECONDS) };
   else if (c.type === 'out') next = { ...next, outAt: now + sec(GRAB_OUT_DELAY_SECONDS) };
-  // Coloured arrows need nothing here: grabMode() reads them from the table.
+  // "צבע!" needs nothing here: grabMode() reads them from the table.
   return { s: next, card };
 }
 
 function draw(s: GrabState, id: string, now: number): GrabState {
   const { s: next } = flip(s, id, now);
   if (next.draws >= MAX_DRAWS) return toOver(next, now);
-  // While arrows in or arrows out are pending, the turn clock waits for them.
+  // While "חטוף!" or "שלוף!" is pending, the turn clock waits for them.
   if (next.freeUntil !== null || next.outAt !== null)
     return { ...next, turn: nextWithHand(next, id) ?? id, turnEndsAt: null };
   return passTurn(next, nextWithHand(next, id), now);
@@ -316,7 +319,7 @@ function doGrab(s: GrabState, id: string, now: number): GrabState {
   let moment: GrabMoment;
   let nextTurn: string;
   if (s.freeUntil !== null) {
-    // Arrows in: the fastest puts their face-up pile under the stick.
+    // "חטוף!": the fastest puts their face-up pile under the statue.
     moment = {
       by: id,
       at: now,
@@ -476,6 +479,7 @@ export function grabScores(s: GrabState): Record<string, number> {
 
 export function grabPublic(s: GrabState, now: number): PublicGrabState {
   return {
+    pet: s.pet ?? 'cat',
     stage: s.stage,
     stageEndsAt: s.stageEndsAt,
     seats: s.playerIds.map((id) => ({

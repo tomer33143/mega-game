@@ -7,9 +7,9 @@ import {
   GRAB_TURN_SECONDS,
 } from '@/lib/economy/config';
 import {
-  ARROWS_COLOR,
-  ARROWS_IN,
-  ARROWS_OUT,
+  BY_COLOR,
+  GRAB_ALL,
+  DRAW_ALL,
   cardsLeft,
   cardsMatch,
   grabAction,
@@ -67,12 +67,12 @@ function put(s: GrabState, id: string, where: 'hands' | 'piles', cards: number[]
 }
 
 describe('the deck', () => {
-  it('72 symbol cards (18 symbols × 4 colours) and 8 arrows', () => {
+  it('72 symbol cards (18 symbols × 4 colours) and 8 special cards', () => {
     const kinds = Array.from({ length: 80 }, (_, i) => grabCard(i).type);
     expect(kinds.filter((k) => k === 'symbol').length).toBe(72);
-    expect(ARROWS_IN.every((c) => grabCard(c).type === 'in')).toBe(true);
-    expect(ARROWS_OUT.every((c) => grabCard(c).type === 'out')).toBe(true);
-    expect(ARROWS_COLOR.every((c) => grabCard(c).type === 'color')).toBe(true);
+    expect(GRAB_ALL.every((c) => grabCard(c).type === 'in')).toBe(true);
+    expect(DRAW_ALL.every((c) => grabCard(c).type === 'out')).toBe(true);
+    expect(BY_COLOR.every((c) => grabCard(c).type === 'color')).toBe(true);
     const pairs = new Set(Array.from({ length: 72 }, (_, i) => JSON.stringify(grabCard(i))));
     expect(pairs.size).toBe(72);
   });
@@ -81,10 +81,10 @@ describe('the deck', () => {
     expect(cardsMatch(sym(3, 0), sym(3, 2), 'symbol')).toBe(true);
     expect(cardsMatch(sym(3, 0), sym(4, 0), 'symbol')).toBe(false);
     expect(cardsMatch(sym(3, 0), sym(4, 0), 'color')).toBe(true);
-    expect(cardsMatch(ARROWS_IN[0], ARROWS_IN[1], 'symbol')).toBe(false);
+    expect(cardsMatch(GRAB_ALL[0], GRAB_ALL[1], 'symbol')).toBe(false);
   });
 
-  it('deals evenly; the rest starts under the stick', () => {
+  it('deals evenly; the rest starts under the statue', () => {
     for (const n of [3, 4, 6, 7, 10]) {
       const players = Array.from({ length: n }, (_, i) => `p${i}`);
       const s = startGrab(players, T0, seededRng(n));
@@ -123,7 +123,17 @@ describe('turns', () => {
   });
 });
 
-describe('grabbing the stick', () => {
+describe('the statue', () => {
+  it('is a cat in half the games and a dog in the other half', () => {
+    const rng = seededRng(5);
+    let cats = 0;
+    for (let i = 0; i < 2000; i++) if (startGrab(['a', 'b', 'c'], 0, rng).pet === 'cat') cats++;
+    expect(cats).toBeGreaterThan(900);
+    expect(cats).toBeLessThan(1100);
+  });
+});
+
+describe('grabbing the statue', () => {
   it('a duel: the slower one collects the winner pile and the middle', () => {
     let s = table({ a: sym(2, 0), b: sym(2, 3), c: sym(7, 1) });
     expect(matchesOf(s, 'a')).toEqual(['b']);
@@ -152,7 +162,7 @@ describe('grabbing the stick', () => {
     s = grabAction(s, 'c', { type: 'grab' }, t(s));
     expect(s.grab!.matched.sort()).toEqual(['a', 'b']);
     const got = s.grab!.collected;
-    // c's face-up card and everything under the stick.
+    // c's face-up card and everything under the statue.
     expect(got.a + got.b).toBe(1 + middle);
     expect(Math.abs(got.a - got.b)).toBeLessThanOrEqual(1);
     expect(s.piles.c).toEqual([]);
@@ -179,9 +189,9 @@ describe('grabbing the stick', () => {
 });
 
 describe('special cards', () => {
-  it('arrows in: anyone grabs; the winner pile goes under the stick', () => {
+  it('"חטוף!": anyone grabs; the winner pile goes under the statue', () => {
     let s = table({ b: sym(8, 0) });
-    s = put(s, 'a', 'hands', [ARROWS_IN[0]]);
+    s = put(s, 'a', 'hands', [GRAB_ALL[0]]);
     s = grabAction(s, 'a', { type: 'draw' }, t(s));
     expect(s.freeUntil).not.toBeNull();
     expect(grabOpen(s)).toBe(true);
@@ -193,9 +203,9 @@ describe('special cards', () => {
     expect(s.freeUntil).toBeNull();
   });
 
-  it('arrows in that nobody takes: play goes on', () => {
+  it('"חטוף!" that nobody takes: play goes on', () => {
     let s = table({});
-    s = put(s, 'a', 'hands', [ARROWS_IN[1]]);
+    s = put(s, 'a', 'hands', [GRAB_ALL[1]]);
     s = grabAction(s, 'a', { type: 'draw' }, t(s));
     s = grabTick(s, s.freeUntil!);
     expect(s.freeUntil).toBeNull();
@@ -203,9 +213,9 @@ describe('special cards', () => {
     expect(GRAB_FREE_SECONDS).toBeGreaterThan(2);
   });
 
-  it('arrows out: everyone flips at once', () => {
+  it('"שלוף!": everyone flips at once', () => {
     let s = table({});
-    s = put(s, 'a', 'hands', [ARROWS_OUT[0]]);
+    s = put(s, 'a', 'hands', [DRAW_ALL[0]]);
     s = grabAction(s, 'a', { type: 'draw' }, t(s));
     const piles = ids.map((id) => s.piles[id].length);
     s = grabTick(s, t(s) + GRAB_OUT_DELAY_SECONDS * 1000);
@@ -213,9 +223,9 @@ describe('special cards', () => {
     expect(total(s)).toBe(80);
   });
 
-  it('coloured arrows: match by colour as long as the card is face up (three grabs in a row)', () => {
+  it('"צבע!": match by colour as long as the card is face up (three grabs in a row)', () => {
     let s = table({ b: sym(1, 2), c: sym(9, 2) });
-    s = put(s, 'a', 'hands', [ARROWS_COLOR[0]]);
+    s = put(s, 'a', 'hands', [BY_COLOR[0]]);
     s = grabAction(s, 'a', { type: 'draw' }, t(s));
     expect(grabMode(s)).toBe('color');
     expect(grabPublic(s, t(s)).mode).toBe('color');
@@ -242,9 +252,9 @@ describe('special cards', () => {
     expect(total(s)).toBe(80);
   });
 
-  it('coloured arrows end when the card is covered or leaves the table', () => {
+  it('"צבע!" end when the card is covered or leaves the table', () => {
     let s = table({});
-    s = put(s, 'a', 'hands', [sym(5, 0), ARROWS_COLOR[1]]);
+    s = put(s, 'a', 'hands', [sym(5, 0), BY_COLOR[1]]);
     s = grabAction(s, 'a', { type: 'draw' }, t(s));
     expect(grabMode(s)).toBe('color');
     // a's next flip covers it.
@@ -253,9 +263,9 @@ describe('special cards', () => {
     expect(grabMode(s)).toBe('symbol');
   });
 
-  it('arrows in: only the first grab is free, the second is a normal grab', () => {
+  it('"חטוף!": only the first grab is free, the second is a normal grab', () => {
     let s = table({ b: sym(1, 0), c: sym(2, 1) });
-    s = put(s, 'a', 'hands', [ARROWS_IN[0]]);
+    s = put(s, 'a', 'hands', [GRAB_ALL[0]]);
     s = grabAction(s, 'a', { type: 'draw' }, t(s));
     s = grabAction(s, 'b', { type: 'grab' }, t(s) + 20);
     expect(s.grab!.kind).toBe('free');
@@ -266,10 +276,10 @@ describe('special cards', () => {
     expect(s.grab!.kind).toBe('wrong');
   });
 
-  it('arrows out twice in a row: everyone flips both times, also out of turn', () => {
+  it('"שלוף!" twice in a row: everyone flips both times, also out of turn', () => {
     let s = table({});
     // a flips the first; the second comes up in the group flip and goes off again.
-    s = put(s, 'a', 'hands', [ARROWS_OUT[1], ARROWS_OUT[0]]);
+    s = put(s, 'a', 'hands', [DRAW_ALL[1], DRAW_ALL[0]]);
     s = grabAction(s, 'a', { type: 'draw' }, t(s));
     for (let k = 0; k < 2; k++) {
       const piles = ids.map((id) => s.piles[id].length);
@@ -368,7 +378,7 @@ describe('the end', () => {
               s = grabAction(s, s.turn, { type: 'draw' }, now);
             }
           } catch {
-            /* waiting for arrows */
+            /* waiting for a special card */
           }
         }
         s = grabTick(s, now);

@@ -1,25 +1,26 @@
 import type { ClueCell, ClueTeam } from '@/lib/protocol';
 
-/** Stage 5, "מבצע רמז": team colours and names shared by the TV and the phones. */
+/** Stage 5, "מבצע רמז": the orange and the purple team (ids `red` and `blue`, kept for
+ * saved games), shared by the TV and the phones. */
 export const TEAM: Record<ClueTeam, { name: string; short: string; color: string; glow: string }> =
   {
     red: {
-      name: 'הקבוצה האדומה',
-      short: 'אדומים',
-      color: '#ff3b5c',
-      glow: 'rgba(255, 59, 92, 0.55)',
+      name: 'הקבוצה הכתומה',
+      short: 'כתומים',
+      color: '#ff8412',
+      glow: 'rgba(255, 132, 18, 0.55)',
     },
     blue: {
-      name: 'הקבוצה הכחולה',
-      short: 'כחולים',
-      color: '#2e9bff',
-      glow: 'rgba(46, 155, 255, 0.55)',
+      name: 'הקבוצה הסגולה',
+      short: 'סגולים',
+      color: '#9a4dff',
+      glow: 'rgba(154, 77, 255, 0.55)',
     },
   };
 
 export const CELL_LABEL: Record<ClueCell, string> = {
-  red: 'אדום',
-  blue: 'כחול',
+  red: 'כתום',
+  blue: 'סגול',
   neutral: 'עובר/ת אורח',
   bomb: 'פצצה',
 };

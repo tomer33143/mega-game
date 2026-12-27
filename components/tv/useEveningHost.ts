@@ -278,7 +278,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     return () => clearInterval(timer);
   }, [commit, isConnected]);
 
-  // Stage 19, דאבל: the 200 ms in which an earlier touch may still arrive end on time, not
+  // Stage 19, סמל כפול: the 200 ms in which an earlier touch may still arrive end on time, not
   // with the next tick.
   const windowEndsAt =
     evening.phase === 'playing' && !evening.paused && evening.currentGame === 'double'

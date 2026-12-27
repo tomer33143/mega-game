@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { GrabCardBack } from '@/components/grab/GrabCard';
+import { PET_NAME, StatueArt } from '@/components/grab/Statue';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { PrivateGrabState, PublicGrabState, PublicPlayer } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
@@ -12,7 +13,7 @@ import styles from './GrabPhone.module.css';
  * on the TV: you have to look up, like at a real table.
  *
  * Stage 6.5 layout (after the playtest, where people hit the wrong button): the round
- * stick button on top (about 45% of the height, always live), then a 40px gap, then
+ * statue button on top (about 45% of the height, always live), then a 40px gap, then
  * a big "draw" button (about 40%), grey and dead when it is not my turn. Between
  * them my own two counters: cards in hand and face-up cards. Both buttons react on
  * pointer-down with a buzz, no text selection, no long-press menu.
@@ -88,15 +89,15 @@ export function GrabPhone({
   if (view.stage === 'intro')
     return (
       <div className={styles.root}>
-        <h2 className={styles.title}>🪵 חטוף!</h2>
+        <h2 className={styles.title}>{view.pet === 'cat' ? '🐱' : '🐶'} חטוף!</h2>
         <p className={styles.rule}>
-          הופכים קלף בתור. כשלשניים יש אותו סמל בטלוויזיה, חוטפים את המקל!
+          הופכים קלף בתור. כשלשניים יש אותו סמל בטלוויזיה, חוטפים את {PET_NAME[view.pet]}!
         </p>
         <p className={styles.rule}>
           הכי מהיר/ה מנצח/ת, האיטי/ת אוסף/ת את הקלפים. חטיפה בלי התאמה: אוספים הכל.
         </p>
         <p className={styles.small}>
-          ⬇️ חצים פנימה: כולם חוטפים · ⬆️ חצים החוצה: כולם הופכים · 🎨 צבעוני: לפי צבע
+          קלף חטוף! כולם חוטפים · קלף שלוף! כולם שולפים · קלף צבע! מתאימים לפי צבע
         </p>
       </div>
     );
@@ -125,31 +126,27 @@ export function GrabPhone({
         {view.mode === 'color' && <span className={styles.tag}>🎨 התאמה לפי צבע</span>}
         {view.freeUntil && (
           <span className={styles.tag} data-hot="">
-            ⬇️ כולם חוטפים!
+            ✋ כולם חוטפים!
           </span>
         )}
-        {view.outAt && <span className={styles.tag}>⬆️ כולם הופכים!</span>}
+        {view.outAt && <span className={styles.tag}>🃏 כולם שולפים!</span>}
         {view.stage === 'grab' && <span className={styles.tag}>✋ חטיפה!</span>}
       </div>
 
       <button
         type="button"
-        className={styles.totem}
+        className={styles.statue}
         data-armed={view.stage === 'play' ? '' : undefined}
         onPointerDown={(e) => {
           e.preventDefault();
           grab();
         }}
         onContextMenu={(e) => e.preventDefault()}
-        aria-label="חטוף את המקל"
+        aria-label={`לחטוף את ${PET_NAME[view.pet]}`}
       >
         <span className={styles.ring} />
-        <span className={styles.stick}>
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className={styles.totemText}>חטוף!</span>
+        <StatueArt pet={view.pet} className={styles.pet} />
+        <span className={styles.statueText}>חטוף!</span>
       </button>
 
       <div className={styles.counters}>

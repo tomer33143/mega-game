@@ -5,30 +5,30 @@ import { triplesCard } from '@/lib/games/triples/module';
 
 /**
  * Stage 6, "שלישייה": one card as sharp vector art. Dark glass card, neon shapes
- * (wave, diamond, pill) side by side, 1–3 of them, solid / striped / outline. The
+ * (circle, square, star) side by side, 1–3 of them, solid / striped / outline. The
  * same drawing on the phone and the TV; it scales to whatever box it gets.
  */
 
-export const TRIPLES_COLORS = ['#ff3b6b', '#2dff8f', '#b66bff'] as const;
-export const TRIPLES_COLOR_NAMES = ['אדום', 'ירוק', 'סגול'] as const;
-export const TRIPLES_SHAPE_NAMES = ['גל', 'מעוין', 'גלולה'] as const;
+export const TRIPLES_COLORS = ['#3f9bff', '#ff3b4f', '#ffd52e'] as const;
+export const TRIPLES_COLOR_NAMES = ['כחול', 'אדום', 'צהוב'] as const;
+export const TRIPLES_SHAPE_NAMES = ['עיגול', 'ריבוע', 'כוכב'] as const;
 export const TRIPLES_FILL_NAMES = ['מלא', 'מפוספס', 'ריק'] as const;
 
-// One shape, 30 wide and 70 tall, centred on (0, 0).
+// One shape, about 38 across, centred on (0, 0).
 const SHAPES = [
-  // Wave: an S-like rounded body.
-  'M-6,-35 C12,-36 16,-22 8,-10 C2,-1 6,8 14,14 C22,22 14,36 0,35 C-14,36 -18,22 -10,10 C-4,1 -8,-8 -14,-14 C-22,-23 -18,-34 -6,-35 Z',
-  // Diamond.
-  'M0,-35 L15,0 L0,35 L-15,0 Z',
-  // Pill.
-  'M-15,-20 A15,15 0 0 1 15,-20 L15,20 A15,15 0 0 1 -15,20 Z',
+  // Circle.
+  'M0,-18 A18,18 0 1 1 0,18 A18,18 0 1 1 0,-18 Z',
+  // Square.
+  'M-16.5,-16.5 H16.5 V16.5 H-16.5 Z',
+  // Star.
+  'M0,-21 L5.6,-6.9 L20.7,-5.9 L9.1,3.8 L12.8,18.5 L0,10.4 L-12.8,18.5 L-9.1,3.8 L-20.7,-5.9 L-5.6,-6.9 Z',
 ];
 
 export function TriplesCard({ id, className }: { id: number; className?: string }) {
   const c = triplesCard(id);
   const color = TRIPLES_COLORS[c.color];
   const pat = `tp${id}`;
-  const xs = c.count === 1 ? [75] : c.count === 2 ? [57, 93] : [40, 75, 110];
+  const xs = c.count === 1 ? [75] : c.count === 2 ? [52, 98] : [31, 75, 119];
   const fill = c.fill === 0 ? color : c.fill === 1 ? `url(#${pat})` : 'none';
   const label = `${c.count} ${TRIPLES_SHAPE_NAMES[c.shape]}, ${TRIPLES_COLOR_NAMES[c.color]}, ${TRIPLES_FILL_NAMES[c.fill]}`;
   return (

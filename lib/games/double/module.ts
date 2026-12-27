@@ -25,7 +25,7 @@ import type { GameModule, Stoppable } from '../types';
 import { cardSymbols, deckSize, shared } from './deck';
 
 /**
- * Stage 19, "דאבל": a card in the middle and a card on every phone. Any two share exactly
+ * Stage 19, "סמל כפול": a card in the middle and a card on every phone. Any two share exactly
  * one symbol; the first to touch it on their own card takes the middle one.
  *
  *   setup → count → play ⇄ taken → [count → play → taken: a tie] → over

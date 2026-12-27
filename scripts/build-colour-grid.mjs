@@ -1,5 +1,5 @@
 /**
- * Stage 15, "רמז הצבע": builds lib/games/aim/grid.json, 30 hues × 16 shades in OKLCH (so
+ * "רמז הצבע": builds lib/games/aim/grid.json, 24 hues × 12 shades in OKLCH (so
  * a step looks about the same everywhere), clipped to what a screen can show by lowering
  * the chroma only. Run once and commit; a change here changes the board, so raise VERSION.
  *
@@ -7,9 +7,11 @@
  */
 import { writeFileSync } from 'node:fs';
 
-const VERSION = 1;
-const COLS = 30;
-const ROWS = 16;
+const VERSION = 2;
+const COLS = 24;
+const ROWS = 12;
+/** The first column is a clear red. */
+const FIRST_HUE = 25;
 const L_TOP = 0.86;
 const L_BOTTOM = 0.44;
 /** Chroma by row: pale at the top, strongest in the middle, deep at the bottom. */
@@ -57,12 +59,12 @@ const rows = Array.from({ length: ROWS }, (_, r) => {
   return { L: L_TOP + (L_BOTTOM - L_TOP) * t, C: chroma(t) };
 });
 
-// Turquoise and blue are pale on a screen, so 12 degrees there look like less than in the
+// Turquoise and blue are pale on a screen, so 15 degrees there look like less than in the
 // reds. The columns are spread so that each step looks about the same: narrow where the
 // colours are strong, wide where they are weak.
 const DEG = Math.PI / 180;
 const strength = Array.from({ length: 360 }, (_, d) => {
-  const c = rows.map((row) => clipped(row.L, row.C, d * DEG));
+  const c = rows.map((row) => clipped(row.L, row.C, (d + FIRST_HUE) * DEG));
   return 0.5 * Math.min(...c) + (0.5 * c.reduce((x, y) => x + y, 0)) / ROWS;
 });
 const sum = strength.reduce((x, y) => x + y, 0);
@@ -75,7 +77,7 @@ for (let d = 0, acc = 0; d < 360 && hues.length < COLS; d++) {
 }
 
 const cells = rows.flatMap(({ L, C }) =>
-  hues.map((d) => hex(toLinear(L, clipped(L, C, d * DEG), d * DEG))),
+  hues.map((d) => hex(toLinear(L, clipped(L, C, (d + FIRST_HUE) * DEG), (d + FIRST_HUE) * DEG))),
 );
 writeFileSync(
   new URL('../lib/games/aim/grid.json', import.meta.url),

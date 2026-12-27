@@ -187,7 +187,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   // Stage 15: one gives a clue, everyone aims at what they meant (lib/games/aim/).
   wavelength: {
     id: 'wavelength',
-    name: 'אורך גל',
+    name: 'על הסקאלה',
     emoji: '📻',
     kind: 'prize',
     category: 'detective',
@@ -203,7 +203,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     category: 'detective',
     available: true,
     minPlayers: 4,
-    blurb: '480 גוונים ורמז אחד במילים. משחק של צבעים',
+    blurb: 'כוורת צבעים ורמז אחד במילים',
   },
   // Stage 18: one draws on the phone, everyone types what it is (lib/games/sketch/).
   sketch: {
@@ -297,7 +297,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   // Stage 19: any two cards share exactly one symbol.
   double: {
     id: 'double',
-    name: 'דאבל',
+    name: 'סמל כפול',
     emoji: '👯',
     kind: 'prize',
     category: 'board',
@@ -390,12 +390,12 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
   grab: {
     id: 'grab',
     name: 'חטוף!',
-    emoji: '🪵',
+    emoji: '🐱',
     kind: 'prize',
     category: 'board',
     available: true,
     minPlayers: 3,
-    blurb: 'הופכים קלפים בתור, ובסמל זהה חוטפים את המקל',
+    blurb: 'הופכים קלפים בתור, ובסמל זהה חוטפים את החתול או הכלב',
   },
   liar: {
     id: 'liar',

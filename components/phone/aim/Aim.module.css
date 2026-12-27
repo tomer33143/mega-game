@@ -163,7 +163,7 @@
   gap: 7px;
 }
 .letters {
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 .numbers {
   grid-template-columns: repeat(6, minmax(0, 1fr));

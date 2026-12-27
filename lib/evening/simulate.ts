@@ -402,7 +402,7 @@ registerBot('perfect_stop', (game, rng, isConnected) => {
   return [{ playerId: id, action: { type: 'stop', round: g.round, t: null } }];
 });
 
-// דאבל: the host picks a deck; someone touches a symbol, not always the right one.
+// סמל כפול: the host picks a deck; someone touches a symbol, not always the right one.
 registerBot('double', (game, rng, isConnected) => {
   const g = game as DoubleState;
   if (g.stage === 'setup') return [{ playerId: HOST_ID, action: { type: 'deck', deck: 'short' } }];

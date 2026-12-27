@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { GrabCardBack, GrabCardFace, grabMatchLabel } from '@/components/grab/GrabCard';
-import { Totem } from '@/components/grab/Totem';
+import { PET_NAME, Statue } from '@/components/grab/Statue';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { grabCard } from '@/lib/games/grab/module';
 import { PublicGrabState, PublicPlayer } from '@/lib/protocol';
@@ -13,21 +13,22 @@ import { layoutOutside } from '../outsideLabels';
 import styles from './GrabStage.module.css';
 
 /**
- * Stage 6, "חטוף!" on the TV: an oval jungle table, the 3D stick in the middle,
+ * Stage 6, "חטוף!" on the TV: an oval table with the statue (a cat or a dog) in the
+ * exact middle,
  * and a station for every player around it: avatar, cards in hand, and the
  * face-up top card, big and sharp for the couch. A grab sends an energy hand in the
- * grabber's colour to the stick with a shock wave and a shake (a giant red X when nothing
+ * grabber's colour to the statue with a shock wave and a shake (a giant red X when nothing
  * matched), and flies the collected cards.
  *
- * Stage 11: an arm shoots out of the grabber's station and closes on the stick; the cards
- * fly, face down, to whoever collects them (or under the stick on arrows-in); the stick is
- * a 2.5D carved totem with the cards under it always shown and counted (`Totem`).
+ * Stage 11: an arm shoots out of the grabber's station and closes on the statue; the cards
+ * fly, face down, to whoever collects them (or under the statue on "חטוף!"); the cards under it are always shown
+ * and counted (`Statue`).
  *
  * Stage 6.5, clarity: a status line on top ("X's turn to flip", "now by colour!",
  * "everyone flips!"), a line after every grab that says why ("X was first on the
  * triangles", "wrong! no match"), two labelled counters per seat (cards in hand and
  * face-up cards: you win when both are empty), a glow on whoever is close to winning,
- * a neon ring round the table while coloured arrows are face up, and sleeping phones
+ * a neon ring round the table while a "צבע!" card is face up, and sleeping phones
  * dimmed with 📵.
  */
 /**
@@ -64,7 +65,7 @@ function seatPositions(n: number): Array<{ x: number; y: number }> {
 /**
  * Stage 10: the felt's half-width and half-height (in % of the table) for each card size
  * (matches `.felt` in the CSS). Bigger stations (fewer players) get a smaller felt, so
- * every station fits outside it and never covers the stick.
+ * every station fits outside it and never covers the statue.
  */
 const FELT: Record<string, { rx: number; ry: number }> = {
   big: { rx: 24, ry: 15 },
@@ -88,16 +89,16 @@ interface Flight {
   to: Pt;
   delay: number;
 }
-/** Where the arm closes on the stick, and where the cards under it lie (in % of the table). */
-const STICK: Pt = { x: 50, y: 44 };
-const UNDER_STICK: Pt = { x: 50, y: 58 };
+/** Where the arm closes on the statue, and where the cards under it lie (in % of the table). */
+const STATUE: Pt = { x: 50, y: 50 };
+const UNDER_STATUE: Pt = { x: 50, y: 64 };
 
 export function GrabStage({ view, players }: { view: PublicGrabState; players: PublicPlayer[] }) {
   const byId = new Map(players.map((p) => [p.id, p]));
   const hostNow = useHostClock(view.now, view.stage === 'play', 100);
 
   useEffect(() => {
-    tableMusic.setFlavor('jungle');
+    tableMusic.setFlavor('playroom');
     tableMusic.setMood('lounge');
   }, [view.stage]);
   useEffect(() => () => tableMusic.stop(), []);
@@ -189,13 +190,13 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
         for (let k = 0; k < n; k++)
           out.push({ id: `${gKey}:${out.length}`, from, to, delay: 0.5 + out.length * 0.07 });
       };
-      if (g.kind === 'free') add(at(g.by), UNDER_STICK, Math.min(6, g.toMiddle));
+      if (g.kind === 'free') add(at(g.by), UNDER_STATUE, Math.min(6, g.toMiddle));
       else if (g.kind === 'duel') {
         for (const m of g.matched) {
           const n = Math.min(6, g.collected[m] ?? 0);
           const fromMine = Math.min(n, pileOf(g.by) > 0 ? Math.ceil(n / 2) : 0);
           add(at(g.by), at(m), prev.middle > 0 ? fromMine : n);
-          if (prev.middle > 0) add(UNDER_STICK, at(m), n - fromMine);
+          if (prev.middle > 0) add(UNDER_STATUE, at(m), n - fromMine);
         }
       } else {
         for (const p of prev.seats)
@@ -209,8 +210,8 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
         const from = at(g.by);
         const x = (from.x / 100) * w;
         const y = (from.y / 100) * h;
-        const tx = (STICK.x / 100) * w;
-        const ty = (STICK.y / 100) * h;
+        const tx = (STATUE.x / 100) * w;
+        const ty = (STATUE.y / 100) * h;
         setArm({ x, y, len: Math.hypot(tx - x, ty - y), angle: Math.atan2(ty - y, tx - x) });
       }
     }
@@ -238,7 +239,7 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
   }, [view.stage]);
 
   const grabber = g ? byId.get(g.by) : null;
-  const gColor = grabber?.color ?? '#7dff9a';
+  const gColor = grabber?.color ?? '#ff5fa8';
   const live = moment && g;
   const cardSize = sizeKey;
   const turnLeft = view.turnEndsAt ? Math.max(0, view.turnEndsAt - hostNow) : 0;
@@ -256,8 +257,7 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
     if (!g) return '';
     const n = Object.values(g.collected).reduce((a, b) => a + b, 0);
     if (g.kind === 'wrong') return `✖ טעות! אין התאמה. ${name(g.by)} אוסף/ת ${n} קלפים גלויים`;
-    if (g.kind === 'free')
-      return `✋ ${name(g.by)} חטף/ה ראשון/ה בחצים פנימה, ${g.toMiddle} קלפים מתחת למקל`;
+    if (g.kind === 'free') return `✋ ${name(g.by)} חטף/ה ראשון/ה, ${g.toMiddle} קלפים מתחת לפסל`;
     const what = grabMatchLabel(g.card ?? null, g.rule ?? 'symbol');
     const losers = g.matched.map(name).join(' ו');
     return `✋ ${name(g.by)} הקדים/ה ${what}! ${losers} ${g.matched.length > 1 ? 'אוספים' : 'אוסף/ת'} ${n} קלפים`;
@@ -267,7 +267,10 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
     <div className={styles.stage} data-shake={live ? '' : undefined}>
       <div className={styles.banner} data-color={colorMode ? '' : undefined}>
         {view.stage === 'intro' ? (
-          <span>🪵 חטוף! הופכים בתור, סמל זהה: חוטפים את המקל</span>
+          <span>
+            {view.pet === 'cat' ? '🐱' : '🐶'} חטוף! הופכים בתור, סמל זהה: חוטפים את{' '}
+            {PET_NAME[view.pet]}
+          </span>
         ) : view.stage === 'over' ? (
           <span className={styles.win}>
             🏆 {view.winner ? `${name(view.winner)} ניצח/ה!` : 'נגמר הזמן'}
@@ -275,9 +278,9 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
         ) : live ? (
           <span style={{ color: g.kind === 'wrong' ? '#ff6b88' : gColor }}>{explain}</span>
         ) : view.freeUntil ? (
-          <span className={styles.hot}>⬇️ חצים פנימה: כולם חוטפים!</span>
+          <span className={styles.hot}>✋ קלף חטוף! כולם חוטפים!</span>
         ) : view.outAt ? (
-          <span className={styles.hot}>⬆️ כולם שולפים!</span>
+          <span className={styles.hot}>🃏 קלף שלוף! כולם שולפים!</span>
         ) : waiting ? (
           <span>😴 מחכים שעוד שחקנים יחזרו...</span>
         ) : view.turn ? (
@@ -290,17 +293,17 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
 
       <div className={styles.table} data-size={cardSize} ref={tableRef}>
         <div className={styles.felt} />
-        {/* Coloured arrows face up: a ring round the table for as long as they are. */}
+        {/* A "צבע!" card face up: a ring round the table for as long as they are. */}
         <div className={styles.colorRing} data-on={colorMode ? '' : undefined} />
 
         <div className={styles.center}>
-          <Totem hit={gKey} color={live ? gColor : '#7dff9a'} under={view.middle} />
+          <Statue pet={view.pet} hit={gKey} color={live ? gColor : '#ff5fa8'} under={view.middle} />
           {live && (
             <span key={gKey} className={styles.shock} style={{ ['--c' as string]: gColor }} />
           )}
         </div>
 
-        {/* The grabber's arm shoots out of the station and closes on the stick. */}
+        {/* The grabber's arm shoots out of the station and closes on the statue. */}
         {live && arm && (
           <div
             key={`a${gKey}`}

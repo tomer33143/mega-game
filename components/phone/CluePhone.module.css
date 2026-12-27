@@ -1,7 +1,7 @@
 /* Stage 5, "מבצע רמז" on the phone. Cells: red, blue, neutral (sand), bomb (black). */
 .root {
-  --red: #ff3b5c;
-  --blue: #2e9bff;
+  --orange: #ff8412;
+  --purple: #9a4dff;
   --sand: #d8c79e;
   --tc: var(--neon-cyan);
   display: flex;
@@ -11,10 +11,10 @@
 }
 
 .root[data-team='red'] {
-  --tc: var(--red);
+  --tc: var(--orange);
 }
 .root[data-team='blue'] {
-  --tc: var(--blue);
+  --tc: var(--purple);
 }
 
 .title {
@@ -328,12 +328,12 @@
 }
 
 .mapCell[data-cell='red'] {
-  background: linear-gradient(160deg, #ff6b84, var(--red));
-  box-shadow: 0 0 10px rgba(255, 59, 92, 0.5);
+  background: linear-gradient(160deg, #ffab55, var(--orange));
+  box-shadow: 0 0 10px rgba(255, 132, 18, 0.5);
 }
 .mapCell[data-cell='blue'] {
-  background: linear-gradient(160deg, #6bbcff, var(--blue));
-  box-shadow: 0 0 10px rgba(46, 155, 255, 0.5);
+  background: linear-gradient(160deg, #bb87ff, var(--purple));
+  box-shadow: 0 0 10px rgba(154, 77, 255, 0.5);
 }
 .mapCell[data-cell='neutral'] {
   background: var(--sand);
@@ -508,10 +508,10 @@
   opacity: 0.55;
 }
 .word[data-cell='red'] {
-  background: var(--red);
+  background: var(--orange);
 }
 .word[data-cell='blue'] {
-  background: var(--blue);
+  background: var(--purple);
 }
 .word[data-cell='neutral'] {
   background: #8a7d5e;
@@ -665,10 +665,10 @@
   color: #fff;
 }
 .legend span[data-cell='red'] {
-  background: var(--red);
+  background: var(--orange);
 }
 .legend span[data-cell='blue'] {
-  background: var(--blue);
+  background: var(--purple);
 }
 .legend span[data-cell='neutral'] {
   background: #8a7d5e;

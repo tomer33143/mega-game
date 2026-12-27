@@ -4,7 +4,7 @@ import { cardSymbols, inkOf, layout } from '@/lib/games/double/deck';
 import styles from './DoubleCard.module.css';
 
 /**
- * Stage 19: one round card of דאבל, exactly the same on the TV and on a phone. `--d` on it or
+ * Stage 19: one card of סמל כפול, exactly the same on the TV and on a phone. `--d` on it or
  * on a parent is its width. `mark`: a symbol that shines.
  */
 export function DoubleCard({

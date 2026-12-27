@@ -1,4 +1,4 @@
-/** Stage 15, the aim games (אורך גל, רמז הצבע): what the TV and the phones see. */
+/** Stage 15, the aim games (על הסקאלה, רמז הצבע): what the TV and the phones see. */
 
 export interface PublicAimState {
   stage: 'setup' | 'clue' | 'skip' | 'guess' | 'reveal' | 'table' | 'over';
@@ -17,7 +17,7 @@ export interface PublicAimState {
   /** Whose clue it is, and whose is next (null: the last turn). */
   giver: string;
   next: string | null;
-  /** אורך גל: the two ends of the scale. */
+  /** על הסקאלה: the two ends of the scale. */
   scale: { left: string; right: string; flip: boolean } | null;
   clue: string | null;
   /** Who guesses, and who already locked (never where). */

@@ -217,11 +217,11 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **פרטי:** `PrivateImpostorState` (`card`: תפקיד ומילה או רמז, `myVote`) ו-`PrivateQuestionsState` (`question`, `answerKind`, `myAnswer`, `myVote`). השאלה נשלחת בלי שום סימן שהיא שונה.
 - **ציבורי:** מי הצביע ומי ענה, לא מה. הקולות, התפקידים והשאלות מופיעים רק בשלבי החשיפה.
 
-## 8.9 שלב 15: אורך גל ורמז הצבע
+## 8.9 שלב 15: על הסקאלה ורמז הצבע
 
 הכל עובר ב-`GAME_ACTION`, `GAME_PRIVATE` ו-`EVENING_STATE` הרגילים. הטיפוסים ב-`lib/protocol/aim.ts`, זהים לשני המשחקים.
 
-- **שחקן:** `{type:'clue', turn, text}` (רק נותן/ת הרמז, פעם אחת), `{type:'guess', turn, guess}` (פעם אחת). `guess` הוא 0–100 באורך גל, ומספר משבצת 0–479 (`שורה × 30 + עמודה`) ברמז הצבע. `turn` שלא תואם לתור הנוכחי נדחה.
+- **שחקן:** `{type:'clue', turn, text}` (רק נותן/ת הרמז, פעם אחת), `{type:'guess', turn, guess}` (פעם אחת). `guess` הוא 0–100 ב"על הסקאלה", ומספר משבצת 0–287 (`שורה × 24 + עמודה`) ברמז הצבע. `turn` שלא תואם לתור הנוכחי נדחה.
 - **מארח (`HOST_ID`):** `{type:'rounds', turn, rounds}` בפתיחה, `{type:'next', turn}` להתחלה, אחרי הנקודות ומהטבלה.
 - **פרטי** (`PrivateAimState`): `target` רק לנותן/ת הרמז, `myGuess`.
 - **ציבורי** (`PublicAimState`): מי נעל, לא איפה. `reveal.guesses` רק מהחשיפה, `reveal.target` משלב 1, והנקודות (גם ב-`scores`) משלב 2.
@@ -244,10 +244,10 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **הדרך:** קישור WebRTC אמין משלו (`RTC_OFFER` עם `use: 'remote'`, כדי לא לסגור את הקישור של המשחק): `['r', op, …]`, והטלוויזיה מחזירה `['t', שם הכפתור המסומן]`. בלי קישור: `REMOTE_CONTROL` (שחקן → מארח) עם `{playerId, token, ops}`, העכבר עד 10 פעמים בשנייה.
 - **אבטחה:** המארח בודק token וגם שהשולח/ת הוא/היא המנהל/ת עכשיו, ומסנן כל פקודה לא מוכרת (`cleanOps`).
 
-## 8.12 שלב 19: דאבל ועיירה
+## 8.12 שלב 19: סמל כפול ועיירה
 
 - **שלישייה:** מ-`HOST_ID` `{type:'length', all}` בשלב `setup`; `all` בתצוגה הציבורית.
-- **דאבל** (`lib/protocol/double.ts`): `{type:'tap', round, symbol, t}` (`t` = זמן הלחיצה בשעון המארח, או `null`), ומ-`HOST_ID` `{type:'deck', deck:'full'|'short'}`. הקלף שבאמצע (`center`) מגיע רק כשהוא נפתח. פרטי: `lockedUntil`, `found`. קודים: `TOO_LATE`, `LOCKED`, `TOO_SOON`, `ALREADY`.
+- **סמל כפול** (`lib/protocol/double.ts`): `{type:'tap', round, symbol, t}` (`t` = זמן הלחיצה בשעון המארח, או `null`), ומ-`HOST_ID` `{type:'deck', deck:'full'|'short'}`. הקלף שבאמצע (`center`) מגיע רק כשהוא נפתח. פרטי: `lockedUntil`, `found`. קודים: `TOO_LATE`, `LOCKED`, `TOO_SOON`, `ALREADY`.
 - **עיירה** (`lib/protocol/town.ts`): `{type:'seen'}`, `{type:'pick', night, target}`, `{type:'answer', night, target, yes}`, `{type:'vote', target}`, אותן הודעות לכל התפקידים. מ-`HOST_ID`: `{type:'deal', count}`, `{type:'more'}`, `{type:'vote'}`. התפקיד והבחירות רק ב-`PrivateTownState`; `result` עם התפקידים רק ב-`over`.
 
 ## 8.13 שלב 20: ערב שלם

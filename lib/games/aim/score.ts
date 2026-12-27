@@ -22,7 +22,7 @@ export const guessScore = (distance: number, bands: ReadonlyArray<Band>): number
 
 export const isHit = (points: number): boolean => points >= AIM_HIT_POINTS;
 
-/** אורך גל: the average of what the guessers got, times 1.5: the more exact, the better. */
+/** על הסקאלה: the average of what the guessers got, times 1.5: the more exact, the better. */
 export const clueScore = (points: readonly number[]): number =>
   points.length
     ? Math.round((WAVE_CLUE_FACTOR * points.reduce((a, b) => a + b, 0)) / points.length)

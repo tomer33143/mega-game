@@ -12,7 +12,7 @@ import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
 import styles from './DoublePhone.module.css';
 
 /**
- * Stage 19, דאבל on the phone: my card, as big as the screen allows. The touch is timed here
+ * Stage 19, סמל כפול on the phone: my card, as big as the screen allows. The touch is timed here
  * on the TV's clock. The phone knows at once whether the symbol was right (both cards are
  * public), so a mistake locks in the same moment; the TV has the last word.
  */
@@ -102,7 +102,7 @@ export function DoublePhone({
     return (
       <div className={styles.note}>
         <h2>
-          <GameIcon id="double" size="1.5em" /> דאבל
+          <GameIcon id="double" size="1.5em" /> סמל כפול
         </h2>
         <p>בוחרים חפיסה בטלוויזיה...</p>
         <p>

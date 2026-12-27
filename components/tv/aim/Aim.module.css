@@ -191,76 +191,93 @@
   text-align: center;
 }
 
-/* --- the colour board --- */
+/* --- the colour board: a honeycomb --- */
 .board {
   --axis: clamp(24px, 2.2vw, 46px);
   position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template: 3.2vh minmax(0, 1fr) 3.2vh / var(--axis) minmax(0, 1fr) var(--axis);
-  padding: 0.4vh 0.2vw;
-  border-radius: 18px;
+  grid-template: minmax(0, 1fr) / var(--axis) minmax(0, 1fr) var(--axis);
+  padding: 0.8vh 0.2vw;
+  border-radius: 28px;
   background: #0a0d18;
   box-shadow: var(--edge), var(--lift-sm);
 }
-.axis {
-  display: grid;
-  color: #fff;
+.letters,
+.cells {
+  position: relative;
 }
-.axis b {
-  display: grid;
-  place-items: center;
+.letters b,
+.cells small {
+  position: absolute;
+  transform: translate(-50%, -50%);
   font-weight: 900;
   line-height: 1;
 }
-.axis[data-side='numbers'] {
-  grid-template-columns: repeat(30, minmax(0, 1fr));
-  font-size: clamp(0.8rem, 1.15vw, 1.6rem);
+.letters b {
+  left: 50%;
+  color: #fff;
+  font-size: clamp(1rem, 1.7vw, 2.4rem);
 }
-.axis[data-side='letters'] {
-  grid-template-rows: repeat(16, minmax(0, 1fr));
-  font-size: clamp(1rem, 1.6vw, 2.2rem);
-}
-.cells {
-  display: grid;
-  grid-template: repeat(16, minmax(0, 1fr)) / repeat(30, minmax(0, 1fr));
-  gap: 2px;
-}
-.over {
-  position: absolute;
-  inset: calc(3.2vh + 0.4vh) calc(var(--axis) + 0.2vw);
-}
+.cells svg,
 .rings {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
 }
-.rings i {
+.cells polygon {
+  stroke: #0a0d18;
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.cells small {
+  font-size: clamp(0.7rem, 1.05vw, 1.5rem);
+  opacity: 0.6;
+}
+.over {
   position: absolute;
-  border: 3px solid rgba(255, 255, 255, 0.5);
-  border-radius: 8px;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55);
-  animation: ring 0.45s ease-out backwards;
+  inset: 0.8vh calc(var(--axis) + 0.2vw);
 }
-.rings i[data-reach='1'] {
-  border-color: rgba(255, 255, 255, 0.95);
+.rings {
+  overflow: visible;
+}
+.rings path {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.75);
+  stroke-width: 4px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.rings path[data-edge] {
+  stroke: rgba(0, 0, 0, 0.75);
+  stroke-width: 9px;
+}
+.rings g {
+  animation: ring 0.4s ease-out backwards;
+}
+.rings g[data-reach='1'] {
+  animation-delay: 0.15s;
+}
+.rings g[data-reach='2'] {
+  animation-delay: 0.3s;
+}
+.rings g[data-reach='3'] {
+  animation-delay: 0.45s;
+}
+.rings g[data-reach='0'] path {
+  stroke: #fff;
+  stroke-width: 8px;
+}
+.rings g[data-reach='0'] path[data-edge] {
+  stroke: #000;
+  stroke-width: 14px;
 }
 @keyframes ring {
   from {
-    transform: scale(0.3);
     opacity: 0;
   }
-}
-.targetCell {
-  position: absolute;
-  z-index: 2;
-  border: 5px solid #fff;
-  border-radius: 6px;
-  box-shadow:
-    0 0 0 3px #000,
-    0 0 34px 8px rgba(255, 255, 255, 0.9);
-  animation: ring 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
 }
 .mark {
   --size: clamp(26px, 2.7vw, 58px);

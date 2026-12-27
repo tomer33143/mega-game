@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
+import React from 'react';
 import { PublicPlayer } from '@/lib/protocol';
 import styles from './PlayerTile.module.css';
 import { Avatar } from '@/components/avatar';
@@ -15,31 +14,8 @@ interface PlayerTileProps {
 }
 
 export function PlayerTile({ player, nickname, onOpen }: PlayerTileProps) {
-  const tileRef = useRef<HTMLDivElement | null>(null);
-
-  // M2.2: GSAP entrance animation (pop + glow) on mount
-  useEffect(() => {
-    const el = tileRef.current;
-    if (!el) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        el,
-        { scale: 0.65, opacity: 0, y: 18 },
-        {
-          scale: 1,
-          opacity: 1,
-          y: 0,
-          duration: 0.48,
-          ease: 'back.out(1.7)',
-        },
-      );
-    }, el);
-    return () => ctx.revert();
-  }, []);
-
   return (
     <div
-      ref={tileRef}
       className={`${styles.tile} ${player.connected ? styles.tileConnected : styles.tileDisconnected}`}
       style={{
         ['--c' as string]: player.color,

@@ -16,7 +16,7 @@ export type MusicFlavor =
   | 'sport'
   | 'neon'
   | 'home'
-  | 'jungle'
+  | 'playroom'
   | 'tavern'
   | 'noir'
   | 'city'
@@ -243,29 +243,29 @@ export const TRACKS: Record<MusicFlavor, Track> = {
     ],
     leadVoice: 'oud',
   },
-  // "חטוף!": log drums and a cry from the trees.
-  jungle: {
-    tempo: 134,
-    swing: 0.06,
+  // "חטוף!": tiptoes and a pounce, plucked strings and a toy flute.
+  playroom: {
+    tempo: 126,
+    swing: 0.18,
     bars: [
-      { chord: [57, 60, 64, 67], bass: 33 },
-      { chord: [57, 60, 62, 67], bass: 33 },
-      { chord: [55, 60, 62, 65], bass: 31 },
-      { chord: [52, 55, 59, 62], bass: 28 },
+      { chord: [60, 64, 67, 72], bass: 36 },
+      { chord: [62, 65, 69, 74], bass: 38 },
+      { chord: [57, 60, 64, 69], bass: 33 },
+      { chord: [55, 59, 62, 67], bass: 43 },
     ],
-    keys: 'marimba',
-    comp: 'x..x..x.x..x..x.',
-    bass: '0 . . 0 . . 7 . 0 . . 10 . . 7 .',
-    bassVoice: 'round',
-    kick: 'x..x..x.x..x..x.',
-    snare: '..o.x.oo..o.x.xo',
-    hat: 'xoxoxoxoxoxoxoxo',
-    arp: '0..2..1.3..2..1.',
+    keys: 'pluck',
+    comp: 'x...x...x..x..x.',
+    bass: '0 . . . 7 . . . 0 . . 4 7 . 5 .',
+    bassVoice: 'up',
+    kick: 'x...o...x...o...',
+    snare: '....x..o....x.oo',
+    hat: 'x.x.x.x.x.x.x.xo',
+    arp: '0...1...2.3...1.',
     lead: [
-      '81 . . . 79 . 76 . . . . . . . . .',
-      '. . . . . . . . 76 . 79 . 81 . . .',
-      '79 . . . 77 . 74 . . . . . . . . .',
-      '. . . . . . . . 71 . 74 . 76 . . .',
+      '76 . 79 . . . 76 . 72 . . . . . . .',
+      '. . 77 . 81 . . . 77 . 74 . . . . .',
+      '76 . 72 . . . 69 . 72 . 76 . . . . .',
+      '. . 74 . 71 . 74 . 79 . . . 83 . . .',
     ],
     leadVoice: 'flute',
   },

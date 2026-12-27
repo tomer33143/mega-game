@@ -13,7 +13,7 @@ import styles from './Aim.module.css';
 type Kind = 'wavelength' | 'colour_cue';
 
 /**
- * Stage 15, אורך גל and רמז הצבע on the phone. My turn: the hidden place and a field for the
+ * Stage 15, על הסקאלה and רמז הצבע on the phone. My turn: the hidden place and a field for the
  * clue. Else: aim and lock. In רמז הצבע the board is only on the TV; here there are only letters
  * and numbers, so every phone shows the same colours (none).
  */

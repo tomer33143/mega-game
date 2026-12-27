@@ -1,0 +1,27 @@
+.main {
+  max-width: 620px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 40px 20px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.main h1 {
+  margin-bottom: 20px;
+  color: var(--text-primary);
+  font-size: 1.3rem;
+}
+.main dl div {
+  margin-bottom: 14px;
+}
+.main dt {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.main dd {
+  margin: 0;
+}
+.main a {
+  text-decoration: underline;
+}

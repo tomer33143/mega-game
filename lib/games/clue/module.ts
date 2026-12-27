@@ -169,7 +169,7 @@ export function teamsProblem(s: ClueState): string | null {
   if (red === 0 && blue === 0) return 'עוד אף אחד לא בחר קבוצה';
   if (red === 0 || blue === 0) return 'כולם באותה קבוצה, צריך להתחלק לשתיים';
   for (const t of ['red', 'blue'] as Team[]) {
-    const name = t === 'red' ? 'אדומה' : 'כחולה';
+    const name = t === 'red' ? 'כתומה' : 'סגולה';
     if (s.captains[t] === null) return `לקבוצה ה${name} אין מפקד/ת`;
     if (agentsOf(s, t).length < 1) return `לקבוצה ה${name} צריך עוד סוכן/ת`;
   }

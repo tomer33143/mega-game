@@ -127,6 +127,12 @@
   text-align: center;
 }
 
+.credits {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  opacity: 0.55;
+}
+
 @media (max-width: 680px) {
   .grid {
     grid-template-columns: 1fr;

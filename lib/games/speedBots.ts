@@ -98,7 +98,7 @@ export const grabBot: BotModule<PublicGrabState, PrivateGrabState> = {
       return {
         action: { type: 'grab' },
         delayMs: react(grabReactionMs(ctx)),
-        why: duel ? 'דו-קרב' : 'חצים פנימה',
+        why: duel ? 'דו-קרב' : 'קלף חטוף!',
       };
     }
     // A false grab: same color, different symbol (what makes a person jump too).

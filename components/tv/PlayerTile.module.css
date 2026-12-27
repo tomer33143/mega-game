@@ -24,6 +24,25 @@
     transform var(--transition-fast);
   min-height: 92px;
   overflow: hidden;
+  /* A new player drops in, squashes a little and settles. */
+  animation: tileIn 0.6s ease-out backwards;
+}
+
+@keyframes tileIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-46px) scale(0.7) rotate(-3deg);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(6px) scale(1.07, 0.93);
+  }
+  70% {
+    transform: translateY(-3px) scale(0.98, 1.03);
+  }
+  100% {
+    transform: none;
+  }
 }
 
 .shine {

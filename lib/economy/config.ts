@@ -479,7 +479,7 @@ export const BOT_TRIPLES_MISS = { easy: 0.3, normal: 0.12, shark: 0.04 } as cons
 export const BOT_TRIPLES_WRONG = { easy: 0.12, normal: 0.05, shark: 0.02 } as const;
 /**
  * חטוף!: reaction range from the moment a card is visible, ms, per level. Stage 11:
- * slower (they took the totem within a fraction of a second, before anyone saw the match).
+ * slower (they took the statue within a fraction of a second, before anyone saw the match).
  */
 export const BOT_GRAB_REACTION_MS = {
   easy: [850, 1250],
@@ -768,7 +768,7 @@ export const QUESTIONS_ANSWER_MAX_CHARS = 40;
 export const QUESTIONS_REVEAL_STEPS_SECONDS = [3, 5.5] as const;
 export const QUESTIONS_REVEAL_SECONDS = 10.5;
 
-// --- Stage 15: the aim games (אורך גל, רמז הצבע): one clue, everyone guesses -------------
+// --- Stage 15: the aim games (על הסקאלה, רמז הצבע): one clue, everyone guesses -------------
 /** Rounds (everyone gives one clue in each): 12 turns in all, at least one round. */
 export const AIM_TOTAL_TURNS = 12;
 export const AIM_MAX_ROUNDS = 3;
@@ -792,7 +792,7 @@ export const AIM_OVER_SECONDS = 12;
 export const AIM_HIT_POINTS = 7;
 /** רמז הצבע: the clue giver's points when everyone understood. */
 export const AIM_CLUE_POINTS = 15;
-/** אורך גל, the distance on a scale of 0–100 → points. */
+/** על הסקאלה, the distance on a scale of 0–100 → points. */
 export const WAVE_BANDS = [
   { within: 4, points: 10 },
   { within: 10, points: 7 },
@@ -802,9 +802,9 @@ export const WAVE_BANDS = [
 /** The target never sits right at an end. */
 export const WAVE_TARGET_MIN = 8;
 export const WAVE_TARGET_MAX = 92;
-/** אורך גל: the clue giver gets the guessers' average times this (15 when all are spot on). */
+/** על הסקאלה: the clue giver gets the guessers' average times this (15 when all are spot on). */
 export const WAVE_CLUE_FACTOR = 1.5;
-/** רמז הצבע, squares away (the larger of columns and rows) → points. */
+/** רמז הצבע, tiles away on the honeycomb → points. */
 export const COLOUR_BANDS = [
   { within: 0, points: 10 },
   { within: 1, points: 7 },
@@ -1069,7 +1069,7 @@ export const SKETCH_MAX_POINTS = 12_000;
 /** How often each level comes up. */
 export const SKETCH_LEVELS = { 1: 0.45, 2: 0.37, 3: 0.18 } as const;
 
-// --- Stage 19: דאבל (docs/board-games.md) --------------------------------------------------
+// --- Stage 19: סמל כפול (docs/board-games.md) --------------------------------------------------
 /** The decks: cards of the plane of this order (7: 57 cards of 8 symbols, 5: 31 of 6). */
 export const DOUBLE_DECKS = {
   full: { order: 7, minutes: 5 },

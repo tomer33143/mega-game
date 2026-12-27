@@ -22,7 +22,7 @@ const SONGS: Array<[MusicFlavor, string]> = [
   ['sport', '🏅 ספורט'],
   ['neon', '💡 מתמטיקה ורמז'],
   ['tavern', '🍺 קלפים ושקרן'],
-  ['jungle', '🌴 חטוף!'],
+  ['playroom', '🐱 חטוף!'],
   ['noir', '🕵️ אימפוסטר'],
   ['arcade', '🐍 נחשים'],
   ['rooftop', '🔫 קרב על הגג'],

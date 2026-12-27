@@ -25,7 +25,7 @@ const ranked = (view: PublicAimState) =>
   [...view.playerIds].sort((a, b) => view.scores[b] - view.scores[a]);
 
 /**
- * Stage 15, אורך גל and רמז הצבע on the TV. A band on top (who, the clue, the clock), the board
+ * Stage 15, על הסקאלה and רמז הצבע on the TV. A band on top (who, the clue, the clock), the board
  * under it, always in the same place, and a narrow table at the side. While people guess it
  * shows who locked and never where.
  */
@@ -162,7 +162,7 @@ export function AimStage({
         points: reveal.points ? reveal.points[id] : null,
       }))
     : [];
-  // אורך גל has room over the scale: the clue is the biggest thing there until the reveal.
+  // על הסקאלה has room over the scale: the clue is the biggest thing there until the reveal.
   const bigClue = kind === 'wavelength' && (stage === 'clue' || stage === 'guess');
   return (
     <div className={styles.stage}>

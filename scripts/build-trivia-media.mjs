@@ -48,7 +48,8 @@ for (const code of flagCodes) {
 }
 fs.writeFileSync(
   path.join(out, 'flags', 'LICENSE.txt'),
-  'Flags from flag-icons (https://github.com/lipis/flag-icons), MIT License, Copyright (c) 2013 Panayiotis Lipiridis.\n',
+  'Flags from flag-icons (https://github.com/lipis/flag-icons)\n\n' +
+    fs.readFileSync(path.join(flagDir, '..', '..', 'LICENSE'), 'utf8'),
 );
 
 // --- geometry helpers ----------------------------------------------------------------------

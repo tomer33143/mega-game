@@ -13,12 +13,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:screens": "vitest run --config vitest.e2e.config.ts",
+    "licenses": "node scripts/build-licenses.mjs",
     "trivia:media": "node scripts/build-trivia-media.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.45.4",
     "framer-motion": "^10.18.0",
-    "gsap": "^3.12.5",
     "howler": "^2.2.4",
     "next": "13.5.6",
     "pixi.js": "^7.4.2",

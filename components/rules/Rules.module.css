@@ -504,6 +504,20 @@
   width: 100%;
   height: 100%;
 }
+.grabRow {
+  display: flex;
+  gap: 12px;
+}
+.grabRow > span {
+  display: block;
+  width: 6.4rem;
+  height: 6.4rem;
+  animation: cardIn 0.6s ease-out both;
+}
+.grabRow > span > * {
+  width: 100%;
+  height: 100%;
+}
 .cardsRow[data-bad] > span:last-of-type {
   animation: shakeIt 0.6s ease-in-out 0.8s 3;
 }
@@ -1099,24 +1113,24 @@
   animation: bobble 2s ease-in-out infinite;
 }
 .patch {
-  display: grid;
-  grid-template-columns: repeat(7, 1.55rem);
-  gap: 2px;
+  height: 9rem;
 }
-.patch i {
-  display: grid;
-  place-items: center;
-  height: 1.35rem;
-  border-radius: 3px;
-  color: #fff;
-  font-style: normal;
-  font-size: 0.85rem;
+.patch polygon {
+  stroke: #0d1024;
+  stroke-width: 0.06;
+}
+.patch polygon[data-target] {
+  stroke: #fff;
+  stroke-width: 0.14;
+}
+.patch text {
+  fill: #fff;
+  stroke: #000;
+  stroke-width: 0.1;
+  paint-order: stroke;
+  font-size: 0.46px;
   font-weight: 900;
-  text-shadow: 0 1px 3px #000;
-}
-.patch i:nth-child(18) {
-  outline: 3px solid #fff;
-  z-index: 1;
+  text-anchor: middle;
 }
 
 /* Stage 16: brawl. */
@@ -1417,7 +1431,7 @@
     transform: translateX(34px);
   }
 }
-/* Stage 19, דאבל: two cards side by side. */
+/* Stage 19, סמל כפול: two cards side by side. */
 .pairRow {
   --d: clamp(76px, 7.4vw, 150px);
   display: flex;

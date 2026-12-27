@@ -14,11 +14,11 @@ export const CATEGORY_WORLD: Record<CategoryId, WorldId> = {
 
 /** Games that play somewhere else than their category. */
 const GAME_WORLD: Partial<Record<GameId, WorldId>> = {
-  grab: 'jungle',
+  grab: 'playroom',
   clue: 'noir',
   triples: 'arcade',
   cheat: 'tavern',
-  // Bright and quiet behind the scale; dark behind 480 colours.
+  // Bright and quiet behind the scale; dark behind the colours.
   wavelength: 'studio',
   colour_cue: 'city',
   sketch: 'studio',
