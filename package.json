@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:screens": "vitest run --config vitest.e2e.config.ts",
+    "logo": "node scripts/build-logo.mjs",
     "licenses": "node scripts/build-licenses.mjs",
     "trivia:media": "node scripts/build-trivia-media.mjs"
   },

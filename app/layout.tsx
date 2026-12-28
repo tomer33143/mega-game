@@ -27,8 +27,20 @@ export const metadata: Metadata = {
   // Content may use the full screen on notched phones; safe-area padding keeps it clear.
   viewport: { width: 'device-width', initialScale: 1, viewportFit: 'cover' },
   icons: {
-    icon: '/icon-192.svg',
-    apple: '/icon-192.svg',
+    icon: [
+      { url: '/icon.svg', type: 'image/svg+xml' },
+      { url: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' },
+    ],
+    apple: '/brand/apple-touch-icon.png',
+  },
+  // The picture shown next to a link that someone sends.
+  metadataBase: new URL('https://mega-game-black.vercel.app'),
+  openGraph: {
+    title: 'מגה גיים',
+    description: 'משחקי מסיבה לטלוויזיה, והטלפונים של כולם הם השלטים',
+    locale: 'he_IL',
+    type: 'website',
+    images: [{ url: '/brand/share.jpg', width: 1200, height: 630, alt: 'מגה גיים' }],
   },
 };
 

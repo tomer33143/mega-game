@@ -9,6 +9,7 @@ import { motion } from 'framer-motion';
 import { Avatar } from '@/components/avatar';
 import { useWorldPicture } from '@/components/world/WorldBackdrop';
 import { worldOfEvening } from '@/components/world/worlds';
+import { Logo3D, LogoMark } from '@/components/brand/Logo';
 import { Button, Card, FitBox, Input } from '@/components/ui';
 import {
   characterToAvatar,
@@ -976,6 +977,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>
+          <LogoMark />
           <span className={styles.brandMega}>מגה</span>
           <span className={styles.brandGame}>גיים</span>
         </Link>
@@ -1029,9 +1031,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         {step === 'code' && (
           <form onSubmit={handleCodeSubmit} className={styles.screen} data-screen="code">
             <div className={styles.hero}>
-              <div className={styles.heroIcon} aria-hidden>
-                📺
-              </div>
+              <Logo3D className={styles.heroLogo} />
               <h1 className={styles.heroTitle}>
                 מצטרפים <span className={styles.shine}>לחגיגה</span>
               </h1>

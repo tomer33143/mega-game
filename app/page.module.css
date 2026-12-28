@@ -5,7 +5,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px 20px;
-  gap: 32px;
+  gap: 24px;
   position: relative;
 }
 
@@ -18,31 +18,8 @@
   gap: 14px;
 }
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 16px;
-  border-radius: var(--radius-pill);
-  border: 1px solid rgba(0, 240, 255, 0.35);
-  background: rgba(0, 240, 255, 0.08);
-  color: var(--neon-cyan);
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.title {
-  font-size: clamp(2.8rem, 7vw, 4.75rem);
-  font-weight: 900;
-  line-height: 1.05;
-  background: linear-gradient(120deg, #ffffff 10%, var(--neon-cyan) 52%, var(--neon-pink) 92%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  /* Room for italic / wide last letters: the gradient only paints inside the box (stage 5.5). */
-  padding-inline: 0.12em;
-  color: transparent;
-  text-shadow: 0 0 40px rgba(0, 240, 255, 0.25);
+.logo {
+  height: clamp(210px, 38vh, 380px);
 }
 
 .subtitle {
@@ -134,12 +111,29 @@
 }
 
 @media (max-width: 680px) {
+  .main {
+    gap: 16px;
+  }
+
+  .logo {
+    height: 160px;
+  }
+
+  .icon {
+    font-size: 2.2rem;
+  }
+
   .grid {
     grid-template-columns: 1fr;
     max-width: 420px;
   }
 
+  .grid {
+    gap: 14px;
+  }
+
   .choiceCard {
-    padding: 22px;
+    gap: 12px;
+    padding: 16px 20px;
   }
 }

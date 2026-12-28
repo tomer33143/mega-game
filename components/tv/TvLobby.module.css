@@ -22,38 +22,27 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  animation: splashOut 0.35s ease-in 1.15s forwards;
+  animation: splashOut 0.35s ease-in 1.65s forwards;
 }
 
-/* The two words fly in from the sides, meet and bounce. */
-.splashLogo span {
-  display: inline-block;
-  padding-inline: 0.12em;
-  background: linear-gradient(120deg, #ffffff 12%, var(--neon-cyan) 50%, var(--neon-pink) 88%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  animation: splashWord 0.7s backwards;
-}
-.splashLogo span:first-child {
-  --from: 60vw;
-}
-.splashLogo span:last-child {
-  --from: -60vw;
-  animation-delay: 0.08s;
+/* The whole logo drops in and bounces once. */
+.splashLogo {
+  height: min(62vh, 72vw);
+  animation: splashDrop 0.7s backwards;
 }
 
-@keyframes splashWord {
+@keyframes splashDrop {
   0% {
     opacity: 0;
-    transform: translateX(var(--from)) scale(0.8);
+    transform: translateY(-30vh) scale(0.7) rotate(-6deg);
     animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
   }
   55% {
     opacity: 1;
-    transform: translateX(calc(var(--from) * -0.02)) scale(1.14, 0.92);
+    transform: scale(1.08, 0.94);
   }
   78% {
-    transform: translateX(0) scale(0.97, 1.04);
+    transform: scale(0.98, 1.03);
   }
   100% {
     transform: none;
@@ -64,15 +53,6 @@
   to {
     opacity: 0;
   }
-}
-
-.splashLogo {
-  font-family: var(--font-display);
-  font-size: clamp(3.4rem, 9vw, 6.5rem);
-  font-weight: 900;
-  color: transparent;
-  filter: drop-shadow(0 3px 0 #3a1a8a) drop-shadow(0 6px 0 #2a1068)
-    drop-shadow(0 18px 24px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 32px rgba(0, 240, 255, 0.45));
 }
 
 .splashSub {
@@ -96,6 +76,7 @@
 
 .brandTitle {
   display: flex;
+  align-items: center;
   gap: 0.4rem;
   font-family: var(--font-display);
   font-size: 2.1rem;

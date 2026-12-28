@@ -88,6 +88,7 @@
 
 .brand {
   display: flex;
+  align-items: center;
   gap: 6px;
   font-family: var(--font-display);
   font-size: 1.3rem;
@@ -160,11 +161,9 @@
   gap: 8px;
 }
 
-.heroIcon {
-  font-size: 3.4rem;
-  line-height: 1;
-  filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.55));
-  animation: bob 2.8s ease-in-out infinite;
+.heroLogo {
+  height: min(230px, 30vh);
+  margin-inline: auto;
 }
 
 .heroTitle {
@@ -523,6 +522,10 @@
   .screen[data-screen='lobby'] > * {
     flex: 1;
     min-width: 0;
+  }
+
+  .heroLogo {
+    height: 170px;
   }
 
   .heroTitle {

@@ -1,6 +1,7 @@
 'use client';
 
 import { debugLog } from '@/lib/debug/log';
+import { Logo3D, LogoMark } from '@/components/brand/Logo';
 import { DebugLog } from '@/components/ui/DebugLog';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -86,7 +87,7 @@ import { cryptoRandom } from '@/lib/random';
 import { Avatar } from '@/components/avatar';
 
 /** The whole opening: the two words land, then it fades (TvLobby.module.css). */
-const SPLASH_MS = 1500;
+const SPLASH_MS = 2000;
 
 export function TvLobby() {
   const [room, setRoom] = useState<HostRoomState | null>(null);
@@ -936,9 +937,7 @@ export function TvLobby() {
           onClick={() => setShowSplash(false)}
           role="presentation"
         >
-          <div className={styles.splashLogo}>
-            <span>מגה</span> <span>גיים</span>
-          </div>
+          <Logo3D className={styles.splashLogo} />
           <p className={styles.splashSub}>מכין את הבמה...</p>
         </div>
       )}
@@ -947,6 +946,7 @@ export function TvLobby() {
         <header className={styles.topBar}>
           <div className={styles.brandGroup}>
             <Link href="/" className={styles.brandTitle}>
+              <LogoMark />
               <span className={styles.brandMega}>מגה</span>
               <span className={styles.brandGame}>גיים</span>
             </Link>

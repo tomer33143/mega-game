@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Logo3D } from '@/components/brand/Logo';
 import { Button } from '@/components/ui';
 import styles from './page.module.css';
 
@@ -6,8 +7,9 @@ export default function HomePage() {
   return (
     <main className={styles.main}>
       <section className={styles.hero}>
-        <span className={styles.badge}>קונסולת מסיבה • גרסת לובי v1</span>
-        <h1 className={styles.title}>מגה גיים</h1>
+        <h1>
+          <Logo3D className={styles.logo} />
+        </h1>
         <p className={styles.subtitle}>
           הטלוויזיה היא הבמה המרכזית, והטלפונים של כולם הם השלטים. בחרו איך תרצו להתחבר:
         </p>

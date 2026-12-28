@@ -1,0 +1,15 @@
+/* As tall as the name beside it, and a bit more. */
+.mark {
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+  margin-block: -0.25em;
+}
+
+.full {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.45));
+}
