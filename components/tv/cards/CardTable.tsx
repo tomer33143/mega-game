@@ -32,6 +32,8 @@ const FELT_RY = 30;
  * (stage 10, `placeOutside`), so it never covers the cards on the felt.
  */
 export function seatPos(i: number, n: number): { x: number; y: number } {
+  // Somebody who was just taken out of this game has no seat: the middle of the table.
+  if (i < 0) return { x: 50, y: 50 };
   const a = Math.PI / 2 + (i / Math.max(1, n)) * Math.PI * 2;
   return { x: 50 + FELT_RX * Math.cos(a), y: 50 + FELT_RY * Math.sin(a) };
 }

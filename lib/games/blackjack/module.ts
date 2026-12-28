@@ -28,6 +28,7 @@ import {
   withEffects,
 } from '../house';
 import { GameModule, GameTickContext, HouseEffect } from '../types';
+import { drop, without } from '@/lib/games/leave';
 import {
   Card,
   dealerHits,
@@ -482,6 +483,30 @@ export const blackjackModule: GameModule<
       if ((cur.effects?.length ?? 0) > 0) break; // let the evening move the chips first
     }
     return cur;
+  },
+  /** Taken out by the host: the cards go, and what they put on this hand goes back. */
+  leave: (s, id, { now }) => {
+    if (s.finished || !s.playerIds.includes(id)) return s;
+    const playerIds = drop(s.playerIds, id);
+    const staked =
+      s.stage === 'settle'
+        ? 0
+        : (s.seats[id]?.hands.reduce((sum, h) => sum + h.bet, 0) ?? s.bets[id] ?? 0);
+    let next: BlackjackState = {
+      ...s,
+      playerIds,
+      limits: without(s.limits, id),
+      bets: without(s.bets, id),
+      skipped: drop(s.skipped, id),
+      seats: without(s.seats, id),
+      results: without(s.results, id),
+      finished: playerIds.length === 0,
+    };
+    if (!next.finished && s.stage === 'playing' && Object.values(next.seats).every(seatDone))
+      next = revealDealer(next, now);
+    return staked > 0
+      ? withEffects(next, settleEffect(roundId(s), id, staked, { hand: s.hand, left: true }))
+      : next;
   },
   isDone: (s) => s.finished && (s.effects?.length ?? 0) === 0,
   outcome: (s) => {

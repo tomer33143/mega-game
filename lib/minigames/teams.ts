@@ -18,6 +18,10 @@ export const teamOf = (world: TeamWorld, side: SoccerSide) =>
     .sort((a, b) => a.seat - b.seat)
     .map((f) => f.id);
 
+/** Someone on both sides: a game in play can go on. */
+export const bothSides = (world: TeamWorld): boolean =>
+  teamOf(world, 'red').length > 0 && teamOf(world, 'blue').length > 0;
+
 /** null when the teams may start: neither empty, at most one apart. */
 export function soccerTeamsProblem(world: TeamWorld): string | null {
   const r = teamOf(world, 'red').length;

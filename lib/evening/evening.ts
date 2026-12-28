@@ -2059,12 +2059,57 @@ export function finishEvening(state: EveningState, now: number): EveningState {
 const cutShort = (state: EveningState): EveningState =>
   state.cut ? state : { ...state, cut: true };
 
-/** Stage 20, "להוציא מהמשחק הזה": they sit out until the next game. A locked bet stays. */
-export function benchPlayer(state: EveningState, playerId: string): EveningState {
-  if (state.phase !== 'playing' && state.phase !== 'buyin') throw new EveningError('WRONG_PHASE');
-  if (!state.playerIds.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
-  if (state.benched?.includes(playerId)) return state;
-  return { ...state, benched: [...(state.benched ?? []), playerId] };
+/**
+ * "להוציא מהמשחק הזה": from now until the next game this game goes on without them. No
+ * turn, no seat, no waiting (`GameModule.leave`). An open bet against the house goes back,
+ * a poker stack is cashed out at the end, and in a duel the other one wins.
+ */
+export function benchPlayer(
+  prev: EveningState,
+  playerId: string,
+  now: number,
+  rng: Rng,
+  isConnected: (playerId: string) => boolean = () => true,
+): EveningState {
+  if (prev.phase !== 'playing' && prev.phase !== 'buyin') throw new EveningError('WRONG_PHASE');
+  if (prev.paused) throw new EveningError('PAUSED');
+  if (!prev.playerIds.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
+  if (prev.benched?.includes(playerId)) return prev;
+  if (isDuelGame(prev)) {
+    const other = prev.gamePlayers?.find((id) => id !== playerId);
+    if (!other || !prev.gamePlayers!.includes(playerId)) throw new EveningError('UNKNOWN_PLAYER');
+    return duelGameOver(prev, { kind: 'prize', scores: { [other]: 1, [playerId]: 0 } }, now);
+  }
+  const state: EveningState = {
+    ...prev,
+    benched: [...(prev.benched ?? []), playerId],
+    gamePlayers: prev.gamePlayers && prev.gamePlayers.filter((id) => id !== playerId),
+  };
+  const awake = awakeIn(state, isConnected);
+  if (state.phase === 'buyin') {
+    const table = state.table!;
+    if (!table.seated.includes(playerId)) return state;
+    const { [playerId]: _draft, ...drafts } = table.drafts;
+    const { [playerId]: _locked, ...confirmed } = table.confirmed;
+    const seated = table.seated.filter((id) => id !== playerId);
+    const spectators = [...table.spectators, playerId];
+    const next = { ...state, table: { ...table, seated, spectators, drafts, confirmed } };
+    if (seated.length < (getGameModule(table.gameId)?.minPlayers ?? 2))
+      return cancelGame(next, now);
+    const everyone = seated.every((id) => !awake(id) || id in confirmed);
+    return everyone ? closeBuyIn(next, now, rng, awake) : next;
+  }
+  const mod = state.game ? getGameModule(state.game.kind) : null;
+  if (!state.game || !mod?.leave) return state;
+  const game = mod.leave(state.game, playerId, {
+    now,
+    rng,
+    isConnected: awake,
+    ...houseStakes(state),
+  });
+  if (game === state.game) return state;
+  // Too few left: how long it took says nothing about this game.
+  return withGame(mod.isDone(game) ? cutShort(state) : state, game, now);
 }
 
 /**

@@ -9,6 +9,7 @@ import {
 } from '@/lib/economy/config';
 import { Rng, shuffle } from '@/lib/random';
 import type { GrabKind, GrabPet, PrivateGrabState, PublicGrabState } from '@/lib/protocol/grab';
+import { drop, without } from '../leave';
 import { GameModule, Stoppable } from '../types';
 
 /**
@@ -398,6 +399,33 @@ export function grabAction(
   throw new GrabError('UNKNOWN_ACTION');
 }
 
+/** Taken out by the host: their cards leave the table with them. */
+export function grabLeave(s: GrabState, id: string, now: number): GrabState {
+  if (s.done || s.stage === 'over' || !s.playerIds.includes(id)) return s;
+  const n = s.playerIds.length;
+  const next = s.playerIds[(s.playerIds.indexOf(id) + 1) % n];
+  const st: GrabState = {
+    ...s,
+    playerIds: drop(s.playerIds, id),
+    hands: without(s.hands, id),
+    piles: without(s.piles, id),
+    grabs: without(s.grabs, id),
+    wrongGrabs: without(s.wrongGrabs, id),
+    asleep: drop(s.asleep ?? [], id),
+    nextTurn: s.nextTurn === id ? next : s.nextTurn,
+    turn: s.turn === id ? next : s.turn,
+    grab: s.grab && {
+      ...s.grab,
+      matched: drop(s.grab.matched, id),
+      collected: without(s.grab.collected, id),
+    },
+  };
+  if (st.playerIds.length < 2) return toOver(st, now);
+  if (s.turn !== id || s.stage !== 'play') return st;
+  if (s.freeUntil !== null || s.outAt !== null) return st;
+  return passTurn(st, next, now);
+}
+
 /** Refreshes who is asleep; a waiting turn starts again when enough players are back. */
 function refreshAsleep(s: GrabState, isConnected: (id: string) => boolean, now: number): GrabState {
   const asleep = s.playerIds.filter((id) => !isConnected(id));
@@ -539,5 +567,6 @@ export const grabModule: GameModule<GrabState, PublicGrabState, PrivateGrabState
     s.playerIds.includes(playerId)
       ? { hand: s.hands[playerId].length, myTurn: s.stage === 'play' && s.turn === playerId }
       : null,
+  leave: (s, id, ctx) => grabLeave(s, id, ctx.now),
   requestStop: grabRequestStop,
 };

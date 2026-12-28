@@ -252,6 +252,33 @@ function takeOut(w: PongWorld, ids: string[], at: number) {
   go(w, 'morph', at, PONG_MORPH_SECONDS);
 }
 
+/** Taken out by the host: the arena closes up, and the places behind them move up. */
+export function leavePong(world: PongWorld, id: string, at: number, playing: boolean): PongWorld {
+  if (!playing)
+    return newPongWorld(
+      Object.keys(world.players).filter((x) => x !== id),
+      at,
+      world.rs,
+    );
+  const w = clone(world);
+  const ring = w.layout.ring;
+  const place = placeOf(w, id);
+  if (ring.includes(id)) {
+    if (ring.length > 2) takeOut(w, [id], at);
+    else {
+      // The last one standing.
+      w.layout = { ...w.layout, ring: ring.filter((x) => x !== id) };
+      w.before = null;
+      for (const left of w.layout.ring) w.players[left].place = 1;
+      go(w, 'done', at, 0);
+    }
+  }
+  delete w.players[id];
+  for (const p of Object.values(w.players))
+    if (p.place !== null && p.place > 1 && p.place >= place) p.place -= 1;
+  return w;
+}
+
 /** The time is up: hearts decide among whoever is left. */
 function finish(w: PongWorld, at: number) {
   for (const id of w.layout.ring)

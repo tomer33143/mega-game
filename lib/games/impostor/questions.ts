@@ -31,12 +31,14 @@ import {
   castVote,
   countVote,
   detectiveStats,
+  leaveVote,
   openVote,
   Vote,
   voteClosed,
   voteProblem,
   VoteRecord,
 } from '../roles/vote';
+import { drop, without } from '../leave';
 import type { GameModule, Stoppable } from '../types';
 import { AnswerKind, drawUnused, QuestionPair, QUESTIONS } from './bank';
 
@@ -302,6 +304,35 @@ export const impostorQuestionsModule: GameModule<
       myAnswer: s.answers[playerId] ?? null,
       myVote: s.vote?.ballots[playerId] ?? null,
     };
+  },
+
+  /** The odd one out left: the same round starts again with another question. */
+  leave(s, id, { now, rng }) {
+    if (s.done || !s.playerIds.includes(id) || (s.stage === 'over' && !moreRounds(s))) return s;
+    const playerIds = drop(s.playerIds, id);
+    if (playerIds.length < 3) return { ...s, playerIds, done: true };
+    if (s.stage === 'over') return { ...s, playerIds };
+    if (s.impostor === id) {
+      // Already found out (or not): that round counts.
+      if (s.stage === 'reveal')
+        return {
+          ...s,
+          playerIds,
+          stage: 'over',
+          results: [...(s.results ?? []), resultOf(s)],
+          endsAt: now + overMs(s),
+        };
+      const rounds = { rounds: s.rounds, results: s.results };
+      const again = newRound(playerIds, s.match ?? 1, rounds, now, rng);
+      return s.stage === 'setup' ? { ...again, stage: 'setup', endsAt: null } : again;
+    }
+    const st: QuestionsState = {
+      ...s,
+      playerIds,
+      answers: without(s.answers, id),
+      vote: s.vote && leaveVote(s.vote, id),
+    };
+    return st.vote && st.vote.candidates.length < 2 ? startVote(st) : st;
   },
 
   requestStop(s) {

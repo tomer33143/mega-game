@@ -323,7 +323,10 @@ export function EveningStage({
       )}
       {benching && canBench && !paused && (
         <TvDialog wide title="💤 מי מעכב/ת את כולם?" onClose={() => setBenching(false)}>
-          <p>יוצאים רק מהמשחק הזה, וחוזרים כרגיל במשחק הבא. הימור נעול נשאר, אבל בלי פרס.</p>
+          <p>
+            מרגע הלחיצה המשחק ממשיך בלעדיו/ה, בלי לחכות לתור, וחוזרים כרגיל במשחק הבא. הימור פתוח
+            חוזר לארנק.
+          </p>
           <div className={fullStyles.benchList}>
             {(pub.gamePlayers ?? pub.table?.seated ?? [])
               .filter((id) => !evening.benched?.includes(id))

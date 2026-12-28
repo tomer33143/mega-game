@@ -11,6 +11,7 @@ import type {
   PublicShooterWorld,
 } from '@/lib/protocol/minigames';
 import { makeRealtimeModule, RoundState } from '@/lib/minigames/round';
+import { without } from '@/lib/games/leave';
 import {
   aimAt,
   mapOf,
@@ -57,6 +58,13 @@ export const shooterModule = makeRealtimeModule<
   newWorld: (ids, now, seed) => newShooterWorld(ids, now, seed),
   onPlay: (world, at) => startShooterWorld(world, at),
   step: (world, inputs, at, startedAt) => stepShooter(world, inputs, at, startedAt),
+  leave: (world, id) => ({
+    ...world,
+    players: without(world.players, id),
+    bullets: world.bullets.filter((b) => b.owner !== id),
+    missiles: world.missiles.filter((m) => m.owner !== id),
+    bombs: world.bombs.filter((b) => b.owner !== id),
+  }),
   // Hits minus deaths, never below zero (30% of the prize is equal for everyone anyway).
   prizeScores: (world, ids) =>
     Object.fromEntries(ids.map((id) => [id, Math.max(0, shooterPoints(world.players[id]))])),

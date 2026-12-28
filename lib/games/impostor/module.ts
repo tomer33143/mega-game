@@ -40,12 +40,14 @@ import {
   castVote,
   countVote,
   detectiveStats,
+  leaveVote,
   openVote,
   Vote,
   voteClosed,
   voteProblem,
   VoteRecord,
 } from '../roles/vote';
+import { drop, without } from '../leave';
 import type { GameModule, Stoppable } from '../types';
 import { drawUnused, WORDS } from './bank';
 
@@ -198,7 +200,16 @@ const nextMatch = (s: ImpostorState, now: number, rng: Rng): ImpostorState =>
       now,
       rng,
     ),
-    s.impostors.length,
+    Math.min(s.impostors.length, impostorOptions(s.playerIds.length).length),
+    now,
+    rng,
+  );
+
+/** The same round again with another word: this one can not go on without who left. */
+const dealAgain = (s: ImpostorState, count: number, now: number, rng: Rng): ImpostorState =>
+  deal(
+    blank(s.playerIds, { rounds: s.rounds, match: s.match, results: s.results }, now, rng),
+    Math.min(count, impostorOptions(s.playerIds.length).length),
     now,
     rng,
   );
@@ -239,6 +250,41 @@ function afterReveal(s: ImpostorState, now: number, rng: Rng): ImpostorState {
   if (s.closed?.out && !s.impostors.includes(s.closed.out)) return finish(s, 'impostors', now);
   if (impostorsLeft(s).length === 0) return finish(s, 'citizens', now);
   return s.stopAfterRound ? finish(s, null, now) : newRound(s, now, rng);
+}
+
+/**
+ * Taken out by the host. Before the first word, or without impostors or enough people to
+ * vote, everyone gets a new word; else the same round goes on.
+ */
+function leaveImpostor(s: ImpostorState, id: string, now: number, rng: Rng): ImpostorState {
+  if (s.done || !s.playerIds.includes(id) || (s.stage === 'over' && !moreRounds(s))) return s;
+  const playerIds = drop(s.playerIds, id);
+  if (playerIds.length < 3) return { ...s, playerIds, done: true };
+  if (s.stage === 'setup' || s.stage === 'over') return { ...s, playerIds };
+  // They were just voted out: what it means is known, no need to wait for the ceremony.
+  if (s.stage === 'reveal' && s.closed?.out === id) {
+    const next = afterReveal({ ...s, out: [...drop(s.out, id), id] }, now, rng);
+    return next.stage === 'over' ? { ...next, playerIds } : leaveImpostor(next, id, now, rng);
+  }
+  const st: ImpostorState = {
+    ...s,
+    playerIds,
+    impostors: drop(s.impostors, id),
+    out: drop(s.out, id),
+    said: without(s.said, id),
+    vote: s.vote && leaveVote(s.vote, id),
+  };
+  if (s.stage === 'dealing' || !impostorsLeft(st).length || alive(st).length < 3)
+    return dealAgain(st, s.impostors.length, now, rng);
+  if (st.stage === 'runoff' && st.vote!.candidates.length < 2)
+    return st.stopAfterRound ? finish(st, null, now) : newRound(st, now, rng);
+  const at = s.order.indexOf(id);
+  if (at < 0) return st;
+  const order = drop(s.order, id);
+  const index = at < s.index ? s.index - 1 : s.index;
+  if (s.stage !== 'turn' || at !== s.index) return { ...st, order, index };
+  const wait = index >= order.length ? IMPOSTOR_ROUND_END_SECONDS : IMPOSTOR_TURN_SECONDS;
+  return { ...st, order, index, turnAt: now, endsAt: now + sec(wait) };
 }
 
 export const impostorModule: GameModule<ImpostorState, PublicImpostorState, PrivateImpostorState> =
@@ -433,6 +479,8 @@ export const impostorModule: GameModule<ImpostorState, PublicImpostorState, Priv
         myVote: s.vote?.ballots[playerId] ?? null,
       };
     },
+
+    leave: (s, id, { now, rng }) => leaveImpostor(s, id, now, rng),
 
     requestStop(s) {
       // Nothing was said yet (rounds already played count), or everything is over: leave now.

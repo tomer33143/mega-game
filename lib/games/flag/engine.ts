@@ -114,7 +114,7 @@ export const outSeconds = (n: number) => FLAG_OUT_SECONDS.base + n * FLAG_OUT_SE
 export const isHome = (p: { x: number; team: SoccerSide }, pitchW: number) =>
   p.team === 'red' ? p.x < pitchW / 2 : p.x > pitchW / 2;
 /** A flag's home, deep in its half. */
-const flagHome = (pitch: { w: number; h: number }, side: SoccerSide) => ({
+export const flagHome = (pitch: { w: number; h: number }, side: SoccerSide) => ({
   x: side === 'red' ? FLAG_HOME_R + 1.5 : pitch.w - FLAG_HOME_R - 1.5,
   y: pitch.h / 2,
 });

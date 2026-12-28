@@ -7,6 +7,7 @@ import {
   MINI_ROUND_SECONDS,
 } from '@/lib/economy/config';
 import type { Rng } from '@/lib/random';
+import { drop, without } from '@/lib/games/leave';
 import type { GameModule, GameOutcome, Stoppable } from '@/lib/games/types';
 import { acceptInput, advanceFixed, isInputAction, RtInput, STEP_MS } from './core';
 import { isBotId } from '@/lib/evening/games';
@@ -90,6 +91,10 @@ export interface RealtimeSpec<W, WPub, Priv> {
   /** What the TV draws (left out of the broadcast to the phones). */
   publicWorld(world: W, now: number, state: RoundState<W>): WPub;
   privateView(state: RoundState<W>, playerId: string, now: number): Priv;
+  /** Taken out by the host in the middle: the world without them, as if they never came. */
+  leave(world: W, id: string, at: number, phase: MiniPhase): W;
+  /** Enough people (and sides) to go on? Default: two players. */
+  canGoOn?(world: W): boolean;
   /** More for the public view (soccer: teams and score), sent to the phones too. */
   publicExtra?(world: W): Partial<PublicMiniState<WPub>>;
 }
@@ -152,6 +157,28 @@ export function makeRealtimeModule<W, WPub, Priv>(
     },
     onTick(state, ctx) {
       return tickRound(spec, state, ctx.now, ctx.isConnected);
+    },
+    leave(state, id, { now }) {
+      if (state.done || state.phase === 'over' || !state.playerIds.includes(id)) return state;
+      let world = spec.leave(state.world, id, now, state.phase);
+      // The teams were closed already: even them out again.
+      if (state.phase === 'countdown' && spec.closeReady) world = spec.closeReady(world);
+      const next: RoundState<W> = {
+        ...state,
+        playerIds: drop(state.playerIds, id),
+        ready: drop(state.ready, id),
+        inputs: without(state.inputs, id),
+        world,
+      };
+      const goOn = state.phase === 'ready' || !spec.canGoOn || spec.canGoOn(world);
+      if (next.playerIds.length >= 2 && goOn) return next;
+      if (state.phase !== 'play') return { ...next, phase: 'over', playedMs: 0, done: true };
+      return {
+        ...next,
+        phase: 'over',
+        playedMs: Math.max(0, now - state.startedAt),
+        overUntil: now + (spec.overSeconds ?? MINI_OVER_SECONDS) * 1000,
+      };
     },
     isDone: (state) => !!state.done,
     outcome(state): GameOutcome {

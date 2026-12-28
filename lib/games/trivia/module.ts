@@ -15,6 +15,7 @@ import type {
   TriviaStage,
 } from '@/lib/protocol/trivia';
 import { Rng, shuffle } from '@/lib/random';
+import { drop, without } from '../leave';
 import { GameModule, GameTickContext } from '../types';
 import { TRIVIA_CATEGORIES, TriviaCategoryId } from './categories';
 import { TriviaLevel, TriviaMedia, TriviaQuestion, TriviaSourceId } from './questions';
@@ -366,6 +367,21 @@ const triviaBase: GameModule<TriviaState, PublicTriviaState, PrivateTriviaState>
       cur = next;
     }
     return cur;
+  },
+  leave: (s, id) => {
+    if (s.done || s.stage === 'final' || !s.playerIds.includes(id)) return s;
+    const playerIds = drop(s.playerIds, id);
+    return {
+      ...s,
+      playerIds,
+      answers: without(s.answers, id),
+      points: without(s.points, id),
+      scores: without(s.scores, id),
+      prevScores: without(s.prevScores, id),
+      correctCount: without(s.correctCount, id),
+      // (An empty studio: nobody to ask.)
+      done: playerIds.length === 0,
+    };
   },
   isDone: (s) => s.done,
   outcome: (s) => ({

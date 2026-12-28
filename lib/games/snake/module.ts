@@ -12,6 +12,7 @@ import type {
 } from '@/lib/protocol/minigames';
 import { makeRealtimeModule, RoundState } from '@/lib/minigames/round';
 import { r1 } from '@/lib/minigames/core';
+import { without } from '@/lib/games/leave';
 import { newWorld, radiusOf, scoreOf, SnakeWorld, stepSnake } from './engine';
 
 /** Stage 11: snake as a game module (the round is shared, `lib/minigames/round.ts`). */
@@ -47,6 +48,7 @@ export const snakeModule = makeRealtimeModule<SnakeWorld, PublicSnakeWorld, Priv
     ),
   }),
   step: (world, inputs, at, startedAt) => stepSnake(world, inputs, at, startedAt),
+  leave: (world, id) => ({ ...world, snakes: without(world.snakes, id) }),
   prizeScores: (world, ids) =>
     Object.fromEntries(ids.map((id) => [id, scoreOf(world.snakes[id]?.best ?? 0)])),
   board,

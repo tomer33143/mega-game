@@ -2,11 +2,13 @@ import type { PrivatePokerState, PublicPokerState } from '@/lib/protocol/poker';
 import { GameModule } from '../types';
 import { blindsForHand, PokerConfig } from './config';
 import {
+  isGone,
   legalActions,
   mayRebuy,
   pokerAction,
   PokerAction,
   pokerDeadline,
+  pokerLeave,
   PokerState,
   potTotal,
   seatIndex,
@@ -34,6 +36,7 @@ export function toPublicPoker(state: PokerState, now: number): PublicPokerState 
     state.handNo < state.config.handsPerSession
       ? blindsForHand(state.config, state.handNo + 1)
       : null;
+  const seated = state.seats.filter((s) => !isGone(state, s));
   const collected = state.seats.reduce((a, s) => a + s.total - s.bet, 0);
   return {
     handNo: state.handNo,
@@ -44,7 +47,7 @@ export function toPublicPoker(state: PokerState, now: number): PublicPokerState 
         ? { sb: next.sb, bb: next.bb }
         : null,
     dealer: state.dealer,
-    seats: state.seats.map((s) => {
+    seats: seated.map((s) => {
       const open = shown.has(s.id) && s.hole.length > 0;
       return {
         id: s.id,
@@ -102,6 +105,7 @@ export function toPrivatePoker(
   const idx = seatIndex(state, playerId);
   if (idx < 0) return null;
   const seat = state.seats[idx];
+  if (isGone(state, seat)) return null;
   const myTurn = state.step === 'betting' && state.toAct === idx;
   const hole = seat.inHand && !state.done ? [...seat.hole] : [];
   const lh = state.lastHand;
@@ -161,6 +165,7 @@ export function makePokerModule(
     publicView: (state, now) => toPublicPoker(state, now),
     privateView: (state, playerId, now) => toPrivatePoker(state, playerId, now),
     // The current hand plays out; then everyone cashes out their stack.
+    leave: (state, id, { now }) => pokerLeave(state, id, now),
     requestStop: (state) => ({ ...state, stopAfterRound: true }),
   };
 }

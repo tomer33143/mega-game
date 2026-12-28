@@ -49,6 +49,16 @@ export function countVote(vote: Vote): VoteResult {
   return ids.length === 1 ? { kind: 'out', id: ids[0] } : { kind: 'tie', ids };
 }
 
+/** Someone left the game in the middle: no ballot from them or for them counts. */
+export const leaveVote = (vote: Vote, id: string): Vote => ({
+  ...vote,
+  candidates: vote.candidates.filter((x) => x !== id),
+  voters: vote.voters.filter((x) => x !== id),
+  ballots: Object.fromEntries(
+    Object.entries(vote.ballots).filter(([from, to]) => from !== id && to !== id),
+  ),
+});
+
 /** One closed vote, kept for the evening's stats. */
 export interface VoteRecord {
   ballots: Record<string, string>;

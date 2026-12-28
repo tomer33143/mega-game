@@ -18,6 +18,7 @@ import {
   withEffects,
 } from '../house';
 import { GameModule, GameTickContext, HouseEffect } from '../types';
+import { drop, without } from '@/lib/games/leave';
 import { crashPayout, drawCrashPoint, msToReach, multiplierAt } from './engine';
 
 /**
@@ -284,6 +285,25 @@ export const crashModule: GameModule<CrashState, PublicCrashState, PrivateCrashS
       if ((cur.effects?.length ?? 0) > 0) break;
     }
     return cur;
+  },
+  /** Taken out by the host: a bet that is still open goes back. */
+  leave: (s, id) => {
+    if (s.done || !s.playerIds.includes(id)) return s;
+    const playerIds = drop(s.playerIds, id);
+    const next: CrashState = {
+      ...s,
+      playerIds,
+      limits: without(s.limits, id),
+      bets: without(s.bets, id),
+      autos: without(s.autos, id),
+      caps: s.caps && without(s.caps, id),
+      cashed: without(s.cashed, id),
+      done: playerIds.length === 0,
+    };
+    const open = id in s.bets && !(id in s.cashed) && s.stage !== 'crashed';
+    return open
+      ? withEffects(next, settleEffect(roundId(s), id, s.bets[id], { round: s.round, left: true }))
+      : next;
   },
   isDone: (s) => s.done && (s.effects?.length ?? 0) === 0,
   outcome: (s) => ({

@@ -20,7 +20,15 @@ import type {
   PublicMiniState,
   PublicRaceWorld,
 } from '@/lib/protocol/minigames';
-import { lapsOf, newRaceWorld, RaceWorld, startRaceWorld, stepRace, trackOf } from './engine';
+import {
+  lapsOf,
+  leaveRace,
+  newRaceWorld,
+  RaceWorld,
+  startRaceWorld,
+  stepRace,
+  trackOf,
+} from './engine';
 
 /**
  * Stage 17: the car race as a game module on the shared realtime round. While the phones
@@ -77,6 +85,7 @@ export const raceModule = makeRealtimeModule<RaceWorld, PublicRaceWorld, Private
   }),
   onPlay: (world, at) => startRaceWorld(world, at),
   step: (world, inputs, at, startedAt) => stepRace(world, inputs, at, startedAt),
+  leave: leaveRace,
   prizeScores: (world, ids) =>
     Object.fromEntries(ids.map((id) => [id, world.cars[id]?.points ?? 0])),
   board,

@@ -43,6 +43,7 @@ import {
   allowReaction,
   isReactionEmoji,
   isRealtimeGame,
+  nextDeadline,
 } from '@/lib/evening';
 import { isInputAction, STEP_MS, type InputAction, type RtInput } from '@/lib/minigames/core';
 import { HostLinks } from '@/lib/minigames/net/rtc';
@@ -103,8 +104,15 @@ function stripTimers(view: unknown): unknown {
   void _b;
   return rest;
 }
+/** A deadline waits this long for a tap that left the phone just before it. */
+const LAST_TAP_MS = 60;
 /** For ids and the like: an error without a `throw`. */
 const refuse = (code: string) => ({ code });
+/**
+ * While every phone hears the TV on its own direct line, the same state on the room channel is
+ * only a spare: at most one per this long, so the channel is free for what has no other way.
+ */
+const ROOM_SPARE_MS = 400;
 /** A state is "missing" on a phone only when it had this long to arrive. */
 const SEEN_SLACK_MS = 1500;
 /** An emoji floating over a player on the TV (stage 4.5 M6). Not part of the evening state. */
@@ -205,6 +213,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     }
   }, [eveningOver]);
 
+  const flushRef = useRef<() => void>(() => undefined);
   const commit = useCallback((update: (s: EveningState) => EveningState): unknown => {
     try {
       const current = eveningRef.current;
@@ -212,6 +221,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       if (next !== current) {
         eveningRef.current = next;
         setEvening(next);
+        // The phones hear of it now (after this event), not after the TV has drawn it.
+        queueMicrotask(() => flushRef.current());
       }
       return null;
     } catch (e) {
@@ -292,6 +303,24 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     );
     return () => clearTimeout(t);
   }, [windowEndsAt, commit, isConnected]);
+
+  // Every other deadline (a turn, a reveal, the next question) is kept on time as well: the
+  // timer above alone would be up to a quarter of a second late.
+  useEffect(() => {
+    if (evening.phase === 'playing' && isRealtimeGame(evening.currentGame)) return;
+    const at = nextDeadline(evening);
+    // Long past: whatever holds it back is not the clock.
+    if (at === null || at < Date.now() - 5) return;
+    const t = setTimeout(
+      () => {
+        if (Date.now() - hostStartedAt.current < HOST_START_GRACE_MS) return;
+        commit((s) => tick(s, Date.now(), { rng: cryptoRandom, isConnected }));
+      },
+      // A tap of the last moment is still on its way.
+      Math.min(at - Date.now() + LAST_TAP_MS, 2 ** 30),
+    );
+    return () => clearTimeout(t);
+  }, [evening, commit, isConnected]);
 
   // --- Stage 11: realtime mini games -------------------------------------------
   // The world advances 30 times a second here, on its own timer, straight into the
@@ -412,6 +441,12 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   useEffect(() => () => talkRef.current?.closeAll(), []);
   const stamper = useRef(new Stamper());
   const inbox = useRef(new Inbox());
+  /** A small hint for one phone's hands: on the game's link, or on the evening's line. */
+  const hint = useCallback((id: string, data: unknown[]) => {
+    if (linksRef.current?.alive(id)) linksRef.current.sendTo(id, data);
+    else talkRef.current?.sendTo(id, data);
+  }, []);
+  const lineAlive = useCallback((id: string) => talkRef.current?.alive(id) ?? false, []);
   /** The newest stamp sent: the evening to all, the private ones per player. */
   const sentStamps = useRef({ evening: 0, private: new Map<string, number>() });
 
@@ -471,8 +506,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           if (top > hitAt)
             for (const hit of hits)
               if (hit.at > hitAt) {
-                links.sendTo(hit.by, ['h', 1, hit.power]);
-                links.sendTo(hit.to, ['h', 2]);
+                hint(hit.by, ['h', 1, hit.power]);
+                hint(hit.to, ['h', 2]);
               }
           hitAt = Math.max(hitAt, top);
         }
@@ -484,7 +519,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
           for (const [id, c] of Object.entries(cars ?? {})) {
             if (!all && stored.get(id) === c.charges) continue;
             stored.set(id, c.charges);
-            links.sendTo(id, ['c', c.charges]);
+            hint(id, ['c', c.charges]);
           }
         }
         if (game.kind === 'capture_flag' && links) {
@@ -496,20 +531,20 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
             const n = flagBits(flagHint(fw, id, now));
             if (!all && stored.get(id) === n) continue;
             stored.set(id, n);
-            links.sendTo(id, ['z', n]);
+            hint(id, ['z', n]);
           }
         }
         if (game.kind === 'soccer' && links) {
           const g = game as { world?: { ball?: { holder?: string | null } }; playerIds?: string[] };
           const h = g.world?.ball?.holder ?? null;
           if (h !== holder) {
-            if (holder) links.sendTo(holder, ['b', 0]);
-            if (h) links.sendTo(h, ['b', 1]);
+            if (holder) hint(holder, ['b', 0]);
+            if (h) hint(h, ['b', 1]);
             holder = h;
           }
           if (now - hintAll > 1000) {
             hintAll = now;
-            for (const id of g.playerIds ?? []) links.sendTo(id, ['b', id === h ? 1 : 0]);
+            for (const id of g.playerIds ?? []) hint(id, ['b', id === h ? 1 : 0]);
           }
         }
       }
@@ -519,7 +554,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       }
     }, STEP_MS);
     return () => clearInterval(timer);
-  }, [realtimeOn, isConnected]);
+  }, [realtimeOn, isConnected, hint]);
 
   // --- Phase sounds ------------------------------------------------------------
   // A new game (or a new step of the evening) gets the game-show swoosh; a new
@@ -546,10 +581,35 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   // Stage 6.5: one message per real change. A phone action sends right away (before
   // React renders the TV's animation), and the render after it sends nothing new.
   const lastSentDigest = useRef('');
+  /** Sends the newest state on the room channel, with the stamp the lines already gave it. */
+  const roomLater = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sendToRoom = useCallback(async () => {
+    if (roomLater.current) clearTimeout(roomLater.current);
+    roomLater.current = null;
+    const ch = publicChannelRef.current;
+    if (!ch) return;
+    const at = sentStamps.current.evening;
+    const ok = await send(ch, 'EVENING_STATE', {
+      v: PROTOCOL_VERSION,
+      type: 'EVENING_STATE',
+      at,
+      state: lite(toPublicEvening(eveningRef.current, Date.now())),
+    } satisfies EveningStateMessage);
+    // Refused (the socket is just coming back): once more, unless a newer one left.
+    if (!ok)
+      setTimeout(() => {
+        if (sentStamps.current.evening === at) void broadcastRef.current();
+      }, 600);
+  }, [publicChannelRef]);
+  useEffect(
+    () => () => {
+      if (roomLater.current) clearTimeout(roomLater.current);
+    },
+    [],
+  );
   const broadcastEvening = useCallback(
-    async (onlyIfChanged = false) => {
-      const ch = publicChannelRef.current;
-      if (!ch) return;
+    (onlyIfChanged = false) => {
+      if (!publicChannelRef.current) return;
       const digest = digestOf(eveningRef.current);
       if (onlyIfChanged && digest === lastSentDigest.current) return;
       lastSentDigest.current = digest;
@@ -561,16 +621,15 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         at,
         state: lite(toPublicEvening(eveningRef.current, Date.now())),
       };
-      for (const p of roomRef.current?.players ?? [])
-        if (!p.isBot) talkRef.current?.sendTo(p.id, ['s', msg]);
-      const ok = await send(ch, 'EVENING_STATE', msg);
-      // Refused (the socket is just coming back): once more, unless a newer one left.
-      if (!ok)
-        setTimeout(() => {
-          if (sentStamps.current.evening === at) void broadcastRef.current();
-        }, 600);
+      const phones = (roomRef.current?.players ?? []).filter((p) => !p.isBot);
+      const text = JSON.stringify(['s', msg]);
+      for (const p of phones) talkRef.current?.sendBoth(p.id, text);
+      const spare = onlyIfChanged && phones.every((p) => !p.connected || lineAlive(p.id));
+      if (!spare) void sendToRoom();
+      else if (!roomLater.current)
+        roomLater.current = setTimeout(() => void sendToRoom(), ROOM_SPARE_MS);
     },
-    [publicChannelRef, roomRef],
+    [publicChannelRef, roomRef, lineAlive, sendToRoom],
   );
   const broadcastRef = useRef(broadcastEvening);
   broadcastRef.current = broadcastEvening;
@@ -578,13 +637,16 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   const publicDigest = useMemo(() => digestOf(evening), [evening]);
 
   useEffect(() => {
-    if (channelReady) void broadcastEvening(true);
+    if (channelReady) broadcastEvening(true);
   }, [publicDigest, channelReady, broadcastEvening]);
 
   // --- Private wallet state, only to players whose view changed ---------------
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** The state whose private views already left. */
+  const pushedRef = useRef<EveningState | null>(null);
   const pushWallets = useCallback(() => {
     const s = eveningRef.current;
+    pushedRef.current = s;
     if (s.phase === 'lobby') return;
     const now = Date.now();
     const digests = lastWalletDigestRef.current;
@@ -603,7 +665,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       const stamped = { ...msg, at };
       const talk = talkRef.current;
       // On a living line it surely arrives (in order, repeated below us): the room is spared.
-      if (talk?.alive(playerId) && talk.sendTo(playerId, ['s', stamped])) return;
+      if (talk?.alive(playerId) && talk.sendBoth(playerId, ['s', stamped])) return;
       void sendPrivate(playerId, event, stamped).then((ok) => {
         if (ok || digests.get(key) !== digest) return;
         digests.delete(key);
@@ -635,7 +697,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   useEffect(() => {
     if (!channelReady) return;
     if (!realtimeOn) {
-      pushWallets();
+      if (pushedRef.current !== eveningRef.current) pushWallets();
       return;
     }
     const wait = 500 - (Date.now() - lastPushRef.current);
@@ -650,13 +712,22 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       }, wait);
   }, [evening, channelReady, pushWallets, realtimeOn]);
 
+  flushRef.current = () => {
+    if (!channelReady) return;
+    broadcastEvening(true);
+    if (!realtimeOn && pushedRef.current !== eveningRef.current) pushWallets();
+  };
+  useEffect(() => {
+    if (!channelReady) pushedRef.current = null;
+  }, [channelReady]);
+
   /** A phone (re)joined: send it everything again. */
   const resyncPlayer = useCallback(
     (playerId: string) => {
       lastWalletDigestRef.current.delete(playerId);
       lastWalletDigestRef.current.delete(`game:${playerId}`);
       setTimeout(() => {
-        void broadcastEvening();
+        broadcastEvening();
         pushWallets();
       }, 600);
     },
@@ -819,11 +890,8 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         const err = commit((s) =>
           gameAction(s, msg.playerId, msg.action, now, cryptoRandom, isConnected),
         );
-        // The phones get the new table now, not after the TV's next render.
-        if (!err) {
-          void broadcastEvening(true);
-          pushWalletsRef.current();
-        }
+        // (`commit` tells the phones; in a mini game their private views wait their turn.)
+        if (!err && isRealtimeGame(eveningRef.current.currentGame)) pushWalletsRef.current();
         if (err) {
           // The phone acted on a stale view (e.g. a lost update): send it the current one.
           lastWalletDigestRef.current.delete(`game:${msg.playerId}`);
@@ -865,7 +933,6 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
       answerClocks,
       applyInput,
       authorized,
-      broadcastEvening,
       commit,
       isConnected,
       sendPrivate,
@@ -888,7 +955,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
         inbox.current.note(id, n, r);
       }
       const talk = talkRef.current;
-      if (talk?.alive(id) && talk.sendTo(id, ['k', n, r.ok ? 1 : 0, r.code])) return;
+      if (talk?.alive(id) && talk.sendBoth(id, ['k', n, r.ok ? 1 : 0, r.code])) return;
       void sendPrivate(id, 'ACTION_ACK', { v: PROTOCOL_VERSION, type: 'ACTION_ACK', n, ...r });
     },
     [applyAction, authorized, sendPrivate],
@@ -937,8 +1004,9 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
   }, [lengths]);
   /** Stage 20: "להוציא מהמשחק הזה". */
   const bench = useCallback(
-    (playerId: string) => commit((s) => benchPlayer(s, playerId)),
-    [commit],
+    (playerId: string) =>
+      commit((s) => benchPlayer(s, playerId, Date.now(), cryptoRandom, isConnected)),
+    [commit, isConnected],
   );
   const cancelCurrentGame = useCallback(() => commit((s) => cancelGame(s, Date.now())), [commit]);
   /** Close the vote now / leave the results without waiting for everyone. */
@@ -1007,6 +1075,7 @@ export function useEveningHost({ roomRef, publicChannelRef, channelReady, roomCo
     handleAction,
     onTapRef,
     checkSeen,
+    lineAlive,
     resyncPlayer,
     start,
     startFull,
@@ -1092,11 +1161,16 @@ function lite(pub: PublicEveningState): PublicEveningState {
 }
 
 /** The public view without times, to tell a real change from the clock moving. */
+const digests = new WeakMap<EveningState, string>();
 function digestOf(state: EveningState): string {
+  const known = digests.get(state);
+  if (known !== undefined) return known;
   const pub = lite(toPublicEvening(state, 0));
   // Memory: the phone in turn moves its cursor by itself, and the others look at the TV. A
   // message to every phone for every step was what made the arrows late.
   if (pub.game?.kind === 'memory')
     pub.game = { ...pub.game, view: { ...(pub.game.view as object), cursor: 0 } };
-  return JSON.stringify({ ...pub, remainingMs: null });
+  const digest = JSON.stringify({ ...pub, remainingMs: null });
+  digests.set(state, digest);
+  return digest;
 }

@@ -36,6 +36,7 @@ import {
 import type { MiniHit, RaceMoment } from '@/lib/protocol/minigames';
 import { seededRng, shuffle } from '@/lib/random';
 import { getTrack, locate, pointAt, type Track } from './track';
+import { drop, without } from '@/lib/games/leave';
 import { TRACKS } from './tracks';
 
 /**
@@ -458,6 +459,16 @@ export function stepRace(
   w.tick = 0;
   w.momentUntil = at + RACE_TABLE_SECONDS * 1000;
   return w;
+}
+
+/** Taken out by the host: the car is gone, and whoever finished behind it moves up. */
+export function leaveRace(w: RaceWorld, id: string): RaceWorld {
+  const at = w.cars[id]?.finished ?? null;
+  const cars = without(w.cars, id);
+  if (at !== null)
+    for (const c of Object.values(cars))
+      if (c.finished !== null && c.finished > at) cars[c.id] = { ...c, finished: c.finished - 1 };
+  return { ...w, cars, order: drop(w.order, id), hold: without(w.hold, id) };
 }
 
 export const racePoints = (place: number, players: number): number =>

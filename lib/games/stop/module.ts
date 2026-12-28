@@ -19,6 +19,7 @@ import {
   type StopResult,
 } from '@/lib/protocol/stop';
 import { randomInt, shuffle, type Rng } from '@/lib/random';
+import { drop, without } from '../leave';
 import { sec } from '../roles/stage';
 import type { GameModule, Stoppable } from '../types';
 
@@ -233,6 +234,20 @@ export const stopModule: GameModule<StopState, PublicStopState, PrivateStopState
       case 'over':
         return now >= s.stageEndsAt ? { ...s, done: true } : s;
     }
+  },
+
+  leave(s, id, { now }) {
+    if (s.done || s.stage === 'over' || !s.playerIds.includes(id)) return s;
+    const st: StopState = {
+      ...s,
+      playerIds: drop(s.playerIds, id),
+      presses: without(s.presses, id),
+      results: s.results && s.results.filter((r) => r.id !== id),
+      scores: without(s.scores, id),
+      off: without(s.off, id),
+      bulls: without(s.bulls, id),
+    };
+    return st.playerIds.length < 2 ? toOver(st, now) : st;
   },
 
   isDone: (s) => s.done,

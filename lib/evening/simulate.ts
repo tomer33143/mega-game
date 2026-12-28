@@ -817,13 +817,14 @@ export function playEvening(
         return `${x?.stage}:${x?.round}:${x?.hand}`;
       };
       const at = moment(s.game);
+      const out = s.benched?.length;
       for (const { playerId, action, at: when } of BOTS[s.game.kind](
         s.game,
         actRng,
         isConnected,
         stakeWallets(s.tables ?? undefined) ?? s.economy.wallets,
       )) {
-        if (s.phase !== 'playing' || moment(s.game) !== at) break;
+        if (s.phase !== 'playing' || moment(s.game) !== at || s.benched?.length !== out) break;
         now = Math.max(now, when ?? now);
         s = gameAction(s, playerId, action, now, rng, isConnected);
         acted = true;

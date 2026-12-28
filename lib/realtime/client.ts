@@ -49,10 +49,24 @@ export function getSupabaseClient(): SupabaseClient | null {
         params: {
           eventsPerSecond: 10,
         },
+        // A socket the wifi dropped without a word is found out in 10-20 seconds, not 60.
+        heartbeatIntervalMs: 10_000,
       },
     });
   }
   return cachedClient;
+}
+
+/**
+ * Drops the socket itself; the next channel opens a new one. For a phone that moved to another
+ * network: the old socket still says "open", and nothing sent on it arrives.
+ */
+export function resetSocket(): void {
+  const rt = cachedClient?.realtime;
+  if (!rt) return;
+  rt.disconnect();
+  // Or the new socket would be taken for one that did not answer.
+  rt.pendingHeartbeatRef = null;
 }
 
 // Local BroadcastChannel registry for offline/demo mode when Supabase keys aren't configured

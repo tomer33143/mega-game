@@ -40,6 +40,7 @@ export function usePhoneLink({
       const l = await openPhoneLink({
         sendOffer: (id, sdp) => offerRef.current(id, sdp),
         reliable,
+        quick: keep,
         onHint: (m) => hintRef.current?.(m),
         onStatus: (s) => {
           if (mounted && mine === gen && s === 'open') tries = 0;

@@ -188,7 +188,9 @@ describe('עוד פעם!', () => {
 describe('להוציא מהמשחק הזה', () => {
   it('no actions, no prize, and in again for the next game', () => {
     let s = play(withChoice(begin(), { options: ['liar', 'snake', 'trivia'] }));
-    s = benchPlayer(s, 'd');
+    s = benchPlayer(s, 'd', T0 + 20_000, rng, on);
+    expect(s.gamePlayers).toEqual(['a', 'b', 'c']);
+    expect(JSON.stringify(s.game)).not.toContain('"d"');
     expect(awakeIn(s, on)('d')).toBe(false);
     expect(code(() => gameAction(s, 'd', { type: 'dudo' }, T0 + 30_000, rng, on))).toBe(
       'NOT_ALLOWED',

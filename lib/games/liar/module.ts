@@ -14,6 +14,7 @@ import {
 } from '@/lib/economy/config';
 import { Rng, randomInt } from '@/lib/random';
 import type { LiarBid, LiarReveal, PrivateLiarState, PublicLiarState } from '@/lib/protocol/liar';
+import { drop, without } from '../leave';
 import { GameModule, Stoppable } from '../types';
 
 /**
@@ -387,6 +388,35 @@ export function liarTick(
   }
 }
 
+/**
+ * Taken out by the host: their dice leave the table. The bids counted on them, so the
+ * round starts again with new dice (a round that was already called just ends).
+ */
+export function liarLeave(s: LiarState, id: string, now: number, rng: Rng): LiarState {
+  if (s.done || s.stage === 'over') return s;
+  if (!s.playerIds.includes(id)) return { ...s, watchers: drop(s.watchers, id) };
+  const next = nextActive({ ...s, dice: { ...s.dice, [id]: [] } }, id);
+  const hadDice = s.dice[id].length > 0;
+  const st: LiarState = {
+    ...s,
+    playerIds: drop(s.playerIds, id),
+    dice: without(s.dice, id),
+    outOrder: drop(s.outOrder, id),
+    nextStarter: s.nextStarter === id ? next : s.nextStarter,
+    nextPalifico: s.nextPalifico === id ? null : s.nextPalifico,
+  };
+  if (s.stage === 'reveal') return st;
+  if (active(st).length <= 1) return toOver(st, now);
+  if (!hadDice || s.stage === 'intro') return st;
+  const blind = s.palifico && s.palifico.by !== id && active(st).length > 2 ? s.palifico.by : null;
+  const starter = s.turn === id || !s.turn ? next : s.turn;
+  return startRound(
+    { ...st, round: s.round - 1, nextStarter: starter, nextPalifico: blind },
+    now,
+    rng,
+  );
+}
+
 /** "Exit the game": after this round's call, or right away between rounds. */
 export function liarRequestStop(s: LiarState, now: number): LiarState {
   if (s.done || s.stage === 'over') return s;
@@ -471,5 +501,6 @@ export const liarModule: GameModule<LiarState, PublicLiarState, PrivateLiarState
       blind,
     };
   },
+  leave: (s, id, ctx) => liarLeave(s, id, ctx.now, ctx.rng),
   requestStop: liarRequestStop,
 };

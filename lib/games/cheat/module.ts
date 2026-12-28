@@ -18,6 +18,7 @@ import type {
 } from '@/lib/protocol/cards';
 import { Rng, randomInt } from '@/lib/random';
 import { Card, deal, makeDeck, nextSeat, rankOf, shuffled, sortHand } from '../cards/deck';
+import { drop, without } from '../leave';
 import { GameModule, Stoppable } from '../types';
 
 /**
@@ -271,6 +272,25 @@ export function cheatTick(
   }
 }
 
+/** Taken out by the host: their cards go under the stock, and their turn to the next one. */
+export function cheatLeave(s: CheatState, id: string, now: number): CheatState {
+  if (s.done || s.stage === 'over') return s;
+  if (!s.playerIds.includes(id)) return { ...s, watchers: drop(s.watchers, id) };
+  const next = nextSeat(s.playerIds, id, (p) => p !== id && s.hands[p].length > 0);
+  const st: CheatState = {
+    ...s,
+    playerIds: drop(s.playerIds, id),
+    hands: without(s.hands, id),
+    stock: [...s.stock, ...s.hands[id]],
+    open: s.open?.by === id ? null : s.open,
+  };
+  if (st.playerIds.length < 2 || !next) return toOver(st, now, null);
+  if (s.stage === 'reveal') return s.call?.target === id ? toTurn(st, next, now) : st;
+  if (s.stage === 'intro') return s.turn === id ? { ...st, turn: next } : st;
+  if (s.turn !== id && s.open?.by !== id) return st;
+  return toTurn(st, s.turn === id ? next : s.turn, now);
+}
+
 export function cheatRequestStop(s: CheatState, now: number): CheatState {
   if (s.done || s.stage === 'over') return s;
   if (s.stage === 'intro' || s.stage === 'turn') return toOver(s, now, null);
@@ -342,5 +362,6 @@ export const cheatModule: GameModule<CheatState, PublicCheatState, PrivateCheatS
       canCall: s.stage === 'turn' && s.turn === playerId && !!s.open && s.open.by !== playerId,
     };
   },
+  leave: (s, id, ctx) => cheatLeave(s, id, ctx.now),
   requestStop: cheatRequestStop,
 };

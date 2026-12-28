@@ -16,6 +16,8 @@ import type {
 import { makeRealtimeModule, RoundState } from '@/lib/minigames/round';
 import { HOST_ID } from '@/lib/games/clue/module';
 import { r1 } from '@/lib/minigames/core';
+import { without } from '@/lib/games/leave';
+import { bothSides } from '@/lib/minigames/teams';
 import {
   evenTeams,
   newSoccerWorld,
@@ -89,6 +91,12 @@ export const soccerModule = makeRealtimeModule<SoccerWorld, PublicSoccerWorld, P
   closeReady: (world) => evenTeams(world),
   onPlay: (world, at) => startSoccerWorld(world, at),
   step: (world, inputs, at, startedAt) => stepSoccer(world, inputs, at, startedAt),
+  leave: (world, id) => ({
+    ...world,
+    players: without(world.players, id),
+    ball: world.ball.holder === id ? { ...world.ball, holder: null } : world.ball,
+  }),
+  canGoOn: bothSides,
   prizeScores: (world, ids) => Object.fromEntries(ids.map((id) => [id, points(world, id)])),
   board,
   stats: (world) =>

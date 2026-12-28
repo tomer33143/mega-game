@@ -18,6 +18,7 @@ import type {
   SketchBoard,
   Stroke,
 } from '@/lib/protocol/sketch';
+import { drop, without } from '../leave';
 import { turnOrder } from '../roles/secret';
 import { HOST_ID, sec } from '../roles/stage';
 import type { GameModule, Stoppable } from '../types';
@@ -120,8 +121,12 @@ const finish = (s: SketchState, now: number): SketchState => ({
   endsAt: now + sec(SKETCH_OVER_SECONDS),
 });
 
-const moveOn = (s: SketchState, now: number, rng: Rng): SketchState =>
-  s.stopAfterRound || s.turn + 1 >= total(s) ? finish(s, now) : openTurn(s, s.turn + 1, now, rng);
+/** The next turn of someone who is still in the game (their place in `order` stays). */
+function moveOn(s: SketchState, now: number, rng: Rng): SketchState {
+  let turn = s.turn + 1;
+  while (turn < total(s) && !s.playerIds.includes(s.order[turn % s.order.length])) turn++;
+  return s.stopAfterRound || turn >= total(s) ? finish(s, now) : openTurn(s, turn, now, rng);
+}
 
 function reveal(s: SketchState, now: number): SketchState {
   const drawer = drawerOf(s);
@@ -282,6 +287,25 @@ export const sketchModule: GameModule<SketchState, PublicSketchState, PrivateSke
     }
   },
 
+  leave(s, id, { now, rng }) {
+    if (s.done || s.stage === 'over' || !s.playerIds.includes(id)) return s;
+    const st: SketchState = {
+      ...s,
+      playerIds: drop(s.playerIds, id),
+      order: s.stage === 'setup' ? drop(s.order, id) : s.order,
+      got: s.got.filter((g) => g.id !== id),
+      said: without(s.said, id),
+      tries: without(s.tries, id),
+      gains: s.gains && without(s.gains, id),
+      scores: without(s.scores, id),
+      stats: without(s.stats, id),
+    };
+    if (st.playerIds.length < 2)
+      return s.stage === 'setup' ? { ...st, done: true } : finish(st, now);
+    const drawing = s.stage === 'word' || s.stage === 'draw';
+    return drawing && drawerOf(s) === id ? moveOn(st, now, rng) : st;
+  },
+
   isDone: (s) => s.done,
 
   outcome(s) {
@@ -304,7 +328,7 @@ export const sketchModule: GameModule<SketchState, PublicSketchState, PrivateSke
       now,
       endsAt: s.endsAt,
       playerIds: s.playerIds,
-      order: s.order,
+      order: s.order.filter((id) => s.playerIds.includes(id)),
       rounds: s.rounds,
       roundOptions: Array.from({ length: SKETCH_MAX_ROUNDS }, (_, i) => i + 1),
       turn: s.turn,

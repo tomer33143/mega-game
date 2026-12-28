@@ -29,6 +29,7 @@ import type {
 } from '@/lib/protocol/cards';
 import { Rng } from '@/lib/random';
 import { Card, isJoker, makeDeck, nextSeat, rankOf, shuffled } from '../cards/deck';
+import { drop, without } from '../leave';
 import { GameModule, Stoppable } from '../types';
 
 /**
@@ -704,6 +705,56 @@ export function presidentTick(
   }
 }
 
+/**
+ * Taken out by the host: their cards leave the round. A trick they led is over, and an
+ * exchange with them is off. Under three players there is no game.
+ */
+export function presidentLeave(
+  s: PresidentState,
+  id: string,
+  now: number,
+  rng: Rng,
+): PresidentState {
+  if (s.done || s.stage === 'over') return s;
+  if (!s.playerIds.includes(id)) return { ...s, watchers: drop(s.watchers, id) };
+  const has = (p: string) => p !== id && active(s, p);
+  const nextIn = nextSeat(s.playerIds, id, (p) => has(p) && !s.passes.includes(p));
+  const nextAny = nextSeat(s.playerIds, id, has);
+  const playerIds = drop(s.playerIds, id);
+  let st: PresidentState = {
+    ...s,
+    playerIds,
+    hands: s.stage === 'intro' && playerIds.length ? dealAll(playerIds, rng) : without(s.hands, id),
+    scores: without(s.scores, id),
+    titles: s.titles && without(s.titles, id),
+    threes: without(s.threes, id),
+    finishers: drop(s.finishers, id),
+    twoOuts: drop(s.twoOuts, id),
+    passes: drop(s.passes, id),
+    starter: s.starter === id ? nextAny : s.starter,
+    swaps: s.swaps && s.swaps.filter((x) => x.top !== id && x.bottom !== id),
+    roundResult: s.roundResult && {
+      ...s.roundResult,
+      order: drop(s.roundResult.order, id),
+      titles: without(s.roundResult.titles, id),
+      points: without(s.roundResult.points, id),
+    },
+  };
+  if (playerIds.length < 3) return toOver(st, now);
+  if (s.stage === 'exchange')
+    return st.swaps!.every((x) => x.step === 'done') ? toThrees(st, now) : st;
+  if (s.stage !== 'turn') return st;
+  if (playerIds.filter((p) => active(st, p)).length <= 1) return endRound(st, now);
+  if (s.lastBy === id) {
+    st = { ...st, top: null, pileCount: 0, sameCount: 0, lastBy: null, passes: [] };
+    return toTurn(st, s.turn === id ? nextAny! : s.turn!, now);
+  }
+  if (s.turn !== id) return st;
+  if (s.lastBy && (!nextIn || nextIn === s.lastBy))
+    return clearPile(st, s.lastBy, 'pass', s.lastBy, now);
+  return toTurn(st, nextIn ?? nextAny!, now);
+}
+
 export function presidentRequestStop(s: PresidentState, now: number): PresidentState {
   if (s.done || s.stage === 'over') return s;
   if (s.stage === 'intro') return toOver(s, now);
@@ -834,5 +885,6 @@ export const presidentModule: GameModule<
   },
   publicView: presidentPublic,
   privateView: (s, id) => presidentPrivate(s, id),
+  leave: (s, id, ctx) => presidentLeave(s, id, ctx.now, ctx.rng),
   requestStop: presidentRequestStop,
 };

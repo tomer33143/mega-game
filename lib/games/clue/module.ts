@@ -8,6 +8,7 @@ import {
 import { Rng, shuffle } from '@/lib/random';
 import type { PrivateClueState, PublicClueState } from '@/lib/protocol/clue';
 import { GameModule, Stoppable } from '../types';
+import { drop, without } from '@/lib/games/leave';
 import WORDS from './words.he.json';
 
 /**
@@ -523,6 +524,52 @@ export function clueTick(
   return s;
 }
 
+/**
+ * Taken out by the host. A commander hands the role on; a team that can not play any more
+ * (fewer than two) is played by the board, and with both like that the game ends.
+ */
+export function clueLeave(
+  s: ClueState,
+  id: string,
+  now: number,
+  isConnected: (id: string) => boolean,
+): ClueState {
+  if (s.done || s.stage === 'over' || !s.playerIds.includes(id)) return s;
+  const team = s.teams[id] as Team | undefined;
+  const captains = { ...s.captains };
+  if (team && captains[team] === id) captains[team] = null;
+  let next: ClueState = {
+    ...s,
+    playerIds: drop(s.playerIds, id),
+    teams: without(s.teams, id),
+    captains,
+    vote: s.vote && s.vote.by !== id ? { ...s.vote, votes: without(s.vote.votes, id) } : null,
+  };
+  if (s.stage === 'teams') return next.playerIds.length < 4 ? { ...next, done: true } : next;
+  if (!team) return next;
+  const mates = membersOf(next, team);
+  if (mates.length < 2) {
+    if (s.solo === other(team)) return next;
+    if (s.solo === team || membersOf(next, other(team)).length < 2)
+      return finish(next, null, 'stopped', now);
+    next = { ...next, solo: other(team) };
+    return s.turn === team ? endTurn(next, now) : next;
+  }
+  if (next.captains[team] === null) {
+    const to = mates.find(isConnected) ?? mates[0];
+    next = {
+      ...next,
+      captains: { ...next.captains, [team]: to },
+      captainAway: { ...next.captainAway, [team]: undefined },
+      captainSwap: { team, from: id, to, at: now },
+      vote: next.vote && { ...next.vote, votes: without(next.vote.votes, to) },
+    };
+    // A vote opened by the new commander is no longer a vote of the agents.
+    if (next.vote?.by === to) next = { ...next, vote: null };
+  }
+  return next;
+}
+
 export function clueRequestStop(s: ClueState, now: number): ClueState {
   if (s.stage === 'over' || s.done) return s;
   // Before the first clue nothing is in play: stop now.
@@ -592,6 +639,7 @@ export const clueModule: GameModule<ClueState, PublicClueState, PrivateClueState
   start: ({ playerIds, now, rng }) => startClue(playerIds, now, rng),
   onAction: (s, playerId, action, ctx) => clueAction(s, playerId, action, ctx.now, ctx.isConnected),
   onTick: (s, ctx) => clueTick(s, ctx.now, ctx.rng, ctx.isConnected),
+  leave: (s, id, ctx) => clueLeave(s, id, ctx.now, ctx.isConnected),
   isDone: (s) => s.done,
   outcome: (s) => {
     const inGame = s.playerIds.filter((id) => s.teams[id]);

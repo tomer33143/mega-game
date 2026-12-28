@@ -16,8 +16,17 @@ import type {
 } from '@/lib/protocol/minigames';
 import { HOST_ID } from '@/lib/games/clue/module';
 import { makeRealtimeModule, RoundState } from '@/lib/minigames/round';
-import { evenTeams, other, setTeam, soccerTeamsProblem, splitTeams } from '@/lib/minigames/teams';
 import {
+  bothSides,
+  evenTeams,
+  other,
+  setTeam,
+  soccerTeamsProblem,
+  splitTeams,
+} from '@/lib/minigames/teams';
+import { without } from '@/lib/games/leave';
+import {
+  flagHome,
   flagInReach,
   flagPoints,
   FlagWorld,
@@ -97,6 +106,17 @@ export const flagModule = makeRealtimeModule<FlagWorld, PublicFlagWorld, Private
   warmUp: warmUpFlag,
   onPlay: (w, at) => startFlagWorld(w, at),
   step: (w, inputs, at, startedAt) => stepFlag(w, inputs, at, startedAt),
+  // A flag they carried goes home.
+  leave: (w, id) => ({
+    ...w,
+    players: without(w.players, id),
+    flags: {
+      red: w.flags.red.holder === id ? { ...flagHome(w.pitch, 'red'), holder: null } : w.flags.red,
+      blue:
+        w.flags.blue.holder === id ? { ...flagHome(w.pitch, 'blue'), holder: null } : w.flags.blue,
+    },
+  }),
+  canGoOn: bothSides,
   prizeScores: (w, ids) => Object.fromEntries(ids.map((id) => [id, flagPoints(w, id)])),
   board,
   stats: (w) =>

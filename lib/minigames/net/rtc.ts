@@ -19,10 +19,16 @@ import type { InputAction } from '../core';
  *                                                reliable, ordered channel of its own
  *   phone → TV  ["a", message]                    a tap, on the line every phone keeps open
  *                                                all evening (`use: 'talk'`, reliable)
+ *   phone → TV  ["A", [message...]]               every tap still without an answer, oldest
+ *                                                first, on the line's quick channel
  *   TV → phone  ["k", n, ok, code]                the answer to it
  *   TV → phone  ["s", message]                    a state (EVENING_STATE, WALLET_STATE...)
  *   phone → TV  ["r", op, ...]                    the manager's remote (lib/protocol/remote.ts),
  *                                                on a connection of its own
+ *
+ * The evening's line has two channels on one connection. "draw" is reliable and in order, and
+ * so one lost packet holds back everything behind it for up to half a second. "quick" is
+ * neither: what must be fast goes on both, and whichever copy comes first counts.
  *
  * A link can die without closing (the phone changed networks, the TV was refreshed):
  * the channel still says "open" and swallows every message. So the TV pings all the
@@ -35,7 +41,7 @@ export const RTC_CONFIG: RTCConfiguration = {
 };
 
 /** Waiting for ICE candidates before sending the description, at most. */
-const GATHER_MS = 2500;
+const GATHER_MS = 1200;
 /** A link that is not open by then is given up (the room channel takes over). */
 export const LINK_OPEN_TIMEOUT_MS = 9000;
 
@@ -80,6 +86,19 @@ export function unpackInput(raw: unknown): InputAction | null {
   };
 }
 
+function sendOn(dc: RTCDataChannel | null, data: string): boolean {
+  if (dc?.readyState !== 'open') return false;
+  try {
+    dc.send(data);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A long message is many packets, and one lost packet loses it: not worth a second copy. */
+const QUICK_MAX_CHARS = 14_000;
+
 // --- Phone side ---------------------------------------------------------------------------
 
 export type LinkStatus = 'connecting' | 'open' | 'failed' | 'closed';
@@ -87,6 +106,8 @@ export type LinkStatus = 'connecting' | 'open' | 'failed' | 'closed';
 export interface PhoneLink {
   linkId: string;
   send(data: string): boolean;
+  /** On the quick channel (`quick`): it may be lost, but never waits for a lost one. */
+  sendQuick(data: string): boolean;
   /** Open, and the TV was heard on it a moment ago. */
   alive(): boolean;
   /** The TV's answer arrived. */
@@ -105,6 +126,8 @@ export async function openPhoneLink(opts: {
   onHint?: (m: unknown[]) => void;
   /** Stage 18, the drawing: every message arrives, in order. */
   reliable?: boolean;
+  /** The evening's line: a second channel that never waits for a lost packet. */
+  quick?: boolean;
 }): Promise<PhoneLink | null> {
   if (!rtcSupported()) {
     opts.onStatus('failed');
@@ -115,6 +138,9 @@ export async function openPhoneLink(opts: {
   const dc = opts.reliable
     ? pc.createDataChannel('draw', { ordered: true })
     : pc.createDataChannel('input', { ordered: false, maxRetransmits: 0 });
+  const quick = opts.quick
+    ? pc.createDataChannel('quick', { ordered: false, maxRetransmits: 0 })
+    : null;
   let status: LinkStatus = 'connecting';
   let heardAt = 0;
   const set = (s: LinkStatus) => {
@@ -134,17 +160,19 @@ export async function openPhoneLink(opts: {
     set('open');
   };
   dc.onclose = () => set('failed');
-  dc.onmessage = (e) => {
+  const hearOn = (from: RTCDataChannel) => (e: MessageEvent) => {
     heardAt = Date.now();
     try {
       const m = JSON.parse(String(e.data));
-      if (Array.isArray(m) && m[0] === 'p' && dc.readyState === 'open')
-        dc.send(JSON.stringify(['q', m[1]]));
+      if (Array.isArray(m) && m[0] === 'p' && from.readyState === 'open')
+        from.send(JSON.stringify(['q', m[1]]));
       else if (Array.isArray(m) && m[0] !== 'p') opts.onHint?.(m);
     } catch {
       // Not ours.
     }
   };
+  dc.onmessage = hearOn(dc);
+  if (quick) quick.onmessage = hearOn(quick);
   pc.onconnectionstatechange = () => {
     // "disconnected" may come back by itself; `alive()` covers the time in between.
     if (pc.connectionState === 'failed') set('failed');
@@ -161,15 +189,8 @@ export async function openPhoneLink(opts: {
   }
   return {
     linkId,
-    send(data) {
-      if (dc.readyState !== 'open') return false;
-      try {
-        dc.send(data);
-        return true;
-      } catch {
-        return false;
-      }
-    },
+    send: (data) => sendOn(dc, data),
+    sendQuick: (data) => sendOn(quick, data),
     alive: () => dc.readyState === 'open' && Date.now() - heardAt < MINI_LINK_SILENT_MS,
     async accept(sdp) {
       try {
@@ -207,6 +228,7 @@ interface HostLink {
   linkId: string;
   pc: RTCPeerConnection;
   dc: RTCDataChannel | null;
+  quick: RTCDataChannel | null;
   heardAt: number;
 }
 
@@ -261,14 +283,17 @@ export class HostLinks {
 
   /** A small hint to one phone on its link (lost when the link is down: never vital). */
   sendTo(playerId: string, data: unknown[]): boolean {
-    const dc = this.links.get(playerId)?.dc;
-    if (!dc || dc.readyState !== 'open') return false;
-    try {
-      dc.send(JSON.stringify(data));
-      return true;
-    } catch {
-      return false;
-    }
+    return sendOn(this.links.get(playerId)?.dc ?? null, JSON.stringify(data));
+  }
+
+  /** Surely and fast: on the reliable channel, and a copy on the quick one. */
+  sendBoth(playerId: string, data: unknown[] | string): boolean {
+    const l = this.links.get(playerId);
+    if (!l) return false;
+    const text = typeof data === 'string' ? data : JSON.stringify(data);
+    if (l.quick && text.length <= QUICK_MAX_CHARS && l.quick.bufferedAmount < 64_000)
+      sendOn(l.quick, text);
+    return sendOn(l.dc, text);
   }
 
   /** A phone's offer: answer it (the caller sends the answer on the private channel). */
@@ -276,11 +301,12 @@ export class HostLinks {
     if (typeof RTCPeerConnection !== 'function') return null;
     this.drop(playerId);
     const pc = new RTCPeerConnection(RTC_CONFIG);
-    const link: HostLink = { linkId, pc, dc: null, heardAt: 0 };
+    const link: HostLink = { linkId, pc, dc: null, quick: null, heardAt: 0 };
     this.links.set(playerId, link);
     pc.ondatachannel = (e) => {
       const dc = e.channel;
-      link.dc = dc;
+      if (dc.label === 'quick') link.quick = dc;
+      else link.dc = dc;
       dc.onmessage = (m) => {
         let raw: unknown;
         try {
@@ -301,6 +327,10 @@ export class HostLinks {
         }
         if (Array.isArray(raw) && (raw[0] === 'd' || raw[0] === 'r' || raw[0] === 'a')) {
           this.onOther?.(playerId, raw);
+          return;
+        }
+        if (Array.isArray(raw) && raw[0] === 'A') {
+          if (Array.isArray(raw[1])) for (const m of raw[1]) this.onOther?.(playerId, ['a', m]);
           return;
         }
         const a = unpackInput(raw);
@@ -325,13 +355,7 @@ export class HostLinks {
     if (this.pinger) return;
     this.pinger = setInterval(() => {
       for (const l of this.links.values())
-        if (l.dc?.readyState === 'open') {
-          try {
-            l.dc.send(JSON.stringify(['p', Date.now()]));
-          } catch {
-            // Closing.
-          }
-        }
+        for (const dc of [l.dc, l.quick]) sendOn(dc, JSON.stringify(['p', Date.now()]));
     }, MINI_PING_MS);
   }
 

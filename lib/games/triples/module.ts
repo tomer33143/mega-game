@@ -10,6 +10,7 @@ import {
 } from '@/lib/economy/config';
 import { Rng, shuffle } from '@/lib/random';
 import type { PrivateTriplesState, PublicTriplesState, TriplesClaim } from '@/lib/protocol/triples';
+import { drop, without } from '../leave';
 import { HOST_ID } from '../roles/stage';
 import { GameModule, Stoppable } from '../types';
 
@@ -304,6 +305,21 @@ export function triplesTick(s: TriplesState, now: number): TriplesState {
   return s;
 }
 
+/** Taken out by the host: off the score table, and the game goes on. */
+export function triplesLeave(s: TriplesState, id: string, now: number): TriplesState {
+  if (s.done || s.stage === 'over' || !s.playerIds.includes(id)) return s;
+  const st: TriplesState = {
+    ...s,
+    playerIds: drop(s.playerIds, id),
+    scores: without(s.scores, id),
+    sets: without(s.sets, id),
+    wrong: without(s.wrong, id),
+    lockedUntil: without(s.lockedUntil, id),
+    feedback: without(s.feedback, id),
+  };
+  return st.playerIds.length < 2 ? toOver(st, now) : st;
+}
+
 export function triplesRequestStop(s: TriplesState, now: number): TriplesState {
   if (s.done || s.stage === 'over') return s;
   return toOver({ ...s, stopAfterRound: true }, now);
@@ -368,5 +384,6 @@ export const triplesModule: GameModule<TriplesState, PublicTriplesState, Private
           feedback: s.feedback[playerId] ?? null,
         }
       : null,
+  leave: (s, id, ctx) => triplesLeave(s, id, ctx.now),
   requestStop: triplesRequestStop,
 };

@@ -6,8 +6,14 @@
  * a tap that arrives twice still counts once.
  */
 
-/** Waits before each repeat, ms from the first send. */
-export const RESEND_AT_MS = [350, 800, 1500, 2500, 4000] as const;
+/**
+ * When each repeat leaves, ms from the first send. The first two are for the direct line
+ * only, where the answer is back within a few hundredths of a second: a packet the wifi lost
+ * costs 60 ms and not a second.
+ */
+export const RESEND_AT_MS = [60, 150, 350, 800, 1500, 2500, 4000] as const;
+/** Repeats before this one stay on the direct line; from here on the room carries it too. */
+export const ROOM_FROM_TRY = 2;
 /** After this with no answer the tap is given up (it may no longer fit the game). */
 export const GIVE_UP_MS = 5500;
 
@@ -97,6 +103,11 @@ export class Outbox {
     const p = this.pending.get(n);
     if (p?.timer) clearTimeout(p.timer);
     this.pending.delete(n);
+  }
+
+  /** Everything still without an answer, oldest first. */
+  waiting(): Array<Record<string, unknown>> {
+    return [...this.pending.values()].map((p) => p.msg);
   }
 
   clear() {

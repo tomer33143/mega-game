@@ -35,6 +35,7 @@ import {
   JoinRejectedMessage,
   PlayerKickedMessage,
   PlayerListMessage,
+  PingMessage,
   PongMessage,
   PROTOCOL_VERSION,
   SessionReplacedMessage,
@@ -272,34 +273,43 @@ export function TvLobby() {
 
   // M2.4 + stage 2: save room and evening economy right after every change, so a
   // TV refresh never loses a locked bet, a pot or the ledger.
+  // Writing the whole evening takes a moment, so it never stands between a tap and its
+  // answer: a quarter of a second later, or right away when the page goes.
   // Stage 11: during a mini game the state changes 4 times a second; once a second is
   // plenty there (a refresh comes back to a world at most a second old).
-  const lastSaveRef = useRef(0);
   const saveLaterRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    if (!room || backupPrompt) return;
-    const save = () => {
-      lastSaveRef.current = Date.now();
+  const saveNow = useCallback(() => {
+    if (saveLaterRef.current) clearTimeout(saveLaterRef.current);
+    saveLaterRef.current = null;
+    if (roomRef.current)
       saveHostRoomBackup(
-        roomRef.current ?? room,
+        roomRef.current,
         Date.now(),
         undefined,
         eveningHostRef.current.eveningRef.current,
       );
-    };
+  }, []);
+  useEffect(() => {
+    if (!room || backupPrompt) return;
+    if (saveLaterRef.current) return;
     const realtime = evening.phase === 'playing' && isRealtimeGame(evening.currentGame);
-    if (!realtime) {
-      saveHostRoomBackup(room, Date.now(), undefined, evening);
-      lastSaveRef.current = Date.now();
-      return;
-    }
-    if (Date.now() - lastSaveRef.current >= 1000) save();
-    else if (!saveLaterRef.current)
-      saveLaterRef.current = setTimeout(() => {
-        saveLaterRef.current = null;
-        save();
-      }, 1000);
-  }, [room, evening, backupPrompt]);
+    saveLaterRef.current = setTimeout(saveNow, realtime ? 1000 : 250);
+  }, [room, evening, backupPrompt, saveNow]);
+  useEffect(() => {
+    const flush = () => {
+      if (saveLaterRef.current) saveNow();
+    };
+    const hidden = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      flush();
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', hidden);
+    };
+  }, [saveNow]);
 
   const broadcastPublicState = useCallback(async (targetRoom: HostRoomState) => {
     const ch = publicChannelRef.current;
@@ -423,7 +433,9 @@ export function TvLobby() {
             !p.isBot &&
             !presentPlayerIds.has(p.id) &&
             seenPlayersOnceRef.current.has(p.id) &&
-            p.connected,
+            p.connected &&
+            // The internet blinked, but the phone still talks to the TV directly.
+            !eveningHostRef.current.lineAlive(p.id),
         );
         if (missing.length) {
           const checkAt = Date.now();
@@ -435,7 +447,7 @@ export function TvLobby() {
               for (const m of missing) {
                 const p = prev.players.find((x) => x.id === m.id);
                 if (!p || !p.connected || presentRef.current.has(p.id)) continue;
-                if (p.lastSeenAt > checkAt) continue;
+                if (p.lastSeenAt > checkAt || eveningHostRef.current.lineAlive(p.id)) continue;
                 debugLog(`presence leave → offline: ${p.name}`);
                 updated = setPlayerConnection(updated, p.id, false);
               }
@@ -575,7 +587,9 @@ export function TvLobby() {
     };
     // The same from a phone's direct line.
     eveningHostRef.current.onTapRef.current = (msg) => {
-      if (!disposed && isValidProtocolMessage(msg)) receive(msg);
+      if (disposed || !isValidProtocolMessage(msg)) return;
+      if (msg.type === 'PING') hearPing(msg);
+      else receive(msg);
     };
     for (const event of [
       'BET_REQUEST',
@@ -599,8 +613,7 @@ export function TvLobby() {
       });
     }
 
-    onMessage<ActionChannelMessage>(actionsCh, 'PING', (msg) => {
-      if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'PING') return;
+    const hearPing = (msg: PingMessage) => {
       if (msg.playerId && msg.away) {
         // Stage 6.5: the phone is going to sleep. Asleep in a few seconds unless it is
         // heard from again meanwhile (a quick look at another app does not count).
@@ -627,6 +640,10 @@ export function TvLobby() {
         presentRef.current.add(msg.playerId);
         setRoom((prev) => (prev ? setPlayerConnection(prev, msg.playerId!, true) : prev));
       }
+    };
+    onMessage<ActionChannelMessage>(actionsCh, 'PING', (msg) => {
+      if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'PING') return;
+      hearPing(msg);
       const pong: PongMessage = {
         v: PROTOCOL_VERSION,
         type: 'PONG',
@@ -644,7 +661,11 @@ export function TvLobby() {
       const cutoff = Date.now() - SLEEP_SILENT_SECONDS * 1000;
       const silent = (roomRef.current?.players ?? []).filter(
         // A bot has no phone to fall asleep (stage 10).
-        (p) => p.connected && !p.isBot && p.lastSeenAt < cutoff,
+        (p) =>
+          p.connected &&
+          !p.isBot &&
+          p.lastSeenAt < cutoff &&
+          !eveningHostRef.current.lineAlive(p.id),
       );
       if (!silent.length) return;
       setRoom((prev) => {

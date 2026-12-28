@@ -13,6 +13,7 @@ import {
 } from '@/lib/economy/config';
 import type { PublicMemoryState } from '@/lib/protocol/memory';
 import { randomInt, shuffle, type Rng } from '@/lib/random';
+import { drop, without } from '../leave';
 import { HOST_ID, sec } from '../roles/stage';
 import type { GameModule, Stoppable } from '../types';
 import { drawSymbols } from './bank';
@@ -60,7 +61,8 @@ function fail(code: string): never {
   throw Object.assign(new Error(code), { code });
 }
 
-const taken = (s: MemoryState) => Object.values(s.pairs).reduce((a, b) => a + b, 0);
+/** Pairs off the board, also those of a player who was taken out. */
+const taken = (s: MemoryState) => s.owners.filter((o) => o !== null).length / 2;
 const closed = (s: MemoryState, i: number) =>
   !!s.cards[i] && s.owners[i] === null && !s.open.includes(i);
 
@@ -269,6 +271,23 @@ export const memoryModule: GameModule<MemoryState, PublicMemoryState, null> = {
   }),
 
   privateView: () => null,
+
+  leave(s, id, { now, isConnected }) {
+    if (s.done || s.stage === 'over' || !s.playerIds.includes(id)) return s;
+    const next = nextPlayer({ ...s, turn: id }, (p) => p !== id && isConnected(p));
+    const st: MemoryState = {
+      ...s,
+      playerIds: drop(s.playerIds, id),
+      pairs: without(s.pairs, id),
+      cursors: without(s.cursors, id),
+    };
+    if (st.playerIds.length < 2)
+      return s.stage === 'setup' || s.stage === 'intro' ? { ...st, done: true } : toOver(st, now);
+    if (s.turn !== id) return st;
+    if (taken(s) === pairsOf(s.size) || s.stopAfterRound) return toOver(st, now);
+    // Nobody is awake: the next one in the order all the same.
+    return toTurn(st, st.playerIds.includes(next) ? next : st.playerIds[0], now, false);
+  },
 
   /** Between turns it ends now; with a card open, this turn is played out first. */
   requestStop(s, now) {

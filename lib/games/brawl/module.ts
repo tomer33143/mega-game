@@ -15,6 +15,7 @@ import type {
   PublicMiniState,
 } from '@/lib/protocol/minigames';
 import { makeRealtimeModule, RoundState } from '@/lib/minigames/round';
+import { without } from '@/lib/games/leave';
 import {
   brawlRadius,
   BrawlWorld,
@@ -64,6 +65,7 @@ export const brawlModule = makeRealtimeModule<BrawlWorld, PublicBrawlWorld, Priv
   newWorld: (ids, now, seed) => newBrawlWorld(ids, now, seed),
   onPlay: (world, at) => startBrawlWorld(world, at),
   step: (world, inputs, at, startedAt) => stepBrawl(world, inputs, at, startedAt),
+  leave: (world, id) => ({ ...world, players: without(world.players, id) }),
   prizeScores: (world, ids) =>
     Object.fromEntries(ids.map((id) => [id, world.players[id]?.points ?? 0])),
   board,

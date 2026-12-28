@@ -34,6 +34,7 @@ import {
   sortHand,
   suitOf,
 } from '../cards/deck';
+import { drop, without } from '../leave';
 import { GameModule, Stoppable } from '../types';
 
 /**
@@ -447,6 +448,26 @@ export function yanivTick(
   }
 }
 
+/** Taken out by the host: their cards go under the stock, and their turn to the next one. */
+export function yanivLeave(s: YanivState, id: string, now: number): YanivState {
+  if (s.done || s.stage === 'over') return s;
+  if (!s.playerIds.includes(id)) return { ...s, watchers: drop(s.watchers, id) };
+  const next = nextSeat(s.playerIds, id, (p) => p !== id && !s.out.includes(p));
+  const st: YanivState = {
+    ...s,
+    playerIds: drop(s.playerIds, id),
+    out: drop(s.out, id),
+    hands: without(s.hands, id),
+    scores: without(s.scores, id),
+    stock: s.stage === 'turn' ? [...s.stock, ...s.hands[id]] : s.stock,
+    slam: s.slam?.by === id ? null : s.slam,
+    nextStarter: s.nextStarter === id ? next : s.nextStarter,
+  };
+  if (inGame(st).length <= 1) return st.stage === 'reveal' ? st : toOver(st, now);
+  if (s.turn !== id) return st;
+  return { ...st, turn: next, turnEndsAt: now + YANIV_TURN_SECONDS * 1000, asleepSince: null };
+}
+
 export function yanivRequestStop(s: YanivState, now: number): YanivState {
   if (s.done || s.stage === 'over') return s;
   if (s.stage === 'intro') return toOver(s, now);
@@ -529,5 +550,6 @@ export const yanivModule: GameModule<YanivState, PublicYanivState, PrivateYanivS
       slamCard: s.slam && s.slam.by === playerId ? s.slam.card : null,
     };
   },
+  leave: (s, id, ctx) => yanivLeave(s, id, ctx.now),
   requestStop: yanivRequestStop,
 };

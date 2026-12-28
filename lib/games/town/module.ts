@@ -29,6 +29,7 @@ import {
   type TownSide,
 } from '@/lib/protocol/town';
 import { shuffle, type Rng } from '@/lib/random';
+import { drop } from '../leave';
 import { drawRoles } from '../roles/secret';
 import { HOST_ID, RolesError, sec, sideOutcome } from '../roles/stage';
 import { castVote, countVote, openVote, voteClosed, voteProblem, type Vote } from '../roles/vote';
@@ -195,6 +196,19 @@ function afterReveal(s: TownState, now: number): TownState {
   return toNight(s, now);
 }
 
+/** Who the killers and the cop are. */
+function dealTown(s: TownState, count: number, now: number, rng: Rng): TownState {
+  const drawn = drawRoles(s.playerIds, count + 1, rng);
+  return {
+    ...s,
+    stage: 'dealing',
+    stageAt: now,
+    endsAt: now + sec(TOWN_COUNTDOWN_SECONDS),
+    cop: drawn[0],
+    killers: drawn.slice(1),
+  };
+}
+
 /** A phone that is gone too long leaves the town, as if voted out. */
 function leave(s: TownState, id: string, now: number): TownState {
   const st: TownState = {
@@ -237,6 +251,30 @@ function leave(s: TownState, id: string, now: number): TownState {
     };
   }
   return st;
+}
+
+/** Taken out by the host: at once, and off the board too. Before the first night: new roles. */
+function takeOut(s: TownState, id: string, now: number, rng: Rng): TownState {
+  if (s.done || s.stage === 'over' || !s.playerIds.includes(id)) return s;
+  const playerIds = drop(s.playerIds, id);
+  if (s.stage === 'setup' || s.stage === 'dealing') {
+    if (playerIds.length < 4) return { ...s, playerIds, done: true };
+    if (s.stage === 'setup') return { ...s, playerIds };
+    const count = Math.min(s.killers.length, townOptions(playerIds.length).length);
+    return dealTown({ ...s, playerIds, dealt: false, seen: [] }, count, now, rng);
+  }
+  const st = s.out.includes(id) ? s : leave(s, id, now);
+  if (st.stage === 'over') return { ...st, playerIds, out: drop(st.out, id) };
+  const next: TownState = {
+    ...st,
+    playerIds,
+    out: drop(st.out, id),
+    killers: drop(st.killers, id),
+    closed: st.closed && { ...st.closed, tied: drop(st.closed.tied, id) },
+  };
+  if (next.stage === 'morning' && next.morning?.victim === id) return toTalk(next, now);
+  if (next.stage === 'reveal' && next.closed?.out === id) return afterReveal(next, now);
+  return next;
 }
 
 /** Whether this person may be picked tonight by this phone, or why not. */
@@ -293,15 +331,7 @@ export const townModule: GameModule<TownState, PublicTownState, PrivateTownState
       if (a.type === 'deal' && s.stage === 'setup') {
         if (!townOptions(s.playerIds.length).includes(a.count as number))
           throw new RolesError('BAD_COUNT');
-        const drawn = drawRoles(s.playerIds, (a.count as number) + 1, rng);
-        return {
-          ...s,
-          stage: 'dealing',
-          stageAt: now,
-          endsAt: now + sec(TOWN_COUNTDOWN_SECONDS),
-          cop: drawn[0],
-          killers: drawn.slice(1),
-        };
+        return dealTown(s, a.count as number, now, rng);
       }
       if (s.stage === 'talk') {
         if (a.type === 'more')
@@ -530,6 +560,8 @@ export const townModule: GameModule<TownState, PublicTownState, PrivateTownState
       myVote: s.vote?.ballots[id] ?? null,
     };
   },
+
+  leave: (s, id, { now, rng }) => takeOut(s, id, now, rng),
 
   /** Before the first morning nothing happened yet: leave now. Else after this day's vote. */
   requestStop(s) {

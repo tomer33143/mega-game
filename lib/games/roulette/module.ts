@@ -21,6 +21,7 @@ import {
   withEffects,
 } from '../house';
 import { GameModule, GameTickContext, HouseEffect } from '../types';
+import { drop, without } from '@/lib/games/leave';
 import { betReturn, covered } from './table';
 
 /**
@@ -283,6 +284,25 @@ export const rouletteModule: GameModule<RouletteState, PublicRouletteState, Priv
         if ((cur.effects?.length ?? 0) > 0) break; // let the evening move the chips first
       }
       return cur;
+    },
+    /** Taken out by the host: chips on a spinning wheel go back. */
+    leave: (s, id) => {
+      if (s.finished || !s.playerIds.includes(id)) return s;
+      const playerIds = drop(s.playerIds, id);
+      const staked = total(s.bets[id]);
+      const next: RouletteState = {
+        ...s,
+        playerIds,
+        limits: without(s.limits, id),
+        bets: without(s.bets, id),
+        last: without(s.last, id),
+        done: drop(s.done, id),
+        payouts: without(s.payouts, id),
+        finished: playerIds.length === 0,
+      };
+      return s.stage === 'spinning' && staked > 0
+        ? withEffects(next, settleEffect(roundId(s), id, staked, { round: s.round, left: true }))
+        : next;
     },
     isDone: (s) => s.finished && (s.effects?.length ?? 0) === 0,
     outcome: (s) => {

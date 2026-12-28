@@ -11,6 +11,7 @@ import {
 import type { PrivateQueenState, PublicQueenState } from '@/lib/protocol/cards';
 import { Rng, randomInt } from '@/lib/random';
 import { Card, RANKS, SUITS, rankOf, shuffled, sortHand } from '../cards/deck';
+import { drop, without } from '../leave';
 import { GameModule, Stoppable } from '../types';
 
 /**
@@ -243,7 +244,7 @@ export function queenTick(
 
 /** Stopped or out of time: no quad; the queen's holder still loses. */
 function toTimeUp(s: QueenState, now: number): QueenState {
-  const loser = s.playerIds.find((id) => s.hands[id].some(isQueen))!;
+  const loser = s.playerIds.find((id) => s.hands[id].some(isQueen)) ?? '';
   return {
     ...s,
     stage: 'over',
@@ -254,6 +255,28 @@ function toTimeUp(s: QueenState, now: number): QueenState {
       hands: Object.fromEntries(s.playerIds.map((id) => [id, sortHand(s.hands[id])])),
       at: now,
     },
+  };
+}
+
+/**
+ * Taken out by the host: a quad and maybe the queen are missing now, so everyone left gets
+ * new cards. Under three players there is no game.
+ */
+export function queenLeave(s: QueenState, id: string, now: number, rng: Rng): QueenState {
+  if (s.done || s.stage === 'over') return s;
+  if (!s.playerIds.includes(id)) return { ...s, watchers: drop(s.watchers, id) };
+  const playerIds = drop(s.playerIds, id);
+  if (playerIds.length < 3) {
+    const st: QueenState = { ...s, playerIds, hands: without(s.hands, id) };
+    return { ...toTimeUp(st, now), done: true };
+  }
+  return {
+    ...startQueen(playerIds, now, rng),
+    watchers: s.watchers,
+    passes: s.passes,
+    startedAt: s.startedAt,
+    endsAt: s.endsAt,
+    stopAfterRound: s.stopAfterRound,
   };
 }
 
@@ -319,5 +342,6 @@ export const queenModule: GameModule<QueenState, PublicQueenState, PrivateQueenS
       received: s.lastPass?.to === playerId && s.stage !== 'over' ? s.lastCard : null,
     };
   },
+  leave: (s, id, ctx) => queenLeave(s, id, ctx.now, ctx.rng),
   requestStop: queenRequestStop,
 };

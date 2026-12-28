@@ -278,6 +278,14 @@ function Controller({
     rtcAnswer,
     onHint: (m) => hintRef.current(m),
   });
+  // The same hints come on the evening's line while the game's own link is down.
+  useEffect(() => {
+    const hear = (m: unknown[]) => hintRef.current(m);
+    line.hint = hear;
+    return () => {
+      if (line.hint === hear) line.hint = null;
+    };
+  }, []);
 
   // --- input state, sent on a fixed beat -----------------------------------------------
   // `seq` starts from the clock, so a phone that reloads mid-round is ahead of what it sent

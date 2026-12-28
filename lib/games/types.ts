@@ -119,6 +119,13 @@ export interface GameModule<
   /** What only this player may see (private channel), or null. */
   privateView(state: S, playerId: string, now: number): Priv | null;
   /**
+   * The host took this player out of the game. From now on the game goes on without
+   * them: no turn, nothing waits for them, and they are not in the public view. Too few
+   * players left: the game ends. Chips: a house bet is settled with an effect, and in a
+   * pure game their stack stays theirs in the outcome.
+   */
+  leave?(state: S, playerId: string, ctx: GameTickContext): S;
+  /**
    * Stage 4.5, "exit the game": finish at the end of the current round (sets
    * `stopAfterRound`), or right away when between rounds (nothing in play).
    * Without it, the host's exit cancels the game and refunds.

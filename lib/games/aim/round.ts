@@ -16,6 +16,7 @@ import {
 import type { PrivateAimState, PublicAimState } from '@/lib/protocol/aim';
 import { turnOrder } from '../roles/secret';
 import { HOST_ID, sec } from '../roles/stage';
+import { drop, without } from '../leave';
 import type { GameModule, Stoppable } from '../types';
 import { autoRounds, Band, guessScore, isHit } from './score';
 
@@ -111,12 +112,21 @@ export function makeAimModule(
     endsAt: now + sec(AIM_OVER_SECONDS),
   });
 
+  /** The next turn of someone who is still in the game (their place in `order` stays). */
+  function nextTurn(s: AimState): number {
+    let turn = s.turn + 1;
+    while (turn < total(s) && !s.playerIds.includes(s.order[turn % s.order.length])) turn++;
+    return turn;
+  }
+  const roundOf = (s: AimState, turn: number) => Math.floor(turn / s.order.length) + 1;
+
   /** After a turn: the next one, the table between rounds, or the end. */
   function moveOn(s: AimState, now: number, rng: Rng): AimState {
-    if (s.stopAfterRound || s.turn + 1 >= total(s)) return finish(s, now);
-    if (s.stage !== 'table' && (s.turn + 1) % s.order.length === 0)
+    const turn = nextTurn(s);
+    if (s.stopAfterRound || turn >= total(s)) return finish(s, now);
+    if (s.stage !== 'table' && roundOf(s, turn) > roundOf(s, s.turn))
       return { ...s, stage: 'table', endsAt: now + sec(AIM_TABLE_SECONDS) };
-    return openTurn(s, s.turn + 1, now, rng);
+    return openTurn(s, turn, now, rng);
   }
 
   function reveal(s: AimState, now: number): AimState {
@@ -249,6 +259,25 @@ export function makeAimModule(
       }
     },
 
+    leave(s, id, { now, rng }) {
+      if (s.done || s.stage === 'over' || !s.playerIds.includes(id)) return s;
+      const c = s.closed;
+      const st: AimState = {
+        ...s,
+        playerIds: drop(s.playerIds, id),
+        order: s.stage === 'setup' ? drop(s.order, id) : s.order,
+        guesses: without(s.guesses, id),
+        closed: c && { ...c, points: without(c.points, id) },
+        scores: without(s.scores, id),
+        stats: without(s.stats, id),
+      };
+      if (st.playerIds.length < 2)
+        return s.stage === 'setup' ? { ...st, done: true } : finish(st, now);
+      // Their own turn goes with them.
+      const theirs = s.stage !== 'setup' && s.stage !== 'table' && giverOf(s) === id;
+      return theirs ? moveOn(st, now, rng) : st;
+    },
+
     isDone: (s) => s.done,
 
     outcome(s) {
@@ -273,14 +302,14 @@ export function makeAimModule(
         now,
         endsAt: s.endsAt,
         playerIds: s.playerIds,
-        order: s.order,
+        order: s.order.filter((id) => s.playerIds.includes(id)),
         rounds: s.rounds,
         roundOptions: Array.from({ length: AIM_MAX_ROUNDS }, (_, i) => i + 1),
         turn: s.turn,
         totalTurns: total(s),
-        round: Math.floor(s.turn / s.order.length) + 1,
+        round: roundOf(s, s.turn),
         giver: giverOf(s),
-        next: s.turn + 1 < total(s) ? s.order[(s.turn + 1) % s.order.length] : null,
+        next: nextTurn(s) < total(s) ? s.order[nextTurn(s) % s.order.length] : null,
         scale: s.scale,
         clue: s.clue,
         guessers: guessersOf(s),

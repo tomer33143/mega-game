@@ -13,6 +13,7 @@ import type {
 import { makeRealtimeModule, RoundState } from '@/lib/minigames/round';
 import {
   laneMid,
+  leavePong,
   newPongWorld,
   placeOf,
   pongPoints,
@@ -58,6 +59,7 @@ export const pongModule = makeRealtimeModule<PongWorld, PublicPongWorld, Private
   newWorld: (ids, now, seed) => newPongWorld(ids, now, seed),
   onPlay: (w, at, endsAt) => startPongWorld(w, at, endsAt),
   step: (w, inputs, at) => stepPong(w, inputs, at),
+  leave: (w, id, at, phase) => leavePong(w, id, at, phase === 'play'),
   prizeScores: (w, ids) => Object.fromEntries(ids.map((id) => [id, pongPoints(w, id)])),
   board,
   publicWorld: (w, now, state): PublicPongWorld => ({

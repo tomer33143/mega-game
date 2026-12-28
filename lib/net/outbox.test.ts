@@ -11,10 +11,11 @@ describe('outbox: every tap arrives, once', () => {
     const box = new Outbox((m) => sent.push(String(m.n)), 'x');
     const n = box.push({ type: 'A' }, { onResult: (r) => results.push(r) });
     vi.advanceTimersByTime(1000);
-    expect(sent).toEqual([n, n, n]);
+    // At once, then after 60, 150, 350 and 800 ms.
+    expect(sent).toEqual([n, n, n, n, n]);
     box.ack(n, { ok: true });
     vi.advanceTimersByTime(20_000);
-    expect(sent).toHaveLength(3);
+    expect(sent).toHaveLength(5);
     expect(results).toEqual([{ ok: true }]);
   });
 
@@ -32,8 +33,18 @@ describe('outbox: every tap arrives, once', () => {
     const box = new Outbox((m) => sent.push(m.to));
     box.push({ to: 1 }, { key: 'move' });
     box.push({ to: 2 }, { key: 'move' });
-    vi.advanceTimersByTime(400);
+    vi.advanceTimersByTime(100);
     expect(sent).toEqual([1, 2, 2]);
+  });
+
+  it('knows what still waits, in the order it was pressed', () => {
+    const box = new Outbox(() => undefined);
+    const a = box.push({ k: 'a' });
+    box.push({ k: 'b' });
+    box.push({ k: 'c' });
+    box.ack(a, { ok: true });
+    expect(box.waiting().map((m) => m.k)).toEqual(['b', 'c']);
+    box.clear();
   });
 
   it('a lossy line still delivers each tap exactly once', () => {

@@ -123,6 +123,8 @@ export interface PokerState {
   rebuyEndsAt?: number | null;
   /** Busted players who said "no thanks" (they may still change their mind). */
   satOut?: string[];
+  /** Taken out by the host: folded, never dealt in again, cash out at the end. */
+  gone?: string[];
   /** Chips a rebuy asks the evening to move from the wallet (applied and emptied there). */
   effects?: HouseEffect[];
 }
@@ -208,6 +210,7 @@ const isBusted = (state: PokerState, s: PokerSeat): boolean =>
 /** May this player buy in again? Only while another hand can still be dealt. */
 export function mayRebuy(state: PokerState, playerId: string): boolean {
   const seat = state.seats[seatIndex(state, playerId)];
+  if (state.gone?.includes(playerId)) return false;
   return (
     !!seat && isBusted(state, seat) && !state.done && !state.stopAfterRound && !isLastHand(state)
   );
@@ -319,11 +322,14 @@ export function startHand(
   isConnected: (playerId: string) => boolean = () => true,
   canRebuy: (playerId: string) => boolean = () => false,
 ): PokerState {
-  const withChips = prev.seats.filter((s) => s.stack > 0);
+  const left = (id: string) => !!prev.gone?.includes(id);
+  const withChips = prev.seats.filter((s) => s.stack > 0 && !left(s.id));
   // Stage 6.5: a player whose phone is asleep sits this hand out (no cards, no blinds).
   // With fewer than two awake players the table waits for someone to come back.
   // Ask once per seat: the answer must not change halfway through dealing.
-  const awakeIds = new Set(prev.seats.filter((s) => isConnected(s.id)).map((s) => s.id));
+  const awakeIds = new Set(
+    prev.seats.filter((s) => !left(s.id) && isConnected(s.id)).map((s) => s.id),
+  );
   const awake = withChips.filter((s) => awakeIds.has(s.id));
   if (
     awake.length < 2 &&
@@ -759,6 +765,36 @@ export function pokerAction(
   }
   if (state.step !== 'betting' || state.toAct !== idx) throw new PokerError('NOT_YOUR_TURN');
   return act(state, idx, action, now);
+}
+
+/** Taken out by the host, and no longer in this hand: the seat is not on the table. */
+export const isGone = (state: PokerState, seat: PokerSeat): boolean =>
+  !!state.gone?.includes(seat.id) && !isLive(seat);
+
+/**
+ * Taken out by the host: they fold at once, are never dealt in or waited for again, and
+ * take their stack home at the end. Whoever is all in has nothing left to decide, so that
+ * hand is still played out for them.
+ */
+export function pokerLeave(state: PokerState, playerId: string, now: number): PokerState {
+  const idx = seatIndex(state, playerId);
+  if (idx < 0 || state.done || state.gone?.includes(playerId)) return state;
+  const { [playerId]: _pre, ...preActions } = state.preActions;
+  let next: PokerState = {
+    ...state,
+    preActions,
+    gone: [...(state.gone ?? []), playerId],
+    // The table was waiting for a rebuy: ask again who it waits for.
+    stepEndsAt: state.rebuyEndsAt ? now : state.stepEndsAt,
+  };
+  if (state.step === 'showdown' || state.step === 'done') {
+    return withSeat(next, idx, { folded: true });
+  }
+  if (!canAct(state.seats[idx])) return next;
+  next = withSeat(next, idx, { folded: true, acted: true, lastAction: 'fold' });
+  next = bump(next, { type: 'action', seatId: playerId, action: 'fold', amount: 0 });
+  if (state.toAct === idx) return afterAction(next, now);
+  return next.seats.filter(isLive).length === 1 ? winByFold(next, now) : next;
 }
 
 /** Time out / disconnected / pre-action: check if possible, otherwise fold (or call for "call any"). */

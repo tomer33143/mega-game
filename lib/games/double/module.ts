@@ -19,6 +19,7 @@ import type {
   PublicDoubleState,
 } from '@/lib/protocol/double';
 import { shuffle, type Rng } from '@/lib/random';
+import { drop, without } from '../leave';
 import { drawSymbols } from '../memory/bank';
 import { HOST_ID, sec } from '../roles/stage';
 import type { GameModule, Stoppable } from '../types';
@@ -272,6 +273,25 @@ export const doubleModule: GameModule<DoubleState, PublicDoubleState, PrivateDou
     s.playerIds.includes(id)
       ? { lockedUntil: s.locked[id] ?? null, found: s.stage === 'play' && id in s.claims }
       : null,
+
+  leave(s, id, { now }) {
+    if (s.done || s.stage === 'over' || !s.playerIds.includes(id)) return s;
+    const claims = without(s.claims, id);
+    const st: DoubleState = {
+      ...s,
+      playerIds: drop(s.playerIds, id),
+      used: id in s.hands ? [...s.used, s.hands[id]] : s.used,
+      hands: without(s.hands, id),
+      claims,
+      windowEndsAt: Object.keys(claims).length ? s.windowEndsAt : null,
+      locked: without(s.locked, id),
+      scores: without(s.scores, id),
+      tiebreak: s.tiebreak && drop(s.tiebreak, id),
+      last: s.last?.by === id ? { ...s.last, by: null, symbol: null } : s.last,
+    };
+    if (st.playerIds.length < 2) return s.played ? toOver(st, now) : { ...st, done: true };
+    return st.tiebreak && st.tiebreak.length < 2 ? toOver(st, now) : st;
+  },
 
   requestStop(s, now) {
     const st = { ...s, stopAfterRound: true };
