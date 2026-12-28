@@ -100,11 +100,11 @@ describe('moving', () => {
 
 describe('the punch', () => {
   const deg = Math.PI / 180;
-  it('reaches 2.2 units and 55 degrees, no more', () => {
+  it('reaches 2.7 units and 75 degrees, no more', () => {
     expect(inPunch(0, 0, 0, BRAWL_REACH, 0)).toBe(true);
-    expect(inPunch(0, 0, 0, 2.3, 0)).toBe(false);
-    expect(inPunch(0, 0, 0, 2 * Math.cos(55 * deg), 2 * Math.sin(55 * deg))).toBe(true);
-    expect(inPunch(0, 0, 0, 2 * Math.cos(56 * deg), 2 * Math.sin(56 * deg))).toBe(false);
+    expect(inPunch(0, 0, 0, BRAWL_REACH + 0.1, 0)).toBe(false);
+    expect(inPunch(0, 0, 0, 2 * Math.cos(75 * deg), 2 * Math.sin(75 * deg))).toBe(true);
+    expect(inPunch(0, 0, 0, 2 * Math.cos(76 * deg), 2 * Math.sin(76 * deg))).toBe(false);
     expect(inPunch(0, 0, Math.PI, -2 * Math.cos(50 * deg), -2 * Math.sin(50 * deg))).toBe(true);
   });
   it('winds up, hits once, recovers', () => {
@@ -115,14 +115,14 @@ describe('the punch', () => {
       () => ({ a: { f: 1 } }),
       (s) => phases.push(punchPhase(s.players.a.punch)),
     );
-    expect(phases.slice(0, 4)).toEqual(Array(BRAWL_PUNCH.windup).fill('windup'));
-    expect(phases[4]).toBe('active');
+    expect(phases.slice(0, BRAWL_PUNCH.windup)).toEqual(Array(BRAWL_PUNCH.windup).fill('windup'));
+    expect(phases[BRAWL_PUNCH.windup]).toBe('active');
     expect(w.players.b.pct).toBe(BRAWL_DAMAGE);
     const later = run(w, 40, () => ({ a: { f: 1 } }));
     expect(later.players.b.pct).toBe(BRAWL_DAMAGE);
     expect(later.players.a.landed).toBe(1);
   });
-  it('sends them where the puncher faces, farther with more percent', () => {
+  it('sends them straight away from the puncher, farther with more percent', () => {
     for (const [pct, want] of [
       [0, 4.2],
       [24, 6.2],
@@ -130,16 +130,12 @@ describe('the punch', () => {
       [72, 10.3],
       [96, 12.3],
     ]) {
-      const w = run(
-        ring([{ id: 'a', x: -12.5 }, { id: 'b', x: -10.8, y: 0.5, pct }, far]),
-        75,
-        () => ({
-          a: { f: 1 },
-        }),
-      );
-      expect(w.players.b.x + 10.8).toBeGreaterThan(want - 0.35);
-      expect(w.players.b.x + 10.8).toBeLessThan(want + 0.2);
-      expect(w.players.b.y).toBeCloseTo(0.5, 1);
+      const w = run(ring([{ id: 'a', x: -12.5 }, { id: 'b', x: -10.5, pct }, far]), 75, () => ({
+        a: { f: 1 },
+      }));
+      expect(w.players.b.x + 10.5).toBeGreaterThan(want - 0.35);
+      expect(w.players.b.x + 10.5).toBeLessThan(want + 0.2);
+      expect(w.players.b.y).toBeCloseTo(0, 1);
     }
     expect(pushOf(50)).toBe(24);
     expect([stunOf(0), stunOf(80), stunOf(200)]).toEqual([8, 18, 25]);
@@ -159,8 +155,8 @@ describe('the punch', () => {
       8,
       () => ({ a: { f: 1 }, c: { x: 1 } }),
       (s, i) => {
-        if (i === 5) moved = s.players.c.x;
-        if (i > 5) {
+        if (i === 3) moved = s.players.c.x;
+        if (i > 3 && i < 7) {
           expect(s.players.b.x).toBeCloseTo(2);
           expect(s.players.c.x).toBeGreaterThan(moved);
           moved = s.players.c.x;
@@ -184,10 +180,53 @@ describe('the punch', () => {
       );
       return n;
     };
-    // The first punch takes ticks 1…13, so the next may start on 14.
+    // The first punch takes `total` ticks, so the next may start on the one after.
     expect(punches(total + 1)).toBe(2);
     expect(punches(total + 1 - BRAWL_BUFFER_TICKS)).toBe(2);
     expect(punches(total - BRAWL_BUFFER_TICKS)).toBe(1);
+  });
+});
+
+describe('a punch that helps itself', () => {
+  const at = (x: number, y: number, more: Partial<Brawler> = {}, b = {}) =>
+    ring([{ id: 'a', ...more }, { id: 'b', x, y, ...b }, far]);
+  const one = (w: BrawlWorld) => run(w, 12, () => ({ a: { f: 1 } }));
+  it('turns to somebody close, even right behind, and steps up to somebody farther', () => {
+    expect(one(at(-2.2, 0)).players.b.pct).toBe(BRAWL_DAMAGE);
+    expect(one(at(1, 4)).players.b.pct).toBe(BRAWL_DAMAGE);
+    expect(one(at(4.4, 0)).players.b.pct).toBe(BRAWL_DAMAGE);
+    // Too far, or far and behind: into the air.
+    expect(one(at(6, 0)).players.b.pct).toBe(0);
+    expect(one(at(-4.4, 0)).players.b.pct).toBe(0);
+  });
+  it('lands on somebody who runs across at full speed', () => {
+    const w = run(at(3, -2), 12, () => ({ a: { f: 1 }, b: { y: 1 } }));
+    expect(w.players.b.pct).toBe(BRAWL_DAMAGE);
+  });
+  it('the one in front comes before the one at the back', () => {
+    const w = one(ring([{ id: 'a' }, { id: 'b', x: 2.6 }, { id: 'c', x: -2.4 }]));
+    expect([w.players.b.pct, w.players.c.pct]).toEqual([BRAWL_DAMAGE, 0]);
+  });
+  it('never steps off the arena, whoever stands at the edge', () => {
+    const w = one(at(13.9, 0, { x: 10.4 }));
+    expect(w.players.a.alive).toBe(true);
+    expect(w.players.a.x).toBeLessThan(13.3);
+  });
+  it('a held button punches again and again; a tap only once', () => {
+    const count = (b: number) => {
+      let n = 0;
+      run(
+        ring([{ id: 'a' }, far]),
+        40,
+        (i) => ({ a: { f: 1, b: i < 4 ? 1 : b } }),
+        (s) => {
+          if (s.players.a.punch === 1) n++;
+        },
+      );
+      return n;
+    };
+    expect(count(0)).toBe(1);
+    expect(count(1)).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -208,7 +247,7 @@ describe('the dash', () => {
     expect(end).toBeCloseTo(-6 + BRAWL_DASH.units, 1);
     expect(starts).toEqual([1, 1 + BRAWL_DASH.cooldown]);
   });
-  it('no punch in it or in the 3 ticks after', () => {
+  it('no punch in it, and at once after it', () => {
     let first = 0;
     run(
       ring([{ id: 'a', x: -6 }, far]),

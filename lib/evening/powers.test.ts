@@ -10,6 +10,7 @@ import {
   hostEndGameNow,
   hostStartGame,
   readyNext,
+  removeFromEvening,
   repairEvening,
   startEvening,
   tick,
@@ -66,6 +67,18 @@ function play(s: EveningState): EveningState {
 const prize = (s: EveningState, scores: Record<string, number>, now = T0 + 300_000) =>
   finishWithOutcome(s, { kind: 'prize', scores }, now);
 const SCORES = { a: 40, b: 30, c: 20, d: 10 };
+
+describe('a player the TV removed between games', () => {
+  it('is forgotten, the books balance, and somebody else picks in their place', () => {
+    const s = withChoice(begin(), { picker: { id: 'a', why: 'leader' } });
+    const t = removeFromEvening(s, 'a', T0 + 500);
+    expect(t.playerIds).toEqual(['b', 'c', 'd']);
+    expect(t.playerIds).toContain(t.choice!.picker!.id);
+    expect(checkBalance(t.economy).ok).toBe(true);
+    const v = withChoice(begin(), { power: { id: 'd', kind: 'veto' } });
+    expect(removeFromEvening(v, 'd', T0 + 500).choice!.power).toBeNull();
+  });
+});
 
 describe('powers of the last place', () => {
   it('a vote that counts twice wins against one, and ties with two', () => {

@@ -362,6 +362,9 @@ export const LINE_LOST_SECONDS = 8;
  */
 export const LINE_GIVE_UP_SECONDS = 25;
 export const LINE_REST_SECONDS = 60;
+/** The first few of these rests are short: most phones only had a bad moment. */
+export const LINE_QUICK_REST_SECONDS = 10;
+export const LINE_QUICK_RESTS = 3;
 /** The TV keeps a newcomer's place this long; only an open line really lets them in. */
 export const LINE_SEAT_SECONDS = 40;
 /** The phone said it is going to sleep: asleep after this long unless it is heard again. */
@@ -742,11 +745,17 @@ export const BRAWL_SPEED = 7;
 export const BRAWL_ACCEL_S = 0.15;
 export const BRAWL_BRAKE_S = 0.12;
 /** A punch: ticks of wind-up, of hitting and of recovery. */
-export const BRAWL_PUNCH = { windup: 4, active: 2, recovery: 7 } as const;
+export const BRAWL_PUNCH = { windup: 2, active: 5, recovery: 4 } as const;
 /** Its reach from the middle of the puncher, half the arc (degrees), walking share meanwhile. */
-export const BRAWL_REACH = 2.2;
-export const BRAWL_ARC_DEG = 55;
-export const BRAWL_PUNCH_WALK = 0.35;
+export const BRAWL_REACH = 2.7;
+export const BRAWL_ARC_DEG = 75;
+export const BRAWL_PUNCH_WALK = 0.6;
+/**
+ * A punch helps itself to a target: somebody within `range` and up to `deg` degrees off the
+ * way I face, or anybody within `near`, whichever way I face. The body turns to them and steps
+ * in at `speed` (units per second), never closer to the edge than `edge`.
+ */
+export const BRAWL_AIM = { range: 4.6, deg: 100, near: 3, speed: 13, edge: 0.8 } as const;
 /** Damage per hit (percent), its cap, and the push: base * (1 + percent / soft). */
 export const BRAWL_DAMAGE = 12;
 export const BRAWL_MAX_DAMAGE = 200;
@@ -759,9 +768,9 @@ export const BRAWL_STUN = { base: 8, per: 8, max: 25 } as const;
 /** Both freeze for a moment on a hit: ticks at 0% and at 100% and more. */
 export const BRAWL_FREEZE = { min: 3, max: 5 } as const;
 /** Dash: units, ticks, cool down (ticks from its start), ticks after it without a punch. */
-export const BRAWL_DASH = { units: 5, ticks: 6, cooldown: 45, recovery: 3 } as const;
+export const BRAWL_DASH = { units: 5, ticks: 6, cooldown: 45, recovery: 0 } as const;
 /** A press this many ticks too early waits for its turn; an earlier one is dropped. */
-export const BRAWL_BUFFER_TICKS = 4;
+export const BRAWL_BUFFER_TICKS = 8;
 /** The arena's radius over the fight: [second, radius], straight lines between. */
 export const BRAWL_RADIUS: ReadonlyArray<readonly [number, number]> = [
   [0, 14],

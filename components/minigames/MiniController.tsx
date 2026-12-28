@@ -484,9 +484,17 @@ function Controller({
     capture(e);
     buzz(14);
     inp.current.f += 1;
+    // Held down: punch after punch.
+    inp.current.b = BTN_A;
     sendInput(true);
     setPressed('a');
     if (Date.now() - punchAt > BRAWL_PUNCH_MS - dashEarly) setPunchAt(Date.now());
+  };
+  const endPunch = () => {
+    untap();
+    if (!inp.current.b) return;
+    inp.current.b = 0;
+    sendInput(true);
   };
   // The TV refused the dash (dizzy just then): the button is ready again.
   const dashReady = brawlMe?.dashReadyAt ?? 0;
@@ -832,8 +840,9 @@ function Controller({
               className={styles.punch}
               data-on={pressed === 'a' ? '' : undefined}
               onPointerDown={tapPunch}
-              onPointerUp={untap}
-              onPointerCancel={untap}
+              onPointerUp={endPunch}
+              onPointerCancel={endPunch}
+              onLostPointerCapture={endPunch}
             >
               {punchAt > 0 && (
                 <svg key={punchAt} viewBox="0 0 100 100" className={styles.ring} aria-hidden>

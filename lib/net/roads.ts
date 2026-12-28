@@ -24,6 +24,7 @@ interface Room {
 
 /** The TV's side: one private channel for each phone, both ways. */
 export class PrivateRooms {
+  private wanted = new Set<string>();
   private rooms = new Map<string, Room>();
 
   constructor(private hear: (msg: ActionChannelMessage) => void) {}
@@ -50,11 +51,12 @@ export class PrivateRooms {
   /** Listens to exactly these phones. */
   sync(code: string, secrets: readonly string[]) {
     const names = new Set(secrets.map((s) => getPlayerPrivateChannel(code, s)));
+    this.wanted = names;
     for (const s of secrets) this.room(code, s);
     for (const [name, room] of [...this.rooms])
       if (!names.has(name))
         setTimeout(() => {
-          if (this.rooms.get(name) !== room) return;
+          if (this.rooms.get(name) !== room || this.wanted.has(name)) return;
           this.rooms.delete(name);
           void room.handle.unsubscribe();
         }, CLOSE_AFTER_MS);

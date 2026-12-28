@@ -3,6 +3,8 @@
 import { debugLog } from '@/lib/debug/log';
 import {
   LINE_GIVE_UP_SECONDS,
+  LINE_QUICK_REST_SECONDS,
+  LINE_QUICK_RESTS,
   LINE_REST_SECONDS,
   PHONE_HEARTBEAT_SECONDS,
 } from '@/lib/economy/config';
@@ -303,6 +305,9 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   const reopensRef = useRef(0);
   /** The direct line: whose it is (null: none is wanted), and "the TV is there, try now". */
   const [lineFor, setLineFor] = useState<string | null>(null);
+  /** Whole tries that opened no line since the last good one; and rests since then. */
+  const lineRoundRef = useRef(0);
+  const restsRef = useRef(0);
   const [kick, setKick] = useState(0);
   const lineTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** Never in this room yet: the first open line is the way in. */
@@ -465,7 +470,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         if (!mine || msg.newSessionId === sessionIdRef.current) return;
         activeCredsRef.current = null;
         dropLine();
-        clearPlayerSession();
+        // Another tab of this browser keeps its key in the same place: that one stays.
+        if (loadPlayerSession()?.sessionId === sessionIdRef.current) clearPlayerSession();
         setError('התחברת לחדר ממכשיר או לשונית אחרת');
         setStep('replaced');
         void cleanupChannels();
@@ -491,6 +497,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   const lineOpened = (l: PhoneLink) => {
     if (lineTimerRef.current) clearTimeout(lineTimerRef.current);
     lineTimerRef.current = null;
+    lineRoundRef.current = 0;
+    restsRef.current = 0;
     debugLog('line open');
     // What was pressed while there was none.
     for (const m of outboxRef.current!.waiting()) l.send(JSON.stringify(['a', m]));
@@ -520,6 +528,15 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     // Asleep: it starts over when it is back on.
     if (lineAlive()) return;
     if (document.visibilityState !== 'visible') return lineClock(LINE_GIVE_UP_SECONDS);
+    // Known to the TV, so a line did open once: everything anew before giving up.
+    if (!freshRef.current && rtcSupported() && lineRoundRef.current < 1) {
+      lineRoundRef.current += 1;
+      debugLog('no direct line: once more from the start');
+      dropLine();
+      resetSocket();
+      comeBackRef.current();
+      return;
+    }
     debugLog('no direct line');
     if (stepRef.current !== 'noline') soundManager.play('error');
     connectGenRef.current += 1;
@@ -528,6 +545,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     setStep('noline');
     void cleanupChannels();
   };
+  const comeBackRef = useRef<() => void>(() => undefined);
   const giveUpLineRef = useRef(giveUpLine);
   giveUpLineRef.current = giveUpLine;
 
@@ -831,6 +849,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     });
   }, []);
 
+  comeBackRef.current = comeBack;
+
   // M4.2: Auto-reconnect on mount if matching session exists in localStorage
   useEffect(() => {
     const saved = loadPlayerSession(normalizedInitial || undefined);
@@ -927,8 +947,11 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       if (step === 'noline') {
         // Once in a while by itself: the network may be another one by now.
         if (freshRef.current || !rtcSupported() || document.visibilityState !== 'visible') return;
-        if (!navigator.onLine || now - restAtRef.current < LINE_REST_SECONDS * 1000) return;
+        const rest =
+          restsRef.current < LINE_QUICK_RESTS ? LINE_QUICK_REST_SECONDS : LINE_REST_SECONDS;
+        if (!navigator.onLine || now - restAtRef.current < rest * 1000) return;
         restAtRef.current = now;
+        restsRef.current += 1;
         comeBack();
         return;
       }
@@ -952,9 +975,10 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       if (
         step === 'joined' &&
         readyRef.current &&
-        hostHereRef.current &&
         !lineTimerRef.current &&
-        Math.min(waited, now - connectAtRef.current) > LINE_REOPEN_MS
+        // (Its Presence can be missing though the TV is there: asked all the same, less often.)
+        Math.min(waited, now - connectAtRef.current) >
+          LINE_REOPEN_MS * (hostHereRef.current ? 1 : 3)
       ) {
         debugLog('no line → reconnect');
         comeBack();
@@ -1001,6 +1025,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       name: me.name,
       playerId: creds.playerId,
       secret: creds.secret,
+      sessionId: sessionIdRef.current,
       avatar: me.avatar,
       color: me.color,
     });
@@ -1270,7 +1295,10 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           onOpen={lineOpened}
           canTry={() =>
             lineAlive() ||
-            (readyRef.current && hostHereRef.current && document.visibilityState === 'visible')
+            // (The TV that has just answered is there, whatever its Presence says.)
+            (readyRef.current &&
+              (hostHereRef.current || !!lineTimerRef.current) &&
+              document.visibilityState === 'visible')
           }
           kick={kick}
           lineRef={lineRef}

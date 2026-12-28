@@ -43,7 +43,7 @@ import {
   EveningState,
   gamePool,
   getExtras,
-  removeBotFromEvening,
+  removeFromEvening,
   sec,
   settleExtras,
   startEvening,
@@ -165,7 +165,7 @@ function carryOn(
     throw new EveningError('WRONG_PHASE');
   let s = state;
   for (const id of state.playerIds)
-    if (isBotId(id) && !playerIds.includes(id)) s = removeBotFromEvening(s, id, now);
+    if (isBotId(id) && !playerIds.includes(id)) s = removeFromEvening(s, id, now);
   s = admitLateJoiners(
     { ...s, pendingIds: playerIds.filter((id) => !s.playerIds.includes(id)) },
     now,

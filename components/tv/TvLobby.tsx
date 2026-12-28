@@ -49,9 +49,11 @@ import {
 import {
   checkRoomHasActiveHost,
   isSupabaseConfigured,
+  getPresenceEntries,
   joinChannel,
   traffic,
   onMessage,
+  type PresenceStateMap,
   RealtimeChannelHandle,
   send,
   trackPresence,
@@ -155,6 +157,9 @@ export function TvLobby() {
   const eveningActive = evening.phase !== 'lobby';
   /** Whose profile is open on the TV, "end the evening?", and a line for the host. */
   const [profileId, setProfileId] = useState<string | null>(null);
+  /** "Are you sure" about removing them: their chips go with them. */
+  const [askRemove, setAskRemove] = useState(false);
+  useEffect(() => setAskRemove(false), [profileId]);
   const [askFull, setAskFull] = useState(false);
   const [askEnd, setAskEnd] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -177,7 +182,7 @@ export function TvLobby() {
     const current = roomRef.current;
     const target = current?.players.find((p) => p.id === botId && p.isBot);
     if (!current || !target) return;
-    if (eveningHostRef.current.removeBot(botId)) return;
+    if (eveningHostRef.current.removeFromEvening(botId)) return;
     const next = removeBotFromRoom(current, botId);
     roomRef.current = next;
     setRoom(next);
@@ -190,7 +195,7 @@ export function TvLobby() {
     const current = roomRef.current;
     if (!current) return;
     const host = eveningHostRef.current;
-    const between = host.evening.phase === 'lobby' || host.canRemoveBot();
+    const between = host.evening.phase === 'lobby' || host.canRemovePlayer();
     if (!between) return;
     const result = addBot(withSeats(current, seatsRef.current), level, Date.now(), cryptoRandom);
     if (!result.ok) return;
@@ -370,13 +375,33 @@ export function TvLobby() {
     const seats = seatsRef.current;
     seats.clear();
 
+    let saidAt = 0;
+    let seen: PresenceStateMap = {};
+    const sayHere = () => {
+      saidAt = Date.now();
+      void trackPresence(publicCh, { role: 'host', joinedAt: Date.now() }, 'host');
+    };
     const publicCh = joinChannel(getRoomPublicChannel(activeCode), {
       presenceKey: 'host',
+      // The word that this TV is here can get lost (after a drop in a long evening): phones
+      // that come back would take it for a closed room.
+      onPresenceSync: (state) => {
+        seen = state;
+        if (disposed || getPresenceEntries(state).some((e) => e.role === 'host')) return;
+        setTimeout(
+          () => {
+            if (disposed || getPresenceEntries(seen).some((e) => e.role === 'host')) return;
+            debugLog('presence of this TV was missing: said again');
+            sayHere();
+          },
+          Math.max(500, 5000 - (Date.now() - saidAt)),
+        );
+      },
       onStatus: (status) => {
         if (disposed) return;
         if (status === 'SUBSCRIBED') {
           setChannelReady(true);
-          void trackPresence(publicCh, { role: 'host', joinedAt: Date.now() }, 'host');
+          sayHere();
           eveningHostRef.current.tellRoom();
         }
       },
@@ -554,7 +579,7 @@ export function TvLobby() {
       if (disposed || !isValidProtocolMessage(msg)) return;
       if (msg.type === 'JOIN_REQUEST') hearJoin(msg);
       else if (road !== 'line') {
-        if (msg.type === 'RTC_OFFER') eveningHostRef.current.handleAction(msg);
+        if (msg.type === 'RTC_OFFER') eveningHostRef.current.handleAction(msg, 'server');
       } else if (msg.type === 'PROFILE_UPDATE') hearProfile(msg);
       else if (msg.type === 'PING') hearPing(msg);
       else receive(msg);
@@ -681,8 +706,11 @@ export function TvLobby() {
     }
     soundManager.play('click');
     const target = room.players.find((p) => p.id === playerId);
+    // Between games their wallet leaves the evening with them. (Refused once a game is picked.)
+    if (eveningHost.evening.phase === 'lobby') eveningHost.dropJoin(playerId);
+    else if (eveningHost.removeFromEvening(playerId)) return;
+    if (roomRef.current) roomRef.current = removePlayer(roomRef.current, playerId);
     setRoom((prev) => (prev ? removePlayer(prev, playerId) : prev));
-    eveningHost.dropJoin(playerId);
     if (target) {
       void sendToPlayerPrivate(target.secret, {
         v: PROTOCOL_VERSION,
@@ -836,7 +864,7 @@ export function TvLobby() {
           <span>
             🚪 <b>{fullNotice.name}</b> רוצה להיכנס, אבל החדר מלא
           </span>
-          {eveningHost.canRemoveBot() || evening.phase === 'lobby' ? (
+          {eveningHost.canRemovePlayer() || evening.phase === 'lobby' ? (
             <button
               type="button"
               onClick={() => {
@@ -1157,17 +1185,25 @@ export function TvLobby() {
               </Button>
             </>
           )}
-          {!eveningActive && (
-            <Button
-              variant="danger"
-              size="lg"
-              onClick={() => {
-                setProfileId(null);
-                handleRemovePlayer(profile.id);
-              }}
-            >
-              להסיר מהחדר
-            </Button>
+          {(!eveningActive || eveningHost.canRemovePlayer()) && (
+            <>
+              {eveningActive && askRemove && (
+                <p className={styles.modalText}>
+                  להסיר את {profile.name}? הצ׳יפים שלו/ה יימחקו. אפשר לחזור לחדר, ואז מתחילים מחדש.
+                </p>
+              )}
+              <Button
+                variant="danger"
+                size="lg"
+                onClick={() => {
+                  if (eveningActive && !askRemove) return setAskRemove(true);
+                  setProfileId(null);
+                  handleRemovePlayer(profile.id);
+                }}
+              >
+                {eveningActive && askRemove ? 'כן, להסיר' : '🚪 להסיר מהחדר'}
+              </Button>
+            </>
           )}
         </TvDialog>
       )}

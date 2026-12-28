@@ -1,5 +1,6 @@
 import {
   BRAWL_ACCEL_S,
+  BRAWL_AIM,
   BRAWL_ARC_DEG,
   BRAWL_BRAKE_S,
   BRAWL_BUFFER_TICKS,
@@ -25,6 +26,7 @@ import {
 } from '@/lib/economy/config';
 import { isBotId } from '@/lib/evening/games';
 import {
+  BTN_A,
   isAsleepInput,
   liveInput,
   RtInput,
@@ -71,6 +73,8 @@ export interface Brawler {
   /** Ticks into the punch, 0 when none; who this punch already hit. */
   punch: number;
   struck: string[];
+  /** Whom this punch turns to and steps up to. */
+  aim?: string | null;
   /** Ticks left of the dash and its direction; of the pause after it; of the cool down. */
   dash: number;
   dashDir: number;
@@ -141,6 +145,28 @@ export function inPunch(x: number, y: number, dir: number, tx: number, ty: numbe
   if (d < 1e-6) return true;
   const off = Math.abs(wrapAngle(Math.atan2(ty - y, tx - x) - dir));
   return off <= (BRAWL_ARC_DEG * Math.PI) / 180 + 1e-6;
+}
+
+/** Whom a punch goes to: near and in front first (null: nobody close, straight ahead). */
+export function punchTarget(
+  p: Pick<Brawler, 'id' | 'x' | 'y' | 'dir'>,
+  others: ReadonlyArray<Pick<Brawler, 'id' | 'x' | 'y' | 'alive'>>,
+): string | null {
+  let best: string | null = null;
+  let bestAt = Infinity;
+  for (const o of others) {
+    if (o.id === p.id || !o.alive) continue;
+    const d = Math.hypot(o.x - p.x, o.y - p.y);
+    if (d > BRAWL_AIM.range) continue;
+    const off = Math.abs(wrapAngle(Math.atan2(o.y - p.y, o.x - p.x) - p.dir));
+    if (d > BRAWL_AIM.near && off > (BRAWL_AIM.deg * Math.PI) / 180) continue;
+    const at = d + off * 1.2;
+    if (at < bestAt) {
+      bestAt = at;
+      best = o.id;
+    }
+  }
+  return best;
 }
 
 /** The part of a punch a tick is in. */
@@ -307,6 +333,7 @@ export function stepBrawl(
 
   w.tick = world.tick + 1;
   const up = all.filter((p) => p.alive);
+  const edge = brawlRadius(w.tick / MINI_TICK_HZ) - BRAWL_AIM.edge;
 
   // 1. Controls and moves.
   for (const p of all) {
@@ -349,8 +376,11 @@ export function stepBrawl(
     const push = mag > 0.08;
     const phase = punchPhase(p.punch);
     // The body follows the stick at once; a fist on its way keeps its direction.
-    if (push && p.dash === 0 && (phase === 'none' || phase === 'windup'))
+    if (push && p.dash === 0 && (phase === 'none' || (phase === 'windup' && !p.aim)))
       p.dir = r3(Math.atan2(inp!.y, inp!.x));
+
+    // The button is held: another punch as soon as one can come.
+    if (inp && inp.b & BTN_A && punchWait(p) === 0) p.wantPunch = Math.max(1, p.wantPunch);
 
     if (!stunned && p.wantDash && dashWait(p) === 0) {
       p.wantDash = 0;
@@ -361,7 +391,13 @@ export function stepBrawl(
       p.wantPunch = 0;
       p.punch = 1;
       p.struck = [];
+      p.aim = punchTarget(p, up);
     }
+    // The fist follows its target until it lands.
+    const going = p.punch > 0 && punchPhase(p.punch) !== 'recovery' && !p.struck.length;
+    const target = going && p.aim ? players[p.aim] : null;
+    const gap = target?.alive ? Math.hypot(target.x - p.x, target.y - p.y) : 0;
+    if (target?.alive && gap > 1e-6) p.dir = r3(Math.atan2(target.y - p.y, target.x - p.x));
 
     if (p.dash > 0) {
       const v = BRAWL_DASH.units / (BRAWL_DASH.ticks * DT);
@@ -369,6 +405,14 @@ export function stepBrawl(
       p.vy = Math.sin(p.dashDir) * v;
       p.dash -= 1;
       if (p.dash === 0) p.dashRest = BRAWL_DASH.recovery;
+    } else if (target?.alive && gap > BODY_R * 2) {
+      // The step in: up to the target, but never off the arena.
+      const v = Math.min(BRAWL_AIM.speed, (gap - BODY_R * 2) / DT);
+      const nx = p.x + Math.cos(p.dir) * v * DT;
+      const ny = p.y + Math.sin(p.dir) * v * DT;
+      const safe = Math.hypot(nx, ny) < Math.max(edge, Math.hypot(p.x, p.y));
+      p.vx = safe ? Math.cos(p.dir) * v : 0;
+      p.vy = safe ? Math.sin(p.dir) * v : 0;
     } else {
       if (p.dashRest > 0) p.dashRest -= 1;
       const now = punchPhase(p.punch);

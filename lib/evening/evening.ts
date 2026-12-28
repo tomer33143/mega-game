@@ -731,10 +731,10 @@ export function queueLateJoin(state: EveningState, playerId: string): EveningSta
 }
 
 /**
- * Stage 10: may a bot leave now? Only when no game runs: the lobby, the picker
+ * Stage 10: may a bot or a person be taken out of the evening now? Only when no game runs: the lobby, the picker
  * before a game is picked, and the podium. (Nothing of it is in escrow then.)
  */
-export function canRemoveBot(state: EveningState): boolean {
+export function canRemovePlayer(state: EveningState): boolean {
   return (
     state.phase === 'lobby' ||
     state.phase === 'finished' ||
@@ -744,35 +744,61 @@ export function canRemoveBot(state: EveningState): boolean {
 }
 
 /**
- * Stage 10: a bot leaves the evening. Its wallet goes out through `bot_exit`
+ * A bot, or a person the TV removed, leaves the evening. Their wallet goes out through `bot_exit`
  * (lib/economy), so the balance holds. Throws WRONG_PHASE while a game runs.
  */
-export function removeBotFromEvening(
+export function removeFromEvening(
   state: EveningState,
-  botId: string,
+  playerId: string,
   now: number,
 ): EveningState {
-  if (!canRemoveBot(state)) throw new EveningError('WRONG_PHASE');
-  let next = dropLateJoin(state, botId);
-  if (!next.playerIds.includes(botId)) return next;
+  if (!canRemovePlayer(state)) throw new EveningError('WRONG_PHASE');
+  let next = dropLateJoin(state, playerId);
+  if (!next.playerIds.includes(playerId)) return next;
   const economy =
-    botId in next.economy.wallets ? exitPlayer(next.economy, botId, now) : next.economy;
+    playerId in next.economy.wallets ? exitPlayer(next.economy, playerId, now) : next.economy;
   const votes = { ...(next.choice?.votes ?? {}) };
-  delete votes[botId];
+  delete votes[playerId];
   next = {
     ...next,
     economy,
-    playerIds: next.playerIds.filter((id) => id !== botId),
+    playerIds: next.playerIds.filter((id) => id !== playerId),
     choice: next.choice ? { ...next.choice, votes } : next.choice,
     ready: next.ready
-      ? { ...next.ready, ids: next.ready.ids.filter((id) => id !== botId) }
+      ? { ...next.ready, ids: next.ready.ids.filter((id) => id !== playerId) }
       : next.ready,
     wheel: {
       ...next.wheel,
-      queue: next.wheel.queue.filter((id) => id !== botId),
+      queue: next.wheel.queue.filter((id) => id !== playerId),
     },
   };
-  return next;
+  return next.full ? leaveFull(next, playerId) : next;
+}
+
+/** A full evening forgets them, and whoever is first (or last) now chooses in their place. */
+function leaveFull(state: EveningState, playerId: string): EveningState {
+  const full = state.full!;
+  const rest = (ids: readonly string[]) => ids.filter((id) => id !== playerId);
+  const { wallets } = state.economy;
+  const order = [...state.playerIds].sort((a, b) => (wallets[b] ?? 0) - (wallets[a] ?? 0));
+  const { choice } = state;
+  const picker = choice?.picker;
+  const heir = picker?.why === 'power' ? order[order.length - 1] : order[0];
+  return {
+    ...state,
+    choice: choice && {
+      ...choice,
+      ...(picker?.id === playerId && heir ? { picker: { ...picker, id: heir } } : {}),
+      ...(choice.power?.id === playerId ? { power: null } : {}),
+    },
+    full: {
+      ...full,
+      asleep: rest(full.asleep),
+      spins: rest(full.spins),
+      again: { ...full.again, votes: rest(full.again.votes) },
+      crown: full.crown === playerId ? null : full.crown,
+    },
+  };
 }
 
 /** A queued player left the room before entering. */

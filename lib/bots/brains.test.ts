@@ -3,7 +3,7 @@ import { seeded } from '@/lib/evening/simulate';
 import { checkBalance } from '@/lib/economy';
 import {
   createEvening,
-  removeBotFromEvening,
+  removeFromEvening,
   startEvening,
   hostPickGame,
   hostStartGame,
@@ -402,7 +402,7 @@ describe('roster and economy', () => {
       chooser: 'host',
       rulesGate: true,
     });
-    s = removeBotFromEvening(s, 'bot_1', 1);
+    s = removeFromEvening(s, 'bot_1', 1);
     expect(s.playerIds).toEqual(['h1', 'bot_2']);
     expect(checkBalance(s.economy).ok).toBe(true);
     expect(
@@ -410,8 +410,12 @@ describe('roster and economy', () => {
         (e) => e.type === 'bot_exit' && e.playerId === 'bot_1' && e.amount === 1000,
       ),
     ).toBe(true);
+    // A person the TV removed goes the same way.
+    const alone = removeFromEvening(s, 'h1', 1);
+    expect(alone.playerIds).toEqual(['bot_2']);
+    expect(checkBalance(alone.economy).ok).toBe(true);
     s = hostPickGame(s, 'crash', 2);
     s = hostStartGame(s, 2, rng);
-    expect(() => removeBotFromEvening(s, 'bot_2', 3)).toThrow(EveningError);
+    expect(() => removeFromEvening(s, 'bot_2', 3)).toThrow(EveningError);
   });
 });

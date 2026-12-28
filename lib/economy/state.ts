@@ -36,7 +36,7 @@ export type LedgerEntryType =
   | 'bounty' // stage 20: new chips for finishing above the leader in the game the leader picked
   | 'duel_bonus' // stage 20: new chips from the house to a head-hunter who beat the leader
   | 'duel_transfer' // stage 20: the loser of a duel pays the winner (moves chips, mints none)
-  | 'bot_exit'; // stage 10: a removed bot's whole wallet leaves the room (destroys chips)
+  | 'bot_exit'; // a removed bot's or person's whole wallet leaves the room (destroys chips)
 
 /**
  * Ledger types that create chips out of nothing (the house paying is one of
@@ -105,7 +105,7 @@ export function appendLedger(
 }
 
 /**
- * Stage 10: a bot leaves the evening. Its whole wallet is written off as
+ * A bot or a removed person leaves the evening. The whole wallet is written off as
  * `bot_exit`, so the balance stays: wallets + escrow = grants + … − bot_exit.
  * Only with nothing in escrow (the lobby, between games).
  */

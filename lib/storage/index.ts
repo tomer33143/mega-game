@@ -17,6 +17,8 @@ export interface PlayerSessionRecord {
   name: string;
   playerId: string;
   secret: string;
+  /** The page that wrote it (each tab has its own). */
+  sessionId?: string;
   avatar?: string;
   color?: string;
   updatedAt: number;

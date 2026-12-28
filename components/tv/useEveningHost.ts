@@ -33,8 +33,8 @@ import {
   resetToLobby,
   queueLateJoin,
   dropLateJoin,
-  removeBotFromEvening,
-  canRemoveBot,
+  removeFromEvening,
+  canRemovePlayer,
   spinWheel,
   startEvening,
   tick,
@@ -117,6 +117,9 @@ export interface TvReaction {
   emoji: string;
   at: number;
 }
+
+/** How a message of a phone came: on its direct line, or through the server. */
+type Road = 'line' | 'server';
 
 interface Options {
   roomRef: MutableRefObject<HostRoomState | null>;
@@ -775,9 +778,13 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
     [roomRef],
   );
 
-  /** The TV's answer to an offer: on the line when there is one, or it opens the first. */
+  /**
+   * The TV's answer to an offer, on the road the offer came by. An open line is not enough: it
+   * may belong to a page of this player that was left a moment ago, and the new page, which has
+   * no line yet, would never hear its answer.
+   */
   const sendAnswer = useCallback(
-    (playerId: string, linkId: string, sdp: string, more?: RTCIceCandidateInit[]) => {
+    (playerId: string, road: Road, linkId: string, sdp: string, more?: RTCIceCandidateInit[]) => {
       const msg: PrivateChannelMessage = {
         v: PROTOCOL_VERSION,
         type: 'RTC_ANSWER',
@@ -786,7 +793,7 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
         more,
       };
       const talk = talkRef.current;
-      if (talk?.alive(playerId) && talk.sendBoth(playerId, ['s', msg])) return;
+      if (road === 'line' && talk?.alive(playerId) && talk.sendBoth(playerId, ['s', msg])) return;
       void sendPrivate(playerId, msg.type, msg);
     },
     [sendPrivate],
@@ -794,7 +801,7 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
 
   /** Does what a phone asked; returns why not, when it did not count. */
   const applyAction = useCallback(
-    (msg: ActionChannelMessage): unknown => {
+    (msg: ActionChannelMessage, road: Road = 'line'): unknown => {
       const now = Date.now();
       if (msg.type === 'CLOCK_PING') {
         if (!authorized(msg.playerId, msg.token) || typeof msg.t !== 'number') return;
@@ -878,7 +885,8 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
         if (!links || typeof msg.sdp !== 'string' || msg.sdp.length > 20000) return;
         const { playerId: from } = msg;
         const linkId = String(msg.linkId);
-        if (msg.sdp) void links.accept(from, linkId, msg.sdp, (...a) => sendAnswer(from, ...a));
+        if (msg.sdp)
+          void links.accept(from, linkId, msg.sdp, (...a) => sendAnswer(from, road, ...a));
         if (Array.isArray(msg.more)) links.more(from, linkId, msg.more);
       } else if (msg.type === 'GAME_ACTION') {
         if (!authorized(msg.playerId, msg.token)) return;
@@ -961,10 +969,10 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
   );
   /** A message from a phone (or a bot). With an id: counted once, and answered. */
   const handleAction = useCallback(
-    (msg: ActionChannelMessage & { n?: unknown }) => {
+    (msg: ActionChannelMessage & { n?: unknown }, road: Road = 'line') => {
       const { n } = msg;
       if (typeof n !== 'string' || !('playerId' in msg) || !('token' in msg)) {
-        applyAction(msg);
+        applyAction(msg, road);
         return;
       }
       const id = msg.playerId as string;
@@ -974,12 +982,13 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
       if (!known) return;
       let r: OutboxResult | null = inbox.current.answered(id, n);
       if (!r) {
-        const err = applyAction(msg);
+        const err = applyAction(msg, road);
         r = err ? { ok: false, code: errorCode(err) } : { ok: true };
         inbox.current.note(id, n, r);
       }
       const talk = talkRef.current;
-      if (talk?.alive(id) && talk.sendBoth(id, ['k', n, r.ok ? 1 : 0, r.code])) return;
+      if (road === 'line' && talk?.alive(id) && talk.sendBoth(id, ['k', n, r.ok ? 1 : 0, r.code]))
+        return;
       // Only an offer comes from a phone without a line; the word ends its repeats.
       if (msg.type === 'RTC_OFFER')
         void sendPrivate(id, 'ACTION_ACK', { v: PROTOCOL_VERSION, type: 'ACTION_ACK', n, ...r });
@@ -1076,8 +1085,8 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
     [commit],
   );
   /** Stage 10: a bot leaves (lobby or between games); its chips leave through `bot_exit`. */
-  const removeBot = useCallback(
-    (botId: string) => commit((s) => removeBotFromEvening(s, botId, Date.now())),
+  const removePlayerNow = useCallback(
+    (botId: string) => commit((s) => removeFromEvening(s, botId, Date.now())),
     [commit],
   );
   /** After the podium: free games again, with the same chips. */
@@ -1125,8 +1134,8 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
     endGameNow,
     backToLobby,
     carryOn,
-    removeBot,
-    canRemoveBot: () => canRemoveBot(eveningRef.current),
+    removeFromEvening: removePlayerNow,
+    canRemovePlayer: () => canRemovePlayer(eveningRef.current),
     restore,
     queueJoin,
     dropJoin,

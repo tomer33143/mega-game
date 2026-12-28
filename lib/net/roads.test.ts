@@ -46,6 +46,17 @@ describe('what goes through Supabase', () => {
     expect(heard).toEqual([{ v: 1, type: 'RTC_OFFER' }]);
   });
 
+  it('keeps the channel of a phone that is wanted again before it closed', () => {
+    vi.useFakeTimers();
+    const rooms = new PrivateRooms(() => undefined);
+    rooms.sync('BACKAG', ['one']);
+    rooms.sync('BACKAG', []);
+    rooms.sync('BACKAG', ['one']);
+    vi.advanceTimersByTime(3000);
+    expect(channels.find((c) => c.name === 'room:BACKAG:p:one')!.closed).toBe(false);
+    vi.useRealTimers();
+  });
+
   it('closes the channel of a player who left, after telling so', async () => {
     vi.useFakeTimers();
     const rooms = new PrivateRooms(() => undefined);
