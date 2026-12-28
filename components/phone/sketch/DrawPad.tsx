@@ -7,7 +7,7 @@ import { usePhoneLink } from '@/components/minigames/usePhoneLink';
 import { SketchPainter } from '@/components/sketch/painter';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { line } from '@/lib/net/line';
-import { SKETCH_RESEND_MS, SKETCH_SEND_MS, SKETCH_SEND_ROOM_MS } from '@/lib/economy/config';
+import { SKETCH_RESEND_MS, SKETCH_SEND_MS } from '@/lib/economy/config';
 import {
   applyOps,
   BOARD_H,
@@ -28,7 +28,7 @@ const STEP = 5;
 /**
  * Stage 18: the drawer's phone, a layer over everything. The line is on this screen at
  * once; what was added leaves in a bundle every 50 ms on a direct, reliable link to the TV
- * (or every 100 ms through the room). The TV confirms every bundle: with no word from it
+ * (on a link of its own, or on the evening's line). The TV confirms every bundle: with no word from it
  * for a while the whole drawing is sent again, so what is here and what is there are the
  * same in the end.
  *
@@ -132,8 +132,8 @@ export function DrawPad({
     const alive = linkRef.current?.alive() ?? false;
     const late = o.n > o.ack && t - Math.max(o.ackAt, o.sentAt) > SKETCH_RESEND_MS;
     if (late) o.ops = [['r', board.current.strokes]];
-    else if (!o.ops.length || (!alive && !line.alive() && t - o.sentAt < SKETCH_SEND_ROOM_MS - 5))
-      return;
+    // With no line at all the strokes wait here.
+    else if (!o.ops.length || (!alive && !line.alive())) return;
     const { ops } = o;
     o.ops = [];
     // From the first bundle that waits for a word from the TV.

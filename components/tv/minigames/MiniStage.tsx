@@ -242,11 +242,7 @@ export function MiniStage({
   const links = linkInfo();
   const slow = view.playerIds.filter((id) => {
     const l = links.get(id);
-    return (
-      l &&
-      now - l.lastInputAt < 3000 &&
-      (l.mode === 'room' || (l.rttMs !== null && l.rttMs > WEAK_NET.rttMs))
-    );
+    return l && now - l.lastInputAt < 3000 && l.rttMs !== null && l.rttMs > WEAK_NET.rttMs;
   });
   const shooter = view.kind === 'shooter';
   /** Two teams, picked before the start. */
@@ -538,7 +534,7 @@ export function MiniStage({
                 .map((id) => {
                   const l = links.get(id);
                   if (!l) return null;
-                  return `${byId.get(id)?.name}: ${l.mode}${l.rttMs !== null ? ` ${l.rttMs}ms` : ''} ${l.rate}/s`;
+                  return `${byId.get(id)?.name}: ${l.rttMs !== null ? `${l.rttMs}ms ` : ''}${l.rate}/s`;
                 })
                 .filter(Boolean)
                 .join(' · ')}

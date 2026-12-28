@@ -1,9 +1,4 @@
-import {
-  MINI_ASLEEP_MS,
-  MINI_INPUT_STALE_MS,
-  MINI_ROOM_STALE_MS,
-  MINI_TICK_HZ,
-} from '@/lib/economy/config';
+import { MINI_ASLEEP_MS, MINI_INPUT_STALE_MS, MINI_TICK_HZ } from '@/lib/economy/config';
 
 /**
  * Stage 11: the shared core of the realtime mini games.
@@ -45,8 +40,6 @@ export interface RtInput {
   f?: number;
   /** Ability uses asked for so far (shooter). */
   u?: number;
-  /** Came through the room, where messages are few: it holds for longer. */
-  slow?: boolean;
   /** Host time it arrived (set by the host). */
   at: number;
 }
@@ -61,7 +54,6 @@ export interface InputAction {
   ay?: number;
   f?: number;
   u?: number;
-  slow?: boolean;
 }
 
 const clamp1 = (v: unknown): number => {
@@ -106,14 +98,13 @@ export function acceptInput(
   const u = count(a.u);
   if (f !== undefined) next.f = f;
   if (u !== undefined) next.u = u;
-  if (a.slow) next.slow = true;
   return { ...inputs, [playerId]: next };
 }
 
 /** The input to use now: a stale one is let go (sticks centred, buttons up, counters kept). */
 export function liveInput(input: RtInput | undefined, now: number): RtInput | null {
   if (!input) return null;
-  if (now - input.at <= (input.slow ? MINI_ROOM_STALE_MS : MINI_INPUT_STALE_MS)) return input;
+  if (now - input.at <= MINI_INPUT_STALE_MS) return input;
   return { seq: input.seq, x: 0, y: 0, b: 0, f: input.f, u: input.u, at: input.at };
 }
 

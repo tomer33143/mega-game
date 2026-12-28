@@ -55,7 +55,6 @@ import type {
   PublicDoubleState,
   PrivateTownState,
   PublicTownState,
-  RtcAnswerMessage,
   PrivateGrabState,
   PrivateLiarState,
   PrivateYanivState,
@@ -101,9 +100,10 @@ import {
 import { RulesPhone } from '@/components/rules/GameRules';
 import { GameIcon } from '@/components/games/GameIcon';
 
+import type { SendDescription } from '@/lib/minigames/net/rtc';
+
 export interface PhoneRtc {
-  onRtcOffer: (linkId: string, sdp: string) => void;
-  rtcAnswer: RtcAnswerMessage | null;
+  onRtcOffer: SendDescription;
 }
 
 interface EveningPanelProps {

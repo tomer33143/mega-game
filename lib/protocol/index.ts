@@ -142,15 +142,6 @@ export interface ClockPongMessage {
   list: Array<{ id: string; t: number; heard: number }>;
 }
 
-export interface PongMessage {
-  v: typeof PROTOCOL_VERSION;
-  type: 'PONG';
-  ts: number;
-  from: 'host' | 'player';
-  playerId?: string;
-  sessionId?: string;
-}
-
 export interface SessionReplacedMessage {
   v: typeof PROTOCOL_VERSION;
   type: 'SESSION_REPLACED';
@@ -500,6 +491,8 @@ export interface RtcOfferMessage {
    * phone keeps open the whole evening: taps one way, states the other.
    */
   use?: 'remote' | 'talk';
+  /** With an empty `sdp`: addresses of this phone that were found after the offer had left. */
+  more?: RTCIceCandidateInit[];
 }
 
 /** Stage 11, host → one player (private channel): the answer to `RTC_OFFER`. */
@@ -508,6 +501,8 @@ export interface RtcAnswerMessage {
   type: 'RTC_ANSWER';
   linkId: string;
   sdp: string;
+  /** With an empty `sdp`: addresses of the TV that were found after the answer had left. */
+  more?: RTCIceCandidateInit[];
 }
 
 /** Host → one player (private channel): that player's secret view of the game (poker cards). */
@@ -600,7 +595,6 @@ export type ProtocolMessage =
   | PlayerListMessage
   | HostStateMessage
   | PingMessage
-  | PongMessage
   | SessionReplacedMessage
   | PlayerKickedMessage
   | ProfileRejectedMessage
@@ -629,12 +623,7 @@ export type ProtocolMessage =
   | ClockPongMessage;
 
 export type PublicChannelMessage =
-  | PlayerListMessage
-  | HostStateMessage
-  | EveningStateMessage
-  | ClockPongMessage
-  | PingMessage
-  | PongMessage;
+  PlayerListMessage | HostStateMessage | EveningStateMessage | ClockPongMessage | PingMessage;
 
 export type ActionChannelMessage =
   | JoinRequestMessage
@@ -654,8 +643,7 @@ export type ActionChannelMessage =
   | RtcOfferMessage
   | RemoteControlMessage
   | ClockPingMessage
-  | PingMessage
-  | PongMessage;
+  | PingMessage;
 
 export type PrivateChannelMessage =
   | JoinAcceptedMessage
@@ -673,8 +661,7 @@ export type PrivateChannelMessage =
   | HostStateMessage
   | EveningStateMessage
   | ClockPongMessage
-  | PingMessage
-  | PongMessage;
+  | PingMessage;
 
 /**
  * Channel naming conventions (M1.1):

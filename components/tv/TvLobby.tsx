@@ -16,6 +16,10 @@ import {
   rejectTakeoverRequest,
   removePlayer,
   colorOwner,
+  type Seat,
+  takeSeat,
+  withoutSeats,
+  withSeats,
   setPlayerConnection,
   setManager,
   setRoomPhase,
@@ -38,14 +42,12 @@ import {
   PlayerKickedMessage,
   PlayerListMessage,
   PingMessage,
-  PongMessage,
   PROTOCOL_VERSION,
   SessionReplacedMessage,
   ProfileRejectedMessage,
 } from '@/lib/protocol';
 import {
   checkRoomHasActiveHost,
-  getPresenceEntries,
   isSupabaseConfigured,
   joinChannel,
   traffic,
@@ -55,7 +57,12 @@ import {
   trackPresence,
 } from '@/lib/realtime';
 import { soundManager } from '@/lib/sound';
-import { SLEEP_AWAY_SECONDS, SLEEP_SILENT_SECONDS, TV_MIN_SCALE } from '@/lib/economy/config';
+import {
+  LINE_LOST_SECONDS,
+  LINE_SEAT_SECONDS,
+  SLEEP_AWAY_SECONDS,
+  TV_MIN_SCALE,
+} from '@/lib/economy/config';
 import { EveningState, isRealtimeGame } from '@/lib/evening';
 import { clearHostRoomBackup, loadHostRoomBackup, saveHostRoomBackup } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
@@ -87,7 +94,6 @@ import type { BotLevel } from '@/lib/bots/brain';
 import { TvBotAdd } from './TvBotAdd';
 import { TvDialog } from './TvDialog';
 import { TvRemote } from './TvRemote';
-import { PHONE_EVENTS } from '@/lib/net/roads';
 import { cryptoRandom } from '@/lib/random';
 import { Avatar } from '@/components/avatar';
 
@@ -108,20 +114,16 @@ export function TvLobby() {
   const [origin, setOrigin] = useState('');
 
   const roomRef = useRef<HostRoomState | null>(null);
-  const publicChannelRef = useRef<RealtimeChannelHandle | null>(null);
-  const actionsChannelRef = useRef<RealtimeChannelHandle | null>(null);
-  const seenPlayersOnceRef = useRef<Set<string>>(new Set());
-  /** Players in the latest Presence sync (or heard by PING since), stage 4.5. */
-  const presentRef = useRef<Set<string>>(new Set());
+  /** Newcomers whose direct line is still opening: not in the room yet. */
+  const seatsRef = useRef<Map<string, Seat>>(new Map());
   /**
-   * Stage 6.5: players marked asleep (the phone said so, or went silent). A stale
-   * Presence entry of a phone in the background must not wake them; only a heartbeat
-   * or a rejoin does.
+   * Stage 6.5: phones that said they are going to sleep. The line of a page in the background
+   * may stay up for a while and must not wake them; only a heartbeat or a new line does.
    */
   const asleepRef = useRef<Set<string>>(new Set());
   const stageRef = useRef<HTMLDivElement | null>(null);
 
-  const supabaseConfigured = isSupabaseConfigured();
+  const online = isSupabaseConfigured();
   useWakeLock(Boolean(room));
 
   // Keep the ref in sync during render so host handlers always see the latest room.
@@ -129,7 +131,7 @@ export function TvLobby() {
 
   const eveningHost = useEveningHost({
     roomRef,
-    publicChannelRef,
+    seatsRef,
     channelReady,
     roomCode: room?.code ?? '',
   });
@@ -190,10 +192,11 @@ export function TvLobby() {
     const host = eveningHostRef.current;
     const between = host.evening.phase === 'lobby' || host.canRemoveBot();
     if (!between) return;
-    const result = addBot(current, level, Date.now(), cryptoRandom);
+    const result = addBot(withSeats(current, seatsRef.current), level, Date.now(), cryptoRandom);
     if (!result.ok) return;
-    roomRef.current = result.room;
-    setRoom(result.room);
+    const next = withoutSeats(result.room, seatsRef.current);
+    roomRef.current = next;
+    setRoom(next);
     // Mid-evening it enters (with a wallet) at the next game, like a late phone.
     if (host.evening.phase !== 'lobby') host.queueJoin(result.bot.id);
     soundManager.play('join');
@@ -255,13 +258,11 @@ export function TvLobby() {
       const occupied = await checkRoomHasActiveHost(candidate);
       if (!occupied) {
         const fresh = createRoomState(candidate);
-        seenPlayersOnceRef.current = new Set();
         setRoom(fresh);
         return;
       }
     }
     const fallback = createRoomState(generateRoomCode());
-    seenPlayersOnceRef.current = new Set();
     setRoom(fallback);
   }, []);
 
@@ -350,10 +351,12 @@ export function TvLobby() {
     [],
   );
 
-  /** Also to a player who was just taken out of the room. */
+  /** Also to a player who was just taken out of the room, or whose line is down. */
   const sendToPlayerPrivate = useCallback(
-    (secret: string, msg: SessionReplacedMessage | PlayerKickedMessage) =>
-      eveningHostRef.current.sendToSecret(secret, msg),
+    (secret: string, msg: SessionReplacedMessage | PlayerKickedMessage) => {
+      eveningHostRef.current.tellOne(msg.playerId, msg);
+      return eveningHostRef.current.sendToSecret(secret, msg);
+    },
     [],
   );
 
@@ -364,6 +367,8 @@ export function TvLobby() {
 
     let disposed = false;
     setChannelReady(false);
+    const seats = seatsRef.current;
+    seats.clear();
 
     const publicCh = joinChannel(getRoomPublicChannel(activeCode), {
       presenceKey: 'host',
@@ -375,81 +380,29 @@ export function TvLobby() {
           eveningHostRef.current.tellRoom();
         }
       },
-      onPresenceSync: (state) => {
-        if (disposed || !roomRef.current) return;
-        const entries = getPresenceEntries(state);
-        const presentPlayerIds = new Set<string>();
-        entries.forEach((e) => {
-          if (e.role === 'player' && e.playerId) {
-            presentPlayerIds.add(e.playerId);
-            seenPlayersOnceRef.current.add(e.playerId);
-          }
-        });
-
-        presentRef.current = presentPlayerIds;
-        debugLog(`presence sync: ${[...presentPlayerIds].join(', ') || '(none)'}`);
-        setRoom((prev) => {
-          if (!prev) return prev;
-          let updated = prev;
-          for (const p of prev.players) {
-            if (presentPlayerIds.has(p.id) && !p.connected && !asleepRef.current.has(p.id)) {
-              updated = setPlayerConnection(updated, p.id, true);
-            }
-          }
-          return updated;
-        });
-        // Stage 4.5: a "leave" counts only if the player is still gone 5 seconds
-        // later (a stale leave of an old connection often lands after the new one
-        // is already in) and nothing else (a PING, a rejoin) was heard meanwhile.
-        const missing = (roomRef.current?.players ?? []).filter(
-          // A bot has no phone and never shows up in Presence (it stays connected).
-          (p) =>
-            !p.isBot &&
-            !presentPlayerIds.has(p.id) &&
-            seenPlayersOnceRef.current.has(p.id) &&
-            p.connected &&
-            // The internet blinked, but the phone still talks to the TV directly.
-            !eveningHostRef.current.lineAlive(p.id),
-        );
-        if (missing.length) {
-          const checkAt = Date.now();
-          setTimeout(() => {
-            if (disposed) return;
-            setRoom((prev) => {
-              if (!prev) return prev;
-              let updated = prev;
-              for (const m of missing) {
-                const p = prev.players.find((x) => x.id === m.id);
-                if (!p || !p.connected || presentRef.current.has(p.id)) continue;
-                if (p.lastSeenAt > checkAt || eveningHostRef.current.lineAlive(p.id)) continue;
-                debugLog(`presence leave → offline: ${p.name}`);
-                updated = setPlayerConnection(updated, p.id, false);
-              }
-              return updated;
-            });
-          }, 5000);
-        }
-      },
     });
 
     const actionsCh = joinChannel(getRoomActionsChannel(activeCode));
-    publicChannelRef.current = publicCh;
-    actionsChannelRef.current = actionsCh;
 
     const hearJoin = (msg: JoinRequestMessage) => {
       const current = roomRef.current;
       if (!current) return;
 
-      const outcome = addOrReconnectPlayer(current, {
-        name: msg.name,
-        sessionId: msg.sessionId,
-        handshakeId: msg.handshakeId,
-        playerId: msg.playerId,
-        token: msg.token,
-        preferredColor: msg.color,
-        preferredAvatar: msg.avatar,
-        allowLateJoin: true,
-      });
+      const ask = () =>
+        addOrReconnectPlayer(withSeats(current, seats), {
+          name: msg.name,
+          sessionId: msg.sessionId,
+          handshakeId: msg.handshakeId,
+          playerId: msg.playerId,
+          token: msg.token,
+          preferredColor: msg.color,
+          preferredAvatar: msg.avatar,
+          allowLateJoin: true,
+        });
+      let outcome = ask();
+      // The name belongs to somebody who never got in (the same phone, most likely, opened anew).
+      if (outcome.status === 'pending_approval' && seats.delete(outcome.request.playerId))
+        outcome = ask();
 
       debugLog(
         `JOIN ${msg.name} session=${msg.sessionId.slice(0, 6)} token=${msg.token ? 'yes' : 'no'} → ${outcome.status}${
@@ -457,16 +410,23 @@ export function TvLobby() {
         }${outcome.status === 'accepted' && outcome.replacedSessionId ? ` replaces ${outcome.replacedSessionId.slice(0, 6)}` : ''}`,
       );
       if (outcome.status === 'accepted') {
-        if (!outcome.reconnected) eveningHostRef.current.queueJoin(outcome.player.id);
-        asleepRef.current.delete(outcome.player.id);
-        seenPlayersOnceRef.current.add(outcome.player.id);
-        roomRef.current = outcome.room;
-        setRoom(outcome.room);
-        eveningHostRef.current.resyncPlayer(outcome.player.id);
-
-        if (!outcome.reconnected) {
-          soundManager.play('join');
+        const { player } = outcome;
+        const before = current.players.find((p) => p.id === player.id);
+        if (!before)
+          // Kept outside until the line is open (`letIn`).
+          seats.set(player.id, { player, until: Date.now() + LINE_SEAT_SECONDS * 1000 });
+        else {
+          // Known, and back only when its line is (it may be the old one, still good).
+          const next = withoutSeats(outcome.room, seats);
+          next.players = next.players.map((p) =>
+            p.id === player.id ? { ...p, connected: before.connected } : p,
+          );
+          roomRef.current = next;
+          setRoom(next);
+          if (eveningHostRef.current.lineAlive(player.id))
+            eveningHostRef.current.resyncPlayer(player.id);
         }
+        eveningHostRef.current.syncPhones();
 
         const acceptedPayload: JoinAcceptedMessage = {
           v: PROTOCOL_VERSION,
@@ -488,7 +448,7 @@ export function TvLobby() {
           });
         }
       } else if (outcome.status === 'pending_approval') {
-        setRoom(outcome.room);
+        setRoom(withoutSeats(outcome.room, seats));
         const pendingPayload: JoinPendingApprovalMessage = {
           v: PROTOCOL_VERSION,
           type: 'JOIN_PENDING_APPROVAL',
@@ -525,7 +485,8 @@ export function TvLobby() {
       const current = roomRef.current;
       const player = current?.players.find((p) => p.id === msg.playerId);
       if (!current || !player || player.secret !== msg.token) return;
-      const owner = msg.color ? colorOwner(current, msg.playerId, msg.color) : null;
+      const full = withSeats(current, seats);
+      const owner = msg.color ? colorOwner(full, msg.playerId, msg.color) : null;
       if (owner) {
         // Stage 4.5: the first to pick a color keeps it; the other phone is told.
         eveningHostRef.current.tellOne(player.id, {
@@ -535,11 +496,12 @@ export function TvLobby() {
           message: `הצבע הזה של ${owner.name}, בחר/י צבע אחר`,
         });
       }
-      const next = updatePlayerProfile(current, msg.playerId, {
+      const changed = updatePlayerProfile(full, msg.playerId, {
         avatar: msg.avatar,
         color: msg.color,
       });
-      if (next === current) return;
+      if (changed === full) return;
+      const next = withoutSeats(changed, seats);
       roomRef.current = next;
       setRoom(next);
     };
@@ -573,7 +535,6 @@ export function TvLobby() {
             const p = prev?.players.find((x) => x.id === id);
             if (!prev || !p || !p.connected || p.lastSeenAt > awayAt) return prev;
             debugLog(`away → asleep: ${p.name}`);
-            presentRef.current.delete(id);
             asleepRef.current.add(id);
             return setPlayerConnection(prev, id, false);
           });
@@ -582,83 +543,102 @@ export function TvLobby() {
       }
       if (msg.playerId) {
         if (msg.seen) eveningHostRef.current.checkSeen(msg.playerId, msg.seen);
+        const was = roomRef.current?.players.find((p) => p.id === msg.playerId);
+        if (was && !was.connected) eveningHostRef.current.resyncPlayer(was.id);
         asleepRef.current.delete(msg.playerId);
-        seenPlayersOnceRef.current.add(msg.playerId);
-        presentRef.current.add(msg.playerId);
         setRoom((prev) => (prev ? setPlayerConnection(prev, msg.playerId!, true) : prev));
       }
     };
-    /** Whatever a phone says, on whichever road. */
+    /** Whatever a phone says. All but asking to come in and opening the line is on the line. */
     const hear = (msg: ActionChannelMessage, road: 'line' | 'private' | 'room') => {
       if (disposed || !isValidProtocolMessage(msg)) return;
       if (msg.type === 'JOIN_REQUEST') hearJoin(msg);
-      else if (msg.type === 'PROFILE_UPDATE') hearProfile(msg);
-      else if (msg.type === 'PING') {
-        hearPing(msg);
-        if (road === 'line' || msg.away) return;
-        // The way through Supabase still works: the phone that asked is told so.
-        const pong: PongMessage = {
-          v: PROTOCOL_VERSION,
-          type: 'PONG',
-          ts: Date.now(),
-          from: 'host',
-          playerId: msg.playerId,
-          sessionId: msg.sessionId,
-        };
-        if (road === 'private' && msg.playerId) eveningHostRef.current.tellOne(msg.playerId, pong);
-        else void send(publicCh, 'PONG', pong);
-      } else receive(msg);
+      else if (road !== 'line') {
+        if (msg.type === 'RTC_OFFER') eveningHostRef.current.handleAction(msg);
+      } else if (msg.type === 'PROFILE_UPDATE') hearProfile(msg);
+      else if (msg.type === 'PING') hearPing(msg);
+      else receive(msg);
     };
     eveningHostRef.current.onTapRef.current = (msg) => hear(msg, 'line');
     eveningHostRef.current.onPrivateRef.current = (msg) => hear(msg, 'private');
-    // The way in. (A phone that is in uses its own channel; a page from before that, this one.)
-    for (const event of PHONE_EVENTS)
-      onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
-        if (msg?.type === event) hear(msg, 'room');
-      });
+    onMessage<ActionChannelMessage>(actionsCh, 'JOIN_REQUEST', (msg) => {
+      if (msg?.type === 'JOIN_REQUEST') hear(msg, 'room');
+    });
 
-    // Stage 6.5: a phone that went silent (locked without saying so, out of range) is
-    // asleep after SLEEP_SILENT_SECONDS. Phones send a heartbeat while their screen is on.
-    const silenceTimer = setInterval(() => {
-      const cutoff = Date.now() - SLEEP_SILENT_SECONDS * 1000;
-      const silent = (roomRef.current?.players ?? []).filter(
-        // A bot has no phone to fall asleep (stage 10).
-        (p) =>
+    /** A phone's line is open: a newcomer comes in, and one that was gone is back. */
+    const letIn = (id: string) => {
+      const current = roomRef.current;
+      if (disposed || !current) return;
+      const seat = seats.get(id);
+      const known = current.players.find((p) => p.id === id);
+      asleepRef.current.delete(id);
+      lineAt.set(id, Date.now());
+      let next = current;
+      if (seat && !known) {
+        seats.delete(id);
+        next = takeSeat(current, seat, Date.now());
+        eveningHostRef.current.queueJoin(id);
+        soundManager.play('join');
+      } else if (known) next = setPlayerConnection(current, id, true);
+      else return;
+      debugLog(`line open: ${(known ?? seat!.player).name}`);
+      roomRef.current = next;
+      setRoom(next);
+      eveningHostRef.current.resyncPlayer(id);
+    };
+    eveningHostRef.current.onLineRef.current = letIn;
+
+    // Here is whoever has a living line. (The phone's own word that it goes to sleep is quicker.)
+    const lineAt = new Map<string, number>();
+    const startedAt = Date.now();
+    const lineTimer = setInterval(() => {
+      const now = Date.now();
+      const current = roomRef.current;
+      if (!current) return;
+      let next = current;
+      for (const p of current.players) {
+        if (p.isBot) continue;
+        const up = eveningHostRef.current.lineAlive(p.id);
+        if (up) lineAt.set(p.id, now);
+        if (up && !p.connected && !asleepRef.current.has(p.id)) {
+          next = setPlayerConnection(next, p.id, true);
+          eveningHostRef.current.resyncPlayer(p.id);
+        } else if (
+          !up &&
           p.connected &&
-          !p.isBot &&
-          p.lastSeenAt < cutoff &&
-          !eveningHostRef.current.lineAlive(p.id),
-      );
-      if (!silent.length) return;
-      setRoom((prev) => {
-        if (!prev) return prev;
-        let updated = prev;
-        for (const s of silent) {
-          const p = prev.players.find((x) => x.id === s.id);
-          if (!p || !p.connected || p.lastSeenAt >= cutoff) continue;
-          debugLog(`silent ${SLEEP_SILENT_SECONDS}s → asleep: ${p.name}`);
-          presentRef.current.delete(p.id);
-          asleepRef.current.add(p.id);
-          updated = setPlayerConnection(updated, p.id, false);
+          now - (lineAt.get(p.id) ?? startedAt) > LINE_LOST_SECONDS * 1000
+        ) {
+          debugLog(`no line for ${LINE_LOST_SECONDS}s → gone: ${p.name}`);
+          next = setPlayerConnection(next, p.id, false);
         }
-        return updated;
-      });
-    }, 5000);
+      }
+      if (next !== current) {
+        roomRef.current = next;
+        setRoom(next);
+      }
+      for (const [id, seat] of seats) {
+        if (seat.until > now) continue;
+        seats.delete(id);
+        debugLog(`no line, not let in: ${seat.player.name}`);
+        eveningHostRef.current.syncPhones();
+        setNotice(
+          `📶 ${seat.player.name} לא הצליח/ה להתחבר. הטלפון צריך להיות על אותו ווייפיי כמו המסך הזה`,
+        );
+      }
+    }, 500);
 
-    // `?debug=1`: what this TV costs on Supabase.
+    // `?debug=1`: what this TV costs on the server.
     let last = 0;
     const billTimer = setInterval(() => {
       const all = traffic.sent + traffic.heard;
-      debugLog(`supabase: ${all - last} messages in the last minute, ${all} in all`);
+      debugLog(`server: ${all - last} messages in the last minute, ${all} in all`);
       last = all;
     }, 60_000);
 
     return () => {
       disposed = true;
       clearInterval(billTimer);
-      clearInterval(silenceTimer);
-      publicChannelRef.current = null;
-      actionsChannelRef.current = null;
+      clearInterval(lineTimer);
       void publicCh.unsubscribe();
       void actionsCh.unsubscribe();
     };
@@ -719,9 +699,7 @@ export function TvLobby() {
     const result = approveTakeoverRequest(room, requestId);
     setRoom(result.room);
     if (result.player && result.request) {
-      seenPlayersOnceRef.current.add(result.player.id);
       roomRef.current = result.room;
-      eveningHost.resyncPlayer(result.player.id);
       void sendToHandshake(result.room.code, result.request.handshakeId, 'JOIN_ACCEPTED', {
         v: PROTOCOL_VERSION,
         type: 'JOIN_ACCEPTED',
@@ -817,11 +795,10 @@ export function TvLobby() {
     const saved = backupPrompt.room;
     const restored: HostRoomState = {
       ...saved,
-      // On TV refresh, players start disconnected until their auto-reconnect / Presence arrives
+      // On TV refresh, players start disconnected until their line is open again
       players: saved.players.map((p) => ({ ...p, connected: !!p.isBot })),
       pendingTakeovers: [],
     };
-    saved.players.forEach((p) => seenPlayersOnceRef.current.add(p.id));
     if (backupPrompt.evening) eveningHost.restore(backupPrompt.evening);
     setBackupPrompt(null);
     roomRef.current = restored;
@@ -838,7 +815,7 @@ export function TvLobby() {
   const emptySlotsCount = room ? Math.max(0, visibleSlotsCount - room.players.length) : 0;
   const firstPendingTakeover = room?.pendingTakeovers[0] ?? null;
   const profile = room?.players.find((p) => p.id === profileId) ?? null;
-  const realtimeReady = channelReady && supabaseConfigured;
+  const realtimeReady = channelReady && online;
 
   return (
     <>
@@ -930,7 +907,7 @@ export function TvLobby() {
                   boxShadow: realtimeReady ? '0 0 8px var(--neon-lime)' : 'none',
                 }}
               />
-              {realtimeReady ? 'החדר חי' : !supabaseConfigured ? 'הדגמה מקומית' : 'מתחבר...'}
+              {realtimeReady ? 'החדר חי' : online ? 'מתחבר...' : 'במחשב הזה בלבד'}
             </span>
             {lowQuality && <span className={styles.statusPill}>איכות חסכונית</span>}
             {room && eveningActive && (
@@ -970,14 +947,6 @@ export function TvLobby() {
             )}
           </div>
         </header>
-
-        {!supabaseConfigured && (
-          <div className={styles.demoBanner}>
-            מצב הדגמה בלבד — החיבור פועל בין לשוניות באותו דפדפן ואינו מחבר טלפונים. הגדירו ב־Vercel
-            את <code>NEXT_PUBLIC_SUPABASE_URL</code> ואת <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>{' '}
-            עבור Production, ואז פרסו מחדש.
-          </div>
-        )}
 
         {room && (
           <FitBox

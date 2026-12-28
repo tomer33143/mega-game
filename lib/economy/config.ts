@@ -354,8 +354,16 @@ export const TV_MIN_SCALE = 0.35;
 
 /** A phone sends a heartbeat this often while its screen is on. */
 export const PHONE_HEARTBEAT_SECONDS = 10;
-/** Nothing heard from a phone for this long: the TV treats it as asleep. */
-export const SLEEP_SILENT_SECONDS = 30;
+/** The direct line is down for this long: the TV treats the phone as gone, until it is back. */
+export const LINE_LOST_SECONDS = 8;
+/**
+ * The phone tries this long to open its line before it says that it cannot, and after that a
+ * phone that was already in tries again by itself this often.
+ */
+export const LINE_GIVE_UP_SECONDS = 25;
+export const LINE_REST_SECONDS = 60;
+/** The TV keeps a newcomer's place this long; only an open line really lets them in. */
+export const LINE_SEAT_SECONDS = 40;
 /** The phone said it is going to sleep: asleep after this long unless it is heard again. */
 export const SLEEP_AWAY_SECONDS = 4;
 /** Every phone asleep this long: the TV shows "מחכים לשחקנים..." over the game. */
@@ -501,19 +509,8 @@ export const MINI_TICK_HZ = 30;
 export const MINI_INPUT_HZ = 30;
 /** Changes between two beats go out at once, but not closer than this (ms). */
 export const MINI_INPUT_GAP_MS = 25;
-/** Without a data channel the phone falls back to the room channel, this often. */
-export const MINI_INPUT_FALLBACK_HZ = 6;
 /** An input older than this counts as "let go" (the joystick back in the middle). */
 export const MINI_INPUT_STALE_MS = 400;
-/** On the room channel a joystick that did not move is repeated this often, and holds this long. */
-export const MINI_ROOM_REPEAT_MS = 700;
-export const MINI_ROOM_STALE_MS = 1400;
-/**
- * A phone without a direct line gets the public state and its own at most this often, through
- * Supabase (which counts every message): in a mini game, and in every other game.
- */
-export const FAR_STATE_GAP_LIVE_MS = 1000;
-export const FAR_STATE_GAP_MS = 250;
 /** The TV pings each link this often; a link silent for longer than the second is dead. */
 export const MINI_PING_MS = 300;
 export const MINI_LINK_SILENT_MS = 1200;
@@ -1010,9 +1007,8 @@ export const BOT_RACE_DECIDE_MS = 100;
 // --- The manager's remote (docs/protocol.md 8.11) -----------------------------------------
 /** The ring and the pointer disappear from the TV this long after the last touch. */
 export const REMOTE_HIDE_SECONDS = 10;
-/** How often the mouse leaves the phone, on the link and on the room channel. */
+/** How often the mouse leaves the phone. */
 export const REMOTE_SEND_MS = 33;
-export const REMOTE_SEND_ROOM_MS = 150;
 
 // --- Stage 18: עצירה מושלמת --------------------------------------------------------------
 export const STOP_ROUNDS = 4;
@@ -1141,9 +1137,8 @@ export const SKETCH_POINTS = { base: 50, fast: 150, none: 20 } as const;
 export const SKETCH_GUESS_MAX_CHARS = 20;
 export const SKETCH_GUESS_GAP_MS = 1500;
 export const SKETCH_BUBBLE_SECONDS = 3;
-/** How often strokes leave the drawer's phone, on the link and on the room channel. */
+/** How often strokes leave the drawer's phone. */
 export const SKETCH_SEND_MS = 50;
-export const SKETCH_SEND_ROOM_MS = 200;
 /** Strokes the TV did not confirm by then: the whole drawing is sent again. */
 export const SKETCH_RESEND_MS = 2500;
 /** Points kept in one drawing. */

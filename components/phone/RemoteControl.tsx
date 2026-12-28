@@ -3,16 +3,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePhoneLink } from '@/components/minigames/usePhoneLink';
-import { line } from '@/lib/net/line';
-import { REMOTE_SEND_MS, REMOTE_SEND_ROOM_MS } from '@/lib/economy/config';
-import type { RemoteDir, RemoteOp, RtcAnswerMessage } from '@/lib/protocol';
+import { REMOTE_SEND_MS } from '@/lib/economy/config';
+import type { SendDescription } from '@/lib/minigames/net/rtc';
+import type { RemoteDir, RemoteOp } from '@/lib/protocol';
 import { vibrate } from '@/lib/sound';
 import styles from './RemoteControl.module.css';
 
 interface Props {
-  onRtcOffer: (linkId: string, sdp: string) => void;
-  rtcAnswer: RtcAnswerMessage | null;
-  /** Through the room, when there is no direct link. */
+  onRtcOffer: SendDescription;
+  /** On the evening's line, while the remote's own link is not up. */
   onSend: (ops: RemoteOp[]) => void;
 }
 
@@ -60,12 +59,11 @@ const ARROWS: Array<[RemoteDir, string, string]> = [
   ['down', '▼', 'למטה'],
 ];
 
-function Panel({ onRtcOffer, rtcAnswer, onSend, onClose }: Props & { onClose: () => void }) {
+function Panel({ onRtcOffer, onSend, onClose }: Props & { onClose: () => void }) {
   const [mode, setMode] = useState<'keys' | 'mouse'>('keys');
   const [label, setLabel] = useState('');
   const { linkRef, open } = usePhoneLink({
     onRtcOffer,
-    rtcAnswer,
     reliable: true,
     onHint: (m) => {
       if (m[0] === 't') setLabel(String(m[1] ?? ''));
@@ -88,12 +86,11 @@ function Panel({ onRtcOffer, rtcAnswer, onSend, onClose }: Props & { onClose: ()
       const m = moved.current;
       const x = Math.round(m.x * 10) / 10;
       const y = Math.round(m.y * 10) / 10;
-      const gap = linkRef.current?.alive() || line.alive() ? REMOTE_SEND_MS : REMOTE_SEND_ROOM_MS;
-      if ((!x && !y) || (!now && Date.now() - m.at < gap - 5)) return;
+      if ((!x && !y) || (!now && Date.now() - m.at < REMOTE_SEND_MS - 5)) return;
       moved.current = { x: 0, y: 0, at: Date.now() };
       send([['move', x, y]]);
     },
-    [linkRef, send],
+    [send],
   );
   useEffect(() => {
     if (mode !== 'mouse') return;

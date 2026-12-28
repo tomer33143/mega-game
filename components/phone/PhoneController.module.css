@@ -214,6 +214,32 @@
   color: var(--text-muted);
 }
 
+.fixes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fixes li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(14, 8, 38, 0.8);
+  font-size: 1rem;
+  line-height: 1.35;
+  text-align: start;
+}
+
+.fixes li span {
+  font-size: 1.5rem;
+}
+
 .errorBox {
   padding: 10px 14px;
   border-radius: var(--radius-md);
@@ -511,6 +537,7 @@
 
   .screen[data-screen='code'],
   .screen[data-screen='name'],
+  .screen[data-screen='noline'],
   .screen[data-screen='lobby'] {
     flex-direction: row;
     align-items: center;
@@ -519,6 +546,7 @@
 
   .screen[data-screen='code'] > *,
   .screen[data-screen='name'] > *,
+  .screen[data-screen='noline'] > *,
   .screen[data-screen='lobby'] > * {
     flex: 1;
     min-width: 0;

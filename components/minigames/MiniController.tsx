@@ -17,17 +17,11 @@ import type {
   PrivateSnakeState,
   PrivateSoccerState,
   PublicMiniState,
-  RtcAnswerMessage,
   ShooterAbility,
 } from '@/lib/protocol';
 import { BTN_A, BTN_B, STEP_MS } from '@/lib/minigames/core';
 import { aimOf, SOCCER_STICK, STICK_FEEL } from '@/lib/minigames/controls/joystick';
-import {
-  LINK_OPEN_TIMEOUT_MS,
-  openPhoneLink,
-  packInput,
-  type PhoneLink,
-} from '@/lib/minigames/net/rtc';
+import { packInput, type SendDescription } from '@/lib/minigames/net/rtc';
 import {
   BRAWL_BUFFER_TICKS,
   FLAG_DASH,
@@ -35,8 +29,6 @@ import {
   BRAWL_PUNCH,
   RACE_INPUT_GAP_MS,
   RACE_INPUT_HZ,
-  MINI_ROOM_REPEAT_MS,
-  MINI_INPUT_FALLBACK_HZ,
   MINI_INPUT_GAP_MS,
   MINI_INPUT_HZ,
   PONG_LIVES,
@@ -62,8 +54,8 @@ import styles from './MiniController.module.css';
  * (outside the page's FitBox): first full screen, then "turn sideways", then a
  * floating joystick on the left and buttons on the right. The joystick goes 30 times
  * a second (and at once on a change) over a WebRTC data channel straight to the TV;
- * while that link is missing or silent it goes over the room channel at 8 Hz (the TV
- * shows "slow connection") and a new link is opened. Once the round runs, nothing takes
+ * while that link is missing or silent it goes on the evening's own line, and a new link
+ * is opened. Once the round runs, nothing takes
  * the controls off the screen: leaving full screen only brings up a small ⛶ button.
  */
 
@@ -118,8 +110,7 @@ export interface MiniControllerProps {
   /** Another player's name (who kicks, who keeps). */
   nameOf: (id: string) => string;
   onAction: (action: unknown) => void;
-  onRtcOffer: (linkId: string, sdp: string) => void;
-  rtcAnswer: RtcAnswerMessage | null;
+  onRtcOffer: SendDescription;
 }
 
 export function MiniController(props: MiniControllerProps) {
@@ -139,7 +130,6 @@ function Controller({
   nameOf,
   onAction,
   onRtcOffer,
-  rtcAnswer,
 }: MiniControllerProps) {
   const worldPicture = useWorldPicture('arcade', 0.5);
   const landscape = useLandscape();
@@ -277,9 +267,8 @@ function Controller({
   }, [hasBall]);
 
   // --- the link ----------------------------------------------------------------------
-  const { linkRef, open, connecting } = usePhoneLink({
+  const { linkRef, open } = usePhoneLink({
     onRtcOffer,
-    rtcAnswer,
     onHint: (m) => hintRef.current(m),
   });
   // The same hints come on the evening's line while the game's own link is down.
@@ -311,7 +300,7 @@ function Controller({
   const sending = warm || view.phase === 'countdown' || view.phase === 'play';
   const sendingRef = useRef(sending);
   sendingRef.current = sending;
-  const sentAt = useRef({ link: 0, room: 0, said: '' });
+  const sentAt = useRef({ link: 0, line: 0 });
   /** Sends the joystick now. `urgent`: a press or a release, not just a small move. */
   const sendInput = useCallback(
     (urgent: boolean) => {
@@ -321,29 +310,16 @@ function Controller({
       const l = linkRef.current;
       const alive = l?.alive() ?? false;
       const i = inp.current;
-      // The evening's own line is as good as the game's (it is up before the game starts). With
-      // neither, the room gets only what changed, so the few messages it has are free the
-      // moment the thumb moves, and a room full of phones does not choke it.
-      const said = `${i.x.toFixed(1)}|${i.y.toFixed(1)}|${i.b}|${i.f}|${i.u}|${i.ax.toFixed(1)}|${i.ay.toFixed(1)}`;
-      const roomGap = line.alive()
-        ? urgent
-          ? 0
-          : 1000 / MINI_INPUT_HZ - 4
-        : urgent
-          ? 60
-          : said === sent.said
-            ? MINI_ROOM_REPEAT_MS
-            : 1000 / MINI_INPUT_FALLBACK_HZ;
-      const viaRoom = !alive && now - sent.room >= roomGap;
-      const viaLink =
-        !!l && (urgent || now - sent.link >= (race ? RACE_INPUT_GAP_MS : MINI_INPUT_GAP_MS));
-      if (!viaRoom && !viaLink) return;
+      // The evening's own line is as good as the game's (it is up before the game starts).
+      const gap = race ? RACE_INPUT_GAP_MS : MINI_INPUT_GAP_MS;
+      const viaLine = !alive && line.alive() && (urgent || now - sent.line >= gap);
+      const viaLink = !!l && (urgent || now - sent.link >= gap);
+      if (!viaLine && !viaLink) return;
       i.seq += 1;
       const msg = { seq: i.seq, x: i.x, y: i.y, b: i.b, ax: i.ax, ay: i.ay, f: i.f, u: i.u };
       if (viaLink && l.send(packInput(msg))) sent.link = now;
-      if (viaRoom) {
-        sent.room = now;
-        sent.said = said;
+      if (viaLine) {
+        sent.line = now;
         actRef.current({ type: 'input', ...msg });
       }
     },
@@ -687,7 +663,7 @@ function Controller({
           </span>
         )}
         <span className={styles.net} data-slow={open || line.alive() ? undefined : ''}>
-          {open || line.alive() ? '⚡' : connecting ? '…' : '🐢 איטי'}
+          {open || line.alive() ? '⚡' : '…'}
         </span>
       </div>
 

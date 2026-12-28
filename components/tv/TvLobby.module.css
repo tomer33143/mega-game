@@ -143,17 +143,6 @@
   flex-wrap: wrap;
 }
 
-.demoBanner {
-  padding: 10px 18px;
-  border-radius: var(--radius-md);
-  background: rgba(255, 184, 0, 0.14);
-  border: 1px solid rgba(255, 184, 0, 0.4);
-  color: #fde68a;
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-align: center;
-}
-
 .page[data-safe='wide'] {
   padding: 5vh 5vw;
   /* Stage 5 M5: screens with a fixed height give this back so the bottom bar stays on screen. */

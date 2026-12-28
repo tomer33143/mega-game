@@ -7,7 +7,7 @@ const CREDITS: Array<[string, string]> = [
   ['מפות', 'Natural Earth (נחלת הכלל), דרך world-atlas'],
   [
     'קוד פתוח',
-    'Next.js, React, Three.js, PixiJS, Framer Motion, howler.js, Supabase, qrcode (רישיון MIT)',
+    'Next.js, React, Three.js, PixiJS, Framer Motion, howler.js, qrcode ועוד (רישיון MIT)',
   ],
   ['ציורים, מוזיקה וצלילים', 'נוצרו במיוחד למגה גיים'],
 ];
