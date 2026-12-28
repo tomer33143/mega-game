@@ -41,8 +41,22 @@ export function isSupabaseConfigured(): boolean {
 
 let cachedClient: SupabaseClient | null = null;
 
+/** The screen tests set this in localStorage: no message of theirs may count on the real server. */
+export const LOCAL_ONLY_KEY = 'mega_game_local_only';
+
+function localOnly(): boolean {
+  try {
+    return window.localStorage.getItem(LOCAL_ONLY_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Messages sent to and heard from Supabase by this page: that is what it bills. */
+export const traffic = { sent: 0, heard: 0 };
+
 export function getSupabaseClient(): SupabaseClient | null {
-  if (!isSupabaseConfigured()) return null;
+  if (!isSupabaseConfigured() || localOnly()) return null;
   if (!cachedClient) {
     cachedClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       realtime: {
@@ -200,6 +214,7 @@ export async function send(
   payload: unknown,
 ): Promise<boolean> {
   if (handle.mode === 'supabase' && handle._supabaseChannel) {
+    traffic.sent += 1;
     try {
       const status = await handle._supabaseChannel.send({
         type: 'broadcast',
@@ -228,6 +243,7 @@ export function onMessage<T = unknown>(
 ): () => void {
   if (handle.mode === 'supabase' && handle._supabaseChannel) {
     handle._supabaseChannel.on('broadcast', { event }, ({ payload }) => {
+      traffic.heard += 1;
       handler(payload as T);
     });
     return () => {

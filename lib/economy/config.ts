@@ -502,12 +502,18 @@ export const MINI_INPUT_HZ = 30;
 /** Changes between two beats go out at once, but not closer than this (ms). */
 export const MINI_INPUT_GAP_MS = 25;
 /** Without a data channel the phone falls back to the room channel, this often. */
-export const MINI_INPUT_FALLBACK_HZ = 8;
+export const MINI_INPUT_FALLBACK_HZ = 6;
 /** An input older than this counts as "let go" (the joystick back in the middle). */
 export const MINI_INPUT_STALE_MS = 400;
 /** On the room channel a joystick that did not move is repeated this often, and holds this long. */
-export const MINI_ROOM_REPEAT_MS = 500;
+export const MINI_ROOM_REPEAT_MS = 700;
 export const MINI_ROOM_STALE_MS = 1400;
+/**
+ * A phone without a direct line gets the public state and its own at most this often, through
+ * Supabase (which counts every message): in a mini game, and in every other game.
+ */
+export const FAR_STATE_GAP_LIVE_MS = 1000;
+export const FAR_STATE_GAP_MS = 250;
 /** The TV pings each link this often; a link silent for longer than the second is dead. */
 export const MINI_PING_MS = 300;
 export const MINI_LINK_SILENT_MS = 1200;
@@ -1006,7 +1012,7 @@ export const BOT_RACE_DECIDE_MS = 100;
 export const REMOTE_HIDE_SECONDS = 10;
 /** How often the mouse leaves the phone, on the link and on the room channel. */
 export const REMOTE_SEND_MS = 33;
-export const REMOTE_SEND_ROOM_MS = 100;
+export const REMOTE_SEND_ROOM_MS = 150;
 
 // --- Stage 18: עצירה מושלמת --------------------------------------------------------------
 export const STOP_ROUNDS = 4;
@@ -1038,8 +1044,6 @@ export const STOP_OVER_SECONDS = 9;
 /** Before every round a phone asks the TV for the time: how many times, how far apart. */
 export const CLOCK_PINGS = 5;
 export const CLOCK_PING_GAP_MS = 380;
-/** The TV answers all phones together, this often at most (the channel's budget). */
-export const CLOCK_PONG_MS = 120;
 /** How far a bot is usually off, as a share of the target. */
 export const BOT_STOP_ERROR = { easy: 0.08, normal: 0.055, shark: 0.03 } as const;
 
@@ -1139,7 +1143,7 @@ export const SKETCH_GUESS_GAP_MS = 1500;
 export const SKETCH_BUBBLE_SECONDS = 3;
 /** How often strokes leave the drawer's phone, on the link and on the room channel. */
 export const SKETCH_SEND_MS = 50;
-export const SKETCH_SEND_ROOM_MS = 100;
+export const SKETCH_SEND_ROOM_MS = 200;
 /** Strokes the TV did not confirm by then: the whole drawing is sent again. */
 export const SKETCH_RESEND_MS = 2500;
 /** Points kept in one drawing. */

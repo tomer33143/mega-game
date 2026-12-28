@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePhoneLink } from '@/components/minigames/usePhoneLink';
+import { line } from '@/lib/net/line';
 import { REMOTE_SEND_MS, REMOTE_SEND_ROOM_MS } from '@/lib/economy/config';
 import type { RemoteDir, RemoteOp, RtcAnswerMessage } from '@/lib/protocol';
 import { vibrate } from '@/lib/sound';
@@ -87,7 +88,7 @@ function Panel({ onRtcOffer, rtcAnswer, onSend, onClose }: Props & { onClose: ()
       const m = moved.current;
       const x = Math.round(m.x * 10) / 10;
       const y = Math.round(m.y * 10) / 10;
-      const gap = linkRef.current?.alive() ? REMOTE_SEND_MS : REMOTE_SEND_ROOM_MS;
+      const gap = linkRef.current?.alive() || line.alive() ? REMOTE_SEND_MS : REMOTE_SEND_ROOM_MS;
       if ((!x && !y) || (!now && Date.now() - m.at < gap - 5)) return;
       moved.current = { x: 0, y: 0, at: Date.now() };
       send([['move', x, y]]);

@@ -124,12 +124,37 @@ function saveLook(look: SavedLook) {
   }
 }
 
+type TvMessage = PublicChannelMessage | PrivateChannelMessage;
+/** What the TV says to the whole room, and what it says to one phone. */
+const ROOM_EVENTS = [
+  'PLAYER_LIST',
+  'HOST_STATE',
+  'EVENING_STATE',
+  'CLOCK_PONG',
+  'PING',
+  'PONG',
+] as const;
+const TV_EVENTS = [
+  ...ROOM_EVENTS,
+  'WALLET_STATE',
+  'GAME_PRIVATE',
+  'ACTION_ACK',
+  'BET_ACK',
+  'RTC_ANSWER',
+  'PROFILE_REJECTED',
+  'SESSION_REPLACED',
+  'PLAYER_KICKED',
+] as const;
+
 /** A tap that never reached the TV, or came when it no longer counted: said out loud. */
 const TAP_LOST = 'הלחיצה לא הגיעה לטלוויזיה, נסו שוב';
 
 /** Asking to come in: again and again until the TV answers, slower after the first few. */
 const JOIN_AGAIN_MS = 1500;
 const JOIN_AGAIN_SLOW_MS = 4000;
+/** After this many a phone forgotten in a closed room asks only once in a while. */
+const JOIN_REST_AFTER = 40;
+const JOIN_AGAIN_REST_MS = 15_000;
 /**
  * With channels that did not even open by then, they are opened anew; each try waits a little
  * longer than the last, so a very slow network gets its chance too.
@@ -333,11 +358,14 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       joinTimeoutRef.current = null;
     }
     readyRef.current = false;
+    // (Once in, the way to ask is the private channel itself.)
     const handles = [
-      publicChRef.current,
-      actionsChRef.current,
-      privateChRef.current,
-      handshakeChRef.current,
+      ...new Set([
+        publicChRef.current,
+        actionsChRef.current,
+        privateChRef.current,
+        handshakeChRef.current,
+      ]),
     ];
     publicChRef.current = null;
     actionsChRef.current = null;
@@ -376,8 +404,6 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       setEvening({ state: msg.state, deadline });
     }
   };
-  const takeStateRef = useRef(takeState);
-  takeStateRef.current = takeState;
   const hearLine = (m: unknown[]) => {
     if (m[0] === 'k') {
       outboxRef.current?.ack(String(m[1]), { ok: m[2] === 1, code: m[3] as string | undefined });
@@ -387,11 +413,81 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       line.hint?.(m);
       return;
     }
-    const msg = m[1];
-    if (!isValidProtocolMessage(msg)) return;
-    if (msg.type === 'EVENING_STATE' || msg.type === 'WALLET_STATE' || msg.type === 'GAME_PRIVATE')
-      takeState(msg, activeCredsRef.current?.playerId ?? null);
+    if (isValidProtocolMessage(m[1])) hearTv(m[1] as TvMessage);
   };
+
+  /** Whatever the TV says to this phone: on the direct line, or on a channel. */
+  const hearTv = (msg: TvMessage) => {
+    const id = activeCredsRef.current?.playerId ?? null;
+    heardAtRef.current = Date.now();
+    switch (msg.type) {
+      case 'EVENING_STATE':
+      case 'WALLET_STATE':
+      case 'GAME_PRIVATE':
+        takeState(msg, id);
+        break;
+      case 'PLAYER_LIST': {
+        if (!newestRef.current.take(msg.type, msg.at)) return;
+        setRosterCount(msg.players.length);
+        setRoster(msg.players);
+        const found = msg.players.find((p) => p.id === id);
+        if (found) setMe(found);
+        break;
+      }
+      case 'HOST_STATE':
+        if (!newestRef.current.take(msg.type, msg.at)) return;
+        setPhase(msg.phase);
+        setHostConnected(true);
+        break;
+      case 'CLOCK_PONG':
+        // Stage 18: the TV's time, for a game that is decided by hundredths of a second.
+        for (const a of msg.list)
+          if (a.id === id)
+            hostClock.answer({ sent: a.t, got: Date.now(), heard: a.heard, answered: msg.at });
+        break;
+      case 'ACTION_ACK':
+        outboxRef.current?.ack(msg.n, { ok: msg.ok, code: msg.code });
+        break;
+      case 'RTC_ANSWER':
+        setRtcAnswer(msg);
+        break;
+      case 'BET_ACK':
+        setLastAck(msg);
+        if (!msg.ok) soundManager.play('error');
+        break;
+      case 'PROFILE_REJECTED':
+        soundManager.play('error');
+        setLookError(msg.message);
+        break;
+      case 'SESSION_REPLACED': {
+        debugLog(
+          `SESSION_REPLACED old=${msg.oldSessionId?.slice(0, 6) ?? '?'} new=${msg.newSessionId.slice(0, 6)}`,
+        );
+        // Only the phone whose session was replaced leaves, never the new one.
+        const mine = msg.oldSessionId ? msg.oldSessionId === sessionIdRef.current : true;
+        if (!mine || msg.newSessionId === sessionIdRef.current) return;
+        activeCredsRef.current = null;
+        clearPlayerSession();
+        setError('התחברת לחדר ממכשיר או לשונית אחרת');
+        setStep('replaced');
+        void cleanupChannels();
+        break;
+      }
+      case 'PLAYER_KICKED':
+        activeCredsRef.current = null;
+        clearPlayerSession();
+        setMe(null);
+        setError(msg.reason ?? 'הוסרת מהחדר על ידי המארח');
+        setStep('code');
+        void cleanupChannels();
+        break;
+      default:
+        // PING and PONG: "I am here" is all they say.
+        break;
+    }
+  };
+  const hearTvRef = useRef(hearTv);
+  hearTvRef.current = hearTv;
 
   const connectAndJoin = useCallback(
     async (params: {
@@ -449,71 +545,24 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       };
 
       const subscribePrivateChannel = (playerId: string, secret: string) => {
-        if (privateChRef.current) {
-          void privateChRef.current.unsubscribe();
-        }
-        const privCh = joinChannel(getPlayerPrivateChannel(targetCode, secret));
+        const old = privateChRef.current;
+        const privCh = joinChannel(getPlayerPrivateChannel(targetCode, secret), {
+          onStatus: (s) => {
+            if (privateChRef.current === privCh) openedNow('ask', s === 'SUBSCRIBED');
+          },
+        });
         privateChRef.current = privCh;
-
-        onMessage<PrivateChannelMessage>(privCh, 'SESSION_REPLACED', (msg) => {
-          if (!isValidProtocolMessage(msg) || msg.type !== 'SESSION_REPLACED') return;
-          debugLog(
-            `SESSION_REPLACED old=${msg.oldSessionId?.slice(0, 6) ?? '?'} new=${msg.newSessionId.slice(0, 6)}`,
-          );
-          // Only the phone whose session was replaced leaves, never the new one.
-          const mine = msg.oldSessionId
-            ? msg.oldSessionId === sessionIdRef.current
-            : msg.newSessionId !== sessionIdRef.current;
-          if (mine && msg.newSessionId !== sessionIdRef.current) {
-            activeCredsRef.current = null;
-            clearPlayerSession();
-            setError('התחברת לחדר ממכשיר או לשונית אחרת');
-            setStep('replaced');
-            void cleanupChannels();
-          }
-        });
-
-        onMessage<PrivateChannelMessage>(privCh, 'WALLET_STATE', (msg) => {
-          if (!isValidProtocolMessage(msg) || msg.type !== 'WALLET_STATE') return;
-          takeStateRef.current(msg, playerId);
-        });
-
-        onMessage<PrivateChannelMessage>(privCh, 'GAME_PRIVATE', (msg) => {
-          if (!isValidProtocolMessage(msg) || msg.type !== 'GAME_PRIVATE') return;
-          takeStateRef.current(msg, playerId);
-        });
-
-        onMessage<PrivateChannelMessage>(privCh, 'ACTION_ACK', (msg) => {
-          if (!isValidProtocolMessage(msg) || msg.type !== 'ACTION_ACK') return;
-          outboxRef.current?.ack(msg.n, { ok: msg.ok, code: msg.code });
-        });
-
-        onMessage<PrivateChannelMessage>(privCh, 'RTC_ANSWER', (msg) => {
-          if (!isValidProtocolMessage(msg) || msg.type !== 'RTC_ANSWER') return;
-          setRtcAnswer(msg);
-        });
-
-        onMessage<PrivateChannelMessage>(privCh, 'BET_ACK', (msg) => {
-          if (!isValidProtocolMessage(msg) || msg.type !== 'BET_ACK') return;
-          setLastAck(msg);
-          if (!msg.ok) soundManager.play('error');
-        });
-
-        onMessage<PrivateChannelMessage>(privCh, 'PROFILE_REJECTED', (msg) => {
-          if (!isValidProtocolMessage(msg) || msg.type !== 'PROFILE_REJECTED') return;
-          soundManager.play('error');
-          setLookError(msg.message);
-        });
-
-        onMessage<PrivateChannelMessage>(privCh, 'PLAYER_KICKED', (msg) => {
-          if (!isValidProtocolMessage(msg) || msg.type !== 'PLAYER_KICKED') return;
-          activeCredsRef.current = null;
-          clearPlayerSession();
-          setMe(null);
-          setError(msg.reason ?? 'הוסרת מהחדר על ידי המארח');
-          setStep('code');
-          void cleanupChannels();
-        });
+        void old?.unsubscribe();
+        // From here on this phone asks on its own channel. On the one everybody comes in by, it
+        // would hear every other phone's messages, and each of them counts.
+        const wayIn = actionsChRef.current;
+        actionsChRef.current = privCh;
+        if (wayIn && wayIn !== old) void wayIn.unsubscribe();
+        for (const event of TV_EVENTS)
+          onMessage<TvMessage>(privCh, event, (msg) => {
+            if (gen !== connectGenRef.current) return;
+            if (isValidProtocolMessage(msg) && msg.type === event) hearTvRef.current(msg);
+          });
 
         if (publicChRef.current) {
           void trackPresence(
@@ -581,46 +630,16 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       });
       publicChRef.current = pubCh;
 
-      onMessage<PublicChannelMessage>(pubCh, 'PLAYER_LIST', (msg) => {
-        if (!isValidProtocolMessage(msg) || msg.type !== 'PLAYER_LIST') return;
-        heardAtRef.current = Date.now();
-        setRosterCount(msg.players.length);
-        setRoster(msg.players);
-        const creds = activeCredsRef.current;
-        if (creds) {
-          const found = msg.players.find((p) => p.id === creds.playerId);
-          if (found) setMe(found);
-        }
-      });
-
-      // The TV says "I am here" all the time, and answers this phone's pings.
-      for (const event of ['PING', 'PONG'])
-        onMessage<PublicChannelMessage>(pubCh, event, () => {
-          heardAtRef.current = Date.now();
+      for (const event of ROOM_EVENTS)
+        onMessage<PublicChannelMessage>(pubCh, event, (msg) => {
+          if (gen !== connectGenRef.current) return;
+          if (isValidProtocolMessage(msg) && msg.type === event) hearTvRef.current(msg);
         });
 
-      onMessage<PublicChannelMessage>(pubCh, 'EVENING_STATE', (msg) => {
-        if (!isValidProtocolMessage(msg) || msg.type !== 'EVENING_STATE') return;
-        takeStateRef.current(msg, null);
-      });
-
-      // Stage 18: the TV's time, for a game that is decided by hundredths of a second.
-      onMessage<PublicChannelMessage>(pubCh, 'CLOCK_PONG', (msg) => {
-        if (!isValidProtocolMessage(msg) || msg.type !== 'CLOCK_PONG') return;
-        const got = Date.now();
-        for (const a of msg.list)
-          if (a.id === activeCredsRef.current?.playerId)
-            hostClock.answer({ sent: a.t, got, heard: a.heard, answered: msg.at });
-      });
-
-      onMessage<PublicChannelMessage>(pubCh, 'HOST_STATE', (msg) => {
-        if (!isValidProtocolMessage(msg) || msg.type !== 'HOST_STATE') return;
-        setPhase(msg.phase);
-        setHostConnected(true);
-      });
-
       const actionsCh = joinChannel(getRoomActionsChannel(targetCode), {
-        onStatus: (s) => openedNow('ask', s === 'SUBSCRIBED'),
+        onStatus: (s) => {
+          if (actionsChRef.current === actionsCh) openedNow('ask', s === 'SUBSCRIBED');
+        },
       });
       actionsChRef.current = actionsCh;
 
@@ -757,7 +776,9 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           void connectRef.current(params);
           return;
         }
-        setTimeout(askAgain, asked < 6 ? JOIN_AGAIN_MS : JOIN_AGAIN_SLOW_MS);
+        // (When the TV comes back its Presence says so, and this phone asks at once.)
+        const slow = asked < JOIN_REST_AFTER ? JOIN_AGAIN_SLOW_MS : JOIN_AGAIN_REST_MS;
+        setTimeout(askAgain, asked < 6 ? JOIN_AGAIN_MS : slow);
       };
       setTimeout(askAgain, JOIN_AGAIN_MS);
       if (params.isReconnect) return;
@@ -844,6 +865,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         evening: have.newest('EVENING_STATE'),
         wallet: have.newest('WALLET_STATE'),
         game: have.newest('GAME_PRIVATE'),
+        room: have.newest('PLAYER_LIST'),
       },
     });
   };
@@ -969,6 +991,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       const ch = actionsChRef.current;
       if (!creds || !ch) return;
       const msg = build({ playerId: creds.playerId, token: creds.secret });
+      const link = lineRef.current?.current;
+      if (link?.alive() && link.send(JSON.stringify(['a', msg]))) return;
       void send(ch, msg.type, msg);
     },
     [],

@@ -77,6 +77,7 @@ export interface JoinPendingApprovalMessage {
 export interface PlayerListMessage {
   v: typeof PROTOCOL_VERSION;
   type: 'PLAYER_LIST';
+  at?: number;
   players: PublicPlayer[];
   minPlayers: number;
   maxPlayers: number;
@@ -85,6 +86,7 @@ export interface PlayerListMessage {
 export interface HostStateMessage {
   v: typeof PROTOCOL_VERSION;
   type: 'HOST_STATE';
+  at?: number;
   code: string;
   phase: RoomPhase;
   createdAt: number;
@@ -108,7 +110,7 @@ export interface PingMessage {
    * The newest state this phone has (`at` of each kind). Behind what the TV sent: the TV
    * sends it all again.
    */
-  seen?: { evening: number; wallet: number; game: number };
+  seen?: { evening: number; wallet: number; game: number; room?: number };
 }
 
 /** Host → one player: "got your tap" (or why it did not count). See `lib/net/outbox.ts`. */
@@ -667,15 +669,19 @@ export type PrivateChannelMessage =
   | GamePrivateMessage
   | RtcAnswerMessage
   | ActionAckMessage
+  | PlayerListMessage
+  | HostStateMessage
+  | EveningStateMessage
+  | ClockPongMessage
   | PingMessage
   | PongMessage;
 
 /**
  * Channel naming conventions (M1.1):
- * - Public room channel: `room:{CODE}` (Host broadcasts public state; players listen & track Presence)
- * - Player -> Host actions channel: `room:{CODE}:actions` (Only Host listens)
+ * - Public room channel: `room:{CODE}` (Presence; public state only when many phones have no line)
+ * - Way in: `room:{CODE}:actions` (JOIN_REQUEST; a phone leaves it once it is in)
  * - Handshake channel (pre-secret): `room:{CODE}:h:{handshakeId}`
- * - Private player channel: `room:{CODE}:p:{secret}` (Secret string acts as capability token)
+ * - Private player channel: `room:{CODE}:p:{secret}` (both ways; the secret is the capability token)
  */
 export function getRoomPublicChannel(code: string): string {
   return `room:${code.toUpperCase()}`;

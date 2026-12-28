@@ -33,6 +33,8 @@ import {
   JoinAcceptedMessage,
   JoinPendingApprovalMessage,
   JoinRejectedMessage,
+  JoinRequestMessage,
+  ProfileUpdateMessage,
   PlayerKickedMessage,
   PlayerListMessage,
   PingMessage,
@@ -46,6 +48,7 @@ import {
   getPresenceEntries,
   isSupabaseConfigured,
   joinChannel,
+  traffic,
   onMessage,
   RealtimeChannelHandle,
   send,
@@ -84,6 +87,7 @@ import type { BotLevel } from '@/lib/bots/brain';
 import { TvBotAdd } from './TvBotAdd';
 import { TvDialog } from './TvDialog';
 import { TvRemote } from './TvRemote';
+import { PHONE_EVENTS } from '@/lib/net/roads';
 import { cryptoRandom } from '@/lib/random';
 import { Avatar } from '@/components/avatar';
 
@@ -311,31 +315,6 @@ export function TvLobby() {
     };
   }, [saveNow]);
 
-  const broadcastPublicState = useCallback(async (targetRoom: HostRoomState) => {
-    const ch = publicChannelRef.current;
-    if (!ch) return;
-    const pub = toPublicRoomState(targetRoom);
-
-    const listMsg: PlayerListMessage = {
-      v: PROTOCOL_VERSION,
-      type: 'PLAYER_LIST',
-      players: pub.players,
-      minPlayers: pub.minPlayers,
-      maxPlayers: pub.maxPlayers,
-    };
-    const hostMsg: HostStateMessage = {
-      v: PROTOCOL_VERSION,
-      type: 'HOST_STATE',
-      code: pub.code,
-      phase: pub.phase,
-      createdAt: pub.createdAt,
-      minPlayers: pub.minPlayers,
-      maxPlayers: pub.maxPlayers,
-    };
-
-    await Promise.all([send(ch, 'PLAYER_LIST', listMsg), send(ch, 'HOST_STATE', hostMsg)]);
-  }, []);
-
   // Broadcast only when public room properties meaningfully change (page 7 quota optimization)
   const publicDigest = useMemo(() => {
     if (!room) return '';
@@ -343,9 +322,16 @@ export function TvLobby() {
   }, [room]);
 
   useEffect(() => {
-    if (!channelReady || !roomRef.current) return;
-    void broadcastPublicState(roomRef.current);
-  }, [publicDigest, channelReady, broadcastPublicState]);
+    if (channelReady) eveningHostRef.current.tellRoom();
+  }, [publicDigest, channelReady]);
+  // Every phone in the room has a private channel, and the TV hears it (lib/net/roads.ts).
+  const phoneKeys = room?.players
+    .filter((p) => !p.isBot)
+    .map((p) => p.secret)
+    .join();
+  useEffect(() => {
+    if (channelReady) eveningHostRef.current.syncPhones();
+  }, [phoneKeys, channelReady]);
 
   const sendToHandshake = useCallback(
     async (
@@ -364,20 +350,10 @@ export function TvLobby() {
     [],
   );
 
+  /** Also to a player who was just taken out of the room. */
   const sendToPlayerPrivate = useCallback(
-    async (
-      code: string,
-      secret: string,
-      event: string,
-      payload: SessionReplacedMessage | PlayerKickedMessage | ProfileRejectedMessage,
-    ) => {
-      const ch = joinChannel(getPlayerPrivateChannel(code, secret));
-      await new Promise((resolve) => setTimeout(resolve, 120));
-      await send(ch, event, payload);
-      setTimeout(() => {
-        void ch.unsubscribe();
-      }, 450);
-    },
+    (secret: string, msg: SessionReplacedMessage | PlayerKickedMessage) =>
+      eveningHostRef.current.sendToSecret(secret, msg),
     [],
   );
 
@@ -396,9 +372,7 @@ export function TvLobby() {
         if (status === 'SUBSCRIBED') {
           setChannelReady(true);
           void trackPresence(publicCh, { role: 'host', joinedAt: Date.now() }, 'host');
-          if (roomRef.current) {
-            void broadcastPublicState(roomRef.current);
-          }
+          eveningHostRef.current.tellRoom();
         }
       },
       onPresenceSync: (state) => {
@@ -462,8 +436,7 @@ export function TvLobby() {
     publicChannelRef.current = publicCh;
     actionsChannelRef.current = actionsCh;
 
-    onMessage<ActionChannelMessage>(actionsCh, 'JOIN_REQUEST', (msg) => {
-      if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'JOIN_REQUEST') return;
+    const hearJoin = (msg: JoinRequestMessage) => {
       const current = roomRef.current;
       if (!current) return;
 
@@ -506,7 +479,7 @@ export function TvLobby() {
         void sendToHandshake(current.code, msg.handshakeId, 'JOIN_ACCEPTED', acceptedPayload);
 
         if (outcome.replacedSessionId) {
-          void sendToPlayerPrivate(current.code, outcome.player.secret, 'SESSION_REPLACED', {
+          void sendToPlayerPrivate(outcome.player.secret, {
             v: PROTOCOL_VERSION,
             type: 'SESSION_REPLACED',
             playerId: outcome.player.id,
@@ -545,18 +518,17 @@ export function TvLobby() {
         };
         void sendToHandshake(current.code, msg.handshakeId, 'JOIN_REJECTED', rejectedPayload);
       }
-    });
+    };
 
     // A player changes avatar/color from the phone (live, any phase).
-    onMessage<ActionChannelMessage>(actionsCh, 'PROFILE_UPDATE', (msg) => {
-      if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'PROFILE_UPDATE') return;
+    const hearProfile = (msg: ProfileUpdateMessage) => {
       const current = roomRef.current;
       const player = current?.players.find((p) => p.id === msg.playerId);
       if (!current || !player || player.secret !== msg.token) return;
       const owner = msg.color ? colorOwner(current, msg.playerId, msg.color) : null;
       if (owner) {
         // Stage 4.5: the first to pick a color keeps it; the other phone is told.
-        void sendToPlayerPrivate(current.code, player.secret, 'PROFILE_REJECTED', {
+        eveningHostRef.current.tellOne(player.id, {
           v: PROTOCOL_VERSION,
           type: 'PROFILE_REJECTED',
           playerId: player.id,
@@ -570,7 +542,7 @@ export function TvLobby() {
       if (next === current) return;
       roomRef.current = next;
       setRoom(next);
-    });
+    };
 
     // Stage 2: bets, game choice and wheel pulls from phones
     const receive = (msg: ActionChannelMessage) => {
@@ -580,39 +552,14 @@ export function TvLobby() {
       if (pid && known && (!known.connected || Date.now() - known.lastSeenAt > 3000)) {
         asleepRef.current.delete(pid);
         const next = setPlayerConnection(roomRef.current!, pid, true);
+        const away = !known.connected;
         roomRef.current = next;
         setRoom(next);
+        // Nothing was sent to it while it slept.
+        if (away) eveningHostRef.current.resyncPlayer(pid);
       }
       eveningHostRef.current.handleAction(msg);
     };
-    // The same from a phone's direct line.
-    eveningHostRef.current.onTapRef.current = (msg) => {
-      if (disposed || !isValidProtocolMessage(msg)) return;
-      if (msg.type === 'PING') hearPing(msg);
-      else receive(msg);
-    };
-    for (const event of [
-      'BET_REQUEST',
-      'GAME_CHOICE',
-      'WHEEL_SPIN_REQUEST',
-      'AUDIENCE_BET',
-      'GAME_VOTE',
-      'EVENING_ACTION',
-      'BUY_IN_REQUEST',
-      'GAME_ACTION',
-      'READY_NEXT',
-      'REACTION',
-      // Stage 11: a phone's WebRTC offer for the mini games' joystick link.
-      'RTC_OFFER',
-      'CLOCK_PING',
-      'REMOTE_CONTROL',
-    ] as const) {
-      onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
-        if (disposed || !isValidProtocolMessage(msg) || msg.type !== event) return;
-        receive(msg);
-      });
-    }
-
     const hearPing = (msg: PingMessage) => {
       if (msg.playerId && msg.away) {
         // Stage 6.5: the phone is going to sleep. Asleep in a few seconds unless it is
@@ -641,19 +588,34 @@ export function TvLobby() {
         setRoom((prev) => (prev ? setPlayerConnection(prev, msg.playerId!, true) : prev));
       }
     };
-    onMessage<ActionChannelMessage>(actionsCh, 'PING', (msg) => {
-      if (disposed || !isValidProtocolMessage(msg) || msg.type !== 'PING') return;
-      hearPing(msg);
-      const pong: PongMessage = {
-        v: PROTOCOL_VERSION,
-        type: 'PONG',
-        ts: Date.now(),
-        from: 'host',
-        playerId: msg.playerId,
-        sessionId: msg.sessionId,
-      };
-      void send(publicCh, 'PONG', pong);
-    });
+    /** Whatever a phone says, on whichever road. */
+    const hear = (msg: ActionChannelMessage, road: 'line' | 'private' | 'room') => {
+      if (disposed || !isValidProtocolMessage(msg)) return;
+      if (msg.type === 'JOIN_REQUEST') hearJoin(msg);
+      else if (msg.type === 'PROFILE_UPDATE') hearProfile(msg);
+      else if (msg.type === 'PING') {
+        hearPing(msg);
+        if (road === 'line' || msg.away) return;
+        // The way through Supabase still works: the phone that asked is told so.
+        const pong: PongMessage = {
+          v: PROTOCOL_VERSION,
+          type: 'PONG',
+          ts: Date.now(),
+          from: 'host',
+          playerId: msg.playerId,
+          sessionId: msg.sessionId,
+        };
+        if (road === 'private' && msg.playerId) eveningHostRef.current.tellOne(msg.playerId, pong);
+        else void send(publicCh, 'PONG', pong);
+      } else receive(msg);
+    };
+    eveningHostRef.current.onTapRef.current = (msg) => hear(msg, 'line');
+    eveningHostRef.current.onPrivateRef.current = (msg) => hear(msg, 'private');
+    // The way in. (A phone that is in uses its own channel; a page from before that, this one.)
+    for (const event of PHONE_EVENTS)
+      onMessage<ActionChannelMessage>(actionsCh, event, (msg) => {
+        if (msg?.type === event) hear(msg, 'room');
+      });
 
     // Stage 6.5: a phone that went silent (locked without saying so, out of range) is
     // asleep after SLEEP_SILENT_SECONDS. Phones send a heartbeat while their screen is on.
@@ -683,35 +645,24 @@ export function TvLobby() {
       });
     }, 5000);
 
-    // Heartbeat sweep every 10s as backup to Presence (M4.1)
-    const heartbeatTimer = setInterval(() => {
-      const current = roomRef.current;
-      if (!current) return;
-      void send(publicCh, 'PING', {
-        v: PROTOCOL_VERSION,
-        type: 'PING',
-        ts: Date.now(),
-        from: 'host',
-      });
-    }, 15000);
+    // `?debug=1`: what this TV costs on Supabase.
+    let last = 0;
+    const billTimer = setInterval(() => {
+      const all = traffic.sent + traffic.heard;
+      debugLog(`supabase: ${all - last} messages in the last minute, ${all} in all`);
+      last = all;
+    }, 60_000);
 
     return () => {
       disposed = true;
-      clearInterval(heartbeatTimer);
+      clearInterval(billTimer);
       clearInterval(silenceTimer);
       publicChannelRef.current = null;
       actionsChannelRef.current = null;
       void publicCh.unsubscribe();
       void actionsCh.unsubscribe();
     };
-  }, [
-    activeCode,
-    broadcastPublicState,
-    sendToHandshake,
-    sendToPlayerPrivate,
-    removeBotNow,
-    addBotNow,
-  ]);
+  }, [activeCode, sendToHandshake, sendToPlayerPrivate, removeBotNow, addBotNow]);
 
   // Fullscreen listener
   useEffect(() => {
@@ -753,7 +704,7 @@ export function TvLobby() {
     setRoom((prev) => (prev ? removePlayer(prev, playerId) : prev));
     eveningHost.dropJoin(playerId);
     if (target) {
-      void sendToPlayerPrivate(room.code, target.secret, 'PLAYER_KICKED', {
+      void sendToPlayerPrivate(target.secret, {
         v: PROTOCOL_VERSION,
         type: 'PLAYER_KICKED',
         playerId,
@@ -780,7 +731,7 @@ export function TvLobby() {
         state: toPublicRoomState(result.room),
       });
       if (result.replacedSessionId) {
-        void sendToPlayerPrivate(result.room.code, result.player.secret, 'SESSION_REPLACED', {
+        void sendToPlayerPrivate(result.player.secret, {
           v: PROTOCOL_VERSION,
           type: 'SESSION_REPLACED',
           playerId: result.player.id,

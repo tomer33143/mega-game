@@ -32,6 +32,7 @@ import { legalActions, type PokerState } from '@/lib/games/poker/engine';
 import { pokerBotMove } from '@/lib/games/poker/bot';
 import type { HostPlayer, HostRoomState } from '@/lib/host';
 import { HOST_BACKUP_KEY, PLAYER_SESSION_KEY } from '@/lib/storage';
+import { LOCAL_ONLY_KEY } from '@/lib/realtime';
 import { ROOM_CODE_ALPHABET } from '@/lib/host/room';
 
 const BASE = process.env.E2E_URL ?? 'http://localhost:3000';
@@ -794,7 +795,10 @@ beforeAll(async () => {
         errors.push(`console: ${m.text()}`);
     });
   };
-  page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+  // Restored rooms full of players would send thousands of messages through the real Supabase.
+  await context.addInitScript((k) => localStorage.setItem(k, '1'), LOCAL_ONLY_KEY);
+  page = await context.newPage();
   listen(page);
   if (PHONES) {
     // The same browser context as the TV: without Supabase they talk over BroadcastChannel.
