@@ -84,6 +84,7 @@ import { PhoneSheet } from './PhoneSheet';
 import type { FullAction } from '@/lib/evening/full';
 import { EveningPanel } from './EveningPanel';
 import { ReactionButton } from './ReactionButton';
+import { WeakNet } from './WeakNet';
 import { RemoteControl } from './RemoteControl';
 import styles from './PhoneController.module.css';
 
@@ -1039,10 +1040,20 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     sendSure(build, {
       onResult,
       // Only the last place of a cursor matters.
-      key: type === 'move' && liveGameKind === 'memory' ? 'move' : undefined,
+      key:
+        type === 'dive' || (type === 'move' && liveGameKind === 'memory')
+          ? (type as string)
+          : undefined,
       // Grabbing the statue a second late would be a mistake the player did not make.
       giveUpMs: type === 'grab' ? 700 : undefined,
-      quiet: type === 'grab' || type === 'feedback' || type === 'ready',
+      quiet:
+        type === 'grab' ||
+        type === 'feedback' ||
+        type === 'ready' ||
+        // A penalty has its own clock: too late says so on the screen.
+        type === 'stop' ||
+        type === 'shoot' ||
+        type === 'dive',
     });
   };
   const handleRtcOffer = (linkId: string, sdp: string) =>
@@ -1238,6 +1249,9 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
                 : sendSure((c) => ({ v: PROTOCOL_VERSION, type: 'REMOTE_CONTROL', ...c, ops }))
             }
           />
+        )}
+        {step === 'joined' && inEvening && (
+          <WeakNet lineRef={lineRef} floating={!!miniView || drawing} />
         )}
         {inEvening && (
           <ReactionButton
@@ -1537,6 +1551,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           }
           meId={me.id}
           color={me.color}
+          nameOf={(id) => roster.find((p) => p.id === id)?.name ?? ''}
           title={GAME_CATALOG[miniView.kind as keyof typeof GAME_CATALOG]?.name ?? ''}
           onAction={handleGameAction}
           onRtcOffer={handleRtcOffer}

@@ -1,0 +1,384 @@
+/* Soccer: choosing the match, the break, the shootout. */
+.modes {
+  display: flex;
+  gap: 1.2rem;
+}
+.modes button {
+  position: relative;
+  font: inherit;
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 0.8rem;
+  align-items: center;
+  text-align: start;
+  padding: 0.7rem 1.6rem 0.8rem;
+  border-radius: 1.2rem;
+  border: 3px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(180deg, #2f3f86, #1a2358);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.25),
+    0 0.45rem 0 #0b1030;
+  transition: transform 0.15s;
+}
+.modes button:hover,
+.modes button:focus-visible {
+  transform: translateY(-3px);
+  border-color: #ffd34d;
+}
+.modes button[data-on] {
+  border-color: #ffd34d;
+  background: linear-gradient(180deg, #ffb52e, #d9780b);
+}
+.modes i {
+  grid-row: 1 / 3;
+  font-size: 2.6rem;
+  font-style: normal;
+}
+.modes b {
+  font-size: 1.6rem;
+}
+.modes small {
+  font-size: 1.05rem;
+  opacity: 0.9;
+}
+.modes em {
+  position: absolute;
+  top: -0.9rem;
+  left: -0.7rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: 900;
+  color: #06351a;
+  background: #5bf08c;
+}
+
+.break {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  text-align: center;
+  background: radial-gradient(ellipse, rgba(8, 12, 46, 0.72), rgba(4, 6, 24, 0.9));
+}
+.break small {
+  font-size: 1.8rem;
+  font-weight: 800;
+  opacity: 0.85;
+}
+.break b {
+  font-size: 8rem;
+  line-height: 1;
+  font-weight: 900;
+  color: #ffd34d;
+  text-shadow:
+    0 0.5rem 0 #7a3b00,
+    0 0 4rem rgba(255, 150, 30, 0.75);
+  animation: slam 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.break span {
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+.break em {
+  font-style: normal;
+  font-size: 3rem;
+  font-weight: 900;
+}
+@keyframes slam {
+  from {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+/* --- the shootout --- */
+.pens {
+  position: absolute;
+  inset: 0;
+  background: #070b24;
+  overflow: hidden;
+}
+/* The picture's edges go dark, like a film. */
+.pens::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(3, 4, 20, 0.6));
+}
+.pens > div:not(:first-child) {
+  z-index: 1;
+}
+.score {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.8rem;
+}
+.score > span {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.4rem 1.1rem;
+  border-radius: 1rem;
+  background: rgba(6, 8, 32, 0.8);
+  border: 3px solid var(--team);
+}
+.score > span:last-child {
+  flex-direction: row-reverse;
+}
+.score > span[data-now] {
+  background: color-mix(in srgb, var(--team) 55%, rgba(6, 8, 32, 0.9));
+}
+.score b {
+  font-size: 2.3rem;
+  line-height: 1;
+}
+.dots {
+  display: flex;
+  gap: 0.35rem;
+}
+.dots i {
+  width: 1.7rem;
+  height: 1.7rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 1.05rem;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+.dots i[data-r='goal'] {
+  background: #35d26b;
+  color: #04260f;
+  box-shadow: none;
+}
+.dots i[data-r='no'] {
+  background: #ff4a57;
+  color: #fff;
+  box-shadow: none;
+}
+
+.versus {
+  position: absolute;
+  bottom: 1rem;
+  right: 1.4rem;
+  left: 1.4rem;
+  direction: ltr;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  white-space: nowrap;
+}
+.versus > em {
+  font-style: normal;
+  font-size: 1.3rem;
+  font-weight: 800;
+  opacity: 0.85;
+}
+.versus > span {
+  padding: 0.35rem 1.2rem 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--team) 72%, #0a0d2c);
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  animation: rise 0.45s ease-out both;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.5rem;
+}
+.who i {
+  font-style: normal;
+}
+.face {
+  width: 2.7rem;
+  height: 2.7rem;
+  font-size: 1.7rem;
+}
+@keyframes rise {
+  from {
+    transform: translateY(3rem);
+    opacity: 0;
+  }
+}
+.say {
+  position: absolute;
+  top: 6.2rem;
+  left: 50%;
+  translate: -50% 0;
+  font-size: 2rem;
+  font-weight: 900;
+  padding: 0.2rem 1.4rem;
+  border-radius: 999px;
+  background: rgba(6, 8, 32, 0.7);
+  white-space: nowrap;
+  animation: rise 0.3s ease-out both;
+}
+
+.meter {
+  position: absolute;
+  right: 2.2rem;
+  top: 1.6rem;
+  bottom: 5.6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.meter span {
+  position: relative;
+  width: 3.4rem;
+  flex: 1;
+  max-height: 24rem;
+  border-radius: 1.2rem;
+  background: linear-gradient(0deg, #2f8f5b, #c9c53a 45%, #ff9a1f 72%, #ff2f3f 92%);
+  box-shadow:
+    0 0 0 4px rgba(255, 255, 255, 0.9),
+    0 0.8rem 2rem rgba(0, 0, 0, 0.5),
+    inset 0 0 1rem rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+.meter i {
+  position: absolute;
+  inset: 0.6rem 0 0;
+  will-change: transform;
+}
+.meter i::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.1rem;
+  height: 0.8rem;
+  border-radius: 0.4rem;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px #161031,
+    0 0 1.2rem #fff;
+}
+.meter b {
+  font-size: 2rem;
+  text-shadow: 0 2px 8px #000;
+}
+.meter[data-set] b {
+  animation: slam 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.word {
+  position: absolute;
+  left: 50%;
+  top: 27%;
+  translate: -50% -50%;
+  padding-inline: 0.12em;
+  font-size: 9rem;
+  line-height: 1;
+  font-weight: 900;
+  color: #fff;
+  white-space: nowrap;
+  text-shadow:
+    0 0.5rem 0 rgba(0, 0, 0, 0.45),
+    0 0 4rem var(--c);
+  -webkit-text-stroke: 4px var(--c);
+  paint-order: stroke fill;
+  --c: #ff4a57;
+  animation: wordIn 1.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.word[data-r='goal'] {
+  --c: #1fc45c;
+}
+.word[data-r='save'] {
+  --c: #ff9a1f;
+}
+@keyframes wordIn {
+  0% {
+    transform: scale(0.2) rotate(-8deg);
+    opacity: 0;
+  }
+  18% {
+    transform: none;
+    opacity: 1;
+  }
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+.winner {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  translate: -50% -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1.1rem 3rem;
+  border-radius: 1.6rem;
+  white-space: nowrap;
+  background: linear-gradient(180deg, var(--team), color-mix(in srgb, var(--team) 45%, #05071e));
+  border: 5px solid #ffd34d;
+  box-shadow: 0 1rem 4rem rgba(0, 0, 0, 0.6);
+  animation: slam 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.winner b {
+  font-size: 4rem;
+}
+.winner span {
+  font-size: 2.6rem;
+  font-weight: 900;
+}
+
+.versus > em {
+  display: none;
+}
+.versus > span {
+  direction: rtl;
+}
+
+/* The last ten seconds, large on the grass. */
+.last {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font-size: 19rem;
+  line-height: 1;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.24);
+  pointer-events: none;
+  animation: slam 0.3s ease-out both;
+}
+.replay {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.8rem;
+  font-weight: 900;
+  padding: 0.3rem 1.2rem;
+  border-radius: 0.7rem;
+  background: rgba(8, 10, 40, 0.85);
+  border-right: 0.5rem solid #ff3b4e;
+}

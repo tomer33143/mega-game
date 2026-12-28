@@ -589,6 +589,89 @@ function snapshots(): Shot[] {
       shots.push({ name: 'president:quad', evening: { ...hold, game }, ids: ids.slice(0, 6) });
     }
   });
+  // Soccer's parts: choosing the match, the break, and every step of a penalty.
+  const pitch = playEvening(ids.slice(0, 6), 1, 612, {
+    config: { chooser: 'host', gamePool: ['soccer', 'dummy', 'crash'] },
+    vote: () => 'soccer',
+  }).history.filter((s) => s.phase === 'playing');
+  const soccerAt = (phase: string) =>
+    pitch.find((s) => (s.game as unknown as { phase: string }).phase === phase);
+  const setup = soccerAt('ready');
+  if (setup) shots.push({ name: 'soccer:setup', evening: setup, ids: ids.slice(0, 6) });
+  const running = soccerAt('play');
+  if (running) {
+    const g = running.game as unknown as { lastStepAt: number; endsAt: number; world: object };
+    const at = g.lastStepAt;
+    const teams = (red: boolean) => {
+      const { players } = g.world as { players: Record<string, { team: string }> };
+      return ids.slice(0, 6).filter((id) => (players[id].team === 'red') === red);
+    };
+    const mine = teams(true).includes('p1') ? 'red' : 'blue';
+    const foe = teams(mine !== 'red')[0];
+    const craft = (name: string, world: object) =>
+      shots.push({
+        name: `soccer:${name}`,
+        evening: {
+          ...running,
+          game: { ...g, endsAt: at + 900_000, world: { ...g.world, ...world } },
+        } as unknown as EveningState,
+        ids: ids.slice(0, 6),
+      });
+    const hold = { momentUntil: at + 120_000, until: 0, mode: 'plus', picked: true };
+    craft('break', { ...hold, moment: 'break', part: 'main' });
+    craft('extra', { mode: 'plus', picked: true, part: 'extra', until: at + 55_000 });
+    const kicks = ['goal', 'save', 'goal', 'goal', 'post', 'goal'].map((result, i) => ({
+      side: i % 2 ? 'blue' : 'red',
+      shooter: 'p2',
+      keeper: 'p3',
+      result,
+    }));
+    const pens = (name: string, more: object) =>
+      craft(`pens-${name}`, {
+        ...hold,
+        moment: 'pens',
+        part: 'pens',
+        pens: {
+          first: mine,
+          order: { red: teams(true), blue: teams(false) },
+          turn: 6,
+          stageAt: at,
+          until: at + 120_000,
+          shooter: 'p1',
+          keeper: foe,
+          power: null,
+          aim: null,
+          dive: null,
+          result: null,
+          kicks,
+          score: { red: 2, blue: 2 },
+          winner: null,
+          done: false,
+          ...more,
+        },
+      });
+    pens('ready', { stage: 'ready' });
+    pens('power', { stage: 'power' });
+    pens('aim', { stage: 'aim', power: 0.86 });
+    const theirs = { first: mine === 'red' ? 'blue' : 'red' };
+    pens('keeper', { ...theirs, stage: 'power', shooter: foe, keeper: 'p1' });
+    pens('watch', {
+      ...theirs,
+      stage: 'aim',
+      shooter: foe,
+      keeper: teams(mine === 'red')[1],
+      power: 0.4,
+    });
+    pens('result', {
+      stage: 'result',
+      power: 0.9,
+      aim: { x: 2.6, y: 1.8 },
+      dive: { x: -2, y: 0.8 },
+      result: 'goal',
+      kicks: [...kicks, { side: mine, shooter: 'p1', keeper: foe, result: 'goal' }],
+      score: { red: 3, blue: 2 },
+    });
+  }
   // Poker with one player holding everything: the table waits for the others to buy in again.
   const table = playEvening(ids.slice(0, 4), 1, 404, {
     config: { chooser: 'host', gamePool: ['poker', 'dummy', 'crash'] },

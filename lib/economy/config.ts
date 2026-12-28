@@ -511,6 +511,20 @@ export const MINI_ROOM_STALE_MS = 1400;
 /** The TV pings each link this often; a link silent for longer than the second is dead. */
 export const MINI_PING_MS = 300;
 export const MINI_LINK_SILENT_MS = 1200;
+/**
+ * A weak wifi on a phone (`LinkMeter`): over the last few seconds, too many of the TV's pings
+ * lost or late, a hole of silence, or a slow round trip. The sign comes after `onMs` of that and
+ * leaves after `offMs` of quiet.
+ */
+export const WEAK_NET = {
+  windowMs: 4000,
+  lostShare: 0.25,
+  lateMs: 220,
+  gapMs: 950,
+  rttMs: 230,
+  onMs: 900,
+  offMs: 3000,
+} as const;
 /** No input at all for this long: the player is marked asleep (snake goes straight). */
 export const MINI_ASLEEP_MS = 5000;
 /** Round length, seconds. */
@@ -655,12 +669,58 @@ export const SOCCER_DASH_SPEED = 600;
 export const SOCCER_DASH_MS = 180;
 export const SOCCER_DASH_COOLDOWN_MS = 1200;
 /** After a goal: the celebration, then everyone back for the kick-off (seconds). */
-export const SOCCER_GOAL_PAUSE_SECONDS = 3;
+export const SOCCER_GOAL_PAUSE_SECONDS = 4.4;
+/** In it, the slow replay on the TV: from when, for how long, and how slow. */
+export const SOCCER_REPLAY = { fromMs: 1500, ms: 2600, speed: 0.45, beforeMs: 950 } as const;
+/** The clock stops for a goal, unless this little is left. */
+export const SOCCER_CLOCK_STOP_MIN_MS = 1500;
 export const SOCCER_KICKOFF_SECONDS = 1.2;
 /** Prize points: a win, a draw, each goal and each assist (own goals give nothing). */
 export const SOCCER_POINTS = { win: 12, draw: 6, goal: 4, assist: 2 } as const;
 /** How long the end screen with the goal summary stays (other mini games: 4). */
 export const SOCCER_OVER_SECONDS = 12;
+/**
+ * A match "with extra time and penalties": a draw after three minutes plays one more minute,
+ * and a draw after that goes to a shootout (`lib/games/soccer/penalty.ts`).
+ */
+export const SOCCER_EXTRA_SECONDS = 60;
+/** The sign between the parts, and how long a shot in the air may still land after time. */
+export const SOCCER_BREAK_SECONDS = 4.5;
+export const SOCCER_LAST_SHOT_MS = 900;
+/** Kicks for each team, then one each until somebody misses; a draw after this many. */
+export const PEN_KICKS = 5;
+export const PEN_MAX_ROUNDS = 15;
+/** The power meter: once up and down. */
+export const PEN_METER_MS = 1150;
+/** The steps of one kick, ms, and how fast the stick pushes the aim (metres a second). */
+export const PEN = {
+  firstReadyMs: 3600,
+  readyMs: 2300,
+  powerMs: 6000,
+  aimMs: 4000,
+  /** A phone's last word may come this much after its own time ran out. */
+  graceMs: 700,
+  asleepMs: 1500,
+  runMs: 1000,
+  flyMs: 1700,
+  resultMs: 2300,
+  lastResultMs: 4200,
+  clockSlackMs: 1500,
+  aimSpeedX: 4.3,
+  aimSpeedY: 2.7,
+} as const;
+/**
+ * The keeper's body, metres: how thick each part is, and how far the hands still stretch
+ * toward a weak and toward a hard kick. Tuned so that 60-70% of the kicks go in
+ * (`penalty.test.ts`).
+ */
+export const PEN_KEEPER = {
+  hand: 0.24,
+  arm: 0.14,
+  body: 0.27,
+  stretchWeak: 1.1,
+  stretchHard: 0.45,
+} as const;
 /** Soccer bots decide more often than the other mini games (the ball is quick). */
 export const BOT_SOCCER_DECIDE_MS = 250;
 

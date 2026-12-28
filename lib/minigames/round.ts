@@ -68,6 +68,8 @@ export interface RealtimeSpec<W, WPub, Priv> {
    * the TV (`HOST_ID`). Returns the new world, or throws with a `code`.
    */
   action?(world: W, playerId: string, action: unknown, state: RoundState<W>): W;
+  /** Other actions in the middle of the play (soccer: the penalties). */
+  playAction?(world: W, playerId: string, action: unknown, now: number): W;
   /** May the countdown start now (soccer: fair teams)? Default yes. */
   canStart?(world: W): boolean;
   /** The wait is over: last fixes before the countdown (soccer: even out the teams). */
@@ -152,6 +154,10 @@ export function makeRealtimeModule<W, WPub, Priv>(
       if (a?.type === 'ready') {
         if (state.phase !== 'ready' || state.ready.includes(playerId)) return state;
         return { ...state, ready: [...state.ready, playerId] };
+      }
+      if (spec.playAction && state.phase === 'play') {
+        const world = spec.playAction(state.world, playerId, action, ctx.now);
+        return world === state.world ? state : { ...state, world };
       }
       throw err('BAD_ACTION');
     },

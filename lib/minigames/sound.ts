@@ -74,6 +74,14 @@ export function miniCues(prev: PublicMiniState, cur: PublicMiniState): EffectNam
   } else if (cur.kind === 'soccer') {
     const a = prev.world as PublicSoccerWorld;
     const b = cur.world as PublicSoccerWorld;
+    if (a.moment !== b.moment && b.moment === 'break') out.push('whistle', 'riser');
+    if (b.pens) {
+      // The kick and the ball's end sound from the scene, with the picture.
+      if (a.pens?.turn !== b.pens.turn) out.push('whistle');
+      if (a.pens?.stage !== b.pens.stage && b.pens.stage === 'aim') out.push('pop');
+      if (a.pens?.stage !== b.pens.stage && b.pens.stage === 'run') out.push('riser');
+      return out;
+    }
     if (fresh(b.events, a.events)) out.push('goal');
     else if (b.kickAt > a.kickAt) out.push('kick');
     if (fresh(b.bumps, a.bumps)) out.push('tackle');
@@ -173,8 +181,11 @@ export function clockCue(view: PublicMiniState, now: number): 'count' | number |
     return w.moment === 'countdown' && left >= 1 && left <= 3 ? 'count' : null;
   }
   if (view.phase === 'play') {
+    // Soccer has parts, and no clock in a break or a shootout.
+    if (view.kind === 'soccer' && (view.world as PublicSoccerWorld | undefined)?.until === 0)
+      return null;
     const end =
-      view.kind === 'capture_flag'
+      view.kind === 'capture_flag' || view.kind === 'soccer'
         ? ((view.world as PublicFlagWorld | undefined)?.until ?? view.endsAt)
         : view.endsAt;
     const left = Math.ceil((end - now) / 1000);

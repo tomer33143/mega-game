@@ -1,4 +1,4 @@
-import { MINI_LINK_SILENT_MS, MINI_PING_MS } from '@/lib/economy/config';
+import { MINI_LINK_SILENT_MS, MINI_PING_MS, WEAK_NET } from '@/lib/economy/config';
 import type { InputAction } from '../core';
 
 /**
@@ -13,7 +13,7 @@ import type { InputAction } from '../core';
  *
  * Messages on the link are short JSON arrays:
  *   phone → TV  [seq, x, y, b, ax, ay, f, u]   the joystick (x, y, ax, ay ×100)
- *   TV → phone  ["p", t]                          ping (TV clock)
+ *   TV → phone  ["p", t, rtt]                     ping (TV clock), and the last round trip
  *   phone → TV  ["q", t]                          pong
  *   phone → TV  ["d", turn, key, n, ops]          a bundle of the drawing (stage 18), on a
  *                                                reliable, ordered channel of its own
@@ -99,6 +99,36 @@ function sendOn(dc: RTCDataChannel | null, data: string): boolean {
 /** A long message is many packets, and one lost packet loses it: not worth a second copy. */
 const QUICK_MAX_CHARS = 14_000;
 
+/** How good the way from the TV is, by its pings: one every `MINI_PING_MS`, stamped. */
+export class LinkMeter {
+  private since = 0;
+  private rtt = 0;
+  private heard: Array<{ t: number; at: number }> = [];
+
+  /** A ping, by `t` on the TV's clock (a copy of one already heard says nothing new). */
+  hear(t: number, at: number, rtt?: number) {
+    if (!this.since) this.since = at;
+    if (rtt !== undefined) this.rtt = rtt;
+    if (this.heard.some((h) => h.t === t)) return;
+    this.heard.push({ t, at });
+    this.heard = this.heard.filter((h) => at - h.at < WEAK_NET.windowMs * 2);
+  }
+
+  weak(now: number): boolean {
+    // A line that has just opened is not judged yet.
+    if (!this.since || now - this.since < WEAK_NET.windowMs / 2) return false;
+    const last = this.heard[this.heard.length - 1];
+    if (!last || now - last.at > WEAK_NET.gapMs) return true;
+    if (this.rtt > WEAK_NET.rttMs) return true;
+    const span = Math.min(WEAK_NET.windowMs, now - this.since);
+    const lately = this.heard.filter((h) => now - h.at < span);
+    // The quickest one on record is the clock difference; what came much later was stuck.
+    const quick = Math.min(...this.heard.map((h) => h.at - h.t));
+    const good = lately.filter((h) => h.at - h.t - quick < WEAK_NET.lateMs).length;
+    return good < Math.floor(span / MINI_PING_MS) * (1 - WEAK_NET.lostShare) - 1;
+  }
+}
+
 // --- Phone side ---------------------------------------------------------------------------
 
 export type LinkStatus = 'connecting' | 'open' | 'failed' | 'closed';
@@ -110,6 +140,8 @@ export interface PhoneLink {
   sendQuick(data: string): boolean;
   /** Open, and the TV was heard on it a moment ago. */
   alive(): boolean;
+  /** Open, but the wifi is poor. */
+  weak(): boolean;
   /** The TV's answer arrived. */
   accept(sdp: string): Promise<void>;
   close(): void;
@@ -143,6 +175,7 @@ export async function openPhoneLink(opts: {
     : null;
   let status: LinkStatus = 'connecting';
   let heardAt = 0;
+  const meter = new LinkMeter();
   const set = (s: LinkStatus) => {
     if (status === s || status === 'closed') return;
     status = s;
@@ -164,6 +197,7 @@ export async function openPhoneLink(opts: {
     heardAt = Date.now();
     try {
       const m = JSON.parse(String(e.data));
+      if (Array.isArray(m) && m[0] === 'p') meter.hear(Number(m[1]), heardAt, m[2]);
       if (Array.isArray(m) && m[0] === 'p' && from.readyState === 'open')
         from.send(JSON.stringify(['q', m[1]]));
       else if (Array.isArray(m) && m[0] !== 'p') opts.onHint?.(m);
@@ -192,6 +226,7 @@ export async function openPhoneLink(opts: {
     send: (data) => sendOn(dc, data),
     sendQuick: (data) => sendOn(quick, data),
     alive: () => dc.readyState === 'open' && Date.now() - heardAt < MINI_LINK_SILENT_MS,
+    weak: () => meter.weak(Date.now()),
     async accept(sdp) {
       try {
         await pc.setRemoteDescription({ type: 'answer', sdp });
@@ -230,6 +265,7 @@ interface HostLink {
   dc: RTCDataChannel | null;
   quick: RTCDataChannel | null;
   heardAt: number;
+  rtt: number;
 }
 
 /**
@@ -301,7 +337,7 @@ export class HostLinks {
     if (typeof RTCPeerConnection !== 'function') return null;
     this.drop(playerId);
     const pc = new RTCPeerConnection(RTC_CONFIG);
-    const link: HostLink = { linkId, pc, dc: null, quick: null, heardAt: 0 };
+    const link: HostLink = { linkId, pc, dc: null, quick: null, heardAt: 0, rtt: 0 };
     this.links.set(playerId, link);
     pc.ondatachannel = (e) => {
       const dc = e.channel;
@@ -317,6 +353,7 @@ export class HostLinks {
         link.heardAt = Date.now();
         if (Array.isArray(raw) && raw[0] === 'q') {
           const rtt = Date.now() - Number(raw[1]);
+          if (rtt >= 0 && rtt < 5000) link.rtt = link.rtt ? link.rtt * 0.8 + rtt * 0.2 : rtt;
           const prev = this.info.get(playerId);
           if (prev && rtt >= 0 && rtt < 5000)
             this.info.set(playerId, {
@@ -354,8 +391,9 @@ export class HostLinks {
   private ensurePinger() {
     if (this.pinger) return;
     this.pinger = setInterval(() => {
+      const now = Date.now();
       for (const l of this.links.values())
-        for (const dc of [l.dc, l.quick]) sendOn(dc, JSON.stringify(['p', Date.now()]));
+        for (const dc of [l.dc, l.quick]) sendOn(dc, JSON.stringify(['p', now, Math.round(l.rtt)]));
     }, MINI_PING_MS);
   }
 

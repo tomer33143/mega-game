@@ -36,6 +36,14 @@ export interface PublicMiniState<W = unknown> {
   teamsProblem?: string | null;
   /** Soccer: the score (the phones show it too). */
   score?: Record<SoccerSide, number>;
+  /** Soccer: the kind of match, and whether the TV chose it already. */
+  mode?: SoccerMode;
+  picked?: boolean;
+  /** Soccer: where the match stands, when its clock runs out (0: no clock now), the shootout. */
+  part?: SoccerPart;
+  moment?: SoccerMoment;
+  until?: number;
+  pens?: PublicPens | null;
   /** Host time of the view (phones count down from it). */
   now: number;
   /** TV only (dropped from the broadcast). */
@@ -164,6 +172,31 @@ export interface PrivateShooterState {
 // --- Soccer (stage 12) ----------------------------------------------------------------
 
 export type SoccerSide = 'red' | 'blue';
+/** `plus`: a draw goes on to a minute of extra time, and then to penalties. */
+export type SoccerMode = 'regular' | 'plus';
+export type SoccerPart = 'main' | 'extra' | 'pens';
+export type SoccerMoment = 'kickoff' | 'play' | 'goal' | 'break' | 'pens' | 'end';
+
+export type PenStage = 'ready' | 'power' | 'aim' | 'run' | 'fly' | 'result';
+export type PenResult = 'goal' | 'save' | 'post' | 'miss';
+
+/** The shootout as everyone may know it. */
+export interface PublicPens {
+  turn: number;
+  /** The side kicking now. */
+  side: SoccerSide;
+  stage: PenStage;
+  stageAt: number;
+  until: number;
+  shooter: string | null;
+  keeper: string | null;
+  power: number | null;
+  /** The keeper has marked a place (not where). */
+  set: boolean;
+  kicks: Array<{ side: SoccerSide; shooter: string | null; result: PenResult }>;
+  score: Record<SoccerSide, number>;
+  winner: SoccerSide | null;
+}
 
 export interface PublicFootballer {
   id: string;
@@ -194,8 +227,24 @@ export interface PublicSoccerWorld {
     holder: string | null;
   };
   score: Record<SoccerSide, number>;
-  moment: 'kickoff' | 'play' | 'goal';
+  mode: SoccerMode;
+  picked: boolean;
+  part: SoccerPart;
+  /** When the clock runs out (0: it does not run now). */
+  until: number;
+  moment: SoccerMoment;
   momentUntil: number;
+  /** The shootout; `shot` only once the ball is hit (TV only). */
+  pens:
+    | (PublicPens & {
+        next: string | null;
+        shot: {
+          aim: { x: number; y: number };
+          dive: { x: number; y: number } | null;
+          result: PenResult;
+        } | null;
+      })
+    | null;
   kickoff: SoccerSide;
   events: Array<{
     at: number;
@@ -211,8 +260,10 @@ export interface PublicSoccerWorld {
     scorer: string | null;
     assist: string | null;
     own: boolean;
+    extra?: boolean;
   }>;
   kickAt: number;
+  kickBy: string | null;
   bumps: Array<{ at: number; x: number; y: number }>;
   beat: number;
 }

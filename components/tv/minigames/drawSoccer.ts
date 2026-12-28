@@ -1,5 +1,7 @@
 import type { PublicFootballer, PublicSoccerWorld, SoccerSide } from '@/lib/protocol';
 import { BALL_R, GOAL_DEPTH, PLAYER_R, POST_R } from '@/lib/games/soccer/engine';
+import { SOCCER_REPLAY } from '@/lib/economy/config';
+import { TEAM_COLOR } from './teamColor';
 import type { DrawCtx } from './MiniStage';
 import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont } from './fx2d';
 
@@ -13,7 +15,7 @@ import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont 
  * faces, exactly where a kick would go. Floor positions are the engine's.
  */
 
-export const TEAM_COLOR: Record<SoccerSide, string> = { red: '#e8323f', blue: '#2f6bff' };
+export { TEAM_COLOR };
 const TEAM_DARK: Record<SoccerSide, string> = { red: '#8e1420', blue: '#17389a' };
 const SKIN = '#f1c597';
 const MARGIN_X = GOAL_DEPTH + 10;
@@ -28,6 +30,8 @@ const shake = new Shake();
 const goals = new Seen(1200);
 const steals = new Seen();
 
+let kickSeen = 0;
+let dusted = new Map<string, number>();
 let bg: { key: string; canvas: HTMLCanvasElement } | null = null;
 
 interface Fit {
@@ -403,6 +407,8 @@ export function drawFootballer(
   s: number,
   hasBall: boolean,
   joy: number,
+  /** Ms since this one kicked. */
+  kicked = Infinity,
 ) {
   const R = PLAYER_R;
   const speed = Math.hypot(p.vx, p.vy);
@@ -451,8 +457,10 @@ export function drawFootballer(
   // Legs: socks and boots that run toward where the player faces.
   for (const side of [-1, 1]) {
     const k = step * side;
-    const fx = x + side * 7 * Math.max(0.45, Math.abs(sn)) + c * k * 13;
-    const fy = by + sn * k * 7 - Math.max(0, k) * 4;
+    // A kick: one leg swings through, far out in front.
+    const swing = side === 1 && kicked < 260 ? Math.sin((kicked / 260) * Math.PI) : 0;
+    const fx = x + side * 7 * Math.max(0.45, Math.abs(sn)) + c * (k * 13 + swing * 25);
+    const fy = by + sn * (k * 7 + swing * 15) - Math.max(0, k) * 4 - swing * 11;
     g.strokeStyle = SKIN;
     g.lineWidth = 7;
     g.beginPath();
@@ -624,33 +632,106 @@ function drawBall(
   g.stroke();
 }
 
+/** The last seconds of play, for the replay of a goal. */
+let tape: Array<{ at: number; cur: PublicSoccerWorld }> = [];
+
+/**
+ * The pitch now; and in the celebration after a goal, from `SOCCER_REPLAY.fromMs` on, the goal
+ * again, slowly and closer.
+ */
 export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
+  const { g, w, h, cur, now } = c;
+  const last = tape[tape.length - 1];
+  if (last && c.curAt < last.at) tape = [];
+  if ((!last || c.curAt > last.at) && (cur.moment === 'play' || cur.moment === 'goal')) {
+    tape.push({ at: c.curAt, cur });
+    if (tape.length > 240) tape = tape.slice(-200);
+  }
+  const goal = cur.moment === 'goal' ? cur.events[cur.events.length - 1] : undefined;
+  const into = goal ? now - goal.at - SOCCER_REPLAY.fromMs : -1;
+  if (goal && into >= 0 && into < SOCCER_REPLAY.ms) {
+    const at = goal.at - SOCCER_REPLAY.beforeMs + into * SOCCER_REPLAY.speed;
+    const i = tape.findIndex((f) => f.at >= at);
+    if (i > 0) {
+      const a = tape[i - 1];
+      const b = tape[i];
+      const t = Math.max(0, Math.min(1, (at - a.at) / Math.max(1, b.at - a.at)));
+      const fit = fitOf(w, h, cur.pitch);
+      // Closer, on the ball, and never past the edge of the picture.
+      const z = 1 + 0.85 * Math.min(1, into / 350);
+      const bx = fit.ox + lerp(a.cur.ball.x, b.cur.ball.x, t) * fit.s;
+      const by = fit.oy + lerp(a.cur.ball.y, b.cur.ball.y, t) * fit.s;
+      const x = Math.max(w / z / 2, Math.min(w - w / z / 2, bx));
+      const y = Math.max(h / z / 2, Math.min(h - h / z / 2, by));
+      g.save();
+      g.translate(w / 2, h / 2);
+      g.scale(z, z);
+      g.translate(-x, -y);
+      paint({ ...c, prev: a.cur, cur: b.cur, t, now: at }, true);
+      g.restore();
+      // A flash as it starts and ends.
+      const flash = Math.max(0, 1 - into / 220, 1 - (SOCCER_REPLAY.ms - into) / 160);
+      if (flash > 0) {
+        g.fillStyle = `rgba(255,255,255,${0.75 * flash})`;
+        g.fillRect(0, 0, w, h);
+      }
+      return;
+    }
+  }
+  paint(c, false);
+}
+
+function paint(c: DrawCtx<PublicSoccerWorld>, replay: boolean) {
   const { g, w, h, cur, prev, t, now, colorOf, nameOf } = c;
   const pitch = cur.pitch;
   const fit = fitOf(w, h, pitch);
   const lastGoal = cur.events[cur.events.length - 1];
   const since = lastGoal ? now - lastGoal.at : Infinity;
   const joy = since < 3200 ? 1 - since / 3200 : 0;
-  goals.each(cur.events, now, (e) => {
-    const x = e.team === 'red' ? pitch.w : 0;
-    const colors = [TEAM_COLOR[e.team], '#ffffff', '#ffd34d', shade(TEAM_COLOR[e.team], 0.4)];
-    bits.burst(now, x, pitch.h / 2, 120, colors, {
-      speed: 620,
-      up: 520,
-      life: 2400,
-      size: 13,
-      kind: 'paper',
+  if (!replay)
+    goals.each(cur.events, now, (e) => {
+      const x = e.team === 'red' ? pitch.w : 0;
+      const colors = [TEAM_COLOR[e.team], '#ffffff', '#ffd34d', shade(TEAM_COLOR[e.team], 0.4)];
+      bits.burst(now, x, pitch.h / 2, 120, colors, {
+        speed: 620,
+        up: 520,
+        life: 2400,
+        size: 13,
+        kind: 'paper',
+      });
+      bits.burst(now, x, pitch.h / 2, 50, ['#fff6b0', '#ffd34d'], { speed: 460, up: 480, size: 9 });
+      shake.hit(14, now);
     });
-    bits.burst(now, x, pitch.h / 2, 50, ['#fff6b0', '#ffd34d'], { speed: 460, up: 480, size: 9 });
-    shake.hit(14, now);
-  });
-  steals.each(cur.bumps, now, (b) => {
-    bits.burst(now, b.x, b.y, 14, ['#6fd66f', '#2d7a34', '#e6ffd0'], {
-      speed: 190,
-      up: 230,
-      size: 6,
+  if (!replay)
+    steals.each(cur.bumps, now, (b) => {
+      bits.burst(now, b.x, b.y, 14, ['#6fd66f', '#2d7a34', '#e6ffd0'], {
+        speed: 190,
+        up: 230,
+        size: 6,
+      });
     });
-  });
+  if (!replay && cur.moment === 'play') {
+    // Grass flies off a hard kick, and behind a dash.
+    if (cur.kickAt > kickSeen && now - cur.kickAt < 300)
+      bits.burst(now, cur.ball.x, cur.ball.y, 9, ['#7ddc72', '#2d7a34', '#fffbe0'], {
+        speed: 170,
+        up: 190,
+        life: 520,
+        size: 5,
+      });
+    kickSeen = Math.max(kickSeen, cur.kickAt);
+    for (const p of cur.players)
+      if (now < p.dashUntil && now - (dusted.get(p.id) ?? 0) > 45) {
+        dusted.set(p.id, now);
+        bits.burst(now, p.x, p.y, 2, ['#d9f7c4', '#9bd98a'], {
+          speed: 60,
+          up: 50,
+          life: 460,
+          size: 10,
+          kind: 'smoke',
+        });
+      }
+  }
   const key = `${w}x${h}:${pitch.w}x${pitch.h}:${pitch.goal}`;
   if (!bg || bg.key !== key) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -663,7 +744,7 @@ export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
     bg = { key, canvas };
   }
   g.save();
-  const [kx, ky] = shake.offset(now);
+  const [kx, ky] = replay ? [0, 0] : shake.offset(now);
   g.translate(kx, ky);
   g.drawImage(bg.canvas, 0, 0, w, h);
   // The far stand, above the boards: three strips that bob, and jump after a goal.
@@ -708,8 +789,22 @@ export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
   }
 
   const before = new Map((prev?.players ?? []).map((p) => [p.id, p]));
+  // Live, everything is moved on from the last step to this very moment, so the screen is
+  // never a step behind the thumbs. The replay is between two steps, as it was.
+  const ahead =
+    replay || cur.moment !== 'play' ? 0 : Math.max(0, Math.min(45, now - c.curAt)) / 1000;
+  const on = (q: number, v: number, top: number) => Math.max(0, Math.min(top, q + v * ahead));
   const placed = cur.players.map((p) => {
     const o = before.get(p.id);
+    if (!replay)
+      return {
+        p,
+        x: on(p.x, p.vx, pitch.w),
+        y: on(p.y, p.vy, pitch.h),
+        dir: o
+          ? p.dir + (lerpAngle(o.dir, p.dir, 1) - o.dir) * Math.min(1, ahead * 30) * 0.5
+          : p.dir,
+      };
     const jump = o ? Math.hypot(o.x - p.x, o.y - p.y) > 120 : true;
     return {
       p,
@@ -725,8 +820,15 @@ export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
   for (const side of ['red', 'blue'] as const) drawGoal(g, pitch, side, true, netHit(side));
   const pb = prev?.ball;
   const bj = pb ? Math.hypot(pb.x - cur.ball.x, pb.y - cur.ball.y) > 150 : true;
-  const bx = pb && !bj ? lerp(pb.x, cur.ball.x, t) : cur.ball.x;
-  const by = pb && !bj ? lerp(pb.y, cur.ball.y, t) : cur.ball.y;
+  const holds = placed.find((q) => q.p.id === cur.ball.holder);
+  let bx = pb && !bj ? lerp(pb.x, cur.ball.x, t) : cur.ball.x;
+  let by = pb && !bj ? lerp(pb.y, cur.ball.y, t) : cur.ball.y;
+  if (!replay) {
+    // At the feet it goes with the player; loose, on along its way.
+    bx = holds ? cur.ball.x + holds.x - holds.p.x : on(cur.ball.x, cur.ball.vx, pitch.w);
+    by = holds ? cur.ball.y + holds.y - holds.p.y : on(cur.ball.y, cur.ball.vy, pitch.h);
+    if (cur.ball.x < 0 || cur.ball.x > pitch.w) bx = cur.ball.x;
+  }
   const roll = pb && !bj ? lerp(pb.roll, cur.ball.roll, t) : cur.ball.roll;
   let ballDrawn = false;
   const ball = () => {
@@ -748,6 +850,7 @@ export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
       fit.s,
       cur.ball.holder === q.p.id,
       lastGoal && lastGoal.team === q.p.team ? joy : 0,
+      cur.kickBy === q.p.id ? now - cur.kickAt : Infinity,
     );
   }
   if (!ballDrawn) ball();
@@ -779,12 +882,15 @@ export function drawSoccer(c: DrawCtx<PublicSoccerWorld>) {
     g.restore();
   }
   for (const side of ['red', 'blue'] as const) drawGoal(g, pitch, side, false, netHit(side));
-  bits.draw(g, now);
+  if (!replay) bits.draw(g, now);
   g.restore();
 }
 
 export function resetSoccerPitch() {
   bg = null;
+  tape = [];
+  kickSeen = 0;
+  dusted = new Map();
   bits.clear();
   goals.reset();
   steals.reset();

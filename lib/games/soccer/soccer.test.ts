@@ -440,7 +440,7 @@ describe('soccer goals', () => {
     expect(r.w.log![0]).toMatchObject({ team: 'red', scorer, assist: helper, own: false });
     expect(r.w.log![0].t).toBeGreaterThanOrEqual(0);
     // After the celebration everyone is back and the ball is in the middle.
-    r = run(r.w, 100, () => ({}), r.at);
+    r = run(r.w, 140, () => ({}), r.at);
     expect(r.w.moment).not.toBe('goal');
     expect(r.w.score.red).toBe(1);
     expect(Math.abs(r.w.ball.x - P.w / 2)).toBeLessThan(1);

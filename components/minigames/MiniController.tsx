@@ -52,6 +52,7 @@ import { useHostClock } from '@/components/ui/useHostClock';
 import { useWakeLock } from '@/lib/wakeLock';
 import { Joystick } from './Joystick';
 import { Pedals } from './Pedals';
+import { PenaltyPad } from './PenaltyPad';
 import { PongMap, PongPad } from './PongPad';
 import { SteerWheel } from './SteerWheel';
 import styles from './MiniController.module.css';
@@ -114,6 +115,8 @@ export interface MiniControllerProps {
   meId: string;
   color: string;
   title: string;
+  /** Another player's name (who kicks, who keeps). */
+  nameOf: (id: string) => string;
   onAction: (action: unknown) => void;
   onRtcOffer: (linkId: string, sdp: string) => void;
   rtcAnswer: RtcAnswerMessage | null;
@@ -133,6 +136,7 @@ function Controller({
   meId,
   color,
   title,
+  nameOf,
   onAction,
   onRtcOffer,
   rtcAnswer,
@@ -574,8 +578,12 @@ function Controller({
       </div>
     );
   }
+  const untilAt = flagMe?.until ?? (soccer ? view.until || null : view.endsAt);
   const left =
-    view.phase === 'play' && !race && !pong ? (flagMe?.until ?? view.endsAt) - hostNow : null;
+    view.phase === 'play' && !race && !pong && untilAt !== null ? untilAt - hostNow : null;
+  const pens = soccer && view.phase === 'play' && view.moment === 'pens' ? view.pens : null;
+  /** Soccer between its parts: the pitch is not played on. */
+  const paused = soccer && view.phase === 'play' && (view.moment === 'break' || !!pens);
   const dead = me && !me.alive && view.phase === 'play' && !brawl && !race && !pong;
   const fighting = brawlMe?.moment === 'fight' && brawlMe.alive;
   const between = brawl && view.phase === 'play' && brawlMe && !fighting ? brawlMe : null;
@@ -599,10 +607,12 @@ function Controller({
           {brawlMe && view.phase !== 'ready'
             ? `סיבוב ${brawlMe.round}/${brawlMe.rounds}`
             : left !== null
-              ? `⏱ ${clock(left)}`
+              ? `${view.part === 'extra' ? '⏱ הארכה' : '⏱'} ${clock(left)}`
               : raceMe && view.phase !== 'ready'
                 ? `מרוץ ${raceMe.race}/${raceMe.races}`
-                : title}
+                : pens
+                  ? '🥅 פנדלים'
+                  : title}
         </span>
         {snakeMe && (
           <span className={styles.stats}>
@@ -637,8 +647,8 @@ function Controller({
         {flagMe && (
           <span className={styles.stats}>
             <b dir="ltr" className={styles.soccerScore}>
-              <i style={{ color: TEAM_COLOR.red }}>{view.score?.red ?? 0}</i> :{' '}
-              <i style={{ color: TEAM_COLOR.blue }}>{view.score?.blue ?? 0}</i>
+              <i style={{ color: TEAM_COLOR.red }}>{(pens ?? view).score?.red ?? 0}</i> :{' '}
+              <i style={{ color: TEAM_COLOR.blue }}>{(pens ?? view).score?.blue ?? 0}</i>
             </b>
             <span>🚩 {flagMe.flags}</span>
             <span>✋ {flagMe.catches}</span>
@@ -667,8 +677,8 @@ function Controller({
         {soccerMe && (
           <span className={styles.stats}>
             <b dir="ltr" className={styles.soccerScore}>
-              <i style={{ color: TEAM_COLOR.red }}>{view.score?.red ?? 0}</i> :{' '}
-              <i style={{ color: TEAM_COLOR.blue }}>{view.score?.blue ?? 0}</i>
+              <i style={{ color: TEAM_COLOR.red }}>{(pens ?? view).score?.red ?? 0}</i> :{' '}
+              <i style={{ color: TEAM_COLOR.blue }}>{(pens ?? view).score?.blue ?? 0}</i>
             </b>
             <span>⚽ {soccerMe.goals}</span>
             <span>🅰️ {soccerMe.assists}</span>
@@ -702,7 +712,7 @@ function Controller({
         </>
       ) : race ? (
         <SteerWheel heading={raceMe?.heading ?? null} onChange={onStick} />
-      ) : (
+      ) : paused ? null : (
         <Joystick feel={view.kind === 'snake' ? STICK_FEEL : SOCCER_STICK} onChange={onStick} />
       )}
       {!fullscreen && fsSupported() && view.phase !== 'over' && (
@@ -739,7 +749,7 @@ function Controller({
             <small>{canBoost ? 'האצה' : 'קצר מדי'}</small>
           </button>
         )}
-        {soccer && (
+        {soccer && !paused && (
           <>
             <button
               type="button"
@@ -889,6 +899,19 @@ function Controller({
         )}
       </div>
 
+      {pens && (
+        <PenaltyPad pens={pens} meId={meId} hostNow={hostNow} nameOf={nameOf} onAction={onAction} />
+      )}
+      {paused && !pens && (
+        <div className={styles.cover}>
+          <b>{view.part === 'extra' ? '🥅 עדיין תיקו: פנדלים!' : '⏱ תיקו: הארכה של דקה!'}</b>
+          <span>
+            {view.part === 'extra'
+              ? 'כל פעם מישהו אחר בועט ומישהו אחר בשער'
+              : 'אם גם היא נגמרת בתיקו, עוברים לפנדלים'}
+          </span>
+        </div>
+      )}
       {view.phase === 'ready' && (
         <div className={styles.cover}>
           <b>{amReady ? 'מוכנים! ✅' : 'מתכוננים...'}</b>
@@ -1127,6 +1150,15 @@ function TeamPick({
       <button type="button" className={styles.splitBtn} onClick={onSplit}>
         🎲 חלק אותנו
       </button>
+      {view.kind === 'soccer' && (
+        <small className={styles.modeNote}>
+          {!view.picked
+            ? '📺 בוחרים את סוג המשחק בטלוויזיה'
+            : view.mode === 'plus'
+              ? '🥅 בתיקו: הארכה ופנדלים'
+              : '⚽ משחק רגיל, אפשר לסיים בתיקו'}
+        </small>
+      )}
       <span hidden>{meId}</span>
     </div>
   );

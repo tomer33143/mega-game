@@ -1,0 +1,44 @@
+.sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  color: #ffd23d;
+  background: rgba(60, 34, 0, 0.88);
+  border: 1.5px solid #ffb81f;
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+  direction: rtl;
+  pointer-events: none;
+  animation: in 0.25s ease-out both;
+}
+.sign svg {
+  animation: beat 1.1s ease-in-out infinite;
+}
+/* Over a game: at the top left corner, clear of the thumbs. */
+.sign[data-floating] {
+  position: fixed;
+  z-index: 1100;
+  top: calc(env(safe-area-inset-top) + 6px);
+  left: calc(env(safe-area-inset-left) + 8px);
+}
+@media (orientation: portrait) {
+  /* An upright drawing board is drawn sideways. */
+  .sign[data-floating] {
+    top: 8px;
+    left: 8px;
+  }
+}
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes beat {
+  50% {
+    transform: scale(1.18);
+  }
+}

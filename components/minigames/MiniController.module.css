@@ -1098,3 +1098,9 @@
   top: 15%;
   font-size: 1.05rem;
 }
+.modeNote {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #ffe9a8;
+  opacity: 1 !important;
+}

@@ -1,11 +1,15 @@
 import {
   SOCCER_ACCEL,
   SOCCER_BALL_FRICTION,
+  SOCCER_BREAK_SECONDS,
+  SOCCER_CLOCK_STOP_MIN_MS,
   SOCCER_BUFFER_MS,
   SOCCER_CARRY_SPEED,
   SOCCER_DASH_COOLDOWN_MS,
   SOCCER_DASH_MS,
   SOCCER_DASH_SPEED,
+  MINI_ROUND_SECONDS,
+  SOCCER_EXTRA_SECONDS,
   SOCCER_GOAL_PAUSE_SECONDS,
   SOCCER_GOAL_SHARE,
   SOCCER_HOLD_TURN,
@@ -13,6 +17,7 @@ import {
   SOCCER_KICK_SETTLE_MS,
   SOCCER_KICK_SPEED,
   SOCCER_KICKOFF_SECONDS,
+  SOCCER_LAST_SHOT_MS,
   SOCCER_PITCH,
   SOCCER_PITCH_GROWTH,
   SOCCER_PRESS_MS,
@@ -35,7 +40,8 @@ import {
   StepRandom,
   wrapAngle,
 } from '@/lib/minigames/core';
-import type { SoccerSide } from '@/lib/protocol/minigames';
+import type { SoccerMode, SoccerMoment, SoccerPart, SoccerSide } from '@/lib/protocol/minigames';
+import { Pens, startPens, stepPens } from './penalty';
 
 /**
  * Stage 12: soccer, top-down, two teams on one pitch that fits the screen.
@@ -51,6 +57,9 @@ import type { SoccerSide } from '@/lib/protocol/minigames';
  * A goal is only a free ball whose path crosses the goal line between the posts: a
  * ball held by a player never leaves the pitch, and a ball that goes over the line
  * anywhere else comes back onto the pitch.
+ *
+ * A match lasts three minutes. In the mode "plus" a draw goes on to one more minute, and a
+ * draw after that to penalties (`./penalty`).
  *
  * Every number lives in `lib/economy/config.ts` (`SOCCER_*`). Deterministic: the world
  * carries its random state (`rs`), used only to split the teams.
@@ -146,8 +155,6 @@ export interface Ball {
   prevAt: number;
 }
 
-export type SoccerMoment = 'kickoff' | 'play' | 'goal';
-
 export interface GoalEvent {
   at: number;
   /** The team the goal counts for. */
@@ -164,10 +171,21 @@ export interface GoalLog {
   scorer: string | null;
   assist: string | null;
   own: boolean;
+  /** Scored in extra time. */
+  extra?: boolean;
 }
 
 export interface SoccerWorld {
   rs: number;
+  /** Chosen on the TV before the start (`picked`). */
+  mode?: SoccerMode;
+  picked?: boolean;
+  part?: SoccerPart;
+  /** When the clock of this part runs out (0 or missing: it does not run). */
+  until?: number;
+  /** Ms of the first three minutes played (what an early exit pays by). */
+  playedMs?: number;
+  pens?: Pens | null;
   pitch: Pitch;
   players: Record<string, Footballer>;
   ball: Ball;
@@ -358,6 +376,12 @@ export function newSoccerWorld(ids: string[], at: number, seed: number): SoccerW
     log: [],
     kickAt: 0,
     bumps: [],
+    mode: 'regular',
+    picked: false,
+    part: 'main',
+    until: 0,
+    playedMs: 0,
+    pens: null,
   };
   return placeForKickoff(splitTeams(world), 'red');
 }
@@ -368,7 +392,49 @@ export function startSoccerWorld(world: SoccerWorld, at: number): SoccerWorld {
   const players = Object.fromEntries(
     Object.entries(placed.players).map(([id, f]) => [id, { ...f, born: at }]),
   );
-  return { ...placed, players, moment: 'kickoff', momentUntil: at + SOCCER_KICKOFF_SECONDS * 1000 };
+  return {
+    ...placed,
+    players,
+    part: 'main',
+    until: at + MAIN_MS,
+    playedMs: 0,
+    pens: null,
+    moment: 'kickoff',
+    momentUntil: at + SOCCER_KICKOFF_SECONDS * 1000,
+  };
+}
+
+const MAIN_MS = MINI_ROUND_SECONDS * 1000;
+const EXTRA_MS = SOCCER_EXTRA_SECONDS * 1000;
+
+/** The clock ran out: the end, or (a draw in a match "plus") on to the next part. */
+function timeUp(world: SoccerWorld, at: number): SoccerWorld {
+  const draw = world.score.red === world.score.blue;
+  const more = draw && world.mode === 'plus';
+  return {
+    ...world,
+    until: 0,
+    playedMs: MAIN_MS,
+    moment: more ? 'break' : 'end',
+    momentUntil: more ? at + SOCCER_BREAK_SECONDS * 1000 : 0,
+  };
+}
+
+/** After the sign: the extra minute, or the shootout. */
+function nextPart(world: SoccerWorld, at: number): SoccerWorld {
+  if (world.part === 'extra') {
+    const rand = new StepRandom(world.rs);
+    const pens = startPens({ red: teamOf(world, 'red'), blue: teamOf(world, 'blue') }, at, rand);
+    return { ...world, rs: rand.rs, part: 'pens', moment: 'pens', momentUntil: 0, pens };
+  }
+  const freeze = SOCCER_KICKOFF_SECONDS * 1000;
+  return {
+    ...placeForKickoff(world, 'blue'),
+    part: 'extra',
+    until: at + freeze + EXTRA_MS,
+    moment: 'kickoff',
+    momentUntil: at + freeze,
+  };
 }
 
 // --- one step -----------------------------------------------------------------------------
@@ -467,6 +533,34 @@ export function stepSoccer(
   };
   const P = world.pitch;
   const ball = world.ball;
+
+  if (world.moment === 'end') return world0;
+  if (world.moment === 'break') return at >= world.momentUntil ? nextPart(world, at) : world0;
+  if (world.moment === 'pens' && world.pens) {
+    for (const f of Object.values(world.players)) {
+      const raw = inputs[f.id];
+      f.asleep = !isBotId(f.id) && isAsleepInput(raw, at, Math.max(startedAt, f.born));
+    }
+    const rand = new StepRandom(world.rs);
+    const shooter = world.pens.shooter ? world.players[world.pens.shooter] : null;
+    world.pens = stepPens(world.pens, at, rand, !shooter || shooter.asleep);
+    world.rs = rand.rs;
+    if (world.pens.done) world.moment = 'end';
+    return world;
+  }
+  const out = !!world.until && at >= world.until;
+  if (world.part !== 'extra' && world.until)
+    world.playedMs = Math.max(0, Math.min(MAIN_MS, MAIN_MS - (world.until - at)));
+  if (out && (world.moment !== 'goal' || at >= world.momentUntil)) {
+    // A shot already in the air may still land.
+    const b = world.ball;
+    const flying =
+      world.moment === 'play' &&
+      !b.holder &&
+      at - b.kickedAt < SOCCER_LAST_SHOT_MS &&
+      at - world.until! < SOCCER_LAST_SHOT_MS;
+    if (!flying) return timeUp(world, at);
+  }
 
   // The goal celebration is over: back for the kick-off.
   if (world.moment === 'goal' && at >= world.momentUntil) {
@@ -735,11 +829,24 @@ export function stepSoccer(
     world.events = [...world.events, { at, team: side, scorer: by?.id ?? null, assist, own }];
     world.log = [
       ...(world.log ?? []),
-      { t: Math.max(0, at - startedAt), team: side, scorer: by?.id ?? null, assist, own },
+      {
+        t:
+          world.part === 'extra'
+            ? MAIN_MS + EXTRA_MS - Math.min(EXTRA_MS, Math.max(0, (world.until ?? at) - at))
+            : Math.max(0, Math.min(MAIN_MS, MAIN_MS - ((world.until || startedAt + MAIN_MS) - at))),
+        team: side,
+        scorer: by?.id ?? null,
+        assist,
+        own,
+        ...(world.part === 'extra' ? { extra: true } : {}),
+      },
     ];
     world.moment = 'goal';
     world.momentUntil = at + SOCCER_GOAL_PAUSE_SECONDS * 1000;
     world.kickoff = other(side);
+    // The clock stands still until the ball is played again.
+    if (world.until && world.until - at > SOCCER_CLOCK_STOP_MIN_MS)
+      world.until += (SOCCER_GOAL_PAUSE_SECONDS + SOCCER_KICKOFF_SECONDS) * 1000;
   }
   return world;
 }
@@ -822,6 +929,7 @@ function bounceBall(world: SoccerWorld, x0: number, y0: number, wasNet: boolean)
   b.net = (inNetLeft && b.x < 0) || (inNetRight && b.x > P.w);
 }
 
-/** The team that won (null: a draw). */
+/** The team that won, on penalties too (null: a draw). */
 export const winnerOf = (world: SoccerWorld): SoccerSide | null =>
-  world.score.red > world.score.blue ? 'red' : world.score.blue > world.score.red ? 'blue' : null;
+  world.pens?.winner ??
+  (world.score.red > world.score.blue ? 'red' : world.score.blue > world.score.red ? 'blue' : null);

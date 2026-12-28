@@ -1,0 +1,233 @@
+/* The penalty on the phone: a layer of the gamepad, under its top line. */
+.power,
+.aim,
+.dive,
+.watch {
+  position: absolute;
+  inset: 0;
+  direction: rtl;
+  z-index: 1;
+  color: #fff;
+  touch-action: none;
+}
+.power,
+.dive,
+.watch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  padding: 2.9rem 1rem 0.6rem;
+  text-align: center;
+}
+
+/* --- the power meter --- */
+.power {
+  width: 100%;
+  font: inherit;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: radial-gradient(ellipse at 50% 60%, rgba(255, 90, 40, 0.28), transparent 65%);
+}
+.power b {
+  font-size: 1.55rem;
+}
+.power small {
+  opacity: 0.75;
+}
+.track {
+  position: relative;
+  width: min(86%, 46rem);
+  height: 4.6rem;
+  border-radius: 1.3rem;
+  background: linear-gradient(90deg, #2f8f5b, #c9c53a 45%, #ff9a1f 72%, #ff2f3f 92%);
+  box-shadow:
+    inset 0 0.35rem 0.8rem rgba(0, 0, 0, 0.55),
+    0 0 0 4px rgba(255, 255, 255, 0.85),
+    0 0.7rem 1.6rem rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+.needle {
+  position: absolute;
+  inset: 0 0.6rem 0 0;
+  will-change: transform;
+}
+.needle em {
+  position: absolute;
+  left: -0.3rem;
+  top: -0.2rem;
+  bottom: -0.2rem;
+  width: 1rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px #161031,
+    0 0 1.4rem #fff;
+}
+.scale {
+  width: min(84%, 45rem);
+  display: flex;
+  justify-content: space-between;
+  font-weight: 800;
+}
+.scale i,
+.duel i,
+.duel em {
+  font-style: normal;
+}
+
+/* --- the goal --- */
+.goalSvg {
+  display: block;
+  max-width: 100%;
+  min-height: 0;
+  flex: 0 1 auto;
+  width: 100%;
+  overflow: visible;
+}
+.grass {
+  fill: #2c9a4a;
+}
+.inside {
+  fill: rgba(6, 14, 40, 0.75);
+}
+.net {
+  stroke: rgba(230, 240, 255, 0.35);
+  stroke-width: 0.022;
+  fill: none;
+}
+.frame {
+  stroke: #fff;
+  stroke-width: 0.15;
+  fill: none;
+}
+.ball {
+  fill: #fff;
+  stroke: #1c2030;
+  stroke-width: 0.05;
+}
+.ringAim {
+  fill: rgba(255, 224, 80, 0.18);
+  stroke: #ffe050;
+  stroke-width: 0.06;
+}
+.ringAim[data-bad] {
+  fill: rgba(255, 50, 60, 0.3);
+  stroke: #ff4050;
+}
+
+.aimGoal {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 2.8rem);
+  bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+  right: calc(env(safe-area-inset-right) + 0.8rem);
+  left: 38%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  text-align: center;
+  pointer-events: none;
+}
+.aimGoal b {
+  font-size: 1.12rem;
+}
+.aimGoal b[data-bad] {
+  color: #ff7a84;
+}
+.aimGoal small {
+  opacity: 0.8;
+  font-size: 0.82rem;
+}
+.timeBar {
+  width: 70%;
+  height: 0.5rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.timeBar i {
+  display: block;
+  height: 100%;
+  background: #ffcf3a;
+  transform-origin: right;
+  transition: transform 0.2s linear;
+}
+
+/* --- the keeper --- */
+.dive {
+  cursor: crosshair;
+}
+.dive b {
+  font-size: 1.2rem;
+}
+.dive .goalSvg {
+  width: min(100%, calc((100dvh - 6.4rem) * 2.46));
+}
+.keeper {
+  fill: none;
+  stroke: color-mix(in srgb, var(--me) 70%, #fff);
+  stroke-linecap: round;
+  opacity: 0.92;
+  animation: jump 0.22s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.head {
+  fill: #f1c597;
+  stroke: none;
+}
+.glove {
+  fill: #ffe050;
+  stroke: #161031;
+  stroke-width: 0.05;
+}
+@keyframes jump {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* --- watching --- */
+.watch b {
+  font-size: 1.7rem;
+}
+.watch .big {
+  font-size: 3.6rem;
+  animation: burst 0.45s cubic-bezier(0.2, 1.7, 0.4, 1) both;
+}
+.watch[data-result='goal'] .big {
+  color: #7dff9a;
+}
+.watch[data-result='save'] .big {
+  color: #ffd84a;
+}
+.duel {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+  padding: 0.35rem 1.1rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+}
+.duel em {
+  color: #333;
+  font-size: 0.85rem;
+}
+.won {
+  font-size: 1.4rem;
+  font-weight: 900;
+  padding: 0.2rem 1rem;
+  border-radius: 999px;
+  background: #fff;
+}
+@keyframes burst {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}

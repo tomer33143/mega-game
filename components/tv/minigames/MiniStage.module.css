@@ -513,3 +513,25 @@
 .stage[data-kind='race'] {
   height: calc(min(100vh - 200px, 980px) - var(--tv-safe-y, 0vh));
 }
+
+/* While the replay runs the goal's words step aside. */
+.goal > * {
+  transition: transform 0.35s ease-out;
+}
+.goal[data-small] b {
+  animation: none;
+  opacity: 0;
+}
+.goal[data-small] {
+  justify-content: flex-end;
+  padding-bottom: 1.2rem;
+}
+.slow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.sumPens {
+  font-size: 1.7rem;
+  font-weight: 800;
+}

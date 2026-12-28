@@ -1,4 +1,4 @@
-import { BOT_MINI_LAG_MS, BOT_SOCCER_DECIDE_MS } from '@/lib/economy/config';
+import { BOT_MINI_LAG_MS, BOT_SOCCER_DECIDE_MS, PEN_METER_MS } from '@/lib/economy/config';
 import type { BotModule } from '@/lib/bots/brain';
 import type {
   PrivateSoccerState,
@@ -7,7 +7,9 @@ import type {
   PublicSoccerWorld,
 } from '@/lib/protocol/minigames';
 import { InputAction } from '@/lib/minigames/core';
+import type { Rng } from '@/lib/random';
 import { PLAYER_R, STEAL_D } from './engine';
+import { GOAL_H, GOAL_HALF, type Pt as GoalPt } from './penalty';
 
 /**
  * Stage 12: the soccer bot. It sees the pitch as it is on the TV and decides four times
@@ -22,6 +24,9 @@ import { PLAYER_R, STEAL_D } from './engine';
  * - **Loose, or an opponent has it:** the team's player nearest the ball goes for it,
  *   dashes to close the gap and presses steal in reach; one guards the goal, the rest
  *   mark.
+ * - **Penalties:** the shooter stops the meter near the top (less so when easy) and aims
+ *   at a corner with an error of its own, now and then the middle. The keeper guesses a
+ *   side, like a person: nothing on the screen says where the ball will go.
  * Easy is slower, aims worse, steals late and rarely dashes.
  */
 
@@ -39,6 +44,37 @@ const RANGE = { easy: 0.22, normal: 0.27, shark: 0.32 } as const;
 const KEEPER_OUT = { easy: 190, normal: 120, shark: 100 } as const;
 /** The keeper comes out for the ball this close to the middle of the goal. */
 const KEEPER_RUSH = { easy: 130, normal: 190, shark: 230 } as const;
+
+/** Penalties: how far from the top the meter is stopped, and the aim's error in metres. */
+const PEN_POWER_SD = { easy: 0.35, normal: 0.2, shark: 0.12 } as const;
+const PEN_AIM_SD = { easy: 0.55, normal: 0.42, shark: 0.32 } as const;
+const PEN_MIDDLE = 0.12;
+
+/** A bell curve, from three plain draws. */
+const bell = (rng: Rng) => (rng() + rng() + rng() - 1.5) * 2;
+
+/** Where a shooter's ball goes: at a corner, with an error. */
+export function penaltyAim(rng: Rng, sd: number): GoalPt {
+  const mid = rng() < PEN_MIDDLE;
+  const side = rng() < 0.5 ? -1 : 1;
+  return {
+    x: mid ? bell(rng) * 0.4 : side * (GOAL_HALF - 0.85 + bell(rng) * sd),
+    y: Math.max(0.15, 0.35 + rng() * 1.35 + bell(rng) * sd * 0.6),
+  };
+}
+
+/** Where a keeper jumps: a guess. */
+export function penaltyDive(rng: Rng): GoalPt {
+  const mid = rng() < PEN_MIDDLE;
+  const side = rng() < 0.5 ? -1 : 1;
+  return {
+    x: mid ? 0 : side * (GOAL_HALF - 1 + bell(rng) * 0.5),
+    y: Math.max(0.2, Math.min(GOAL_H - 0.3, 0.95 + bell(rng) * 0.45)),
+  };
+}
+
+/** The share of the kick's power for a tap this far from perfect. */
+export const penaltyPower = (rng: Rng, sd: number) => Math.max(0.05, 1 - Math.abs(bell(rng)) * sd);
 
 type Pt = { x: number; y: number };
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -59,7 +95,10 @@ function laneGap(a: Pt, b: Pt, p: Pt): number {
 export const soccerBot: BotModule<
   PublicMiniState<PublicSoccerWorld>,
   PrivateSoccerState,
-  InputAction | { type: 'ready' }
+  | InputAction
+  | { type: 'ready' }
+  | { type: 'stop'; turn: number; t: number }
+  | { type: 'shoot' | 'dive'; turn: number; x: number; y: number }
 > = {
   gameId: 'soccer',
   decide(ctx, view, botId) {
@@ -69,6 +108,32 @@ export const soccerBot: BotModule<
     if (pub.phase === 'ready') return me.ready ? null : { action: { type: 'ready' }, delayMs: 900 };
     if (pub.phase !== 'play' || !pub.world) return null;
     const w = pub.world;
+    if (w.pens) {
+      const { stage, turn, shooter, keeper, stageAt, set } = w.pens;
+      const { rng, level } = ctx;
+      if (stage === 'ready' && keeper === botId && !set)
+        return {
+          action: { type: 'dive', turn, ...penaltyDive(rng) },
+          delayMs: 700 + rng() * 900,
+          why: 'בוחר/ת לאן לקפוץ',
+        };
+      if (shooter !== botId) return null;
+      if (stage === 'power') {
+        // The needle on its way up, some turns from now.
+        const power = penaltyPower(rng, PEN_POWER_SD[level]);
+        const t = (1 + Math.floor(rng() * 2) + power / 2) * PEN_METER_MS;
+        const delayMs = Math.max(0, stageAt + t - ctx.now);
+        return { action: { type: 'stop', turn, t }, delayMs, why: 'עוצר/ת את המד' };
+      }
+      if (stage === 'aim')
+        return {
+          action: { type: 'shoot', turn, ...penaltyAim(rng, PEN_AIM_SD[level]) },
+          delayMs: 800 + rng() * 900,
+          why: 'בועט/ת פנדל',
+        };
+      return null;
+    }
+    if (w.moment === 'break' || w.moment === 'end') return null;
     const self = w.players.find((p) => p.id === botId);
     if (!self) return null;
     const rng = ctx.rng;
