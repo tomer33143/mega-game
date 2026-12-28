@@ -379,6 +379,26 @@ export const Art = {
       </div>
     );
   },
+  // --- הכי אני ---------------------------------------------------------------------------
+  notes(numbers: boolean) {
+    return function NotesArt() {
+      return (
+        <div className={`${styles.artCenter} ${styles.liftArt}`}>
+          <span className={styles.notes}>
+            {['פיצה', 'שינה', 'קריוקי'].map((t, i) => (
+              <i key={t} data-hit={numbers && i === 1 ? '' : undefined}>
+                <b>{i + 1}</b>
+                {t}
+              </i>
+            ))}
+          </span>
+          <span className={styles.caption}>
+            {numbers ? '2 זה הכי אני!' : 'מי כתב מה? עוד לא יודעים'}
+          </span>
+        </div>
+      );
+    };
+  },
   clueWord(text: string, under: string) {
     return function ClueWordArt() {
       return (

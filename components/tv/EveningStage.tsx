@@ -24,6 +24,7 @@ import { PokerStage } from './poker/PokerStage';
 import { TriviaStage } from './trivia/TriviaStage';
 import { ClueStage } from './clue/ClueStage';
 import { MemoryStage } from './memory/MemoryStage';
+import { MostMeStage } from './mostme/MostMeStage';
 import { SketchStage } from './sketch/SketchStage';
 import { StopStage } from './stop/StopStage';
 import { DoubleStage } from './double/DoubleStage';
@@ -42,6 +43,7 @@ import { QueenStage } from './cards/QueenStage';
 import { YanivStage } from './cards/YanivStage';
 import type {
   PublicMiniState,
+  PublicMostMeState,
   PublicSketchState,
   PublicClueState,
   PublicImpostorState,
@@ -767,6 +769,15 @@ export function EveningStage({
               <SketchStage
                 key={pub.gameNumber}
                 view={pub.game.view as PublicSketchState}
+                players={players}
+                onHostAction={onHostGameAction}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'most_me' && (
+              <MostMeStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicMostMeState}
                 players={players}
                 onHostAction={onHostGameAction}
               />

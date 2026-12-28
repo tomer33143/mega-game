@@ -1168,6 +1168,29 @@ function NightTown() {
   );
 }
 
+/** הכי אני: a hand mirror, and it is me in it. */
+function HandMirror() {
+  return (
+    <>
+      <rect x="2" y="2" width="60" height="60" rx="14" fill="#5a35d6" />
+      <path d="M2 40 L40 2 H48 A14 14 0 0 1 58 6 L6 58 A14 14 0 0 1 2 48 Z" fill="#7a56f0" />
+      <g transform="rotate(24 32 32)">
+        <rect x="28" y="42" width="8" height="19" rx="4" fill="#d98a12" />
+        <rect x="28" y="42" width="4" height="19" rx="2" fill="#ffc64a" />
+        <circle cx="32" cy="26" r="20" fill="#a85f00" />
+        <circle cx="32" cy="24.5" r="20" fill="#ffc64a" />
+        <circle cx="32" cy="24.5" r="15.5" fill="#d8f4ff" />
+        <path d="M20 21 A13 13 0 0 1 31 11.5 L22 31 A13 13 0 0 1 20 21 Z" fill="#fff" />
+      </g>
+      <g fill="#2a1a55">
+        <circle cx="30.5" cy="23" r="2.3" />
+        <circle cx="40" cy="23" r="2.3" />
+      </g>
+      <path d="M28.5 28.5 A7 7 0 0 0 42 28.5 Z" fill="#e0304f" />
+    </>
+  );
+}
+
 type Icon = { svg: () => React.ReactElement } | { emoji: string };
 
 export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
@@ -1190,6 +1213,7 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   race: { svg: Race },
   capture_flag: { svg: StolenFlag },
   sketch: { svg: DrawnHouse },
+  most_me: { svg: HandMirror },
   pong: { svg: PongRing },
   perfect_stop: { svg: PerfectStop },
   double: { svg: DoubleCards },

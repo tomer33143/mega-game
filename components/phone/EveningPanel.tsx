@@ -38,6 +38,7 @@ import { TownPhone } from './detective/TownPhone';
 import { ImpostorPhone } from './detective/ImpostorPhone';
 import { QuestionsPhone } from './detective/QuestionsPhone';
 import { AimPhone } from './aim/AimPhone';
+import { MostMePhone } from './mostme/MostMePhone';
 import { SketchPhone } from './sketch/SketchPhone';
 import { GrabPhone } from './GrabPhone';
 import { LiarPhone } from './LiarPhone';
@@ -47,7 +48,9 @@ import { QueenPhone } from './cards/QueenPhone';
 import { YanivPhone } from './cards/YanivPhone';
 import type {
   PrivateClueState,
+  PrivateMostMeState,
   PrivateSketchState,
+  PublicMostMeState,
   PublicSketchState,
   PublicDoubleState,
   PrivateTownState,
@@ -650,6 +653,17 @@ function PureGamePanel({
         players={players}
         onAction={onAction}
         rtc={rtc}
+      />
+    );
+  }
+  if (evening.game?.kind === 'most_me') {
+    return (
+      <MostMePhone
+        meId={meId}
+        view={evening.game.view as PublicMostMeState}
+        me={gamePrivate?.kind === 'most_me' ? (gamePrivate.view as PrivateMostMeState) : null}
+        players={players}
+        onAction={onAction}
       />
     );
   }

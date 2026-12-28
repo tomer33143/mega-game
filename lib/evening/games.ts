@@ -39,6 +39,7 @@ export type GameId =
   | 'wavelength'
   | 'colour_cue'
   | 'sketch'
+  | 'most_me'
   | 'poker'
   | 'double'
   | 'town';
@@ -215,6 +216,17 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 3,
     blurb: 'אחד/ת מצייר/ת בטלפון, וכולם ממהרים לכתוב מה זה',
+  },
+  // A question about one of you; the others answer, and that player picks (lib/games/mostme/).
+  most_me: {
+    id: 'most_me',
+    name: 'הכי אני',
+    emoji: '🙋',
+    kind: 'prize',
+    category: 'detective',
+    available: true,
+    minPlayers: 3,
+    blurb: 'שאלה על אחד/ת מכם. כולם עונים במקומו/ה, ורק הוא/היא בוחר/ת',
   },
   // Stage 19: secret killers, a cop, and a vote every day (lib/games/town/).
   town: {

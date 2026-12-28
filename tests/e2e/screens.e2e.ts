@@ -239,6 +239,7 @@ function snapshots(): Shot[] {
     'wavelength',
     'colour_cue',
     'sketch',
+    'most_me',
     'perfect_stop',
     'pong',
     'capture_flag',
@@ -286,6 +287,23 @@ function snapshots(): Shot[] {
         if (at) shots.push({ name: `${game}:p${count}`, evening: at, ids: few });
       },
     );
+  }
+  // הכי אני with a full room: up to eleven answers, some as long as they may be.
+  for (const count of [4, 9, 12]) {
+    const few = ids.slice(0, count);
+    const { history } = playEvening(few, 1, 700 + count, {
+      config: { chooser: 'host', gamePool: ['most_me', 'dummy'] },
+      vote: () => 'most_me',
+    });
+    for (const stage of ['write', 'pick', 'reveal']) {
+      const at = history.filter((s) => {
+        const g = s.game as unknown as Record<string, unknown> | null;
+        const about = g?.kind === 'most_me' && (g.order as string[])[g.turn as number];
+        if (!g || g.stage !== stage || s.phase !== 'playing') return false;
+        return stage === 'reveal' ? !!g.named : stage === 'pick' ? about === 'p1' : true;
+      })[0];
+      if (at) shots.push({ name: `mostme:${stage}-p${count}`, evening: at, ids: few });
+    }
   }
   // Stage 11: everyone goes all-in pre-flop, so the all-in bar shows 4, 7 and 10 hands.
   registerBot('poker', (game) => {
@@ -489,6 +507,21 @@ function snapshots(): Shot[] {
         ],
         ['sketch', 'sketch:reveal', (g) => g.stage === 'reveal'],
         ['sketch', 'sketch:over', (g) => g.stage === 'over'],
+      ] as Array<[GameId, string, (g: Record<string, unknown>) => boolean]>;
+    })(),
+    ...(() => {
+      const about = (g: Record<string, unknown>) =>
+        (g.order as string[])[(g.turn as number) % (g.order as string[]).length] === 'p1';
+      return [
+        ['most_me', 'mostme:setup', (g) => g.stage === 'setup'],
+        ['most_me', 'mostme:write', (g) => g.stage === 'write' && !about(g)],
+        ['most_me', 'mostme:about', (g) => g.stage === 'write' && about(g)],
+        ['most_me', 'mostme:show', (g) => g.stage === 'show' && g.shown === 3],
+        ['most_me', 'mostme:pick', (g) => g.stage === 'pick' && about(g)],
+        ['most_me', 'mostme:wait', (g) => g.stage === 'pick' && !about(g)],
+        ['most_me', 'mostme:picked', (g) => g.stage === 'reveal' && !g.named],
+        ['most_me', 'mostme:reveal', (g) => g.stage === 'reveal' && !!g.named],
+        ['most_me', 'mostme:over', (g) => g.stage === 'over'],
       ] as Array<[GameId, string, (g: Record<string, unknown>) => boolean]>;
     })(),
     // Stage 15, the aim games: a screen per state.

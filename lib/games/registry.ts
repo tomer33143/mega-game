@@ -49,6 +49,7 @@ import { doubleBot } from './double/bot';
 import { townModule } from './town/module';
 import { impostorModule } from './impostor/module';
 import { impostorQuestionsModule } from './impostor/questions';
+import { mostMeModule } from './mostme/module';
 import { sketchModule } from './sketch/module';
 import { wavelengthModule } from './aim/wavelength';
 import { colourCueModule } from './aim/colour';
@@ -131,6 +132,7 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   wavelength: registerGame({ game: wavelengthModule, noBot: 'knowing_people' }),
   colour_cue: registerGame({ game: colourCueModule, noBot: 'knowing_people' }),
   sketch: registerGame({ game: sketchModule, noBot: 'knowing_people' }),
+  most_me: registerGame({ game: mostMeModule, noBot: 'knowing_people' }),
 };
 
 export function getGameEntry(id: string): GameEntry | null {

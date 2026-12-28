@@ -125,6 +125,7 @@ const GAMES: GameId[] = [
   'wavelength',
   'colour_cue',
   'sketch',
+  'most_me',
   'double',
   'town',
 ];

@@ -276,3 +276,10 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **`JOIN_REQUEST.avatar`** — אימוג'י מהקטלוג (`lib/avatar`) או דמות בנויה `c:<גוף>-<עיניים>-<פה>-<ראש>` (כל חלק 0–7). ערך אחר נזרק, והמארח בוחר אווטאר פנוי.
 - **`JOIN_REQUEST.color`** — כל צבע `#RRGGBB`. אם הוא דומה מדי לצבע של שחקן אחר, המארח מזיז את הגוון לצבע הפנוי הקרוב.
 - **`PROFILE_UPDATE`** (שחקן → מארח, `room:{CODE}:actions`) — `{ playerId, token, avatar?, color? }`. שינוי מראה בכל שלב, עם אותם כללים. הטלפון שולח אותו בהשהיה של רבע שנייה בזמן גרירת הסליידר. המארח מעדכן את החדר, וה-`PLAYER_LIST` הבא מעדכן את כולם.
+
+## 8.15 שלב 21: הכי אני
+
+- **ציבורי** (`PublicMostMeState`, `lib/protocol/mostme.ts`): `answered` אומר מי ענה/תה, לא מה. `options` נפתחות אחת אחת, ו-`options[].by` הוא `null` עד שהשמות נחשפים; גם `scores` מתעדכן רק אז.
+- **פרטי** (`PrivateMostMeState`): `myAnswer`.
+- **שחקן/ית:** `{type:'answer', turn, text}` (עד 60 תווים), ומי שהשאלה עליו/ה `{type:'pick', turn, n}`.
+- **מארח (`HOST_ID`):** `{type:'rounds', rounds}` בפתיחה, ו-`next` / `swap` / `skip` עם `turn` ו-`stage`. לחיצה שהתיישנה נדחית (`STALE`).

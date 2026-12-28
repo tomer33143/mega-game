@@ -135,6 +135,7 @@ export const GAME_MINUTES: Readonly<Record<string, number>> = {
   wavelength: 8,
   colour_cue: 8,
   sketch: 9,
+  most_me: 9,
   town: 14,
 };
 export const DEFAULT_GAME_MINUTES = 6;
@@ -767,6 +768,23 @@ export const QUESTIONS_ANSWER_MAX_CHARS = 40;
 /** Votes → who is out → everyone's question → (two seconds) → the impostor's question. */
 export const QUESTIONS_REVEAL_STEPS_SECONDS = [3, 5.5] as const;
 export const QUESTIONS_REVEAL_SECONDS = 10.5;
+
+// --- הכי אני: a question about one player, the others answer, that player picks ----------------
+/** Rounds (everyone gets one question in each) the host may pick. */
+export const MOST_ME_MAX_ROUNDS = 5;
+export const MOST_ME_ANSWER_MAX_CHARS = 60;
+/** For the "about X minutes" on the setup screen. */
+export const MOST_ME_TURN_MINUTES = 1.3;
+/** The answers come up one by one: before the first, and between them. */
+export const MOST_ME_FIRST_SECONDS = 1.6;
+export const MOST_ME_STEP_SECONDS = 2.8;
+/** Picked: the winning answer alone, then who wrote each one. */
+export const MOST_ME_NAMES_SECONDS = 2.4;
+export const MOST_ME_REVEAL_SECONDS = 12;
+/** The phone we wait for is asleep: go on after this. */
+export const MOST_ME_ASLEEP_SECONDS = 20;
+export const MOST_ME_SKIP_SECONDS = 4;
+export const MOST_ME_OVER_SECONDS = 14;
 
 // --- Stage 15: the aim games (על הסקאלה, רמז הצבע): one clue, everyone guesses -------------
 /** Rounds (everyone gives one clue in each): 12 turns in all, at least one round. */

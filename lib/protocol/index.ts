@@ -716,6 +716,7 @@ export * from './stop';
 export * from './double';
 export * from './town';
 export * from './sketch';
+export * from './mostme';
 export * from './remote';
 export * from './aim';
 export * from './full';

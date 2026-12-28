@@ -43,6 +43,7 @@ import type { PokerState } from '@/lib/games/poker/engine';
 import { impostorOptions, type ImpostorState } from '@/lib/games/impostor/module';
 import type { QuestionsState } from '@/lib/games/impostor/questions';
 import type { SketchState } from '@/lib/games/sketch/module';
+import type { MostMeState } from '@/lib/games/mostme/module';
 import type { AimState } from '@/lib/games/aim/round';
 import { COLS, ROWS } from '@/lib/games/aim/colour';
 import type { MemoryState } from '@/lib/games/memory/module';
@@ -268,6 +269,26 @@ registerBot('sketch', (game, rng, isConnected) => {
       .filter(() => rng() < 0.25)
       .map((p) => act(p, { type: 'guess', text: rng() < 0.3 ? g.word!.word : nonsense(rng) })),
   ];
+});
+
+// הכי אני: anybody writes anything, and the subject picks one of them.
+registerBot('most_me', (game, rng, isConnected) => {
+  const g = game as MostMeState;
+  const subject = g.order[g.turn % g.order.length];
+  const act = (playerId: string, a: object) => ({ playerId, action: { turn: g.turn, ...a } });
+  if (g.stage === 'setup') return [act(HOST_ID, { type: 'next', stage: 'setup' })];
+  if (g.stage === 'write')
+    return g.playerIds
+      .filter((p) => p !== subject && isConnected(p) && !(p in g.answers) && rng() < 0.6)
+      .map((p) => {
+        // Now and then as long as an answer may be, so the screens are checked with it.
+        const words = rng() < 0.3 ? 10 : 1 + Math.floor(rng() * 4);
+        const text = Array.from({ length: words }, () => nonsense(rng)).join(' ');
+        return act(p, { type: 'answer', text });
+      });
+  if (g.stage === 'pick' && isConnected(subject))
+    return [act(subject, { type: 'pick', n: g.options[Math.floor(rng() * g.options.length)].n })];
+  return [];
 });
 
 registerBot('clue', (game, rng, isConnected) => {
