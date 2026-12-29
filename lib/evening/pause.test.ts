@@ -120,6 +120,8 @@ const GAMES: GameId[] = [
   'perfect_stop',
   'pong',
   'capture_flag',
+  'hexfall',
+  'volleyball',
   'impostor',
   'impostor_questions',
   'wavelength',

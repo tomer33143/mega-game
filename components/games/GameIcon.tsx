@@ -1044,6 +1044,76 @@ function StolenFlag() {
 }
 
 /** Stage 18, פונג זירה: a ring cut into players' arcs, a paddle and a hot ball. */
+/** Three stacked six-sided stones and a runner over the gap. */
+function BreakingFloor() {
+  const top = (x: number, y: number) =>
+    `M${x - 11} ${y - 3.5} L${x} ${y - 8} L${x + 11} ${y - 3.5} L${x + 11} ${y + 3.5} L${x} ${y + 8} L${x - 11} ${y + 3.5} Z`;
+  const wall = (x: number, y: number, h: number) =>
+    `M${x - 11} ${y + 3.5} L${x} ${y + 8} L${x + 11} ${y + 3.5} V${y + 3.5 + h} L${x} ${y + 8 + h} L${x - 11} ${y + 3.5 + h} Z`;
+  const slabs: Array<[number, number, string[]]> = [
+    [32, 27, ['#f4ad35', '#e5476b']],
+    [20, 36, ['#2fbfb4', '#f4ad35', '#e5476b']],
+    [44, 41, ['#e5476b']],
+  ];
+  return (
+    <>
+      <ellipse cx="32" cy="60" rx="27" ry="4.5" fill="#1a0c3c" opacity="0.5" />
+      {slabs.map(([x, y, c]) => (
+        <g key={x} stroke="#2a0f45" strokeWidth="1.2" strokeLinejoin="round">
+          {[...c].reverse().map((col, i) => (
+            <path
+              key={col}
+              d={wall(x, y + (c.length - 1 - i) * 5, 5)}
+              fill={col}
+              style={{ filter: 'brightness(0.72)' }}
+            />
+          ))}
+          <path d={top(x, y)} fill={c[0]} />
+        </g>
+      ))}
+      <path d="M40 37 L44 41 L42 45 M44 41 L50 42" stroke="#3c0a2a" strokeWidth="1.8" fill="none" />
+      <g transform="translate(2.5 7) scale(0.92)">
+        <g strokeLinecap="round" strokeWidth="4" fill="none">
+          <path d="M30 14 L24 20 M31 15 L37 20" stroke="#f3c69a" />
+          <path d="M31 6 L22 3 M33 6 L42 2" stroke="#ffd34d" />
+        </g>
+        <rect x="27.5" y="4" width="9" height="12" rx="4" fill="#ffd34d" stroke="#2a0f45" />
+        <circle
+          cx="32.5"
+          cy="0.5"
+          r="5"
+          fill="#f3c69a"
+          stroke="#2a0f45"
+          transform="translate(0 1)"
+        />
+      </g>
+    </>
+  );
+}
+
+/** Our own striped ball over the net, sun behind it. */
+function BeachVolley() {
+  return (
+    <>
+      <circle cx="32" cy="30" r="27" fill="#ff9d6b" />
+      <circle cx="32" cy="30" r="27" fill="#ffd98c" opacity="0.55" />
+      <path d="M6 44 Q32 34 58 44 V52 Q32 64 6 52 Z" fill="#f0c284" stroke="#a8693f" />
+      <g stroke="#fff" strokeWidth="1.3" opacity="0.95">
+        <path d="M8 34 H56 M8 39 H56 M8 44 H56 M14 30 V48 M22 30 V48 M30 30 V48 M38 30 V48 M46 30 V48" />
+      </g>
+      <rect x="6" y="28" width="52" height="4.4" rx="2" fill="#fff" stroke="#6b2b46" />
+      <rect x="4" y="25" width="4.5" height="31" rx="2.2" fill="#ffb03b" stroke="#6b2b46" />
+      <rect x="55.5" y="25" width="4.5" height="31" rx="2.2" fill="#ffb03b" stroke="#6b2b46" />
+      <circle cx="34" cy="17" r="13.5" fill="#fff4d8" stroke="#6b2b46" strokeWidth="1.6" />
+      <g fill="none" strokeWidth="4" strokeLinecap="round">
+        <path d="M24 10 Q34 15 33 28" stroke="#ff6b5e" />
+        <path d="M43 9 Q35 14 45 23" stroke="#23b3a8" />
+      </g>
+      <ellipse cx="30" cy="9.5" rx="4" ry="2.4" fill="#fff" opacity="0.85" />
+    </>
+  );
+}
+
 function PongRing() {
   const arc = (a0: number, a1: number, r: number) => {
     const at = (a: number) =>
@@ -1215,6 +1285,8 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   sketch: { svg: DrawnHouse },
   most_me: { svg: HandMirror },
   pong: { svg: PongRing },
+  hexfall: { svg: BreakingFloor },
+  volleyball: { svg: BeachVolley },
   perfect_stop: { svg: PerfectStop },
   double: { svg: DoubleCards },
   town: { svg: NightTown },

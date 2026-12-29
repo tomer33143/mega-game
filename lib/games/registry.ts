@@ -40,6 +40,10 @@ import { raceModule } from './race/module';
 import { raceBot } from './race/bot';
 import { flagModule } from './flag/module';
 import { flagBot } from './flag/bot';
+import { hexModule } from './hexfall/module';
+import { hexBot } from './hexfall/bot';
+import { volleyModule } from './volleyball/module';
+import { volleyBot } from './volleyball/bot';
 import { pongModule } from './pong/module';
 import { pongBot } from './pong/bot';
 import { stopModule } from './stop/module';
@@ -123,6 +127,8 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   memory: registerGame({ game: memoryModule, bot: memoryBot }),
   race: registerGame({ game: raceModule, bot: raceBot }),
   capture_flag: registerGame({ game: flagModule, bot: flagBot }),
+  hexfall: registerGame({ game: hexModule, bot: hexBot }),
+  volleyball: registerGame({ game: volleyModule, bot: volleyBot }),
   pong: registerGame({ game: pongModule, bot: pongBot }),
   perfect_stop: registerGame({ game: stopModule, bot: stopBot }),
   double: registerGame({ game: doubleModule, bot: doubleBot }),

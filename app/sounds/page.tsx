@@ -30,6 +30,8 @@ const SONGS: Array<[MusicFlavor, string]> = [
   ['ring', '🥊 זירת מכות'],
   ['race', '🏎️ מרוץ מכוניות'],
   ['pong', '🏓 פונג זירה'],
+  ['skyfall', '🕳️ הרצפה בורחת'],
+  ['beach', '🏐 כדורעף'],
   ['meadow', '🚩 תפוס ת׳דגל'],
   ['doodle', '✏️ רמז הציור'],
   ['memory', '🐘 זיכרון'],

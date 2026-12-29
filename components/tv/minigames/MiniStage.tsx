@@ -7,15 +7,23 @@ import type {
   PublicMiniState,
   PublicPlayer,
   PublicFlagWorld,
+  PublicHexWorld,
   PublicPongWorld,
   PublicRaceWorld,
   PublicShooterWorld,
   PublicSnakeWorld,
   PublicSoccerWorld,
+  PublicVolleyWorld,
   SoccerSide,
 } from '@/lib/protocol';
 import { STEP_MS, type RtInput } from '@/lib/minigames/core';
-import { BRAWL_RADIUS, SNAKE_FINAL_SECONDS, SOCCER_REPLAY, WEAK_NET } from '@/lib/economy/config';
+import {
+  BRAWL_RADIUS,
+  SNAKE_FINAL_SECONDS,
+  SOCCER_REPLAY,
+  VOLLEY_SCORE,
+  WEAK_NET,
+} from '@/lib/economy/config';
 import { frames, linkInfo, liveInputs } from '@/components/minigames/feed';
 import { Avatar } from '@/components/avatar';
 import { debugEnabled } from '@/lib/debug/log';
@@ -33,6 +41,10 @@ import { Lights, RaceFinal, RaceList, RaceSetup, RaceTable, TrackCard } from './
 import { drawFlag, resetFlagFx } from './drawFlag';
 import { FlagFinal, FlagOverlay, FlagScoreDots } from './FlagPanels';
 import { drawPong, resetPongFx } from './drawPong';
+import { drawHex, resetHexFx, shapeName } from './drawHex';
+import { HexCards, HexFinal, HexTable } from './HexPanels';
+import { drawVolley, resetVolleyFx } from './drawVolley';
+import { VolleyFinal, VolleyOverlay } from './VolleyPanels';
 import { PongBanner, PongHow, PongFinal, PongOut, PongTags } from './PongPanels';
 import { MINI_SONG, MiniSound } from '@/lib/minigames/sound';
 import { soundManager } from '@/lib/sound';
@@ -121,6 +133,8 @@ export function MiniStage({
     resetRaceFx();
     resetPongFx();
     resetFlagFx();
+    resetHexFx();
+    resetVolleyFx();
     const sound = new MiniSound(soundManager);
     let frameCount = 0;
     let fpsAt = performance.now();
@@ -161,6 +175,9 @@ export function MiniStage({
       else if (curView.kind === 'capture_flag')
         drawFlag({ ...base, cur: world as PublicFlagWorld });
       else if (curView.kind === 'pong') drawPong({ ...base, cur: world as PublicPongWorld });
+      else if (curView.kind === 'hexfall') drawHex({ ...base, cur: world as PublicHexWorld });
+      else if (curView.kind === 'volleyball')
+        drawVolley({ ...base, cur: world as PublicVolleyWorld });
       else drawShooter({ ...base, cur: world as PublicShooterWorld });
       frameCount += 1;
       const pn = performance.now();
@@ -189,12 +206,15 @@ export function MiniStage({
   const pong = view.kind === 'pong' ? (view.world as PublicPongWorld | undefined) : undefined;
   const flag = view.kind === 'capture_flag';
   const fw = flag ? (view.world as PublicFlagWorld | undefined) : undefined;
+  const hex = view.kind === 'hexfall' ? (view.world as PublicHexWorld | undefined) : undefined;
+  const volley = view.kind === 'volleyball';
+  const vw = volley ? (view.world as PublicVolleyWorld | undefined) : undefined;
   const leadLap = race ? Math.max(0, ...race.cars.map((c) => c.lap)) : 0;
   const lastLap = !!race && race.moment === 'race' && leadLap >= race.laps - 1;
   const soccer = view.kind === 'soccer';
   // Brawl and the race have rounds of their own, not one clock.
   const left =
-    view.phase === 'play' && !brawl && !race && !pong && !flag
+    view.phase === 'play' && !brawl && !race && !pong && !flag && !hex && !volley
       ? soccer
         ? view.until
           ? view.until - now
@@ -210,7 +230,9 @@ export function MiniStage({
       ? (left !== null && left < 30_000) ||
         (brawl && (brawl.round === brawl.rounds || brawl.radius < 9)) ||
         lastLap ||
-        (pong && pong.layout.shape === 'square')
+        (pong && pong.layout.shape === 'square') ||
+        (hex && (hex.rush || hex.round === hex.rounds)) ||
+        !!vw?.matchPoint
         ? 3
         : 2
       : view.phase === 'over'
@@ -224,7 +246,7 @@ export function MiniStage({
   useEffect(() => () => tableMusic.stop(), []);
   const board = view.board;
   const events = (
-    view.kind === 'soccer' || flag
+    view.kind === 'soccer' || flag || volley
       ? []
       : ((view.world as { events?: Array<{ at: number; killer: string | null; victim: string }> })
           ?.events ?? [])
@@ -238,7 +260,7 @@ export function MiniStage({
   });
   const shooter = view.kind === 'shooter';
   /** Two teams, picked before the start. */
-  const sides = soccer || flag;
+  const sides = soccer || flag || volley;
   const sw = soccer ? (view.world as PublicSoccerWorld | undefined) : undefined;
   const lastGoal = sw && sw.moment === 'goal' ? sw.events[sw.events.length - 1] : null;
   const teams = view.teams ?? {};
@@ -280,6 +302,18 @@ export function MiniStage({
                 </small>
               </>
             )}
+            {hex && view.phase !== 'ready' && (
+              <>
+                סיבוב {hex.round} מתוך {hex.rounds} · {shapeName(hex.shape)}
+                <small className={styles.shrink} data-hot={hex.rush ? '' : undefined}>
+                  {hex.moment !== 'fight' || view.phase !== 'play'
+                    ? ''
+                    : hex.rush
+                      ? '⚠️ הקצוות נשברים לבד!'
+                      : `נשארו ${hex.players.filter((p) => p.alive).length}`}
+                </small>
+              </>
+            )}
             {pong &&
               view.phase === 'play' &&
               (pong.layout.shape === 'square'
@@ -309,17 +343,21 @@ export function MiniStage({
             ? ''
             : soccer
               ? 'האדומים תוקפים ימינה, הכחולים שמאלה'
-              : flag
-                ? '3 דגלים מנצחים · תופסים רק בחצי שלכם'
-                : pong
-                  ? 'שומרים על הקשת שלכם · 3 החמצות וחוץ · קצה המחבט מסובב את הכדור'
-                  : race
-                    ? 'ההגה מצביע לאן נוסעים · ברקס לפני פנייה חדה · ⚡ לישורת'
-                    : brawl
-                      ? 'יותר אחוזים = עפים רחוק יותר 🥊'
-                      : shooter
-                        ? '🎯 נקודה על כל פגיעה · 💀 פחות נקודה כשנפסלים'
-                        : 'הנקודות: האורך הכי גדול'}
+              : volley
+                ? `ראשונים ל-${VOLLEY_SCORE.to} · הטבעת מראה איפה הכדור ייפול`
+                : hex
+                  ? '3 שכבות לכל אריח, ואז חור'
+                  : flag
+                    ? '3 דגלים מנצחים · תופסים רק בחצי שלכם'
+                    : pong
+                      ? 'שומרים על הקשת שלכם · 3 החמצות וחוץ · קצה המחבט מסובב את הכדור'
+                      : race
+                        ? 'ההגה מצביע לאן נוסעים · ברקס לפני פנייה חדה · ⚡ לישורת'
+                        : brawl
+                          ? 'יותר אחוזים = עפים רחוק יותר 🥊'
+                          : shooter
+                            ? '🎯 נקודה על כל פגיעה · 💀 פחות נקודה כשנפסלים'
+                            : 'הנקודות: האורך הכי גדול'}
         </span>
       </div>
 
@@ -335,7 +373,7 @@ export function MiniStage({
                       <b style={{ color: inkOf(byId.get(e.killer)?.color) }}>
                         {byId.get(e.killer)?.name}
                       </b>
-                      {shooter ? ' 🔫 ' : brawl ? ' 🥊 ' : ' ✂️ '}
+                      {shooter ? ' 🔫 ' : brawl ? ' 🥊 ' : hex ? ' 🫸 ' : ' ✂️ '}
                       <b style={{ color: inkOf(byId.get(e.victim)?.color) }}>
                         {byId.get(e.victim)?.name}
                       </b>
@@ -345,7 +383,7 @@ export function MiniStage({
                       <b style={{ color: inkOf(byId.get(e.victim)?.color) }}>
                         {byId.get(e.victim)?.name}
                       </b>{' '}
-                      {brawl ? '🕳️' : '💥'}
+                      {brawl || hex ? '🕳️' : '💥'}
                     </>
                   )}
                 </li>
@@ -393,7 +431,7 @@ export function MiniStage({
           )}
           {sides && view.phase === 'ready' && (
             <Cover key="teams">
-              <b>{flag ? '🚩' : '⚽'} בוחרים קבוצה בטלפון, ומסובבים לרוחב</b>
+              <b>{flag ? '🚩' : volley ? '🏐' : '⚽'} בוחרים קבוצה בטלפון, ומסובבים לרוחב</b>
               <div className={styles.teams}>
                 {(['red', 'blue'] as const).map((side) => (
                   <div
@@ -498,6 +536,17 @@ export function MiniStage({
               {view.phase === 'play' && <PongBanner world={pong} byId={byId} now={now} />}
             </>
           )}
+          {hex && view.phase === 'play' && hex.moment === 'countdown' && (
+            <div className={styles.countdown} key={Math.ceil((hex.momentUntil - now) / 1000)}>
+              {Math.max(1, Math.ceil((hex.momentUntil - now) / 1000))}
+            </div>
+          )}
+          {hex && view.phase === 'play' && hex.moment === 'table' && (
+            <HexTable key={hex.round} world={hex} byId={byId} />
+          )}
+          {hex && view.phase === 'over' && <HexFinal board={board} byId={byId} />}
+          {vw && view.phase === 'play' && <VolleyOverlay world={vw} byId={byId} />}
+          {vw && view.phase === 'over' && <VolleyFinal view={view} byId={byId} />}
           {fw && view.phase === 'play' && <FlagOverlay world={fw} byId={byId} now={now} />}
           {fw && view.phase === 'over' && <FlagFinal view={view} byId={byId} />}
           {pong && view.phase === 'over' && <PongFinal board={board} byId={byId} />}
@@ -518,7 +567,7 @@ export function MiniStage({
           {soccer && view.phase === 'over' && (
             <SoccerSummary log={sw?.log ?? []} score={score} pens={sw?.pens ?? null} byId={byId} />
           )}
-          {!soccer && !brawl && !race && !pong && !flag && view.phase === 'over' && (
+          {!sides && !brawl && !race && !pong && !hex && view.phase === 'over' && (
             <div className={styles.cover}>
               <b>🏁 הסיבוב נגמר!</b>
             </div>
@@ -539,8 +588,9 @@ export function MiniStage({
         </div>
 
         {brawl && <BrawlCards world={brawl} board={board} byId={byId} />}
+        {hex && <HexCards world={hex} board={board} byId={byId} />}
         {race && <RaceList world={race} byId={byId} />}
-        {!soccer && !brawl && !race && !pong && !flag && (
+        {!sides && !brawl && !race && !pong && !hex && (
           <ol className={styles.board}>
             {board.map((r, i) => {
               const p = byId.get(r.id);

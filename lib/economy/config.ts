@@ -129,6 +129,8 @@ export const GAME_MINUTES: Readonly<Record<string, number>> = {
   race: 6,
   pong: 4,
   capture_flag: 4,
+  hexfall: 4,
+  volleyball: 4,
   perfect_stop: 3,
   impostor: 7,
   impostor_questions: 6,
@@ -171,6 +173,8 @@ export const MOMENT_STATS: Readonly<Record<string, string>> = {
   soccer: 'goals',
   race: 'wins',
   brawl: 'wins',
+  hexfall: 'wins',
+  volleyball: 'spikes',
   town: 'rescues',
 };
 
@@ -1223,6 +1227,99 @@ export const TOWN_TIE_SECONDS = 6;
 export const TOWN_GONE_SECONDS = 90;
 export const TOWN_OVER_SECONDS = 25;
 
+// --- Stage 22: הרצפה בורחת (docs/minigames.md) ---------------------------------------------
+// Lengths in player radii (about), times in ticks of 1/30 s.
+
+export const HEX_ROUNDS = 4;
+export const HEX_COUNTDOWN_SECONDS = 3;
+export const HEX_TABLE_SECONDS = 6;
+export const HEX_OVER_SECONDS = 9;
+/** From the middle of a tile to its corner. */
+export const HEX_SIZE = 2.1;
+/** Rings of tiles round the middle one, by the number of players. */
+export const HEX_RINGS: ReadonlyArray<{ players: number; rings: number }> = [
+  { players: 3, rings: 4 },
+  { players: 6, rings: 5 },
+  { players: 9, rings: 6 },
+  { players: 99, rings: 7 },
+];
+export const HEX_LAYERS = 3;
+/** A layer that was stepped on breaks after this long. */
+export const HEX_CRACK_TICKS = 39;
+export const HEX_SPEED = 6.6;
+export const HEX_ACCEL_S = 0.1;
+/** A jump: how long, how high, and how much faster than running (it clears one tile). */
+export const HEX_JUMP = {
+  ticks: 16,
+  height: 1.9,
+  speed: 1.28,
+  cooldown: 14,
+  bufferTicks: 9,
+} as const;
+/** Over a hole a foot this close to a tile still stands, and a late jump still counts. */
+export const HEX_EDGE = 0.5;
+export const HEX_LATE_TICKS = 5;
+/** A light push: how far the hand reaches, how fast they slide, how long until the next. */
+export const HEX_PUSH = {
+  reach: 2.7,
+  deg: 80,
+  speed: 11,
+  slideS: 0.22,
+  cooldown: 33,
+  ticks: 9,
+} as const;
+/** Whoever falls this soon after a push fell because of it. */
+export const HEX_CREDIT_SECONDS = 2.5;
+export const HEX_PUSH_POINTS = 1;
+/** From here on the rim cracks by itself, faster and faster; nothing is left at `max`. */
+export const HEX_RUSH = { from: 26, every: 0.5, max: 60 } as const;
+export const BOT_HEX_DECIDE_MS = 130;
+
+// --- Stage 22: כדורעף (docs/minigames.md) ---------------------------------------------------
+// Lengths in metres, times in ticks of 1/30 s or seconds.
+
+export const VOLLEY_MIN_PLAYERS = 2;
+export const VOLLEY_MAX_PLAYERS = 12;
+export const VOLLEY_READY_SECONDS = 35;
+export const VOLLEY_OVER_SECONDS = 11;
+/** First to `to`, two ahead, and never past `cap`; when the time is up the leader wins. */
+export const VOLLEY_SCORE = { to: 9, lead: 2, cap: 12 } as const;
+export const VOLLEY_SECONDS = 330;
+/** Half a court by the players of the bigger team (1, 2, …, 6), and its depth. */
+export const VOLLEY_HALF: ReadonlyArray<number> = [5, 6, 6.8, 7.5, 8.2, 8.8];
+export const VOLLEY_DEPTH = 1.02;
+export const VOLLEY_NET = 2.35;
+export const VOLLEY_SPEED = 5.6;
+export const VOLLEY_ACCEL_S = 0.09;
+export const VOLLEY_GRAVITY = 14;
+/** A jump: how long, how high, and a press this early waits for a ball that is on its way. */
+export const VOLLEY_JUMP = { ticks: 22, height: 1.1, waitTicks: 30, bufferTicks: 7 } as const;
+/** A press of the big button waits this long for the ball. */
+export const VOLLEY_PRESS_TICKS = 20;
+/** How far the hands reach: standing, diving, and in the air. */
+export const VOLLEY_REACH = { stand: 1.35, dive: 2.3, air: 1.5 } as const;
+/** The same against a spike: that is what makes it hard to save. */
+export const VOLLEY_SPIKE_REACH = { stand: 1, dive: 1.6 } as const;
+/** Seconds in the air: to a team mate, over the net (and more for every metre), a serve. */
+export const VOLLEY_FLIGHT = {
+  set: 1.5,
+  over: 1.12,
+  perMetre: 0.022,
+  serve: 1.3,
+  save: 1.6,
+} as const;
+/** A spike: metres a second, and the shortest flight. */
+export const VOLLEY_SPIKE = { speed: 14, min: 0.42, height: 3.1 } as const;
+/** Every time the ball crosses the net it is this much quicker, down to `least`. */
+export const VOLLEY_PACE = { step: 0.02, least: 0.8 } as const;
+/** A block: how close to the net, how far to the side, how high the hands are over the feet. */
+export const VOLLEY_BLOCK = { net: 1.7, side: 1.25, over: 2.1, flight: 0.75 } as const;
+export const VOLLEY_POINT_SECONDS = 3;
+/** The server aims and presses; by itself after this. */
+export const VOLLEY_SERVE_SECONDS = 6;
+export const VOLLEY_POINTS = { win: 10, spike: 3, block: 3, ace: 2, assist: 2, save: 1 } as const;
+export const BOT_VOLLEY_DECIDE_MS = 120;
+
 // --- Stage 20: the full evening (docs/evening.md) -------------------------------------------
 export const FULL_MINUTES_MIN = 30;
 export const FULL_MINUTES_MAX = 300;
@@ -1280,9 +1377,11 @@ export const DUEL_GAMES: ReadonlyArray<string> = [
   'double',
   'race',
   'shooter',
+  'hexfall',
 ];
-/** The short versions: rounds of perfect stop, cards of double. */
+/** The short versions: rounds of perfect stop, cards of double, rounds of the running floor. */
 export const DUEL_STOP_ROUNDS = 3;
+export const DUEL_HEX_ROUNDS = 3;
 export const DUEL_DOUBLE_CARDS = 5;
 /** Time to read what kind of duel it is. */
 export const DUEL_INTRO_SECONDS = 11;

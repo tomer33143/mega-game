@@ -76,6 +76,10 @@ export const EFFECT_NAMES = [
   'punch',
   'swing',
   'bell',
+  'crumble',
+  'hop',
+  'volley',
+  'thud',
   'wheelwin',
   'wheelnone',
 ] as const;
@@ -691,6 +695,28 @@ class SoundManager {
           this.blip({ freq: 3350, duration: 0.25, gain: 0.05, delay: d });
           this.blip({ freq: 2090, duration: 0.4, gain: 0.05, type: 'triangle', delay: d });
         }
+        break;
+      case 'crumble': {
+        // A stone slab gives way: a crack and a few falling pebbles, never twice the same.
+        const f = 0.85 + Math.random() * 0.35;
+        this.noise(0.09, 0.26, 1500 * f, false, { band: 1.1, to: 500 });
+        this.blip({ freq: 230 * f, endFreq: 90 * f, duration: 0.12, gain: 0.2, type: 'triangle' });
+        for (const d of [0.09, 0.16])
+          this.blip({ freq: 640 * f, endFreq: 330 * f, duration: 0.04, gain: 0.05, delay: d });
+        break;
+      }
+      case 'hop':
+        this.blip({ freq: 260, endFreq: 620, duration: 0.13, gain: 0.13 });
+        break;
+      case 'volley':
+        // Fingers on a soft ball.
+        this.blip({ freq: 330, endFreq: 190, duration: 0.1, gain: 0.36 });
+        this.noise(0.04, 0.12, 1700, false, { band: 0.8 });
+        break;
+      case 'thud':
+        // The ball in the sand.
+        this.blip({ freq: 120, endFreq: 42, duration: 0.2, gain: 0.5 });
+        this.noise(0.28, 0.24, 2600, true, { to: 500 });
         break;
       case 'tackle':
         this.noise(0.22, 0.32, 700, false, { band: 0.9, to: 260 });

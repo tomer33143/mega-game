@@ -14,14 +14,14 @@ import styles from './Brawl.module.css';
 
 /** Stage 16: React around the brawl arena: a card per player, the round's table, the end. */
 
-const MEDAL = ['🥇', '🥈', '🥉'];
+export const MEDAL = ['🥇', '🥈', '🥉'];
 /** Points may be halves (a shared place). */
 export const pts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-const placeText = (n: number) =>
+export const placeText = (n: number) =>
   Number.isInteger(n) ? String(n) : `${Math.floor(n)}-${Math.ceil(n)}`;
 
 /** Counts from `from` to `to`, starting after `delay` ms. */
-function CountUp({ from, to, delay }: { from: number; to: number; delay: number }) {
+export function CountUp({ from, to, delay }: { from: number; to: number; delay: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [start] = useState(from);
   useEffect(() => {

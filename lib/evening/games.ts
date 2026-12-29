@@ -34,6 +34,8 @@ export type GameId =
   | 'perfect_stop'
   | 'pong'
   | 'capture_flag'
+  | 'hexfall'
+  | 'volleyball'
   | 'impostor'
   | 'impostor_questions'
   | 'wavelength'
@@ -374,6 +376,29 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 4,
     blurb: 'שתי קבוצות. חוטפים דגל וחוזרים הביתה בלי שיתפסו',
+    realtime: true,
+  },
+  // Stage 22: a floor that breaks under the feet, and two teams over a net.
+  hexfall: {
+    id: 'hexfall',
+    name: 'הרצפה בורחת',
+    emoji: '🕳️',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    minPlayers: 2,
+    blurb: 'כל אריח נשבר מתחת לרגליים. רצים, קופצים, ונשארים אחרונים',
+    realtime: true,
+  },
+  volleyball: {
+    id: 'volleyball',
+    name: 'כדורעף',
+    emoji: '🏐',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    minPlayers: 2,
+    blurb: 'שתי קבוצות ורשת. מרימים לחבר/ה, קופצים ומנחיתים',
     realtime: true,
   },
   // Stage 18: a timer that hides, and one press.

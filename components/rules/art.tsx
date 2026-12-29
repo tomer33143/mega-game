@@ -24,6 +24,58 @@ const Chip = ({ color = '#1f6fe0', delay = 0 }: { color?: string; delay?: number
   <i className={styles.chip} style={{ background: color, animationDelay: `${delay}s` }} />
 );
 
+/** The breaking floor: one stack of up to three slabs, `y` is its foot. */
+const HEX_TINT = ['#e5476b', '#f4ad35', '#2fbfb4'];
+const hexTop = (x: number, y: number) =>
+  `M${x - 12} ${y - 4} L${x} ${y - 9} L${x + 12} ${y - 4} L${x + 12} ${y + 4} L${x} ${y + 9} L${x - 12} ${y + 4} Z`;
+const HexStack = ({ x, y, n, crack }: { x: number; y: number; n: number; crack?: boolean }) => (
+  <g stroke="#2a0f45" strokeLinejoin="round">
+    {Array.from({ length: n }, (_, i) => {
+      const t = y + 16 - (i + 1) * 6;
+      return (
+        <g key={i}>
+          <path
+            d={`M${x - 12} ${t + 4} L${x} ${t + 9} L${x + 12} ${t + 4} v6 L${x} ${t + 15} L${x - 12} ${t + 10} Z`}
+            fill={HEX_TINT[i]}
+            style={{ filter: 'brightness(0.7)' }}
+          />
+          <path d={hexTop(x, t)} fill={HEX_TINT[i]} />
+        </g>
+      );
+    })}
+    {crack && (
+      <path
+        d={`M${x - 8} ${y - 4} L${x - 1} ${y - 2} L${x + 3} ${y - 7} M${x - 1} ${y - 2} L${x + 6} ${y + 1}`}
+        stroke="#3c0a2a"
+        strokeWidth="1.6"
+        fill="none"
+      />
+    )}
+  </g>
+);
+/** A little player, feet at (x, y). */
+const MiniMan = ({ x, y, color }: { x: number; y: number; color: string }) => (
+  <g transform={`translate(${x} ${y})`} stroke="#22122e" strokeWidth="0.8">
+    <path d="M-2 -6 V0 M2 -6 V0" stroke="#f3c69a" strokeWidth="2.4" strokeLinecap="round" />
+    <path
+      d="M-4 -12 L-7 -18 M4 -12 L7 -18"
+      stroke={color}
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
+    <rect x="-4.5" y="-14" width="9" height="9" rx="3.4" fill={color} />
+    <circle cx="0" cy="-18" r="4.6" fill="#f3c69a" />
+  </g>
+);
+const BeachCourt = () => (
+  <>
+    <path d="M6 56 L114 56 L108 74 L0 74 Z" fill="#f0c284" />
+    <path d="M6 56 L60 56 L54 74 L0 74 Z" fill="#f0a184" />
+    <path d="M60 24 V56 M54 40 V74" stroke="#ffb03b" strokeWidth="2.4" />
+    <path d="M60 25 L54 41 V53 L60 38 Z" fill="#fff" opacity="0.55" stroke="#fff" />
+  </>
+);
+
 /** Two real cards of the short deck of סמל כפול, and the symbol they share. */
 const DOUBLE_IDS = Array.from(
   { length: 31 },
@@ -979,6 +1031,107 @@ export const Art = {
           />
           <circle cx="100" cy="35" r="7" fill="#2f6bff" stroke="#fff" strokeWidth="1.6" />
         </svg>
+      </div>
+    );
+  },
+  hexCrack() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 80" className={styles.miniSvg}>
+          <HexStack x={38} y={44} n={2} />
+          <g className={styles.hexShake}>
+            <HexStack x={82} y={44} n={3} crack />
+          </g>
+          <g className={styles.hexRun}>
+            <MiniMan x={0} y={38} color="#ffd34d" />
+          </g>
+        </svg>
+      </div>
+    );
+  },
+  hexLayers() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 80" className={styles.miniSvg}>
+          <HexStack x={20} y={40} n={3} />
+          <HexStack x={47} y={40} n={2} />
+          <HexStack x={74} y={40} n={1} />
+          <path d={hexTop(101, 56)} fill="#12062e" stroke="#e5476b" strokeDasharray="3 3" />
+        </svg>
+        <span className={styles.caption}>3 ← 2 ← 1 ← חור</span>
+      </div>
+    );
+  },
+  hexJump() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 80" className={styles.miniSvg}>
+          <HexStack x={22} y={46} n={2} />
+          <path d={hexTop(60, 58)} fill="#12062e" stroke="#e5476b" strokeDasharray="3 3" />
+          <HexStack x={98} y={46} n={2} />
+          <g className={styles.hexLeap}>
+            <MiniMan x={0} y={42} color="#5ad1ff" />
+          </g>
+        </svg>
+      </div>
+    );
+  },
+  volleyRing() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 80" className={styles.miniSvg}>
+          <BeachCourt />
+          <ellipse cx="30" cy="62" rx="5" ry="2.6" fill="#fff" />
+          <ellipse
+            className={styles.volleyRing}
+            cx="30"
+            cy="62"
+            rx="15"
+            ry="7"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="2"
+          />
+          <circle
+            className={styles.volleyDrop}
+            cx="30"
+            cy="56"
+            r="5"
+            fill="#fff4d8"
+            stroke="#6b2b46"
+          />
+        </svg>
+        <span className={styles.caption}>עומדים בטבעת ומרימים 🙌</span>
+      </div>
+    );
+  },
+  volleySpike() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 80" className={styles.miniSvg}>
+          <BeachCourt />
+          <MiniMan x={20} y={64} color="#ff4d5e" />
+          <g className={styles.volleyHop}>
+            <MiniMan x={48} y={60} color="#ff4d5e" />
+          </g>
+          <circle className={styles.volleySmash} r="4.5" fill="#ffd34d" stroke="#a83a10" />
+        </svg>
+        <span className={styles.caption}>🔥 כפתור כתום = קופצים עכשיו</span>
+      </div>
+    );
+  },
+  volleyBlock() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 80" className={styles.miniSvg}>
+          <BeachCourt />
+          <g className={styles.volleyHop}>
+            <MiniMan x={50} y={60} color="#ff4d5e" />
+            <MiniMan x={71} y={60} color="#3b8bff" />
+          </g>
+          <circle className={styles.volleyBack} r="4.5" fill="#ffd34d" stroke="#a83a10" />
+        </svg>
+        <span className={styles.caption}>🧱 קופצים מול מי שמנחית/ה</span>
       </div>
     );
   },

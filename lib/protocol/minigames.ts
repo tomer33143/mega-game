@@ -623,7 +623,190 @@ export interface PrivateFlagState {
   now?: number;
 }
 
+// --- The floor runs away (stage 22) ----------------------------------------------------------
+
+export type HexShape = 'full' | 'ring' | 'flower' | 'islands';
+
+export interface PublicHexPlayer {
+  id: string;
+  seat: number;
+  inRound: boolean;
+  alive: boolean;
+  x: number;
+  y: number;
+  /** Height of the feet over the floor (a jump). */
+  z: number;
+  vx: number;
+  vy: number;
+  dir: number;
+  /** Ticks into a push (0: none), and sliding from one. */
+  push: number;
+  slide: boolean;
+  /** Feet on the edge of a hole. */
+  wobble: boolean;
+  jumpReadyAt: number;
+  pushReadyAt: number;
+  asleep: boolean;
+  outAt: number | null;
+  place: number | null;
+  pushes: number;
+  gained: number;
+  points: number;
+}
+
+export interface PublicHexWorld {
+  round: number;
+  rounds: number;
+  moment: BrawlMoment;
+  momentUntil: number;
+  shape: HexShape;
+  rings: number;
+  /** By tile (`hexTiles`): layers left, and ticks until the top one breaks (0: whole). */
+  layers: number[];
+  crack: number[];
+  /** Seconds into the round; the rim is falling by itself. */
+  t: number;
+  rush: boolean;
+  players: PublicHexPlayer[];
+  hits: MiniHit[];
+  events: Array<{ at: number; killer: string | null; victim: string; x: number; y: number }>;
+  beat: number;
+}
+
+export interface PrivateHexState {
+  game: 'hexfall';
+  phase: MiniPhase;
+  ready: boolean;
+  alive: boolean;
+  respawnAt: null;
+  inRound: boolean;
+  round: number;
+  rounds: number;
+  moment: BrawlMoment;
+  momentUntil: number;
+  /** Still standing, of how many. */
+  left: number;
+  of: number;
+  place: number | null;
+  /** Fell because I pushed them, this round. */
+  kos: number;
+  gained: number;
+  points: number;
+  shots: number;
+  uses: number;
+  rank: number;
+  now?: number;
+}
+
+// --- Volleyball (stage 22) --------------------------------------------------------------------
+
+export type VolleyMoment = 'serve' | 'rally' | 'point' | 'done';
+export type VolleyAct = 'serve' | 'set' | 'over' | 'save' | 'dive' | 'spike' | 'block';
+
+export interface PublicVolleyer {
+  id: string;
+  seat: number;
+  team: SoccerSide;
+  /** The net is at x = 0, red on the left; y 0 is the far line. */
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  dir: number;
+  /** What the arms did last, and when. */
+  act: VolleyAct | null;
+  actAt: number;
+  asleep: boolean;
+  /** Diving, or on the way up from one. */
+  down: boolean;
+  spikes: number;
+  blocks: number;
+  assists: number;
+  saves: number;
+  aces: number;
+}
+
+export interface VolleyPlay {
+  at: number;
+  kind: VolleyAct | 'floor';
+  by: string | null;
+  team: SoccerSide;
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface VolleyPoint {
+  at: number;
+  team: SoccerSide;
+  kind: 'spike' | 'block' | 'ace' | 'floor';
+  by: string | null;
+  assist: string | null;
+}
+
+export interface PublicVolleyWorld {
+  court: { half: number; depth: number };
+  moment: VolleyMoment;
+  momentUntil: number;
+  players: PublicVolleyer[];
+  ball: { x: number; y: number; z: number; spike: boolean };
+  /** Where the ball will meet the sand, and when (null: nobody hit it yet). */
+  land: { x: number; y: number; at: number } | null;
+  /** Launched at (the ring on the sand closes from here to `land.at`). */
+  launchedAt: number;
+  /** Whom a pass was meant for (they may jump and spike it). */
+  forId: string | null;
+  server: string | null;
+  touches: number;
+  lastBy: string | null;
+  /** The team whose ball it is now (it is on its way to them, or already there). */
+  side: SoccerSide;
+  score: Record<SoccerSide, number>;
+  /** One more point and this team wins. */
+  matchPoint: SoccerSide | null;
+  lastPoint: VolleyPoint | null;
+  winner: SoccerSide | null;
+  crossings: number;
+  until: number;
+  done: boolean;
+  plays: VolleyPlay[];
+  beat: number;
+}
+
+/** What the two buttons do right now (the TV tells the phone the moment it changes). */
+export interface VolleyHint {
+  big: 'set' | 'over' | 'serve';
+  /** Whom a pass would go to. */
+  to: string | null;
+  /** The ball is mine to take now. */
+  mine: boolean;
+  jump: 'attack' | 'block' | null;
+}
+
+export interface PrivateVolleyState {
+  game: 'volleyball';
+  phase: MiniPhase;
+  ready: boolean;
+  alive: boolean;
+  respawnAt: null;
+  team: SoccerSide;
+  hint: VolleyHint;
+  moment: VolleyMoment;
+  momentUntil: number;
+  matchPoint: SoccerSide | null;
+  spikes: number;
+  blocks: number;
+  points: number;
+  shots: number;
+  uses: number;
+  rank: number;
+  now?: number;
+}
+
 export type PrivateMiniState =
+  | PrivateHexState
+  | PrivateVolleyState
   | PrivateFlagState
   | PrivatePongState
   | PrivateSnakeState

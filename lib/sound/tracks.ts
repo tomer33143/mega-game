@@ -32,6 +32,8 @@ export type MusicFlavor =
   | 'race'
   | 'pong'
   | 'meadow'
+  | 'skyfall'
+  | 'beach'
   | 'doodle'
   | 'tension';
 
@@ -599,6 +601,57 @@ export const TRACKS: Record<MusicFlavor, Track> = {
     leadVoice: 'bell',
   },
   // Pong: glass arpeggios that never stand still, like the ball.
+  // Over the clouds: quick feet on a marimba, a bass that never sits down.
+  skyfall: {
+    tempo: 138,
+    swing: 0,
+    bars: [
+      { chord: [57, 60, 64, 67], bass: 45 },
+      { chord: [53, 57, 60, 64], bass: 41 },
+      { chord: [48, 55, 60, 64], bass: 36 },
+      { chord: [55, 59, 62, 65], bass: 43 },
+    ],
+    keys: 'marimba',
+    comp: 'x..o..x...x.o...',
+    bass: '0 . 0 12 . 0 . 7 0 . 0 12 . 10 7 .',
+    bassVoice: 'saw',
+    kick: 'x..x..x...x.x...',
+    snare: '....x.......x.oo',
+    hat: 'x.xxx.xxx.xxx.xx',
+    arp: '0312031203120312',
+    lead: [
+      '76 . . 72 . . 69 . 72 . 74 . 76 . . .',
+      '77 . . 76 . . 72 . 69 . . . 72 . . .',
+      '79 . . 76 . . 72 . 76 . 79 . 84 . . .',
+      '83 . . 79 . . 74 . 77 . 76 . 74 . 71 .',
+    ],
+    leadVoice: 'flute',
+  },
+  // The beach at golden hour: an off-beat pluck, a round bass, a lazy whistle.
+  beach: {
+    tempo: 108,
+    swing: 0.18,
+    bars: [
+      { chord: [60, 64, 67, 71], bass: 36 },
+      { chord: [57, 60, 64, 69], bass: 45 },
+      { chord: [53, 57, 60, 65], bass: 41 },
+      { chord: [55, 59, 62, 69], bass: 43 },
+    ],
+    keys: 'pluck',
+    comp: '..x...x...x...xo',
+    bass: '0 . . 0 . . 7 . 0 . . 12 . 7 . .',
+    bassVoice: 'up',
+    kick: 'x.....x.x.....o.',
+    snare: '....x..o....x...',
+    hat: 'o.x.o.x.o.x.o.xx',
+    lead: [
+      '. . 79 . 76 . . . 74 . 76 . . . . .',
+      '. . 81 . 79 . . . 76 . 72 . . . . .',
+      '. . 77 . 79 . 81 . . . 77 . 72 . . .',
+      '. . 74 . 76 . 79 . . . 83 . 81 . 79 .',
+    ],
+    leadVoice: 'flute',
+  },
   pong: {
     tempo: 124,
     swing: 0,

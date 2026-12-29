@@ -47,6 +47,7 @@ import {
 } from '@/lib/evening';
 import { isInputAction, STEP_MS, type InputAction, type RtInput } from '@/lib/minigames/core';
 import { HostLinks } from '@/lib/minigames/net/rtc';
+import { volleyHint, type VolleyWorld } from '@/lib/games/volleyball/engine';
 import { flagBits } from '@/lib/games/flag/bits';
 import { flagHint, type FlagState } from '@/lib/games/flag/module';
 import { getGameModule } from '@/lib/games/registry';
@@ -492,6 +493,7 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
     let hitAt = Date.now();
     // Race: how many boosts each phone may show; told at once, and to all once a second.
     const stored = new Map<string, number>();
+    const told = new Map<string, string>();
     const connectedOrGrace = (playerId: string) =>
       Date.now() - hostStartedAt.current < HOST_START_GRACE_MS || isConnected(playerId);
     const timer = setInterval(() => {
@@ -543,6 +545,19 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
             if (!all && stored.get(id) === n) continue;
             stored.set(id, n);
             hint(id, ['z', n]);
+          }
+        }
+        if (game.kind === 'volleyball' && links) {
+          // What each button does now, to whom, and whose ball it is.
+          const vw = (game as unknown as { world: VolleyWorld }).world;
+          const all = now - hintAll > 1000;
+          if (all) hintAll = now;
+          for (const id of Object.keys(vw.players)) {
+            const v = volleyHint(vw, id);
+            const key = `${v.big}${v.to}${v.mine}${v.jump}`;
+            if (!all && told.get(id) === key) continue;
+            told.set(id, key);
+            hint(id, ['v', v.big, v.to, v.mine ? 1 : 0, v.jump]);
           }
         }
         if (game.kind === 'soccer' && links) {

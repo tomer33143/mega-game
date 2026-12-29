@@ -1122,3 +1122,88 @@
     font-size: 0.85rem;
   }
 }
+
+/* Stage 22: the jump of the breaking floor and of volleyball, and the light push. */
+.jump {
+  position: relative;
+  width: 7.8rem;
+  height: 7.8rem;
+  font: inherit;
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  direction: rtl;
+  background: radial-gradient(circle at 35% 30%, #fff6, transparent 55%), #1ba99b;
+  box-shadow:
+    0 0.45rem 0 #0b5f5a,
+    0 0.8rem 1.4rem rgba(0, 0, 0, 0.45);
+  transition:
+    translate 0.07s,
+    scale 0.08s;
+}
+.jump::after {
+  content: '';
+  position: absolute;
+  inset: -0.9rem;
+  border-radius: 50%;
+}
+.jump span {
+  font-size: 2.7rem;
+  line-height: 1;
+}
+.jump small {
+  font-size: 0.95rem;
+  font-weight: 900;
+  margin-top: 0.15rem;
+  text-align: center;
+  line-height: 1.1;
+}
+.jump[data-small] {
+  width: 6.4rem;
+  height: 6.4rem;
+  align-self: flex-start;
+}
+.jump[data-small] span {
+  font-size: 2.1rem;
+}
+.jump[data-small] small {
+  font-size: 0.8rem;
+  max-width: 5rem;
+}
+/* A mate's pass is in the air: now! */
+.jump[data-hot] {
+  background: radial-gradient(circle at 35% 30%, #fff8, transparent 50%), #ff5a1f;
+  box-shadow:
+    0 0 0 0.3rem #fff,
+    0 0 2rem 0.6rem rgba(255, 120, 30, 0.85);
+  animation: hotJump 0.4s ease-in-out infinite alternate;
+}
+@keyframes hotJump {
+  to {
+    transform: scale(1.1);
+  }
+}
+.jump[data-on] {
+  translate: 0 0.3rem;
+  scale: 0.94;
+  filter: brightness(1.2);
+}
+.dash[data-push] {
+  background: radial-gradient(circle at 35% 30%, #fff5, transparent 55%), #e58a1f;
+  box-shadow: 0 0.4rem 1.2rem rgba(229, 138, 31, 0.4);
+}
+.kick[data-volley] em {
+  font-size: 0.85rem;
+  opacity: 1;
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.layer[data-kind='volleyball'] .cover {
+  inset: 6% 18%;
+}

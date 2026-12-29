@@ -10,14 +10,17 @@ import { useWorldPicture } from '@/components/world/WorldBackdrop';
 import type {
   PrivateBrawlState,
   PrivateFlagState,
+  PrivateHexState,
   PrivatePongState,
   PrivateRaceState,
   PrivateMiniState,
   PrivateShooterState,
   PrivateSnakeState,
   PrivateSoccerState,
+  PrivateVolleyState,
   PublicMiniState,
   ShooterAbility,
+  VolleyHint,
 } from '@/lib/protocol';
 import { BTN_A, BTN_B, STEP_MS } from '@/lib/minigames/core';
 import { aimOf, SOCCER_STICK, STICK_FEEL } from '@/lib/minigames/controls/joystick';
@@ -25,6 +28,8 @@ import { packInput, type SendDescription } from '@/lib/minigames/net/rtc';
 import {
   BRAWL_BUFFER_TICKS,
   FLAG_DASH,
+  HEX_JUMP,
+  HEX_PUSH,
   BRAWL_DASH,
   BRAWL_PUNCH,
   RACE_INPUT_GAP_MS,
@@ -76,6 +81,9 @@ const BRAWL_DASH_MS = Math.round(BRAWL_DASH.cooldown * STEP_MS);
 const BRAWL_PUNCH_MS = Math.round(
   (BRAWL_PUNCH.windup + BRAWL_PUNCH.active + BRAWL_PUNCH.recovery) * STEP_MS,
 );
+const HEX_PUSH_MS = Math.round(HEX_PUSH.cooldown * STEP_MS);
+const HEX_JUMP_MS = Math.round((HEX_JUMP.ticks + HEX_JUMP.cooldown) * STEP_MS);
+const NO_BALL: VolleyHint = { big: 'set', to: null, mine: false, jump: null };
 /** Points may be halves (a shared place). */
 const pts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -146,11 +154,17 @@ function Controller({
   const pong = view.kind === 'pong';
   const flagMe = me && me.game === 'capture_flag' ? (me as PrivateFlagState) : null;
   const flag = view.kind === 'capture_flag';
+  const hexMe = me && me.game === 'hexfall' ? (me as PrivateHexState) : null;
+  const hex = view.kind === 'hexfall';
+  const volleyMe = me && me.game === 'volleyball' ? (me as PrivateVolleyState) : null;
+  const volley = view.kind === 'volleyball';
   const race = view.kind === 'race';
   const soccer = view.kind === 'soccer';
   const brawl = view.kind === 'brawl';
-  const sides = soccer || flag;
-  const myTeam = sides ? (view.teams?.[meId] ?? soccerMe?.team ?? flagMe?.team ?? null) : null;
+  const sides = soccer || flag || volley;
+  const myTeam = sides
+    ? (view.teams?.[meId] ?? soccerMe?.team ?? flagMe?.team ?? volleyMe?.team ?? null)
+    : null;
 
   // While this layer is up the page under it never scrolls or bounces.
   useEffect(() => {
@@ -193,7 +207,20 @@ function Controller({
   // Capture the flag: what the big button does here (bits, see `flagBits`).
   const [spot, setSpot] = useState(1);
   const spotAt = useRef(0);
+  // Volleyball: what each button does now, and whether the ball is mine.
+  const [volleyDo, setVolleyDo] = useState<VolleyHint>(NO_BALL);
+  const volleyAt = useRef(0);
   const hintRef = useRef((m: unknown[]) => {
+    if (m[0] === 'v') {
+      volleyAt.current = Date.now();
+      setVolleyDo({
+        big: m[1] as VolleyHint['big'],
+        to: (m[2] as string) ?? null,
+        mine: m[3] === 1,
+        jump: (m[4] as VolleyHint['jump']) ?? null,
+      });
+      return;
+    }
     if (m[0] === 'z') {
       spotAt.current = Date.now();
       setSpot(Number(m[1]) || 0);
@@ -214,6 +241,18 @@ function Controller({
     hintAtRef.current = Date.now();
     setHasBall(m[1] === 1);
   });
+  const privVolley = volleyMe?.hint;
+  useEffect(() => {
+    if (privVolley && Date.now() - volleyAt.current > 1500) setVolleyDo(privVolley);
+  }, [privVolley]);
+  const myBall = volley && view.phase === 'play' && volleyDo.mine;
+  const canSpike = volley && view.phase === 'play' && volleyDo.jump === 'attack';
+  useEffect(() => {
+    if (myBall) buzz([16, 28, 16]);
+  }, [myBall]);
+  useEffect(() => {
+    if (canSpike) buzz([30, 30, 50]);
+  }, [canSpike]);
   const privSpot = flagMe ? flagBits(flagMe) : 1;
   useEffect(() => {
     if (Date.now() - spotAt.current > 1500) setSpot(privSpot);
@@ -286,7 +325,7 @@ function Controller({
   const inp = useRef({ x: 0, y: 0, b: 0, ax: 0, ay: 0, f: 0, u: 0, seq: 0 });
   if (!inp.current.seq) inp.current.seq = Math.floor(Date.now() / 10);
   // The host's counters are the floor: a reloaded phone carries on from them.
-  const counters = shootMe ?? soccerMe ?? brawlMe ?? flagMe ?? raceMe;
+  const counters = shootMe ?? soccerMe ?? brawlMe ?? flagMe ?? raceMe ?? hexMe ?? volleyMe;
   useEffect(() => {
     if (!counters) return;
     inp.current.f = Math.max(inp.current.f, counters.shots);
@@ -296,7 +335,7 @@ function Controller({
   const actRef = useRef(onAction);
   actRef.current = onAction;
   // Capture the flag: the joystick already moves you while the others get ready.
-  const warm = flag && view.phase === 'ready' && view.ready.includes(meId);
+  const warm = (flag || volley) && view.phase === 'ready' && view.ready.includes(meId);
   const sending = warm || view.phase === 'countdown' || view.phase === 'play';
   const sendingRef = useRef(sending);
   sendingRef.current = sending;
@@ -427,13 +466,21 @@ function Controller({
   // shown on the button; a tap while it cools does nothing).
   const [pressed, setPressed] = useState<'a' | 'dash' | null>(null);
   const [dashAt, setDashAt] = useState(0);
-  const dashMs = brawl ? BRAWL_DASH_MS : flag ? FLAG_DASH.cooldownMs : SOCCER_DASH_COOLDOWN_MS;
-  const dashEarly = brawl
-    ? BRAWL_BUFFER_TICKS * STEP_MS
-    : flag
-      ? FLAG_DASH.bufferMs
-      : SOCCER_BUFFER_MS;
-  const dashCooling = (soccer || brawl || flag) && Date.now() - dashAt < dashMs;
+  const dashMs = hex
+    ? HEX_PUSH_MS
+    : brawl
+      ? BRAWL_DASH_MS
+      : flag
+        ? FLAG_DASH.cooldownMs
+        : SOCCER_DASH_COOLDOWN_MS;
+  const dashEarly = hex
+    ? HEX_JUMP.bufferTicks * STEP_MS
+    : brawl
+      ? BRAWL_BUFFER_TICKS * STEP_MS
+      : flag
+        ? FLAG_DASH.bufferMs
+        : SOCCER_BUFFER_MS;
+  const dashCooling = (soccer || brawl || flag || hex) && Date.now() - dashAt < dashMs;
   const tapA = (e: React.PointerEvent) => {
     capture(e);
     buzz(hasBall ? 22 : 10);
@@ -452,6 +499,34 @@ function Controller({
     sendInput(true);
     setDashAt(Math.max(Date.now(), readyAt));
     setPressed('dash');
+  };
+  // The breaking floor: jump (held: it jumps again on landing) and a light push. Volleyball:
+  // the pass waits for the ball while held, and so does the jump.
+  const [coolA, setCoolA] = useState(0);
+  const holdA = (e: React.PointerEvent) => {
+    capture(e);
+    buzz(14);
+    inp.current.f += 1;
+    inp.current.b |= BTN_A;
+    sendInput(true);
+    setPressed('a');
+    if (hex) setCoolA(Date.now());
+  };
+  const holdB = (e: React.PointerEvent) => {
+    capture(e);
+    if (hex && dashAt + dashMs - Date.now() > dashEarly) return;
+    buzz(14);
+    inp.current.u += 1;
+    inp.current.b |= BTN_B;
+    sendInput(true);
+    setPressed('dash');
+    if (hex) setDashAt(Math.max(Date.now(), dashAt + dashMs));
+  };
+  const letGo = () => {
+    setPressed(null);
+    if (!inp.current.b) return;
+    inp.current.b = 0;
+    sendInput(true);
   };
   const untap = () => setPressed(null);
   const racing = !!raceMe && raceMe.moment === 'race' && raceMe.finished === null;
@@ -564,13 +639,17 @@ function Controller({
   }
   const untilAt = flagMe?.until ?? (soccer ? view.until || null : view.endsAt);
   const left =
-    view.phase === 'play' && !race && !pong && untilAt !== null ? untilAt - hostNow : null;
+    view.phase === 'play' && !race && !pong && !hex && !volley && untilAt !== null
+      ? untilAt - hostNow
+      : null;
   const pens = soccer && view.phase === 'play' && view.moment === 'pens' ? view.pens : null;
   /** Soccer between its parts: the pitch is not played on. */
   const paused = soccer && view.phase === 'play' && (view.moment === 'break' || !!pens);
-  const dead = me && !me.alive && view.phase === 'play' && !brawl && !race && !pong;
+  const dead = me && !me.alive && view.phase === 'play' && !brawl && !race && !pong && !hex;
   const fighting = brawlMe?.moment === 'fight' && brawlMe.alive;
   const between = brawl && view.phase === 'play' && brawlMe && !fighting ? brawlMe : null;
+  const hexOut =
+    hexMe && view.phase === 'play' && !(hexMe.moment === 'fight' && hexMe.alive) ? hexMe : null;
   const respawnIn = me?.respawnAt ? me.respawnAt - hostNow : 0;
   const readyCount = view.ready.length;
 
@@ -579,17 +658,23 @@ function Controller({
       className={styles.layer}
       style={style}
       data-kind={view.kind}
-      data-idle={between && between.moment !== 'countdown' ? '' : undefined}
+      data-idle={
+        (between && between.moment !== 'countdown') || (hexOut && hexOut.moment !== 'countdown')
+          ? ''
+          : undefined
+      }
     >
       {felt && (view.phase === 'play' || null) && (
         <div key={felt.n} className={styles.felt} data-kind={felt.kind} aria-hidden>
-          {felt.kind === 'hit' && <b>{brawl ? '🥊' : flag ? '✋' : `+${felt.points}`}</b>}
+          {felt.kind === 'hit' && (
+            <b>{hex ? '🫸' : brawl ? '🥊' : flag ? '✋' : `+${felt.points}`}</b>
+          )}
         </div>
       )}
       <div className={styles.hud}>
         <span className={styles.timer}>
-          {brawlMe && view.phase !== 'ready'
-            ? `סיבוב ${brawlMe.round}/${brawlMe.rounds}`
+          {(brawlMe ?? hexMe) && view.phase !== 'ready'
+            ? `סיבוב ${(brawlMe ?? hexMe)!.round}/${(brawlMe ?? hexMe)!.rounds}`
             : left !== null
               ? `${view.part === 'extra' ? '⏱ הארכה' : '⏱'} ${clock(left)}`
               : raceMe && view.phase !== 'ready'
@@ -647,6 +732,25 @@ function Controller({
               ))}
             </span>
             {pongMe.final && <b>🏆 גמר</b>}
+          </span>
+        )}
+        {hexMe && (
+          <span className={styles.stats}>
+            <b>
+              👥 {hexMe.left}/{hexMe.of}
+            </b>
+            <span>🫸 {hexMe.kos}</span>
+            <span>⭐ {pts(hexMe.points)}</span>
+          </span>
+        )}
+        {volleyMe && (
+          <span className={styles.stats}>
+            <b dir="ltr" className={styles.soccerScore}>
+              <i style={{ color: TEAM_COLOR.red }}>{view.score?.red ?? 0}</i> :{' '}
+              <i style={{ color: TEAM_COLOR.blue }}>{view.score?.blue ?? 0}</i>
+            </b>
+            <span>🔥 {volleyMe.spikes}</span>
+            <span>🧱 {volleyMe.blocks}</span>
           </span>
         )}
         {brawlMe && (
@@ -860,6 +964,101 @@ function Controller({
             </button>
           </>
         )}
+        {hex && (
+          <>
+            <button
+              type="button"
+              className={styles.dash}
+              data-push=""
+              data-on={pressed === 'dash' ? '' : undefined}
+              data-cool={dashCooling ? '' : undefined}
+              onPointerDown={holdB}
+              onPointerUp={letGo}
+              onPointerCancel={letGo}
+              onLostPointerCapture={letGo}
+            >
+              {dashCooling && (
+                <i className={styles.coolClip}>
+                  <i
+                    key={dashAt}
+                    className={styles.cool}
+                    style={{ animationDuration: `${HEX_PUSH_MS}ms` }}
+                  />
+                </i>
+              )}
+              <span>🫸</span>
+              <small>דחיפה</small>
+            </button>
+            <button
+              type="button"
+              className={styles.jump}
+              data-on={pressed === 'a' ? '' : undefined}
+              onPointerDown={holdA}
+              onPointerUp={letGo}
+              onPointerCancel={letGo}
+              onLostPointerCapture={letGo}
+            >
+              {coolA > 0 && (
+                <svg key={coolA} viewBox="0 0 100 100" className={styles.ring} aria-hidden>
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="46"
+                    className={styles.punchArc}
+                    style={{ animationDuration: `${HEX_JUMP_MS}ms` }}
+                  />
+                </svg>
+              )}
+              <span>⬆</span>
+              <small>קפיצה</small>
+            </button>
+          </>
+        )}
+        {volley && (
+          <>
+            <button
+              type="button"
+              className={styles.jump}
+              data-small=""
+              data-hot={canSpike ? '' : undefined}
+              data-on={pressed === 'dash' ? '' : undefined}
+              onPointerDown={holdB}
+              onPointerUp={letGo}
+              onPointerCancel={letGo}
+              onLostPointerCapture={letGo}
+            >
+              <span>{canSpike ? '🔥' : volleyDo.jump === 'block' ? '🧱' : '⬆'}</span>
+              <small>
+                {canSpike ? 'הנחתה!' : volleyDo.jump === 'block' ? 'קפיצה לחסימה' : 'קפיצה'}
+              </small>
+            </button>
+            <button
+              type="button"
+              className={styles.kick}
+              data-volley=""
+              data-ball={myBall ? '' : undefined}
+              data-on={pressed === 'a' ? '' : undefined}
+              onPointerDown={holdA}
+              onPointerUp={letGo}
+              onPointerCancel={letGo}
+              onLostPointerCapture={letGo}
+            >
+              <span>{volleyDo.big === 'serve' ? '🏐' : '🙌'}</span>
+              <small>{volleyDo.big === 'serve' ? 'פתיחה' : 'הרמה'}</small>
+              <em>
+                {!myBall
+                  ? 'כשהכדור מגיע אליך'
+                  : volleyDo.big === 'serve'
+                    ? 'הג׳ויסטיק בוחר לאן'
+                    : volleyDo.big === 'over'
+                      ? 'לצד השני!'
+                      : volleyDo.to && volleyDo.to !== meId
+                        ? `אל ${nameOf(volleyDo.to)}`
+                        : 'לעצמך, ואז קופצים'}
+              </em>
+            </button>
+          </>
+        )}
         {shooter && shootMe && (
           <>
             <button
@@ -910,7 +1109,7 @@ function Controller({
               ? 'ההגה מצביע לאן נוסעים על המסך. מחזיקים גז, וברקס לפני פנייה חדה'
               : pong
                 ? 'הכיוונים כמו שרואים בטלוויזיה. מחזיקים כדי לזוז'
-                : flag
+                : flag || volley
                   ? 'אפשר כבר לרוץ: הג׳ויסטיק מזיז אותך בטלוויזיה'
                   : 'אפשר כבר לנסות את הג׳ויסטיק'}
           </small>
@@ -919,6 +1118,41 @@ function Controller({
       {flagMe && view.phase === 'play' && flagMe.alive && (robbed || carrying) && (
         <div className={styles.raceNote} data-bad={carrying ? undefined : ''}>
           {carrying ? '🚩 הדגל אצלך! מעבר לקו האמצע' : '🚨 לקחו לנו את הדגל!'}
+        </div>
+      )}
+      {myBall && volleyMe?.moment === 'rally' && !canSpike && (
+        <div className={styles.raceNote}>🏐 הכדור שלך! רצים לטבעת ומרימים</div>
+      )}
+      {canSpike && <div className={styles.raceNote}>🔥 קופצים עכשיו להנחתה!</div>}
+      {volleyMe?.moment === 'serve' && myBall && (
+        <div className={styles.raceNote}>🏐 הפתיחה שלך</div>
+      )}
+      {hexOut?.moment === 'countdown' && (
+        <div className={styles.countdown} key={Math.ceil((hexOut.momentUntil - hostNow) / 1000)}>
+          {Math.max(1, Math.ceil((hexOut.momentUntil - hostNow) / 1000))}
+        </div>
+      )}
+      {hexOut && hexOut.moment !== 'countdown' && (
+        <div className={styles.outCover} data-win={hexOut.place === 1 ? '' : undefined}>
+          {!hexOut.inRound ? (
+            <b>😴 נחים בסיבוב הזה</b>
+          ) : hexOut.place === 1 ? (
+            <b>👑 נשארת אחרון/ה!</b>
+          ) : (
+            <b>🕳️ נפלת · מקום {pts(hexOut.place ?? 0)}</b>
+          )}
+          <span className={styles.outRow}>
+            {hexOut.kos > 0 && <i>🫸 {hexOut.kos} הפלות</i>}
+            {hexOut.moment === 'table' && <i dir="ltr">+{pts(hexOut.gained)} ⭐</i>}
+            <i>סה״כ {pts(hexOut.points)}</i>
+          </span>
+          <small>
+            {hexOut.moment === 'table'
+              ? hexOut.round < hexOut.rounds
+                ? 'הסיבוב הבא מתחיל עוד רגע'
+                : 'זה היה הסיבוב האחרון'
+              : `נשארו ${hexOut.left}. רואים על המסך הגדול מי מחזיק/ה`}
+          </small>
         </div>
       )}
       {pongMe && view.phase === 'play' && pongMe.alive && pongMe.moment === 'final' && (

@@ -300,3 +300,10 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **פרטי** (`PrivateMostMeState`): `myAnswer`.
 - **שחקן/ית:** `{type:'answer', turn, text}` (עד 60 תווים), ומי שהשאלה עליו/ה `{type:'pick', turn, n}`.
 - **מארח (`HOST_ID`):** `{type:'rounds', rounds}` בפתיחה, ו-`next` / `swap` / `skip` עם `turn` ו-`stage`. לחיצה שהתיישנה נדחית (`STALE`).
+
+## 8.16 שלב 22: הרצפה בורחת וכדורעף
+
+- **קלט:** הקלט הרגיל של המיני גיימס (8.7). ברצפה בורחת `f` הוא קפיצה ו-`u` דחיפה; בכדורעף `f` הרמה ו-`u` קפיצה. בשניהם ביט 1 ב-`b` הוא הכפתור הגדול בהחזקה, וביט 2 הקטן.
+- **כדורעף בהמתנה:** `team` ו-`split` כמו בכדורגל.
+- **רמז לכפתורים:** הטלוויזיה שולחת לכל טלפון `['v', big, to, mine, jump]` בקו הישיר כשמשהו משתנה, ופעם בשנייה: `big` הוא `set` / `over` / `serve`, `to` מזהה החבר/ה, `mine` 0 או 1, `jump` הוא `attack` / `block` / `null`. אותו מידע מגיע גם בתצוגה הפרטית (`hint`).
+- **טיפוסים:** `PublicHexWorld`, `PrivateHexState`, `PublicVolleyWorld`, `PrivateVolleyState` ב-`lib/protocol/minigames.ts`. העולם לא נשלח לטלפונים (`liteMiniView`).

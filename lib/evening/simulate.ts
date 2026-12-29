@@ -413,6 +413,8 @@ registerBot('brawl', miniSimBot);
 registerBot('race', miniSimBot);
 registerBot('pong', miniSimBot);
 registerBot('capture_flag', miniSimBot);
+registerBot('hexfall', miniSimBot);
+registerBot('volleyball', miniSimBot);
 
 // עצירה מושלמת: everyone near the target, some never press.
 registerBot('perfect_stop', (game, rng, isConnected) => {

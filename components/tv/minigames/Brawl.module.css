@@ -34,6 +34,26 @@
 .cards[data-many] .card {
   padding: 0.25rem 0.55rem;
 }
+/* A full room (the breaking floor): one line for each. */
+.cards[data-full] {
+  gap: 0.28rem;
+  padding: 0.35rem 0.5rem;
+}
+.cards[data-full] .card {
+  padding: 0.08rem 0.55rem;
+}
+.cards[data-full] .face {
+  font-size: 1.35rem;
+}
+.cards[data-full] .who {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.cards[data-full] .who small {
+  flex: none;
+}
 .card[data-out] {
   opacity: 0.55;
 }

@@ -2,11 +2,13 @@ import type {
   PublicBrawlWorld,
   PublicMiniState,
   PublicFlagWorld,
+  PublicHexWorld,
   PublicPongWorld,
   PublicRaceWorld,
   PublicShooterWorld,
   PublicSnakeWorld,
   PublicSoccerWorld,
+  PublicVolleyWorld,
 } from '@/lib/protocol';
 import { BRAWL_PUNCH } from '@/lib/economy/config';
 import type { EffectName } from '@/lib/sound';
@@ -24,6 +26,8 @@ export const MINI_SONG: Record<string, MusicFlavor> = {
   race: 'race',
   pong: 'pong',
   capture_flag: 'meadow',
+  hexfall: 'skyfall',
+  volleyball: 'beach',
 };
 
 /** A brawl punch that gets this far (the first tick of recovery) has missed. */
@@ -43,7 +47,10 @@ export function miniCues(prev: PublicMiniState, cur: PublicMiniState): EffectNam
   if (prev.phase !== cur.phase) {
     // A race starts at its lights, not when the round does.
     if (cur.phase === 'play' && cur.kind !== 'race')
-      out.push('go', ...(cur.kind === 'soccer' ? ['whistle' as const] : []));
+      out.push(
+        'go',
+        ...(cur.kind === 'soccer' || cur.kind === 'volleyball' ? ['whistle' as const] : []),
+      );
     if (cur.phase === 'over') out.push(cur.kind === 'soccer' ? 'whistle' : 'final', 'cheer');
   }
   if (!prev.world || !cur.world || cur.phase !== 'play') return out;
@@ -122,6 +129,41 @@ export function miniCues(prev: PublicMiniState, cur: PublicMiniState): EffectNam
     if (b.golden && !a.golden) out.push('riser', 'bell');
     const dash = new Map(a.players.map((p) => [p.id, p.dashUntil]));
     if (b.players.some((p) => p.dashUntil > (dash.get(p.id) ?? Infinity))) out.push('dash');
+  } else if (cur.kind === 'hexfall') {
+    const a = prev.world as PublicHexWorld;
+    const b = cur.world as PublicHexWorld;
+    if (a.moment !== b.moment) {
+      if (b.moment === 'fight') out.push('go');
+      if (b.moment === 'table') out.push('tada', 'cheer');
+    }
+    if (a.round !== b.round) return out;
+    if (b.rush && !a.rush) out.push('siren');
+    if (fresh(b.events, a.events)) out.push('ko', 'aww');
+    if (fresh(b.hits, a.hits)) out.push('tackle');
+    if (b.layers.some((l, i) => l < a.layers[i])) out.push('crumble');
+    const was = new Map(a.players.map((p) => [p.id, p]));
+    if (b.players.some((p) => p.z > 0 && was.get(p.id)?.z === 0)) out.push('hop');
+    if (b.players.some((p) => p.push > (was.get(p.id)?.push ?? 0) && !was.get(p.id)?.push))
+      out.push('swing');
+  } else if (cur.kind === 'volleyball') {
+    const a = prev.world as PublicVolleyWorld;
+    const b = cur.world as PublicVolleyWorld;
+    const last = a.plays.reduce((m, e) => Math.max(m, e.at), 0);
+    for (const e of b.plays) {
+      if (e.at <= last) continue;
+      if (e.kind === 'spike') out.push('slam', 'whoosh');
+      else if (e.kind === 'block') out.push('punch', 'knock');
+      else if (e.kind === 'floor') out.push('thud');
+      else if (e.kind === 'serve') out.push('kick');
+      else out.push('volley');
+    }
+    if (a.moment !== b.moment) {
+      if (b.moment === 'point') out.push('whistle', 'cheer');
+      if (b.moment === 'done') out.push('whistle', 'tada');
+    }
+    if (b.matchPoint && !a.matchPoint) out.push('riser');
+    const was = new Map(a.players.map((p) => [p.id, p]));
+    if (b.players.some((p) => p.z > 0 && was.get(p.id)?.z === 0)) out.push('hop');
   } else if (cur.kind === 'pong') {
     const a = prev.world as PublicPongWorld;
     const b = cur.world as PublicPongWorld;
@@ -175,11 +217,15 @@ export function clockCue(view: PublicMiniState, now: number): 'count' | number |
     return pong.moment === 'final' && left >= 1 && left <= 3 ? 'count' : null;
   }
   // Between brawl rounds: 3-2-1 again.
-  const w = view.kind === 'brawl' ? (view.world as PublicBrawlWorld | undefined) : undefined;
+  const w =
+    view.kind === 'brawl' || view.kind === 'hexfall'
+      ? (view.world as PublicBrawlWorld | PublicHexWorld | undefined)
+      : undefined;
   if (view.phase === 'play' && w) {
     const left = Math.ceil((w.momentUntil - now) / 1000);
     return w.moment === 'countdown' && left >= 1 && left <= 3 ? 'count' : null;
   }
+  if (view.kind === 'hexfall' || view.kind === 'volleyball') return null;
   if (view.phase === 'play') {
     // Soccer has parts, and no clock in a break or a shootout.
     if (view.kind === 'soccer' && (view.world as PublicSoccerWorld | undefined)?.until === 0)
@@ -202,6 +248,8 @@ const GAP_MS: Partial<Record<EffectName, number>> = {
   dash: 150,
   swing: 90,
   tackle: 200,
+  crumble: 90,
+  hop: 120,
 };
 
 /** Plays the round while the TV draws it: call once a frame. */
@@ -226,7 +274,10 @@ export class MiniSound {
     }
     const cue = clockCue(view, now);
     const ring =
-      view.kind === 'brawl' || view.kind === 'race' || view.kind === 'pong'
+      view.kind === 'brawl' ||
+      view.kind === 'race' ||
+      view.kind === 'pong' ||
+      view.kind === 'hexfall'
         ? (view.world as { momentUntil: number } | undefined)
         : undefined;
     const end =
@@ -245,6 +296,7 @@ export class MiniSound {
     if (
       view.kind === 'soccer' ||
       view.kind === 'capture_flag' ||
+      view.kind === 'volleyball' ||
       view.kind === 'brawl' ||
       view.kind === 'race'
     ) {

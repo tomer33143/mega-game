@@ -244,6 +244,8 @@ function snapshots(): Shot[] {
     'perfect_stop',
     'pong',
     'capture_flag',
+    'hexfall',
+    'volleyball',
     'double',
     'town',
   ];
@@ -470,6 +472,22 @@ function snapshots(): Shot[] {
     ['town', 'town:lines', (g) => g.stage === 'reveal'],
     ['town', 'town:flip', (g) => (g.closed as { step?: number } | null)?.step === 2],
     ['town', 'town:over', (g) => g.stage === 'over'],
+    ['hexfall', 'hexfall:ready', (g) => g.phase === 'ready'],
+    [
+      'hexfall',
+      'hexfall:play',
+      (g) =>
+        g.phase === 'play' &&
+        moment(g) === 'fight' &&
+        (g.world as { layers: number[] }).layers.filter((l) => l < 1).length > 6,
+    ],
+    ['hexfall', 'hexfall:table', (g) => g.phase === 'play' && moment(g) === 'table'],
+    ['hexfall', 'hexfall:over', (g) => g.phase === 'over'],
+    ['volleyball', 'volleyball:ready', (g) => g.phase === 'ready'],
+    ['volleyball', 'volleyball:serve', (g) => g.phase === 'play' && moment(g) === 'serve'],
+    ['volleyball', 'volleyball:rally', (g) => g.phase === 'play' && moment(g) === 'rally'],
+    ['volleyball', 'volleyball:point', (g) => g.phase === 'play' && moment(g) === 'point'],
+    ['volleyball', 'volleyball:over', (g) => g.phase === 'over'],
     ['pong', 'pong:ready', (g) => g.phase === 'ready'],
     ['pong', 'pong:count', (g) => g.phase === 'countdown'],
     ['pong', 'pong:play', (g) => g.phase === 'play' && moment(g) === 'play'],

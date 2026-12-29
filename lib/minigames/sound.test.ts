@@ -63,6 +63,35 @@ describe('mini game sounds', () => {
     expect(miniCues(ring({}), ring({}, { dash: 5 }))).toEqual(['dash']);
   });
 
+  it('hears the floor break and the ball fly', () => {
+    const floor = (o: object) =>
+      view({
+        kind: 'hexfall',
+        world: {
+          moment: 'fight',
+          round: 1,
+          rush: false,
+          layers: [3, 3],
+          events: [],
+          hits: [],
+          players: [{ id: 'a', z: 0, push: 0 }],
+          ...o,
+        },
+      });
+    expect(miniCues(floor({}), floor({ layers: [3, 2] }))).toEqual(['crumble']);
+    expect(miniCues(floor({}), floor({ rush: true }))).toEqual(['siren']);
+    // A new round's whole floor is no sound.
+    expect(miniCues(floor({ layers: [0, 0] }), floor({ round: 2 }))).toEqual([]);
+    const court = (o: object) =>
+      view({
+        kind: 'volleyball',
+        world: { moment: 'rally', plays: [], matchPoint: null, players: [], ...o },
+      });
+    expect(miniCues(court({}), court({ plays: [{ at: 5, kind: 'set' }] }))).toEqual(['volley']);
+    expect(miniCues(court({}), court({ plays: [{ at: 5, kind: 'spike' }] }))).toContain('slam');
+    expect(clockCue(court({}), Date.now())).toBeNull();
+  });
+
   it('hears the race: green, a boost, a bump and the finish', () => {
     const road = (o: object, c: object = {}) =>
       view({
