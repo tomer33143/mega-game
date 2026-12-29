@@ -392,7 +392,7 @@ export function MiniStage({
             </div>
           )}
           {sides && view.phase === 'ready' && (
-            <div className={styles.cover}>
+            <Cover key="teams">
               <b>{flag ? '🚩' : '⚽'} בוחרים קבוצה בטלפון, ומסובבים לרוחב</b>
               <div className={styles.teams}>
                 {(['red', 'blue'] as const).map((side) => (
@@ -443,7 +443,7 @@ export function MiniStage({
                   : 'מתחילים כשכולם מוכנים והקבוצות הוגנות, או בעוד'}{' '}
                 {Math.max(0, Math.ceil((view.readyUntil - now) / 1000))} שניות
               </small>
-            </div>
+            </Cover>
           )}
           {race && view.phase === 'ready' && (
             <RaceSetup
@@ -452,7 +452,7 @@ export function MiniStage({
             />
           )}
           {!sides && view.phase === 'ready' && (
-            <div className={styles.cover} data-race={race ? '' : undefined}>
+            <Cover race={!!race}>
               <b>📱 מסך מלא ומסובבים את הטלפון לרוחב</b>
               {pong && <PongHow square={pong.layout.shape === 'square'} />}
               <div className={styles.readyRow}>
@@ -478,7 +478,7 @@ export function MiniStage({
                   : 'מתחילים כשכולם מוכנים, או בעוד'}{' '}
                 {Math.max(0, Math.ceil((view.readyUntil - now) / 1000))} שניות
               </small>
-            </div>
+            </Cover>
           )}
           {race && view.phase === 'countdown' && <TrackCard id={race.track} laps={race.laps} />}
           {race && view.phase === 'play' && <Lights world={race} />}
@@ -598,6 +598,23 @@ function scorersOf(goals: PublicSoccerWorld['log']) {
   return [...all.values()].sort(
     (a, b) =>
       b.goals.length - a.goals.length || b.assists - a.assists || a.own.length - b.own.length,
+  );
+}
+
+/** What is said over the arena before a round: it shrinks when a small TV has no room for it. */
+function Cover({ race = false, children }: { race?: boolean; children: React.ReactNode }) {
+  if (race)
+    return (
+      <div className={styles.cover} data-race="">
+        {children}
+      </div>
+    );
+  return (
+    <div className={styles.cover} data-fit="">
+      <FitBox label="mini-ready" minScale={0.4}>
+        <div className={styles.coverBody}>{children}</div>
+      </FitBox>
+    </div>
   );
 }
 

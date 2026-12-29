@@ -599,6 +599,15 @@ function snapshots(): Shot[] {
     pitch.find((s) => (s.game as unknown as { phase: string }).phase === phase);
   const setup = soccerAt('ready');
   if (setup) shots.push({ name: 'soccer:setup', evening: setup, ids: ids.slice(0, 6) });
+  // The fullest waiting screen: ten players in two teams.
+  const ten = playEvening(ids.slice(0, 10), 1, 612, {
+    config: { chooser: 'host', gamePool: ['soccer', 'dummy', 'crash'] },
+    vote: () => 'soccer',
+  }).history.find(
+    (s) =>
+      s.phase === 'playing' && (s.game as unknown as { phase: string } | null)?.phase === 'ready',
+  );
+  if (ten) shots.push({ name: 'soccer:setup-10', evening: ten, ids: ids.slice(0, 10) });
   const running = soccerAt('play');
   if (running) {
     const g = running.game as unknown as { lastStepAt: number; endsAt: number; world: object };
