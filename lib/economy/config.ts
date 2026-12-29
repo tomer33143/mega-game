@@ -365,6 +365,13 @@ export const LINE_REST_SECONDS = 60;
 /** The first few of these rests are short: most phones only had a bad moment. */
 export const LINE_QUICK_REST_SECONDS = 10;
 export const LINE_QUICK_RESTS = 3;
+/**
+ * A line that has been good for this long needs no server any more: the phone hangs up there,
+ * and only the TV stays (the free plan counts everybody who is connected at once).
+ */
+export const SERVER_LEAVE_SECONDS = 4;
+/** Off the server, and the line is quiet for this long: back there for a new line. */
+export const SERVER_BACK_MS = 1200;
 /** The TV keeps a newcomer's place this long; only an open line really lets them in. */
 export const LINE_SEAT_SECONDS = 40;
 /**

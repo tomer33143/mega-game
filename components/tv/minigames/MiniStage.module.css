@@ -440,12 +440,35 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.2rem;
   padding: 1.5rem 3rem;
   background: rgba(3, 8, 6, 0.8);
   animation: goalPop 0.5s ease-out;
+}
+.sumBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+}
+.sumBody[data-many] .sumCols {
+  width: min(100%, 96rem);
+}
+.sumList {
+  display: grid;
+  gap: 0.45rem 1rem;
+}
+.sumBody[data-many] .sumGoal {
+  gap: 0.35rem 0.9rem;
+  font-size: 1.3rem;
+}
+.sumTimes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  width: 100%;
+  font-size: 0.95rem;
 }
 .sumHead {
   display: flex;

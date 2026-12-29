@@ -7,6 +7,7 @@ import {
   createRoomState,
   generateRoomCode,
   isRoomCodeSafe,
+  markLeft,
   normalizeRoomCodeInput,
   PLAYER_AVATARS,
   PLAYER_COLORS,
@@ -359,5 +360,23 @@ describe('stage 4.5: joining never throws a phone out, one color per player', ()
     const refused = updatePlayerProfile(room, b.id, { color: target });
     expect(refused.players[1].color).toBe(b.color);
     expect(colorOwner(room, a.id, target)).toBeNull();
+  });
+});
+
+describe('leaving the room in the middle of a game', () => {
+  it('is remembered, public nowhere, and undone when they come back', () => {
+    const joined = addOrReconnectPlayer(createRoomState('ABCDEF'), {
+      name: 'נועה',
+      sessionId: 's',
+      handshakeId: 'h',
+    });
+    if (joined.status !== 'accepted') throw new Error('not in');
+    const { id } = joined.player;
+    const gone = markLeft(joined.room, id, true);
+    expect(gone.players[0]).toMatchObject({ left: true, connected: false });
+    expect(markLeft(gone, id, true)).toBe(gone);
+    expect('left' in toPublicRoomState(gone).players[0]).toBe(false);
+    expect('left' in markLeft(gone, id, false).players[0]).toBe(false);
+    expect(removePlayer(gone, id).players).toEqual([]);
   });
 });

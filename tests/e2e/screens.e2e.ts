@@ -621,6 +621,31 @@ function snapshots(): Shot[] {
     const hold = { momentUntil: at + 120_000, until: 0, mode: 'plus', picked: true };
     craft('break', { ...hold, moment: 'break', part: 'main' });
     craft('extra', { mode: 'plus', picked: true, part: 'extra', until: at + 55_000 });
+    // The end: a match with many goals has to fit as well.
+    for (const count of [5, 13, 30]) {
+      const log = Array.from({ length: count }, (_, i) => {
+        const side = i % 4 ? mine : mine === 'red' ? 'blue' : 'red';
+        const own = i % 7 === 6;
+        const who = teams((side === 'red') !== own);
+        const scorer = who[(i >> 1) % who.length];
+        const mate = who[((i >> 1) + 1) % who.length];
+        return {
+          t: (5 + i * 6) * 1000,
+          team: side,
+          scorer,
+          assist: i % 3 && !own ? mate : null,
+          own,
+        };
+      });
+      const red = log.filter((x) => x.team === 'red').length;
+      craft(`summary-${count}`, { log, score: { red, blue: count - red } });
+      const last = shots[shots.length - 1]!.evening!;
+      last.game = {
+        ...last.game,
+        phase: 'over',
+        overUntil: at + 120_000,
+      } as unknown as typeof last.game;
+    }
     const kicks = ['goal', 'save', 'goal', 'goal', 'post', 'goal'].map((result, i) => ({
       side: i % 2 ? 'blue' : 'red',
       shooter: 'p2',

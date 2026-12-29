@@ -423,6 +423,14 @@ export interface ReadyNextMessage {
   gameNumber: number;
 }
 
+/** Player → host: "יציאה מהחדר". The player leaves the room on the TV as well. */
+export interface LeaveRoomMessage {
+  v: typeof PROTOCOL_VERSION;
+  type: 'LEAVE_ROOM';
+  playerId: string;
+  token: string;
+}
+
 /** Player → host: an emoji that floats over the player on the TV (stage 4.5 M6, rate limited). */
 export interface ReactionMessage {
   v: typeof PROTOCOL_VERSION;
@@ -619,6 +627,7 @@ export type ProtocolMessage =
   | ActionAckMessage
   | RtcAnswerMessage
   | RemoteControlMessage
+  | LeaveRoomMessage
   | ClockPingMessage
   | ClockPongMessage;
 
@@ -643,6 +652,7 @@ export type ActionChannelMessage =
   | RtcOfferMessage
   | RemoteControlMessage
   | ClockPingMessage
+  | LeaveRoomMessage
   | PingMessage;
 
 export type PrivateChannelMessage =

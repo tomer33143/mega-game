@@ -28,7 +28,7 @@ vi.mock('@/lib/realtime', () => ({
 
 describe('what goes through Supabase', () => {
   it('is only the way in: no tap, no joystick, no state', () => {
-    expect([...KNOCK_EVENTS]).toEqual(['JOIN_REQUEST', 'RTC_OFFER']);
+    expect([...KNOCK_EVENTS]).toEqual(['JOIN_REQUEST', 'RTC_OFFER', 'LEAVE_ROOM']);
   });
 
   it('has one channel for each phone, which hears only that phone', async () => {

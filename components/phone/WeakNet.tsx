@@ -40,10 +40,13 @@ function useWeakNet(
 export function WeakNet({
   lineRef,
   floating,
+  instead = null,
 }: {
   lineRef: React.MutableRefObject<React.MutableRefObject<PhoneLink | null> | null>;
   /** A game covers the whole phone: the sign floats over it. */
   floating: boolean;
+  /** What stands in its place in the bar while the wifi is good: nothing else has to move. */
+  instead?: React.ReactNode;
 }) {
   const weak = useWeakNet(lineRef);
   // The words leave after a moment; the icon stays as long as it is true.
@@ -54,7 +57,7 @@ export function WeakNet({
     const t = setTimeout(() => setWords(false), 5000);
     return () => clearTimeout(t);
   }, [weak]);
-  if (!weak) return null;
+  if (!weak) return <>{instead}</>;
   const sign = (
     <span
       className={styles.sign}
@@ -67,5 +70,11 @@ export function WeakNet({
       {words && <span>ווייפיי חלש</span>}
     </span>
   );
-  return floating ? createPortal(sign, document.body) : sign;
+  if (!floating) return sign;
+  return (
+    <>
+      {instead}
+      {createPortal(sign, document.body)}
+    </>
+  );
 }

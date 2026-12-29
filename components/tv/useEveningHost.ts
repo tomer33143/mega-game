@@ -68,6 +68,7 @@ import {
   WalletStateMessage,
 } from '@/lib/protocol';
 import { cryptoRandom } from '@/lib/random';
+import { isState } from '@/lib/net/delta';
 import { Inbox, Stamper, type OutboxResult } from '@/lib/net/outbox';
 import { PrivateRooms } from '@/lib/net/roads';
 import { toPublicRoomState } from '@/lib/host/room';
@@ -280,7 +281,8 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
   );
   /** To one phone, on its direct line. (Without one it hears everything when it is back.) */
   const tellOne = useCallback((playerId: string, msg: PrivateChannelMessage) => {
-    talkRef.current?.sendBoth(playerId, ['s', msg]);
+    if (isState(msg)) talkRef.current?.sendState(playerId, msg);
+    else talkRef.current?.sendBoth(playerId, ['s', msg]);
   }, []);
 
   // --- Timer: advance on deadlines --------------------------------------------
@@ -614,8 +616,8 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
       lastSentDigest.current = digest;
       const at = stamper.current.next();
       sentStamps.current.evening = at;
-      const text = JSON.stringify(['s', eveningMsg(at)]);
-      for (const id of phonesHere()) talkRef.current?.sendBoth(id, text);
+      const msg = eveningMsg(at);
+      for (const id of phonesHere()) talkRef.current?.sendState(id, msg);
     },
     [phonesHere, eveningMsg],
   );
@@ -647,8 +649,7 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
           tellOne(only, msg);
           continue;
         }
-        const text = JSON.stringify(['s', msg]);
-        for (const id of phonesHere()) talkRef.current?.sendBoth(id, text);
+        for (const id of phonesHere()) talkRef.current?.sendState(id, msg);
       }
     },
     [roomRef, phonesHere, tellOne],
@@ -684,7 +685,7 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
       const talk = talkRef.current;
       if (!talk?.alive(playerId)) return;
       const at = stamper.current.next();
-      if (!talk.sendBoth(playerId, ['s', { ...msg, at }])) return;
+      if (!talk.sendState(playerId, { ...msg, at })) return;
       digests.set(key, digest);
       sentStamps.current.private.set(`${event}:${playerId}`, at);
     };
@@ -746,6 +747,7 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
         lastWalletDigestRef.current.delete(`game:${playerId}`);
         for (const kind of ['WALLET_STATE', 'GAME_PRIVATE'])
           sentStamps.current.private.delete(`${kind}:${playerId}`);
+        talkRef.current?.forgetStates(playerId);
         tellRoom(playerId);
         tellOne(playerId, eveningMsg(stamper.current.next()));
         pushWalletsRef.current();

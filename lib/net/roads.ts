@@ -10,7 +10,7 @@ import { joinChannel, onMessage, send, type RealtimeChannelHandle } from '@/lib/
  */
 
 /** All that a phone may say to the TV on its private channel. */
-export const KNOCK_EVENTS = ['JOIN_REQUEST', 'RTC_OFFER'] as const;
+export const KNOCK_EVENTS = ['JOIN_REQUEST', 'RTC_OFFER', 'LEAVE_ROOM'] as const;
 
 /** A channel that is still opening is waited for this long; then the message goes anyway. */
 const OPEN_WAIT_MS = 600;

@@ -60,6 +60,8 @@ export interface HostPlayer extends PublicPlayer {
   secret: string;
   sessionId: string;
   lastSeenAt: number;
+  /** Pressed "יציאה מהחדר" while a game ran: out of the room as soon as that is possible. */
+  left?: boolean;
 }
 
 export interface PendingTakeoverRequest {
@@ -538,6 +540,15 @@ export function removePlayer(room: HostRoomState, playerId: string): HostRoomSta
     players: room.players.filter((p) => p.id !== playerId),
     pendingTakeovers: room.pendingTakeovers.filter((r) => r.playerId !== playerId),
   };
+}
+
+/** Gone for good, or (`false`) back after all. */
+export function markLeft(room: HostRoomState, playerId: string, left: boolean): HostRoomState {
+  const p = room.players.find((x) => x.id === playerId);
+  if (!p || !!p.left === left) return room;
+  const { left: _was, ...rest } = p;
+  const next: HostPlayer = left ? { ...rest, connected: false, left } : rest;
+  return { ...room, players: room.players.map((x) => (x.id === playerId ? next : x)) };
 }
 
 export function canStartGame(room: HostRoomState): boolean {

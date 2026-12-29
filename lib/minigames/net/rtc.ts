@@ -1,3 +1,4 @@
+import { isState, StateOut, type Stamped } from '@/lib/net/delta';
 import { MINI_LINK_SILENT_MS, MINI_PING_MS, WEAK_NET } from '@/lib/economy/config';
 import { hasRelay, readyRelay, rtcConfig } from '@/lib/net/relay';
 import { debugLog } from '@/lib/debug/log';
@@ -369,6 +370,8 @@ interface HostLink {
   quick: RTCDataChannel | null;
   heardAt: number;
   rtt: number;
+  /** What the phone at its end has of the TV's states. */
+  states: StateOut;
 }
 
 /**
@@ -422,6 +425,21 @@ export class HostLinks {
     if (l.quick && text.length <= QUICK_MAX_CHARS && l.quick.bufferedAmount < 64_000)
       sendOn(l.quick, text);
     return sendOn(l.dc, text);
+  }
+
+  /** A state: whole the first time on this line, and then only what changed in it. */
+  sendState(playerId: string, msg: Stamped): boolean {
+    const l = this.links.get(playerId);
+    if (!l || !isState(msg)) return false;
+    const { text, sent } = l.states.pack(msg);
+    if (!this.sendBoth(playerId, text)) return false;
+    sent();
+    return true;
+  }
+
+  /** The phone missed something: its next states are whole. */
+  forgetStates(playerId: string) {
+    this.links.get(playerId)?.states.forget();
   }
 
   private find(playerId: string, linkId: string): HostLink | undefined {
@@ -481,6 +499,7 @@ export class HostLinks {
       quick: null,
       heardAt: 0,
       rtt: 0,
+      states: new StateOut(),
     };
     const tries = [...(this.tries.get(playerId) ?? []), link];
     while (tries.length > LINK_TRIES) this.close(tries.shift()!);

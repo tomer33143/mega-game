@@ -16,6 +16,7 @@ import {
   generateRoomCode,
   HostRoomState,
   rejectTakeoverRequest,
+  markLeft,
   removePlayer,
   colorOwner,
   type Seat,
@@ -40,6 +41,7 @@ import {
   JoinPendingApprovalMessage,
   JoinRejectedMessage,
   JoinRequestMessage,
+  LeaveRoomMessage,
   ProfileUpdateMessage,
   PlayerKickedMessage,
   PlayerListMessage,
@@ -70,6 +72,7 @@ import {
 import { EveningState, isRealtimeGame } from '@/lib/evening';
 import { clearHostRoomBackup, loadHostRoomBackup, saveHostRoomBackup } from '@/lib/storage';
 import { useWakeLock } from '@/lib/wakeLock';
+import { keepTimersSteady } from '@/lib/steadyTimers';
 import { preloadTriviaMedia } from '@/components/trivia/mediaData';
 import { PixiBackdrop } from './PixiBackdrop';
 import { EveningStage } from './EveningStage';
@@ -106,6 +109,8 @@ const SPLASH_MS = 2000;
 
 export function TvLobby() {
   const [room, setRoom] = useState<HostRoomState | null>(null);
+  // Phones are answered in time also when another window covers this one.
+  useEffect(keepTimersSteady, []);
   const [backupPrompt, setBackupPrompt] = useState<{
     room: HostRoomState;
     evening?: EveningState;
@@ -191,6 +196,28 @@ export function TvLobby() {
     soundManager.play('click');
     debugLog(`🤖 bot removed: ${target.name}`);
   }, []);
+
+  /** Out of the evening and out of the room. False: not now, a game runs with them in it. */
+  const takeOut = useCallback((playerId: string): boolean => {
+    const host = eveningHostRef.current;
+    const { phase, playerIds } = host.eveningRef.current;
+    // Between games their wallet leaves the evening with them. (Refused once a game is picked.)
+    if (phase === 'lobby' || !playerIds.includes(playerId)) host.dropJoin(playerId);
+    else if (host.removeFromEvening(playerId)) return false;
+    if (roomRef.current) roomRef.current = removePlayer(roomRef.current, playerId);
+    setRoom((prev) => (prev ? removePlayer(prev, playerId) : prev));
+    return true;
+  }, []);
+
+  // "יציאה מהחדר" in the middle of a game: the game goes on without them, and they leave the
+  // room the moment it is over.
+  const leaving = room?.players
+    .filter((p) => p.left)
+    .map((p) => p.id)
+    .join();
+  useEffect(() => {
+    if (leaving) for (const id of leaving.split(',')) takeOut(id);
+  }, [leaving, evening, takeOut]);
 
   /** Stage 10: a new bot, from the TV's own button only. Lobby or between games. */
   const addBotNow = useCallback((level: BotLevel, by: string) => {
@@ -433,6 +460,21 @@ export function TvLobby() {
       if (outcome.status === 'pending_approval' && seats.delete(outcome.request.playerId))
         outcome = ask();
 
+      // Left with "יציאה מהחדר" in the middle of a game, and came back: nobody has to approve.
+      if (outcome.status === 'pending_approval') {
+        const { request, room: asked } = outcome;
+        if (asked.players.find((p) => p.id === request.playerId)?.left) {
+          const back = approveTakeoverRequest(asked, request.id);
+          if (back.player)
+            outcome = {
+              status: 'accepted',
+              room: back.room,
+              player: back.player,
+              reconnected: true,
+            };
+        }
+      }
+
       debugLog(
         `JOIN ${msg.name} session=${msg.sessionId.slice(0, 6)} token=${msg.token ? 'yes' : 'no'} → ${outcome.status}${
           outcome.status === 'rejected' ? ` (${outcome.reason})` : ''
@@ -448,7 +490,7 @@ export function TvLobby() {
           // Known, and back only when its line is (it may be the old one, still good).
           const next = withoutSeats(outcome.room, seats);
           next.players = next.players.map((p) =>
-            p.id === player.id ? { ...p, connected: before.connected } : p,
+            p.id === player.id ? { ...p, connected: before.connected, left: undefined } : p,
           );
           roomRef.current = next;
           setRoom(next);
@@ -578,13 +620,35 @@ export function TvLobby() {
         setRoom((prev) => (prev ? setPlayerConnection(prev, msg.playerId!, true) : prev));
       }
     };
+    /** "יציאה מהחדר" on the phone. */
+    const hearLeave = (msg: LeaveRoomMessage) => {
+      const current = roomRef.current;
+      const seat = seats.get(msg.playerId);
+      if (seat?.player.secret === msg.token) seats.delete(msg.playerId);
+      const player = current?.players.find((p) => p.id === msg.playerId);
+      if (!current || !player || player.secret !== msg.token || player.left) return;
+      debugLog(`left the room: ${player.name}`);
+      setNotice(`🚪 ${player.name} יצא/ה מהחדר`);
+      if (takeOut(player.id)) return;
+      // Its line lives for another moment: not back because of that.
+      asleepRef.current.add(player.id);
+      eveningHostRef.current.bench(player.id);
+      const next = markLeft(roomRef.current ?? current, player.id, true);
+      roomRef.current = next;
+      setRoom(next);
+    };
+    /** What was still on its way from a phone that left does not bring it back. */
+    const hasLeft = (msg: ActionChannelMessage) =>
+      'playerId' in msg && !!roomRef.current?.players.find((p) => p.id === msg.playerId)?.left;
     /** Whatever a phone says. All but asking to come in and opening the line is on the line. */
     const hear = (msg: ActionChannelMessage, road: 'line' | 'private' | 'room') => {
       if (disposed || !isValidProtocolMessage(msg)) return;
       if (msg.type === 'JOIN_REQUEST') hearJoin(msg);
+      else if (msg.type === 'LEAVE_ROOM') hearLeave(msg);
       else if (road !== 'line') {
         if (msg.type === 'RTC_OFFER') eveningHostRef.current.handleAction(msg, 'server');
-      } else if (msg.type === 'PROFILE_UPDATE') hearProfile(msg);
+      } else if (hasLeft(msg)) return;
+      else if (msg.type === 'PROFILE_UPDATE') hearProfile(msg);
       else if (msg.type === 'PING') hearPing(msg);
       else receive(msg);
     };
@@ -608,7 +672,7 @@ export function TvLobby() {
         next = takeSeat(current, seat, Date.now());
         eveningHostRef.current.queueJoin(id);
         soundManager.play('join');
-      } else if (known) next = setPlayerConnection(current, id, true);
+      } else if (known) next = markLeft(setPlayerConnection(current, id, true), id, false);
       else return;
       debugLog(`line open: ${(known ?? seat!.player).name}`);
       roomRef.current = next;
@@ -671,7 +735,7 @@ export function TvLobby() {
       void publicCh.unsubscribe();
       void actionsCh.unsubscribe();
     };
-  }, [activeCode, sendToHandshake, sendToPlayerPrivate, removeBotNow, addBotNow]);
+  }, [activeCode, sendToHandshake, sendToPlayerPrivate, removeBotNow, addBotNow, takeOut]);
 
   // Fullscreen listener
   useEffect(() => {
@@ -710,11 +774,7 @@ export function TvLobby() {
     }
     soundManager.play('click');
     const target = room.players.find((p) => p.id === playerId);
-    // Between games their wallet leaves the evening with them. (Refused once a game is picked.)
-    if (eveningHost.evening.phase === 'lobby') eveningHost.dropJoin(playerId);
-    else if (eveningHost.removeFromEvening(playerId)) return;
-    if (roomRef.current) roomRef.current = removePlayer(roomRef.current, playerId);
-    setRoom((prev) => (prev ? removePlayer(prev, playerId) : prev));
+    if (!takeOut(playerId)) return;
     if (target) {
       void sendToPlayerPrivate(target.secret, {
         v: PROTOCOL_VERSION,

@@ -25,6 +25,7 @@ import { drawSoccer, resetSoccerPitch, TEAM_COLOR } from './drawSoccer';
 import { PenaltyStage, SoccerBreak, SoccerSetup } from './SoccerPanels';
 import soccerStyles from './Soccer.module.css';
 import { WeakWifiIcon } from '@/components/ui/WeakWifi';
+import { FitBox } from '@/components/ui/FitBox';
 import { drawBrawl, resetBrawlFx } from './drawBrawl';
 import { BrawlCards, BrawlFinal, BrawlTable } from './BrawlPanels';
 import { drawRace, resetRaceFx } from './drawRace';
@@ -579,6 +580,30 @@ export function MiniStage({
   );
 }
 
+/** One line for each player who had a part in the goals of a team, the best first. */
+function scorersOf(goals: PublicSoccerWorld['log']) {
+  const all = new Map<
+    string | null,
+    { id: string | null; goals: number[]; own: number[]; assists: number }
+  >();
+  const of = (id: string | null) => {
+    const p = all.get(id) ?? { id, goals: [], own: [], assists: 0 };
+    all.set(id, p);
+    return p;
+  };
+  for (const g of goals) {
+    of(g.scorer)[g.own ? 'own' : 'goals'].push(g.t);
+    if (g.assist) of(g.assist).assists += 1;
+  }
+  return [...all.values()].sort(
+    (a, b) =>
+      b.goals.length - a.goals.length || b.assists - a.assists || a.own.length - b.own.length,
+  );
+}
+
+/** Up to this many goals of one team are told one by one. */
+const SUM_ONE_LIST = 5;
+
 /** Soccer's end screen: the final score, who won, and every goal by team, with its time. */
 function SoccerSummary({
   log,
@@ -593,6 +618,7 @@ function SoccerSummary({
 }) {
   const winner =
     pens?.winner ?? (score.red > score.blue ? 'red' : score.blue > score.red ? 'blue' : null);
+  const teamGoals = (side: SoccerSide) => log.filter((g) => g.team === side);
   const tag = (id: string | null) => {
     const p = id ? byId.get(id) : undefined;
     if (!p) return <span>?</span>;
@@ -605,69 +631,92 @@ function SoccerSummary({
       </span>
     );
   };
+  // Many goals: a line for each player instead of one for each goal. `FitBox` does the rest.
+  const most = Math.max(...(['red', 'blue'] as const).map((s) => teamGoals(s).length));
+  const many = most > SUM_ONE_LIST;
   return (
     <div className={styles.summary}>
-      <div className={styles.sumHead}>
-        <span className={styles.sumTitle}>
-          {winner ? `🏆 ${TEAM_NAME[winner]} ניצחו!` : '🤝 תיקו!'}
-        </span>
-        <span className={styles.scoreBox} dir="ltr">
-          <i style={{ background: TEAM_COLOR.red }}>{TEAM_NAME.red}</i>
-          <b>{score.red}</b>
-          <span>:</span>
-          <b>{score.blue}</b>
-          <i style={{ background: TEAM_COLOR.blue }}>{TEAM_NAME.blue}</i>
-        </span>
-        {pens && (
-          <span className={styles.sumPens}>
-            🥅 בפנדלים{' '}
-            <b dir="ltr">
-              {pens.score.red} : {pens.score.blue}
-            </b>
-          </span>
-        )}
-      </div>
-      <div className={styles.sumCols}>
-        {(['red', 'blue'] as const).map((side) => {
-          const goals = log.filter((g) => g.team === side);
-          return (
-            <div
-              key={side}
-              className={styles.sumCol}
-              data-win={winner === side ? '' : undefined}
-              style={{ ['--team' as string]: TEAM_COLOR[side] }}
-            >
-              <h3>
-                {side === 'red' ? 'הקבוצה האדומה' : 'הקבוצה הכחולה'} · {goals.length} ⚽
-              </h3>
-              {goals.length === 0 && <small>בלי גולים הפעם</small>}
-              {goals.map((g, i) => (
-                <div key={`${g.t}-${i}`} className={styles.sumGoal}>
-                  <time dir="ltr">{fmt(g.t)}</time>
-                  {g.extra && <small>הארכה</small>}
-                  {g.own ? (
-                    <>
-                      <span>🙈 גול עצמי של</span>
-                      {tag(g.scorer)}
-                    </>
-                  ) : (
-                    <>
-                      <span>⚽</span>
-                      {tag(g.scorer)}
-                      {g.assist && (
-                        <>
-                          <span className={styles.sumAssist}>🅰️ בישול:</span>
-                          {tag(g.assist)}
-                        </>
-                      )}
-                    </>
-                  )}
+      <FitBox label="soccer-summary" minScale={0.4}>
+        <div className={styles.sumBody} data-many={many ? '' : undefined}>
+          <div className={styles.sumHead}>
+            <span className={styles.sumTitle}>
+              {winner ? `🏆 ${TEAM_NAME[winner]} ניצחו!` : '🤝 תיקו!'}
+            </span>
+            <span className={styles.scoreBox} dir="ltr">
+              <i style={{ background: TEAM_COLOR.red }}>{TEAM_NAME.red}</i>
+              <b>{score.red}</b>
+              <span>:</span>
+              <b>{score.blue}</b>
+              <i style={{ background: TEAM_COLOR.blue }}>{TEAM_NAME.blue}</i>
+            </span>
+            {pens && (
+              <span className={styles.sumPens}>
+                🥅 בפנדלים{' '}
+                <b dir="ltr">
+                  {pens.score.red} : {pens.score.blue}
+                </b>
+              </span>
+            )}
+          </div>
+          <div className={styles.sumCols}>
+            {(['red', 'blue'] as const).map((side) => {
+              const goals = teamGoals(side);
+              return (
+                <div
+                  key={side}
+                  className={styles.sumCol}
+                  data-win={winner === side ? '' : undefined}
+                  style={{ ['--team' as string]: TEAM_COLOR[side] }}
+                >
+                  <h3>
+                    {side === 'red' ? 'הקבוצה האדומה' : 'הקבוצה הכחולה'} · {goals.length} ⚽
+                  </h3>
+                  {goals.length === 0 && <small>בלי גולים הפעם</small>}
+                  <div className={styles.sumList}>
+                    {many
+                      ? scorersOf(goals).map((p) => (
+                          <div key={p.id ?? '?'} className={styles.sumGoal}>
+                            {tag(p.id)}
+                            {p.goals.length > 0 && <b>⚽ {p.goals.length}</b>}
+                            {p.assists > 0 && <b>🅰️ {p.assists}</b>}
+                            {p.own.length > 0 && <b>🙈 גול עצמי {p.own.length}</b>}
+                            <span className={styles.sumTimes} dir="ltr">
+                              {[...p.goals, ...p.own].map((t, i) => (
+                                <time key={i}>{fmt(t)}</time>
+                              ))}
+                            </span>
+                          </div>
+                        ))
+                      : goals.map((g, i) => (
+                          <div key={`${g.t}-${i}`} className={styles.sumGoal}>
+                            <time dir="ltr">{fmt(g.t)}</time>
+                            {g.extra && <small>הארכה</small>}
+                            {g.own ? (
+                              <>
+                                <span>🙈 גול עצמי של</span>
+                                {tag(g.scorer)}
+                              </>
+                            ) : (
+                              <>
+                                <span>⚽</span>
+                                {tag(g.scorer)}
+                                {g.assist && (
+                                  <>
+                                    <span className={styles.sumAssist}>🅰️ בישול:</span>
+                                    {tag(g.assist)}
+                                  </>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        ))}
+                  </div>
                 </div>
-              ))}
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>
+        </div>
+      </FitBox>
     </div>
   );
 }

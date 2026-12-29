@@ -132,6 +132,12 @@
   font-size: 0.72rem;
   color: var(--text-secondary);
 }
+/* A narrow phone, with the manager's button in the bar: the code alone is clear enough. */
+@media (max-width: 400px) {
+  .roomBadgeLabel {
+    display: none;
+  }
+}
 
 .stage {
   flex: 1 1 auto;

@@ -2,12 +2,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.25rem 0.6rem;
+  padding: 0.2rem 0.5rem;
   border-radius: 999px;
   color: #ffd23d;
   background: rgba(60, 34, 0, 0.88);
   border: 1.5px solid #ffb81f;
-  font-size: 0.82rem;
+  /* In the bar it takes the place of the two words of the name, and no more. */
+  font-size: 0.72rem;
+  line-height: 1;
   font-weight: 800;
   white-space: nowrap;
   direction: rtl;
@@ -19,6 +21,7 @@
 }
 /* Over a game: at the top left corner, clear of the thumbs. */
 .sign[data-floating] {
+  font-size: 0.82rem;
   position: fixed;
   z-index: 1100;
   top: calc(env(safe-area-inset-top) + 6px);

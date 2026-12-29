@@ -1,6 +1,7 @@
 'use client';
 
 import { readyRelay } from '@/lib/net/relay';
+import { StateIn, type Stamped } from '@/lib/net/delta';
 import { debugLog } from '@/lib/debug/log';
 import {
   LINE_GIVE_UP_SECONDS,
@@ -8,6 +9,8 @@ import {
   LINE_QUICK_RESTS,
   LINE_REST_SECONDS,
   PHONE_HEARTBEAT_SECONDS,
+  SERVER_BACK_MS,
+  SERVER_LEAVE_SECONDS,
 } from '@/lib/economy/config';
 import { DebugLog } from '@/components/ui/DebugLog';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -44,6 +47,7 @@ import {
   getRoomPublicChannel,
   isValidProtocolMessage,
   JoinRequestMessage,
+  LeaveRoomMessage,
   PrivateChannelMessage,
   PROTOCOL_VERSION,
   PingMessage,
@@ -213,7 +217,6 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   /** Stage 4.5: the host refused the color (someone else has it). */
   const [lookError, setLookError] = useState<string | null>(null);
   const [hostConnected, setHostConnected] = useState<boolean>(true);
-  const [socketConnected, setSocketConnected] = useState<boolean>(false);
   const [phase, setPhase] = useState<RoomPhase>('lobby');
   const [me, setMe] = useState<PublicPlayer | null>(null);
   const [rosterCount, setRosterCount] = useState<number>(0);
@@ -302,6 +305,10 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
   /** Whether the channels are open, and the TV is there. */
   const hostHereRef = useRef(false);
   const readyRef = useRef(false);
+  /** In the room, and off the server: only the direct line is left. */
+  const offRef = useRef(false);
+  const goodSinceRef = useRef(0);
+  const statesRef = useRef(new StateIn());
   const tryingSinceRef = useRef(0);
   const connectAtRef = useRef(0);
   /** Tries in a row whose channels did not open. */
@@ -359,7 +366,9 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     stepRef.current = step;
   }, [step]);
 
-  const cleanupChannels = useCallback(async () => {
+  /** `hangUp`: nothing is wanted from the server for now, so its socket is closed as well. */
+  const cleanupChannels = useCallback(async (hangUp = false) => {
+    const gen = connectGenRef.current;
     if (joinTimeoutRef.current) {
       clearTimeout(joinTimeoutRef.current);
       joinTimeoutRef.current = null;
@@ -378,20 +387,23 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     actionsChRef.current = null;
     privateChRef.current = null;
     handshakeChRef.current = null;
-    if (!handles.some(Boolean)) return;
+    if (!handles.some(Boolean)) {
+      if (hangUp) resetSocket();
+      return;
+    }
     const left = await Promise.race([
       Promise.all(handles.map((h) => h?.unsubscribe().catch(() => {}))).then(() => true),
       new Promise<boolean>((r) => setTimeout(() => r(false), LEAVE_WAIT_MS)),
     ]);
-    if (!left) {
-      debugLog('leave not answered: new socket');
-      resetSocket();
-    }
+    // (Unless a new try is already using it.)
+    const mine = gen === connectGenRef.current && !publicChRef.current;
+    if (!left) debugLog('leave not answered: new socket');
+    if (!left || (hangUp && mine)) resetSocket();
   }, []);
 
   useEffect(() => {
     return () => {
-      void cleanupChannels();
+      void cleanupChannels(true);
     };
   }, [cleanupChannels]);
 
@@ -415,11 +427,13 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       outboxRef.current?.ack(String(m[1]), { ok: m[2] === 1, code: m[3] as string | undefined });
       return;
     }
-    if (m[0] !== 's') {
+    if (m[0] !== 's' && m[0] !== 'S') {
       line.hint?.(m);
       return;
     }
-    if (isValidProtocolMessage(m[1])) hearTv(m[1] as PrivateChannelMessage);
+    if (m[0] === 's') statesRef.current.full(m[1] as Stamped);
+    const msg = m[0] === 'S' ? statesRef.current.change(m) : m[1];
+    if (isValidProtocolMessage(msg)) hearTv(msg as PrivateChannelMessage);
   };
 
   /** Whatever the TV says to this phone: on the direct line, or (`TV_EVENTS`) on its channel. */
@@ -477,7 +491,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         if (loadPlayerSession()?.sessionId === sessionIdRef.current) clearPlayerSession();
         setError('התחברת לחדר ממכשיר או לשונית אחרת');
         setStep('replaced');
-        void cleanupChannels();
+        void cleanupChannels(true);
         break;
       }
       case 'PLAYER_KICKED':
@@ -487,7 +501,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         setMe(null);
         setError(msg.reason ?? 'הוסרת מהחדר על ידי המארח');
         setStep('code');
-        void cleanupChannels();
+        void cleanupChannels(true);
         break;
       default:
         break;
@@ -546,7 +560,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     restAtRef.current = Date.now();
     dropLine();
     setStep('noline');
-    void cleanupChannels();
+    void cleanupChannels(true);
   };
   const comeBackRef = useRef<() => void>(() => undefined);
   const giveUpLineRef = useRef(giveUpLine);
@@ -578,6 +592,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
 
       const gen = ++connectGenRef.current;
       connectAtRef.current = Date.now();
+      offRef.current = false;
+      goodSinceRef.current = 0;
       hostClock.reset();
       await cleanupChannels();
       if (gen !== connectGenRef.current) return; // a newer connect started meanwhile
@@ -636,7 +652,6 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         presenceKey: params.playerId ? `player:${params.playerId}` : `guest:${sessionId}`,
         onStatus: (status) => {
           if (gen !== connectGenRef.current) return;
-          setSocketConnected(status === 'SUBSCRIBED');
           openedNow('room', status === 'SUBSCRIBED');
         },
         onPresenceSync: (state) => {
@@ -724,7 +739,6 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         setRosterCount(msg.state.players.length);
         setRoster(msg.state.players);
         setHostConnected(true);
-        setSocketConnected(true);
         setError(null);
         if (!again) subscribePrivateChannel(msg.secret);
 
@@ -772,7 +786,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
         }
         setError(msg.message);
         setStep(msg.reason === 'ROOM_FULL' || msg.reason === 'GAME_STARTED' ? 'code' : 'name');
-        void cleanupChannels();
+        void cleanupChannels(true);
       });
 
       // Asked the moment the channels are open, and again until the TV answers (the host
@@ -829,7 +843,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           );
           setStep(normalizedInitial ? 'name' : 'code');
           connectGenRef.current += 1;
-          void cleanupChannels();
+          void cleanupChannels(true);
         }
       }, 13500);
     },
@@ -936,7 +950,6 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
           if (lineAlive() || (s !== 'joined' && s !== 'returning' && s !== 'noline')) return;
           if (s === 'noline' && freshRef.current) return;
           debugLog('page visible → reconnect');
-          setSocketConnected(false);
           comeBack();
         }, LINE_CHECK_MS);
       }
@@ -967,13 +980,33 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       if (lineAlive()) {
         tryingSinceRef.current = now;
         setNet('ok');
+        goodSinceRef.current ||= now;
+        if (
+          step === 'joined' &&
+          !offRef.current &&
+          now - goodSinceRef.current > SERVER_LEAVE_SECONDS * 1000
+        ) {
+          // (A newer number ends whatever this try was still asking.)
+          connectGenRef.current += 1;
+          offRef.current = true;
+          debugLog('the line is good: off the server');
+          void cleanupChannels(true);
+        }
         return;
       }
+      goodSinceRef.current = 0;
       const waited = now - tryingSinceRef.current;
       const noTv = readyRef.current && !hostHereRef.current;
       if (!navigator.onLine) setNet('offline');
       else if (waited > (noTv ? TV_QUIET_MS : 3000)) setNet(noTv ? 'no-tv' : 'slow');
       else setNet('ok');
+      // Off the server: back there for a new line, unless it was only a hiccup.
+      const dead = lineRef.current?.current?.dead() ?? true;
+      if (offRef.current && navigator.onLine && (dead || waited > SERVER_BACK_MS)) {
+        debugLog('the line fell: back to the server');
+        comeBack();
+        return;
+      }
       // The line does not come back though the channels look fine: ask to come in again.
       if (
         step === 'joined' &&
@@ -1017,7 +1050,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       clearInterval(heartbeat);
       clearInterval(watch);
     };
-  }, [comeBack]);
+  }, [comeBack, cleanupChannels]);
 
   // Keep the saved session and "last look" in step with what the TV assigned me.
   useEffect(() => {
@@ -1213,15 +1246,33 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     });
   };
 
-  const handleLeaveRoom = async () => {
+  const handleLeaveRoom = () => {
     soundManager.play('click');
+    const creds = activeCredsRef.current;
+    if (creds) {
+      const bye: LeaveRoomMessage = {
+        v: PROTOCOL_VERSION,
+        type: 'LEAVE_ROOM',
+        playerId: creds.playerId,
+        token: creds.secret,
+      };
+      const l = lineRef.current?.current;
+      const text = JSON.stringify(['a', bye]);
+      l?.sendQuick(text);
+      if (!l?.send(text) && actionsChRef.current) void send(actionsChRef.current, bye.type, bye);
+    }
     activeCredsRef.current = null;
-    dropLine();
+    const gen = ++connectGenRef.current;
+    // The word is still on its way: the line closes a moment later.
+    setTimeout(() => {
+      if (gen !== connectGenRef.current) return;
+      dropLine();
+      void cleanupChannels(true);
+    }, LEAVE_WAIT_MS);
     clearPlayerSession();
     setMe(null);
     setEvening(null);
     setWallet(null);
-    await cleanupChannels();
     setStep(normalizedInitial ? 'name' : 'code');
   };
 
@@ -1231,7 +1282,7 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     connectGenRef.current += 1;
     activeCredsRef.current = null;
     dropLine();
-    void cleanupChannels();
+    void cleanupChannels(true);
     setError(null);
     setStep(normalizedInitial ? 'name' : 'code');
   };
@@ -1258,6 +1309,12 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
     });
   };
 
+  const brandWords = (
+    <>
+      <span className={styles.brandMega}>מגה</span>
+      <span className={styles.brandGame}>גיים</span>
+    </>
+  );
   const nameCharsCount = Array.from(name.trim()).length;
   // The evening itself decides, not `phase`: that one comes in another message, which can be lost.
   const inEvening = Boolean(step === 'joined' && me && evening && evening.state.phase !== 'lobby');
@@ -1323,8 +1380,11 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>
           <LogoMark />
-          <span className={styles.brandMega}>מגה</span>
-          <span className={styles.brandGame}>גיים</span>
+          {step === 'joined' && inEvening ? (
+            <WeakNet lineRef={lineRef} floating={!!miniView || drawing} instead={brandWords} />
+          ) : (
+            brandWords
+          )}
         </Link>
         {step === 'joined' && me?.isManager && (
           <RemoteControl
@@ -1336,9 +1396,6 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
                 : sendSure((c) => ({ v: PROTOCOL_VERSION, type: 'REMOTE_CONTROL', ...c, ops }))
             }
           />
-        )}
-        {step === 'joined' && inEvening && (
-          <WeakNet lineRef={lineRef} floating={!!miniView || drawing} />
         )}
         {inEvening && (
           <ReactionButton
@@ -1609,8 +1666,8 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
                 <div className={styles.warningBox}>הטלוויזיה מנותקת, ממתינים לחזרת המארח...</div>
               ) : (
                 <div className={styles.statusPill}>
-                  <span className={styles.statusDot} data-on={socketConnected ? '' : undefined} />
-                  {socketConnected ? 'מחובר ללובי' : 'מתחבר מחדש...'}
+                  <span className={styles.statusDot} data-on={net === 'ok' ? '' : undefined} />
+                  {net === 'ok' ? 'מחובר ללובי' : 'מתחבר מחדש...'}
                 </div>
               )}
 
