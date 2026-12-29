@@ -1,10 +1,13 @@
 import {
   HEX_ACCEL_S,
+  HEX_AIR_S,
+  HEX_BRINK,
   HEX_COUNTDOWN_SECONDS,
   HEX_CRACK_TICKS,
   HEX_CREDIT_SECONDS,
   HEX_EDGE,
   HEX_JUMP,
+  HEX_LAND,
   HEX_LATE_TICKS,
   HEX_LAYERS,
   HEX_PUSH,
@@ -237,15 +240,45 @@ export function footing(
   layers: ReadonlyArray<number>,
   x: number,
   y: number,
+  edge = HEX_EDGE,
 ): number {
   const under = tileAt(floor, x, y);
   if (under >= 0 && layers[under] > 0) return under;
   for (let k = 0; k < 12; k++) {
     const a = (k * Math.PI) / 6;
-    const t = tileAt(floor, x + Math.cos(a) * HEX_EDGE, y + Math.sin(a) * HEX_EDGE);
+    const t = tileAt(floor, x + Math.cos(a) * edge, y + Math.sin(a) * edge);
     if (t >= 0 && layers[t] > 0) return t;
   }
   return -1;
+}
+
+/**
+ * The next step of somebody walking at (vx, vy): on a floor that goes on it is just that;
+ * beside a hole it bends along the edge; straight into one it slows, a moment to turn back.
+ */
+export function carefully(
+  floor: HexFloor,
+  layers: ReadonlyArray<number>,
+  p: { x: number; y: number; vx: number; vy: number },
+): { vx: number; vy: number } {
+  const v = Math.hypot(p.vx, p.vy);
+  if (v < 0.5) return p;
+  const a = Math.atan2(p.vy, p.vx);
+  const holds = (b: number) =>
+    footing(
+      floor,
+      layers,
+      p.x + Math.cos(b) * HEX_BRINK.look,
+      p.y + Math.sin(b) * HEX_BRINK.look,
+      0.3,
+    ) >= 0;
+  if (holds(a)) return p;
+  for (let deg = 10; deg <= HEX_BRINK.turn; deg += 10)
+    for (const side of [1, -1]) {
+      const b = a + (side * deg * Math.PI) / 180;
+      if (holds(b)) return { vx: Math.cos(b) * v, vy: Math.sin(b) * v };
+    }
+  return { vx: p.vx * HEX_BRINK.slow, vy: p.vy * HEX_BRINK.slow };
 }
 
 /** Whom a push would reach: the nearest in front, feet on the floor. */
@@ -268,6 +301,12 @@ export function pushTarget(
   }
   return best;
 }
+
+const toward = (p: { x: number; y: number }, to: { x: number; y: number }, by: number) => {
+  const d = Math.hypot(to.x - p.x, to.y - p.y) || 1;
+  p.x += ((to.x - p.x) / d) * by;
+  p.y += ((to.y - p.y) / d) * by;
+};
 
 export function stepHex(
   world: HexWorld,
@@ -381,7 +420,7 @@ export function stepHex(
     const dy = ty - p.vy;
     const d = Math.hypot(dx, dy);
     // In the air a jump can be bent a little, not turned round.
-    const max = (HEX_SPEED / (p.air > 0 ? 0.55 : HEX_ACCEL_S)) * DT;
+    const max = (HEX_SPEED / (p.air > 0 ? HEX_AIR_S : HEX_ACCEL_S)) * DT;
     const k = d <= max ? 1 : max / d;
     p.vx += dx * k;
     p.vy += dy * k;
@@ -403,11 +442,13 @@ export function stepHex(
     });
   }
 
+  const whole = floor.tiles.map(() => 1);
   for (const p of up) {
     const slid = Math.hypot(p.kx, p.ky) > 1.5;
     const from = { x: p.x, y: p.y };
-    p.x += (p.vx + p.kx) * DT;
-    p.y += (p.vy + p.ky) * DT;
+    const go = p.air === 0 && !slid ? carefully(floor, layers, p) : p;
+    p.x += (go.vx + p.kx) * DT;
+    p.y += (go.vy + p.ky) * DT;
     p.kx *= SLIDE_KEEP;
     p.ky *= SLIDE_KEEP;
     if (Math.hypot(p.kx, p.ky) < 0.3) {
@@ -415,7 +456,7 @@ export function stepHex(
       p.ky = 0;
     }
     // Walking stops at the rim of the floor (and slides along it).
-    if (p.air === 0 && !slid && tileAt(floor, from.x, from.y) >= 0) {
+    if (p.air === 0 && !slid && footing(floor, whole, from.x, from.y, 0.05) >= 0) {
       let guard = 0;
       while (tileAt(floor, p.x, p.y) < 0 && guard++ < 12) {
         let c = floor.tiles[0];
@@ -461,8 +502,16 @@ export function stepHex(
       p.wobble = false;
       if (p.air > 0) continue;
       p.jumpCool = HEX_JUMP.cooldown;
+      // Landed just short: onto the tile.
+      if (footing(floor, layers, p.x, p.y) < 0) {
+        const near = footing(floor, layers, p.x, p.y, HEX_LAND);
+        if (near >= 0) toward(p, floor.tiles[near], HEX_LAND - HEX_EDGE + 0.1);
+      }
     }
     const t = footing(floor, layers, p.x, p.y);
+    // Standing half over a hole: the feet find the tile by themselves.
+    if (t >= 0 && tileAt(floor, p.x, p.y) !== t && Math.hypot(p.vx, p.vy, p.kx, p.ky) < 1)
+      toward(p, floor.tiles[t], 0.08);
     if (t >= 0) {
       p.late = 0;
       p.wobble = layers[t] === 1 || tileAt(floor, p.x, p.y) !== t;

@@ -4,6 +4,7 @@ import {
   VOLLEY_NET,
   VOLLEY_SCORE,
   VOLLEY_SERVE_SECONDS,
+  VOLLEY_SLOW,
   VOLLEY_SPIKE,
 } from '@/lib/economy/config';
 import { driveBotsOnly } from '@/lib/bots/drive';
@@ -14,6 +15,7 @@ import {
   attackFor,
   matchPoint,
   newVolleyWorld,
+  slowness,
   startVolleyWorld,
   stepVolley,
   volleyCourt,
@@ -126,6 +128,29 @@ describe('the ball', () => {
       expect(w.lastPoint).toMatchObject({ team: from, kind: 'ace' });
       expect(Math.abs(w.ball.x)).toBeLessThan(w.court.half);
     }
+  });
+  it('starts slower on the same arc, and is at full speed later in the match', () => {
+    const w = open();
+    expect(slowness(w, T0)).toBeCloseTo(1 + VOLLEY_SLOW.extra);
+    expect(slowness(w, T0 + VOLLEY_SLOW.seconds * 1000)).toBe(1);
+    const flight = (from: number) => {
+      const o = { ...w, until: w.until - from };
+      const say = { [w.server!]: { f: 1, x: 0.5, y: 0.5 } };
+      const [s, at] = run(o, T0, 60, say, (x) => x.moment === 'rally');
+      let top = 0;
+      run(
+        s,
+        at,
+        90,
+        (x) => ((top = Math.max(top, x.ball.z)), {}),
+        (x) => x.moment !== 'rally',
+      );
+      return { ms: s.land!.at - s.launchedAt, top };
+    };
+    const slow = flight(0);
+    const fast = flight(VOLLEY_SLOW.seconds * 1000);
+    expect(slow.ms / fast.ms).toBeGreaterThan(1.2);
+    expect(slow.top).toBeCloseTo(fast.top, 0);
   });
   it('lands where and when the ring says', () => {
     let w = lob(open(), -3, 2, 1.3);

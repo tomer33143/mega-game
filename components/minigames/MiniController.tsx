@@ -721,7 +721,7 @@ function Controller({
             </b>
             <span>🚩 {flagMe.flags}</span>
             <span>✋ {flagMe.catches}</span>
-            {flagMe.golden && <b>⚡ הבא מנצח</b>}
+            {flagMe.golden ? <b>⚡ הבא מנצח</b> : flagMe.helped && <b>⚡ מהירים יותר</b>}
           </span>
         )}
         {pongMe && (

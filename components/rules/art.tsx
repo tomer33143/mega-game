@@ -25,7 +25,7 @@ const Chip = ({ color = '#1f6fe0', delay = 0 }: { color?: string; delay?: number
 );
 
 /** The breaking floor: one stack of up to three slabs, `y` is its foot. */
-const HEX_TINT = ['#e5476b', '#f4ad35', '#2fbfb4'];
+const HEX_TINT = ['#ff4a30', '#ffc933', '#2fbfb4'];
 const hexTop = (x: number, y: number) =>
   `M${x - 12} ${y - 4} L${x} ${y - 9} L${x + 12} ${y - 4} L${x + 12} ${y + 4} L${x} ${y + 9} L${x - 12} ${y + 4} Z`;
 const HexStack = ({ x, y, n, crack }: { x: number; y: number; n: number; crack?: boolean }) => (
@@ -1056,7 +1056,7 @@ export const Art = {
           <HexStack x={20} y={40} n={3} />
           <HexStack x={47} y={40} n={2} />
           <HexStack x={74} y={40} n={1} />
-          <path d={hexTop(101, 56)} fill="#12062e" stroke="#e5476b" strokeDasharray="3 3" />
+          <path d={hexTop(101, 56)} fill="#12062e" stroke="#ff4a30" strokeDasharray="3 3" />
         </svg>
         <span className={styles.caption}>3 ← 2 ← 1 ← חור</span>
       </div>
@@ -1067,7 +1067,7 @@ export const Art = {
       <div className={styles.artCenter}>
         <svg viewBox="0 0 120 80" className={styles.miniSvg}>
           <HexStack x={22} y={46} n={2} />
-          <path d={hexTop(60, 58)} fill="#12062e" stroke="#e5476b" strokeDasharray="3 3" />
+          <path d={hexTop(60, 58)} fill="#12062e" stroke="#ff4a30" strokeDasharray="3 3" />
           <HexStack x={98} y={46} n={2} />
           <g className={styles.hexLeap}>
             <MiniMan x={0} y={42} color="#5ad1ff" />

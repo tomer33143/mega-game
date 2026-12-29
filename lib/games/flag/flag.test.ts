@@ -16,6 +16,8 @@ import {
   flagPoints,
   FlagPlayer,
   flagSpeed,
+  helpedSide,
+  shortBy,
   FlagWorld,
   newFlagWorld,
   startFlagWorld,
@@ -133,6 +135,29 @@ describe('catching', () => {
     w = put(w, 'p1', { x: 15, y: 3, dir: Math.PI / 2 });
     [w] = run(w, T0, 60, { p0: { f: 1 }, p1: { u: 1, y: 1 } });
     expect(w.players.p1.outUntil).not.toBeNull();
+  });
+});
+
+describe('a team that is short of a player', () => {
+  it('runs faster and comes back sooner, and equal teams get nothing', () => {
+    expect(helpedSide(open(4))).toBeNull();
+    const w = open(5);
+    expect(helpedSide(w)).toBe('blue');
+    const far = (o: FlagWorld, id: string, x: number) =>
+      Math.abs(run(put(o, id, { y: 3 }), T0, 600, { [id]: { x } })[0].players[id].vx);
+    const red = far(w, 'p0', -1);
+    expect(far(w, 'p1', 1) / red).toBeGreaterThan(1.08);
+    expect(far(w, 'p1', 1) / red).toBeLessThan(1.2);
+    // Caught, each side by the other.
+    const out = (hunter: string, prey: string, x: number) => {
+      const o = put(put(w, hunter, { x, y: 3 }), prey, { x: x + 1, y: 3 });
+      return run(o, T0, 100, { [hunter]: { f: 1 } })[0].players[prey].outUntil! - T0;
+    };
+    expect(out('p0', 'p1', 14)).toBeLessThan(out('p1', 'p0', w.pitch.w - 14) * 0.7);
+  });
+  it('somebody asleep does not count, and the smaller the gap the smaller the help', () => {
+    expect(helpedSide(put(open(4), 'p0', { asleep: true }))).toBe('red');
+    expect(shortBy(open(11), 'blue')).toBeLessThan(shortBy(open(7), 'blue'));
   });
 });
 

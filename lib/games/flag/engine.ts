@@ -13,6 +13,7 @@ import {
   FLAG_REACH,
   FLAG_SECONDS,
   FLAG_SHELTER_MS,
+  FLAG_SHORT,
   FLAG_TOUCH,
   FLAG_WIN_SCORE,
 } from '@/lib/economy/config';
@@ -110,6 +111,22 @@ export function flagBushes(n: number) {
 
 export const flagSpeed = (w: number) => w / FLAG_CROSS_SECONDS;
 export const outSeconds = (n: number) => FLAG_OUT_SECONDS.base + n * FLAG_OUT_SECONDS.per;
+/**
+ * How short of players a team is: 0 when it is not, 0.5 for two against three. Whoever
+ * fell asleep does not count, so a phone that died is made up for too.
+ */
+export function shortBy(w: Pick<FlagWorld, 'players'>, side: SoccerSide): number {
+  let mine = 0;
+  let theirs = 0;
+  for (const p of Object.values(w.players))
+    if (!p.asleep) p.team === side ? (mine += 1) : (theirs += 1);
+  if (!mine || theirs <= mine) return 0;
+  return Math.min(FLAG_SHORT.most, theirs / mine - 1);
+}
+/** The team that gets help now, if any. */
+export const helpedSide = (w: Pick<FlagWorld, 'players'>): SoccerSide | null =>
+  shortBy(w, 'red') > 0 ? 'red' : shortBy(w, 'blue') > 0 ? 'blue' : null;
+
 /** On its own team's half. */
 export const isHome = (p: { x: number; team: SoccerSide }, pitchW: number) =>
   p.team === 'red' ? p.x < pitchW / 2 : p.x > pitchW / 2;
@@ -243,6 +260,7 @@ export function stepFlag(
   };
   const all = Object.values(w.players);
   const top = flagSpeed(w.pitch.w);
+  const help = { red: shortBy(world, 'red'), blue: shortBy(world, 'blue') };
 
   for (const p of all) {
     const bot = isBotId(p.id);
@@ -259,7 +277,7 @@ export function stepFlag(
       p.pressUntil = 0;
       p.lockUntil = 0;
     }
-    move(w, p, inp, top, dashed, at);
+    move(w, p, inp, top * (1 + FLAG_SHORT.speed * help[p.team] ** 2), dashed, at);
     // Pressed while the hand still rests: it tries again right after, nothing is swallowed.
     if (pressed) p.pressUntil = Math.max(at, p.lockUntil) + FLAG_PRESS_MS;
   }
@@ -410,7 +428,9 @@ function act(w: FlagWorld, p: FlagPlayer, at: number) {
     y: e.y,
   });
   // Back from the far edge of their own half, on their own lane.
-  e.outUntil = at + outSeconds(Object.keys(w.players).length) * 1000;
+  e.outUntil =
+    at +
+    outSeconds(Object.keys(w.players).length) * 1000 * (1 - FLAG_SHORT.out * shortBy(w, e.team));
   e.x = e.team === 'red' ? EDGE + 0.6 : w.pitch.w - EDGE - 0.6;
   e.y = w.pitch.h * (0.12 + 0.76 * (((e.seat * 5) % 9) / 8));
   e.vx = 0;

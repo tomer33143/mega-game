@@ -584,6 +584,8 @@ export interface PublicFlagWorld {
   flags: Record<SoccerSide, { x: number; y: number; holder: string | null }>;
   players: PublicFlagPlayer[];
   score: Record<SoccerSide, number>;
+  /** The team that is short of players, and is faster for it. */
+  helped?: SoccerSide | null;
   /** The clock: when the match (or the extra time) ends. */
   until: number;
   golden: boolean;
@@ -610,6 +612,8 @@ export interface PrivateFlagState {
   inReach: boolean;
   /** Our flag is on the run. */
   robbed: boolean;
+  /** We are short of players, and faster for it. */
+  helped?: boolean;
   lockUntil: number;
   dashReadyAt: number;
   flags: number;

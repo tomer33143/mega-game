@@ -8,8 +8,9 @@ import { Bits, Seen, Shake, canvasOf, disc, shade, stampGlow, uiFont } from './f
 
 /**
  * Stage 22, "הרצפה בורחת": a floor of six-sided stone tiles high over the clouds at sunset.
- * Every tile is a stack of up to three slabs, a colour for each (blue-green on top, amber,
- * and red for the last one), so how much is left is seen by colour and by height. The
+ * Every tile is a stack of up to three slabs, a colour for each (blue-green on top, yellow,
+ * and a bright red with a white rim for the last one), so how much is left is seen by colour
+ * and by height. A tile that is gone leaves a black pit, never the colours of the sky. The
  * tiles are drawn once per size as sprites; rows go from the back to the front, with the
  * players standing between them.
  */
@@ -20,7 +21,7 @@ const SLAB = 0.52;
 /** Drawing units of the figure in one engine unit. */
 const FIG = 1 / 21.5;
 /** From the lowest slab up. */
-export const LAYER_COLOR = ['#e5476b', '#f4ad35', '#2fbfb4'] as const;
+export const LAYER_COLOR = ['#ff4a30', '#ffc933', '#2fbfb4'] as const;
 const STAGES = 4;
 
 const bits = new Bits();
@@ -142,6 +143,13 @@ function tilePicture(px: number, layers: number, stage: number): HTMLCanvasEleme
   g.fillStyle = plate;
   hexPath(g, R * 0.75, top);
   g.fill();
+  if (layers === 1) {
+    // The last one: a white rim all round, nothing else on the floor has it.
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 0.17;
+    hexPath(g, R * 0.9, top);
+    g.stroke();
+  }
   // One dot for every layer left.
   g.fillStyle = 'rgba(255,255,255,0.5)';
   for (let i = 0; i < layers; i++) disc(g, (i - (layers - 1) / 2) * 0.42, top, 0.12, 0.12 * TILT);
@@ -192,6 +200,26 @@ function spritesOf(px: number): Sprites {
   return sprites;
 }
 
+/** The pit a broken tile leaves: black, deep, with a thin cold edge at the back. */
+function pitPicture(px: number): HTMLCanvasElement {
+  const [c, g] = canvasOf((HEX_WIDTH + 0.4) * px, (HEX_SIZE * 2 * TILT + 0.4) * px);
+  g.scale(px, px);
+  g.translate((HEX_WIDTH + 0.4) / 2, HEX_SIZE * TILT + 0.2);
+  const deep = g.createLinearGradient(0, -HEX_SIZE * TILT, 0, HEX_SIZE * TILT);
+  deep.addColorStop(0, '#1d1a52');
+  deep.addColorStop(0.35, '#0a0826');
+  deep.addColorStop(1, '#04030f');
+  g.fillStyle = deep;
+  hexPath(g, HEX_SIZE * 1.01);
+  g.fill();
+  g.strokeStyle = 'rgba(120,140,255,0.35)';
+  g.lineWidth = 0.06;
+  hexPath(g, HEX_SIZE * 0.95);
+  g.stroke();
+  return c;
+}
+let pit: { key: string; canvas: HTMLCanvasElement } | null = null;
+
 let back: { key: string; canvas: HTMLCanvasElement } | null = null;
 let cloud: HTMLCanvasElement | null = null;
 
@@ -224,10 +252,10 @@ function backOf(w: number, h: number): HTMLCanvasElement {
   const [c, g] = canvasOf(w, h);
   const sky = g.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, '#2b1a6b');
-  sky.addColorStop(0.28, '#7a3a9c');
-  sky.addColorStop(0.5, '#e06a8c');
-  sky.addColorStop(0.68, '#8c3f94');
-  sky.addColorStop(1, '#2a1257');
+  sky.addColorStop(0.24, '#6a3fa8');
+  sky.addColorStop(0.42, '#a877c8');
+  sky.addColorStop(0.62, '#5a55b8');
+  sky.addColorStop(1, '#1d1a5c');
   g.fillStyle = sky;
   g.fillRect(0, 0, w, h);
   let seed = 9;
@@ -516,6 +544,20 @@ export function drawHex(c: DrawCtx<PublicHexWorld>) {
       }
     }
   }
+
+  const pitKey = pics.key;
+  if (pit?.key !== pitKey) pit = { key: pitKey, canvas: pitPicture(Number(pitKey)) };
+  floor.tiles.forEach((tile, i) => {
+    if (cur.layers[i] > 0) return;
+    const [px, py] = at(tile.x, tile.y, 0);
+    g.drawImage(
+      pit!.canvas,
+      px - ((HEX_WIDTH + 0.4) / 2) * s,
+      py - (HEX_SIZE * TILT + 0.2) * s,
+      (HEX_WIDTH + 0.4) * s,
+      (HEX_SIZE * 2 * TILT + 0.4) * s,
+    );
+  });
 
   floor.tiles.forEach((tile, i) => {
     const l = cur.layers[i];

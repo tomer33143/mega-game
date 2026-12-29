@@ -55,8 +55,13 @@ export function FlagOverlay({
         >
           <b>🚩 נקודה!</b>
           <span>
-            {name(point.by)} הביא/ה דגל ל{TEAM[point.team]}
+            {name(point.by)} הביא/ה דגל ל{TEAM[point.team].slice(1)}
           </span>
+        </div>
+      )}
+      {world.helped && !world.golden && !world.done && (
+        <div className={styles.helped} style={{ ['--team' as string]: TEAM_COLOR[world.helped] }}>
+          ⚡ {TEAM[world.helped]} בחיסרון, אז הם מהירים יותר וחוזרים מהר
         </div>
       )}
       {world.golden && !world.done && <div className={styles.golden}>⚡ הדגל הבא מנצח!</div>}

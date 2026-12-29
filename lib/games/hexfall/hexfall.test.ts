@@ -116,6 +116,28 @@ describe('moving', () => {
     const [b] = run(put(w, 'p0', { x: 0, y: 0 }), T0, 30, { p0: { x: 1 } });
     expect(b.players.p0.alive).toBe(false);
   });
+  it('a stick that is a little off bends round a hole instead of into it', () => {
+    let w = open();
+    const f = floorOf(w);
+    const hole = tileAt(f, HEX_WIDTH, 0);
+    w = { ...w, layers: w.layers.map((_, i) => (i === hole ? 0 : 99)) };
+    for (const a of [-0.55, 0.55]) {
+      const say = { p0: { x: Math.cos(a), y: Math.sin(a) } };
+      const [b] = run(put(w, 'p0', { x: 0, y: 0 }), T0, 26, say);
+      expect(b.players.p0.alive).toBe(true);
+      expect(Math.hypot(b.players.p0.x, b.players.p0.y)).toBeGreaterThan(HEX_WIDTH);
+    }
+  });
+  it('a jump that lands a little short is pulled onto the tile', () => {
+    let w = open();
+    const f = floorOf(w);
+    const keep = tileAt(f, 0, 0);
+    w = { ...w, layers: w.layers.map((_, i) => (i === keep ? 99 : 0)) };
+    const [a] = run(put(w, 'p0', { x: HEX_WIDTH / 2 + 0.95, y: 0, air: 1 }), T0, 30);
+    expect(a.players.p0.alive).toBe(true);
+    const [b] = run(put(w, 'p0', { x: HEX_WIDTH / 2 + 1.5, y: 0, air: 1 }), T0, 30);
+    expect(b.players.p0.alive).toBe(false);
+  });
   it('nobody walks off the rim', () => {
     for (const a of [0, 0.7, 2, 3.3, 5]) {
       let w = put(open(), 'p0', { x: 0, y: 0 });

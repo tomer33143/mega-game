@@ -1126,7 +1126,7 @@ export const FLAG_PITCH_RATIO = 0.4;
 export const FLAG_CROSS_SECONDS = 5;
 export const FLAG_CARRY_SPEED = 0.9;
 /** `bufferMs`: a tap this long before the dash is ready again still counts. */
-export const FLAG_DASH = { speed: 3, ms: 180, cooldownMs: 3000, bufferMs: 350 } as const;
+export const FLAG_DASH = { speed: 3, ms: 180, cooldownMs: 1700, bufferMs: 350 } as const;
 /** How far a hand reaches (centre to centre), and how long a press keeps trying. */
 export const FLAG_REACH = 3.2;
 export const FLAG_PRESS_MS = 320;
@@ -1138,6 +1138,12 @@ export const FLAG_HOME_R = 4;
 export const FLAG_SHELTER_MS = 3000;
 /** Caught: back after `base` seconds and `per` more for every player (4: 5 s, 12: 9 s). */
 export const FLAG_OUT_SECONDS = { base: 3, per: 0.5 } as const;
+/**
+ * A team that is short of players runs faster and comes back sooner. Both grow with how
+ * short it is (2 against 3: a half, 5 against 6: a fifth; `speed` with its square), up to
+ * `most`. Two against three: 14% faster and back in 40% less time.
+ */
+export const FLAG_SHORT = { speed: 0.55, out: 0.8, most: 0.5 } as const;
 export const FLAG_POINTS = { flag: 5, catch: 1, win: 3 } as const;
 export const BOT_FLAG_DECIDE_MS = 160;
 /** How long the bot looks before it catches, ms: [least, most]. */
@@ -1245,20 +1251,29 @@ export const HEX_RINGS: ReadonlyArray<{ players: number; rings: number }> = [
 ];
 export const HEX_LAYERS = 3;
 /** A layer that was stepped on breaks after this long. */
-export const HEX_CRACK_TICKS = 39;
+export const HEX_CRACK_TICKS = 45;
 export const HEX_SPEED = 6.6;
-export const HEX_ACCEL_S = 0.1;
+export const HEX_ACCEL_S = 0.07;
+/** In the air the stick still turns the jump, in about this long. */
+export const HEX_AIR_S = 0.3;
+/**
+ * Walking close to a hole: `look` ahead for the floor's end, glide along it when the stick
+ * is within `turn` degrees of a way that holds, and slow down to `slow` when it is not.
+ */
+export const HEX_BRINK = { look: 1.15, turn: 40, slow: 0.5 } as const;
 /** A jump: how long, how high, and how much faster than running (it clears one tile). */
 export const HEX_JUMP = {
   ticks: 16,
   height: 1.9,
   speed: 1.28,
-  cooldown: 14,
+  cooldown: 7,
   bufferTicks: 9,
 } as const;
 /** Over a hole a foot this close to a tile still stands, and a late jump still counts. */
-export const HEX_EDGE = 0.5;
-export const HEX_LATE_TICKS = 5;
+export const HEX_EDGE = 0.65;
+/** A jump that lands this close to a tile is pulled onto it. */
+export const HEX_LAND = 1.1;
+export const HEX_LATE_TICKS = 7;
 /** A light push: how far the hand reaches, how fast they slide, how long until the next. */
 export const HEX_PUSH = {
   reach: 2.7,
@@ -1311,6 +1326,8 @@ export const VOLLEY_FLIGHT = {
 /** A spike: metres a second, and the shortest flight. */
 export const VOLLEY_SPIKE = { speed: 14, min: 0.42, height: 3.1 } as const;
 /** Every time the ball crosses the net it is this much quicker, down to `least`. */
+/** The match opens with a ball this much slower (`extra`), and is at full speed after `seconds`. */
+export const VOLLEY_SLOW = { extra: 0.25, seconds: 120 } as const;
 export const VOLLEY_PACE = { step: 0.02, least: 0.8 } as const;
 /** A block: how close to the net, how far to the side, how high the hands are over the feet. */
 export const VOLLEY_BLOCK = { net: 1.7, side: 1.25, over: 2.1, flight: 0.75 } as const;

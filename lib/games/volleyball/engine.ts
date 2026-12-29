@@ -17,6 +17,7 @@ import {
   VOLLEY_SECONDS,
   VOLLEY_SERVE_SECONDS,
   VOLLEY_SPEED,
+  VOLLEY_SLOW,
   VOLLEY_SPIKE,
   VOLLEY_SPIKE_REACH,
 } from '@/lib/economy/config';
@@ -95,6 +96,8 @@ export interface VolleyBall {
   vx: number;
   vy: number;
   vz: number;
+  /** Its own gravity: a slow ball flies the same arc in more time. */
+  g?: number;
   spike: boolean;
 }
 
@@ -141,10 +144,11 @@ export const jumpZ = (left: number) => {
 };
 
 /** Seconds until the ball comes down through this height; null when it never does. */
-export function fallsTo(b: Pick<VolleyBall, 'z' | 'vz'>, h: number): number | null {
-  const d = b.vz * b.vz - 2 * G * (h - b.z);
+export function fallsTo(b: Pick<VolleyBall, 'z' | 'vz' | 'g'>, h: number): number | null {
+  const g = b.g ?? G;
+  const d = b.vz * b.vz - 2 * g * (h - b.z);
   if (d < 0) return null;
-  const t = (b.vz + Math.sqrt(d)) / G;
+  const t = (b.vz + Math.sqrt(d)) / g;
   return t >= 0 ? t : null;
 }
 const along = (b: VolleyBall, t: number) => ({ x: b.x + b.vx * t, y: b.y + b.vy * t });
@@ -299,6 +303,12 @@ export function matchPoint(w: Pick<VolleyWorld, 'score' | 'done'>): SoccerSide |
   return wins(blue + 1, red) ? 'blue' : null;
 }
 
+/** How much slower than full speed the ball flies: 1.25 at the first serve, down to 1. */
+export function slowness(w: Pick<VolleyWorld, 'until'>, at: number): number {
+  const played = at - (w.until - VOLLEY_SECONDS * 1000);
+  return 1 + VOLLEY_SLOW.extra * (1 - clamp(played / (VOLLEY_SLOW.seconds * 1000), 0, 1));
+}
+
 /** Sends the ball from where it is to (x, y) on the sand in `t` seconds, over the net. */
 function launch(
   w: VolleyWorld,
@@ -311,6 +321,7 @@ function launch(
   const { half, depth } = w.court;
   const x = clamp(to.x, -half + 0.35, half - 0.35);
   const y = clamp(to.y, 0.35, depth - 0.35);
+  const slow = slowness(w, at);
   let vz = 0;
   for (let k = 0; k < 40; k++, t += 0.04) {
     vz = (G * t * t) / 2 / t - b.z / t;
@@ -318,7 +329,16 @@ function launch(
     const s = (t * -b.x) / (x - b.x);
     if (b.z + vz * s - (G * s * s) / 2 >= VOLLEY_NET + 0.22) break;
   }
-  w.ball = { ...b, vx: (x - b.x) / t, vy: (y - b.y) / t, vz, spike: !!how.spike };
+  // The same arc, only slower.
+  t *= slow;
+  w.ball = {
+    ...b,
+    vx: (x - b.x) / t,
+    vy: (y - b.y) / t,
+    vz: vz / slow,
+    g: G / (slow * slow),
+    spike: !!how.spike,
+  };
   w.land = { x: r3(x), y: r3(y), at: Math.round(at + t * 1000) };
   w.launchedAt = at;
   w.flown = 0;
@@ -632,8 +652,9 @@ export function stepVolley(
     const from = b.x;
     b.x += b.vx * DT;
     b.y += b.vy * DT;
-    b.z += b.vz * DT - (G * DT * DT) / 2;
-    b.vz -= G * DT;
+    const g = b.g ?? G;
+    b.z += b.vz * DT - (g * DT * DT) / 2;
+    b.vz -= g * DT;
     if (!tryBlock(w, from, at, rand) && !tryHit(w, at, rand)) tryPass(w, at, rand);
     if (w.ball.z <= 0) floor(w, at);
   } else if (w.moment === 'point') {

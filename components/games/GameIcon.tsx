@@ -1051,9 +1051,9 @@ function BreakingFloor() {
   const wall = (x: number, y: number, h: number) =>
     `M${x - 11} ${y + 3.5} L${x} ${y + 8} L${x + 11} ${y + 3.5} V${y + 3.5 + h} L${x} ${y + 8 + h} L${x - 11} ${y + 3.5 + h} Z`;
   const slabs: Array<[number, number, string[]]> = [
-    [32, 27, ['#f4ad35', '#e5476b']],
-    [20, 36, ['#2fbfb4', '#f4ad35', '#e5476b']],
-    [44, 41, ['#e5476b']],
+    [32, 27, ['#ffc933', '#ff4a30']],
+    [20, 36, ['#2fbfb4', '#ffc933', '#ff4a30']],
+    [44, 41, ['#ff4a30']],
   ];
   return (
     <>
