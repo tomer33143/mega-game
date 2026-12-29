@@ -219,13 +219,43 @@ export function BlackjackScene(props: BlackjackSceneProps) {
     scene.add(base);
 
     // Shoe.
-    const shoe = new THREE.Mesh(
-      new THREE.BoxGeometry(0.62, 0.38, 0.9),
-      new THREE.MeshStandardMaterial({ color: 0x14141c, roughness: 0.3, metalness: 0.4 }),
+    // A wedge of dark red lacquer with gold corners, the deck showing in its open mouth.
+    const shoe = new THREE.Group();
+    const profile = new THREE.Shape();
+    profile.moveTo(-0.5, -0.19);
+    profile.lineTo(0.56, -0.19);
+    profile.lineTo(0.3, 0.06);
+    profile.lineTo(-0.5, 0.3);
+    const wedge = (width: number, material: THREE.Material) => {
+      const g = new THREE.ExtrudeGeometry(profile, { depth: width, bevelEnabled: false });
+      g.translate(0, 0, -width / 2);
+      const m = new THREE.Mesh(g, material);
+      // Its mouth (the low end) looks at the players.
+      m.rotation.y = -Math.PI / 2;
+      m.castShadow = !low;
+      shoe.add(m);
+      return m;
+    };
+    wedge(0.56, new THREE.MeshStandardMaterial({ color: 0x7c1230, roughness: 0.28 }));
+    const gold = new THREE.MeshStandardMaterial({
+      color: 0xe9b84a,
+      roughness: 0.3,
+      metalness: 0.55,
+    });
+    for (const side of [-0.31, 0.31]) {
+      const plate = wedge(0.06, gold);
+      plate.position.x = side;
+      plate.scale.setScalar(1.06);
+    }
+    const deck = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.05, 0.36),
+      new THREE.MeshStandardMaterial({ color: 0xfaf6ea, roughness: 0.7 }),
     );
+    deck.position.set(0, -0.02, 0.46);
+    deck.rotation.x = 0.75;
+    shoe.add(deck);
     shoe.position.copy(SHOE_POS);
     shoe.rotation.y = -0.5;
-    shoe.castShadow = !low;
     scene.add(shoe);
 
     // --- lights ---------------------------------------------------------------------------

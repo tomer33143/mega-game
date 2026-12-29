@@ -35,12 +35,12 @@
 
 .role,
 .turn {
-  padding: 4px 12px;
+  padding: 4px 9px;
   border-radius: var(--radius-pill);
   border: 2px solid var(--tc);
   background: color-mix(in srgb, var(--tc) 18%, transparent);
   white-space: nowrap;
-  font-size: 0.9rem;
+  font-size: clamp(0.74rem, 3.5vw, 0.9rem);
 }
 
 .turn {
@@ -130,6 +130,9 @@
 .memberName {
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   min-width: 0;
 }
@@ -161,6 +164,9 @@
   font-weight: 800;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   padding: 0 8px;
 }
@@ -208,6 +214,9 @@
   box-shadow: 0 0 22px color-mix(in srgb, var(--tc) 45%, transparent);
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   padding: 0 12px;
 }
@@ -368,7 +377,7 @@
 }
 
 .mapWord {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   max-width: 100%;
 }
 
@@ -450,6 +459,9 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 
@@ -490,7 +502,7 @@
   font-weight: 900;
   font-size: clamp(0.62rem, 3.1vw, 0.88rem);
   line-height: 1.05;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   touch-action: manipulation;
   transition: transform 0.15s;
 }
@@ -559,7 +571,7 @@
   font-size: 2.2rem;
   font-weight: 900;
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-align: center;
 }
 
@@ -712,4 +724,10 @@
   .rules {
     display: none;
   }
+}
+
+.word[data-long],
+.mapWord[data-long] {
+  font-size: clamp(0.5rem, 2.5vw, 0.72rem);
+  letter-spacing: -0.02em;
 }

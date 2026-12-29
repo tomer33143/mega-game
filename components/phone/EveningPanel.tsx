@@ -84,6 +84,7 @@ import { CrashPhone } from './house/CrashPhone';
 import type { SendAction } from './house/HouseBet';
 import { RoulettePhone } from './house/RoulettePhone';
 import { BlackjackPhone } from './house/BlackjackPhone';
+import { FinalPlace } from './PhonePlate';
 import styles from './EveningPanel.module.css';
 import { ResultCard } from './ResultCard';
 import { PlayerTag } from '@/components/avatar';
@@ -383,12 +384,14 @@ export function EveningPanel({
         )}
         {evening.phase === 'finished' && !full?.summary && (
           <div className={styles.center}>
-            <p className={styles.big}>
-              מקום{' '}
-              {Object.values(evening.wallets).filter((w) => w > (evening.wallets[me.id] ?? 0))
-                .length + 1}{' '}
-              עם {chips(evening.wallets[me.id] ?? 0)} 🪙
-            </p>
+            <FinalPlace
+              place={
+                Object.values(evening.wallets).filter((w) => w > (evening.wallets[me.id] ?? 0))
+                  .length + 1
+              }
+              of={Object.keys(evening.wallets).length}
+              chips={evening.wallets[me.id] ?? 0}
+            />
           </div>
         )}
       </div>

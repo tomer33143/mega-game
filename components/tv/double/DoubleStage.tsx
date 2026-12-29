@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { DoubleCard } from '@/components/double/DoubleCard';
@@ -183,7 +184,7 @@ export function DoubleStage({
         <p className={styles.line}>
           {taken ? (
             by ? (
-              <b style={{ color: byId.get(by)?.color }}>
+              <b style={{ color: inkOf(byId.get(by)?.color) }}>
                 <bdi>{byId.get(by)?.name}</bdi> לקח/ה!
               </b>
             ) : (

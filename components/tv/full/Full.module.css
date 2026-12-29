@@ -468,6 +468,9 @@
 .rowName small {
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 .summary {
   flex: 1;
@@ -529,6 +532,9 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 .moments {
   display: flex;

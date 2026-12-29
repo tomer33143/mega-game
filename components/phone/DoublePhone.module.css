@@ -24,7 +24,7 @@
   color: #ffc35c;
 }
 .card {
-  --d: min(95vw, 60vh, 560px);
+  --d: min(87vw, 58vh, 560px);
   position: relative;
   flex: 0 0 auto;
   width: var(--d);
@@ -41,7 +41,7 @@
 }
 /* Right: two cards for a moment, the old one leaving and the new one gliding in. */
 .swap {
-  --d: min(95vw, 60vh, 560px);
+  --d: min(87vw, 58vh, 560px);
   position: relative;
   flex: 0 0 auto;
   width: var(--d);

@@ -215,6 +215,9 @@
   max-width: 11em;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .writers i {
@@ -361,6 +364,9 @@
   overflow: hidden;
   font-style: normal;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .by strong {

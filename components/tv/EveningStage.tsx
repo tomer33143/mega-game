@@ -930,7 +930,9 @@ export function EveningStage({
                       {result.refunded
                         ? '↩️ המשחק בוטל — ההימורים הוחזרו'
                         : isPrize
-                          ? `חלוקת הפרס (${chips(result.potTotal)} 🪙)`
+                          ? result.potTotal === 0
+                            ? '⏹ המשחק נעצר מוקדם, אין פרס הפעם'
+                            : `חלוקת הפרס: ${chips(result.potTotal)} 🪙`
                           : isHouse
                             ? result.ranking.length === 0
                               ? `אף אחד לא הימר הפעם`
@@ -942,7 +944,7 @@ export function EveningStage({
                                 })()}`
                             : result.pure
                               ? `השולחן נסגר: כל אחד לוקח את הערימה שלו`
-                              : `🏆 חלוקת הקופה (${chips(result.potTotal)} 🪙)`}
+                              : `🏆 חלוקת הקופה: ${chips(result.potTotal)} 🪙`}
                     </h2>
                   </div>
                   {/* Stage 7.5: the table and the wallet race side by side (no tall column). */}
@@ -971,9 +973,14 @@ export function EveningStage({
                                     : undefined
                                 }
                               >
-                                <td>
-                                  {place}
-                                  {group.length > 1 ? ' (תיקו)' : ''}
+                                <td style={{ whiteSpace: 'nowrap' }}>
+                                  <span
+                                    className={styles.medal}
+                                    data-place={place <= 3 ? place : undefined}
+                                  >
+                                    {place}
+                                  </span>
+                                  {group.length > 1 && <small className={styles.tie}>תיקו</small>}
                                 </td>
                                 <td>
                                   <Avatar

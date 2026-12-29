@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PrivateCrashState, PublicCrashState } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
 import { fmt, HouseBet, useDeadline, type SendAction } from './HouseBet';
+import { LockedBet } from '../PhonePlate';
 import styles from './CrashPhone.module.css';
 
 const AUTO_PRESETS: Array<number | null> = [null, 1.5, 2, 3, 5, 10];
@@ -176,8 +177,7 @@ export function CrashPhone({
       <div className={styles.root}>
         {head}
         <div className={styles.center}>
-          <p className={styles.sub}>ההימור נעול</p>
-          <p className={styles.big}>{fmt(myBet)} 🪙</p>
+          <LockedBet amount={myBet} />
           <p className={styles.sub}>
             {me?.auto ? `🤖 קח אוטומטית ב-${ltr(`${me.auto}×`)}` : 'לוקחים ביד, בזמן!'}
           </p>

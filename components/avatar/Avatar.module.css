@@ -22,8 +22,9 @@
 }
 .sym {
   position: absolute;
+  /* On the outer side: the name stands to the left of an avatar. */
   bottom: -0.15em;
-  left: -0.15em;
+  right: -0.15em;
   width: 1.4em;
   height: 1.4em;
   border-radius: 50%;

@@ -761,7 +761,7 @@ export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
   // --- names and life points, in screen space ---------------------------------------------------------
   g.textAlign = 'center';
   g.textBaseline = 'bottom';
-  const fs = Math.max(13, Math.min(24, ch / 42));
+  const fs = Math.max(15, Math.min(28, ch / 36));
   for (const { x, y, p } of labels) {
     const sx = ox + x * z;
     // Over the head, and never above the top of the screen.

@@ -278,8 +278,8 @@
   align-items: center;
   gap: 2px;
   width: 96px;
-  opacity: 0.42;
-  filter: grayscale(0.7);
+  opacity: 0.7;
+  filter: grayscale(0.5);
   transition:
     opacity 0.3s,
     filter 0.3s,
@@ -332,6 +332,9 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .pts {
@@ -488,6 +491,9 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .gain {
@@ -679,7 +685,7 @@
   padding: 0.2em 0.8em;
   border-radius: 999px;
   border: 2px solid var(--c);
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 58%, #fff);
   font-weight: 900;
   text-shadow: 0 0 12px var(--c);
   background: color-mix(in srgb, var(--c) 14%, transparent);

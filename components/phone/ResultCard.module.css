@@ -212,6 +212,9 @@
 .who > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 

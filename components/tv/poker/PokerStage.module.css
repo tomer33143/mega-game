@@ -76,7 +76,9 @@
   font-weight: 800;
   padding: 4px 16px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--slab-dark);
+  border: 2px solid rgba(255, 200, 90, 0.55);
+  box-shadow: var(--bevel), var(--edge-sm), var(--lift-sm);
   color: var(--neon-amber);
   white-space: nowrap;
 }
@@ -89,7 +91,14 @@
   color: #fff;
   background: linear-gradient(90deg, #ff4d00, #ff2e93);
   box-shadow: 0 0 26px rgba(255, 80, 0, 0.8);
-  animation: throb 0.8s infinite alternate;
+  animation: potThrob 0.8s infinite alternate;
+}
+/* `scale`, not `transform`: the scene places the label with transform, and an animated one
+   would throw it into the corner. */
+@keyframes potThrob {
+  to {
+    scale: 1.08;
+  }
 }
 
 .seat {
@@ -98,9 +107,12 @@
   gap: 10px;
   padding: 8px 16px 8px 10px;
   border-radius: 999px;
-  background: rgba(8, 10, 24, 0.82);
+  background: var(--slab-dark);
   border: 3px solid var(--c);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    var(--bevel),
+    0 6px 0 color-mix(in srgb, var(--c) 35%, #08051a),
+    0 14px 20px rgba(0, 0, 0, 0.55);
   transition:
     opacity 0.3s,
     box-shadow 0.3s;
@@ -130,13 +142,19 @@
 
 .avatar {
   position: relative;
-  width: 54px;
-  height: 54px;
+  flex: 0 0 auto;
+  width: 2.9rem;
+  height: 2.9rem;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 2rem;
-  background: color-mix(in srgb, var(--c) 30%, #111);
+  font-size: 1.9rem;
+  background:
+    radial-gradient(circle at 50% 22%, rgba(255, 255, 255, 0.35), transparent 55%),
+    color-mix(in srgb, var(--c) 34%, #111);
+  box-shadow:
+    inset 0 -4px 6px rgba(0, 0, 0, 0.4),
+    0 0 0 2px color-mix(in srgb, var(--c) 60%, #000);
 }
 
 .btn {
@@ -468,10 +486,13 @@
 .barName {
   font-size: 1rem;
   font-weight: 900;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 58%, #fff);
   max-width: 7em;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 
@@ -571,6 +592,9 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 
 .cardsBar[data-layout] .barOdds {

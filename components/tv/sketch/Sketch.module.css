@@ -2,7 +2,7 @@
 .stage,
 .full {
   width: 100%;
-  height: calc(min(100vh - 250px, 940px) - var(--tv-safe-y, 0vh));
+  height: calc(min(100vh - 200px, 1000px) - var(--tv-safe-y, 0vh));
 }
 .stage {
   display: flex;
@@ -47,7 +47,7 @@
 .order i {
   font-style: normal;
   font-weight: 900;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 58%, #fff);
 }
 .rounds {
   display: flex;
@@ -123,6 +123,9 @@
 .drawer b {
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   font-size: 0.75em;
   font-weight: 900;
@@ -301,9 +304,9 @@
 .players {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, 220px));
+  grid-template-columns: repeat(var(--n), minmax(0, 290px));
   justify-content: center;
-  gap: 0.6rem;
+  gap: 0.75rem 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -318,7 +321,7 @@
   border-radius: 16px;
   border: 2px solid color-mix(in srgb, var(--c, #888) 45%, transparent);
   background: var(--slab);
-  box-shadow: var(--bevel);
+  box-shadow: var(--bevel), var(--edge-sm);
   transition: background 0.25s;
 }
 .players li[data-got] {
@@ -330,7 +333,7 @@
 }
 .players li[data-off] {
   filter: grayscale(1);
-  opacity: 0.55;
+  filter: grayscale(0.75) brightness(0.72);
 }
 .face {
   position: relative;
@@ -373,6 +376,9 @@
 .who b {
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   font-size: 1.1rem;
   font-weight: 800;

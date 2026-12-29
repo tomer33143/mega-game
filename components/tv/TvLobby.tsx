@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import { readyRelay } from '@/lib/net/relay';
 import { debugLog } from '@/lib/debug/log';
 import { Logo3D, LogoMark } from '@/components/brand/Logo';
@@ -1165,7 +1166,7 @@ export function TvLobby() {
       {profile && (
         <TvDialog
           title={
-            <span className={styles.profileTitle} style={{ color: profile.color }}>
+            <span className={styles.profileTitle} style={{ color: inkOf(profile.color) }}>
               <Avatar value={profile.avatar} color={profile.color} /> {profile.name}
             </span>
           }

@@ -64,6 +64,9 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   font-family: var(--font-display);
   font-size: clamp(1.8rem, 2.6vw, 3.2rem);
@@ -289,7 +292,7 @@
   outline: 3px solid var(--c);
 }
 .list li[data-off] {
-  opacity: 0.45;
+  filter: grayscale(0.75) brightness(0.72);
 }
 .list li[data-first] {
   outline: 4px solid #ffd23f;
@@ -304,6 +307,9 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .list b {

@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import React, { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { bidText, DieFace } from '@/components/liar/dice';
@@ -180,7 +181,7 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
     if (view.turn)
       return (
         <span>
-          תורו/ה של <b style={{ color: color(view.turn) }}>{name(view.turn)}</b>
+          תורו/ה של <b style={{ color: inkOf(color(view.turn)) }}>{name(view.turn)}</b>
           {view.bid ? ': להעלות או צ׳יט!' : ': פותח/ת את הסיבוב'}
         </span>
       );
@@ -250,7 +251,7 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
             <span className={styles.bidCount}>{view.bid.count}</span>
             <span className={styles.bidX}>×</span>
             <DieFace face={view.bid.face} joker={jokers} size="1em" />
-            <span className={styles.bidBy} style={{ color: color(view.bid.by) }}>
+            <span className={styles.bidBy} style={{ color: inkOf(color(view.bid.by)) }}>
               {name(view.bid.by)}
             </span>
           </div>
@@ -339,7 +340,11 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
                       style={{ left: `${pt.bx}%`, top: `${pt.by}%`, width: `${pt.w}%` }}
                       data-lifted={showDice ? '' : undefined}
                     >
-                      <span>
+                      <span
+                        data-long={
+                          (p?.name ?? '').split(/[\s-]/).some((w) => w.length > 8) ? '' : undefined
+                        }
+                      >
                         {p?.name ?? '?'}
                         {p?.connected === false && ' 📵'}
                       </span>
@@ -408,7 +413,7 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
               key={`${b.by}${b.count}${b.face}`}
               data-last={i === arr.length - 1 ? '' : undefined}
             >
-              <span style={{ color: color(b.by) }}>{name(b.by)}</span>
+              <span style={{ color: inkOf(color(b.by)) }}>{name(b.by)}</span>
               <b>{b.count}</b>×<DieFace face={b.face} joker={jokers} />
             </li>
           ))}

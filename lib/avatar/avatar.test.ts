@@ -5,6 +5,8 @@ import {
   colorDistance,
   colorHue,
   hueToNeon,
+  PLAYER_PALETTE,
+  inkOf,
   isColorTaken,
   isValidAvatar,
   isValidPlayerColor,
@@ -58,5 +60,22 @@ describe('neon colors', () => {
     const free = nearestFreeColor('#FF3094', taken)!;
     expect(colorDistance(free, taken[0])).toBeGreaterThanOrEqual(MIN_COLOR_DISTANCE);
     expect(nearestFreeColor('#00F0FF', taken)).toBe('#00F0FF');
+  });
+});
+
+describe('a player colour as text', () => {
+  const light = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  };
+
+  it('can be read on the dark world, for every colour of the palette', () => {
+    for (const { color } of PLAYER_PALETTE)
+      expect(light(inkOf(color)!)).toBeGreaterThanOrEqual(0.58);
+  });
+
+  it('leaves the bright colours alone and passes nothing through', () => {
+    expect(inkOf('#ffffff')).toBe('#ffffff');
+    expect(inkOf(undefined)).toBeUndefined();
   });
 });

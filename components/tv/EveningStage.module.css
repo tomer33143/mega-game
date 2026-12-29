@@ -944,3 +944,42 @@ div.stage {
   font-size: 1.1rem;
   font-weight: 700;
 }
+
+/* The place in the results: a coin for the first three, and "tie" beside it, on one line. */
+.medal {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75em;
+  height: 1.75em;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-weight: 900;
+}
+.medal[data-place] {
+  --m0: #ffe9a0;
+  --m1: #e29a10;
+  --m2: #7a4a00;
+  color: #3d2600;
+  background: radial-gradient(circle at 38% 28%, #fff, var(--m0) 30%, var(--m1) 90%);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.45),
+    0 3px 0 var(--m2),
+    0 6px 8px rgba(0, 0, 0, 0.45);
+}
+.medal[data-place='2'] {
+  --m0: #eef3ff;
+  --m1: #9aa7c4;
+  --m2: #4a546e;
+  color: #1c2436;
+}
+.medal[data-place='3'] {
+  --m0: #ffd0a4;
+  --m1: #c06f30;
+  --m2: #5e2f0c;
+  color: #3a1a02;
+}
+.tie {
+  margin-inline-start: 0.4em;
+  font-size: 0.72em;
+  opacity: 0.75;
+}

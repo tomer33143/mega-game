@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import React, { useEffect, useMemo } from 'react';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { CHEAT_CALL_SECONDS, CHEAT_TURN_SECONDS } from '@/lib/economy/config';
@@ -109,21 +110,21 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
       return (
         <span key={playKey}>
           {name(view.lastCard)} הניח/ה את הקלף האחרון!{' '}
-          <b style={{ color: color(view.turn) }}>{name(view.turn)}</b>: מאמין/ה, או{' '}
+          <b style={{ color: inkOf(color(view.turn)) }}>{name(view.turn)}</b>: מאמין/ה, או{' '}
           <b className={styles.red}>צ׳יט!</b>
         </span>
       );
     if (view.turn && last && last.by !== view.turn)
       return (
         <span key={playKey}>
-          תורו/ה של <b style={{ color: color(view.turn) }}>{name(view.turn)}</b> · רק הוא/היא יכול/ה
-          לקרוא <b className={styles.red}>צ׳יט!</b> על {name(last.by)}
+          תורו/ה של <b style={{ color: inkOf(color(view.turn)) }}>{name(view.turn)}</b> · רק הוא/היא
+          יכול/ה לקרוא <b className={styles.red}>צ׳יט!</b> על {name(last.by)}
         </span>
       );
     if (view.turn)
       return (
         <span>
-          תורו/ה של <b style={{ color: color(view.turn) }}>{name(view.turn)}</b>
+          תורו/ה של <b style={{ color: inkOf(color(view.turn)) }}>{name(view.turn)}</b>
           {view.current
             ? ` · ${rankName(view.allowed[0])} או ${rankName(view.allowed[1])}`
             : ' · ערימה חדשה'}

@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import { useEffect, useRef, useState } from 'react';
 import type { PublicMiniState, PublicPlayer, PublicPongWorld } from '@/lib/protocol';
 import { PONG_LIVES } from '@/lib/economy/config';
@@ -122,7 +123,7 @@ export function PongBanner({
         <b>🏆 גמר!</b>
         <span>
           {world.layout.ring.map((id, i) => (
-            <i key={id} style={{ color: byId.get(id)?.color }}>
+            <i key={id} style={{ color: inkOf(byId.get(id)?.color) }}>
               {i > 0 && <em> נגד </em>}
               {byId.get(id)?.name}
             </i>
@@ -139,7 +140,7 @@ export function PongBanner({
         <span>
           💥{' '}
           {gone.map((id, i) => (
-            <i key={id} style={{ color: byId.get(id)?.color }}>
+            <i key={id} style={{ color: inkOf(byId.get(id)?.color) }}>
               {i > 0 && ', '}
               {byId.get(id)?.name}
             </i>

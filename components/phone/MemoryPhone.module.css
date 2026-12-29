@@ -56,7 +56,7 @@
   display: grid;
   grid-template-columns: repeat(var(--n), 1fr);
   gap: 3%;
-  width: min(46vw, 25dvh, 210px);
+  width: min(54vw, 28dvh, 240px);
   aspect-ratio: 1;
   padding: 10px;
   box-sizing: border-box;
@@ -222,6 +222,9 @@
 .scores li span {
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .scores li b {

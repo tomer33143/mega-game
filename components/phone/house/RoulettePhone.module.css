@@ -269,14 +269,15 @@
 
 .chips {
   display: flex;
-  gap: 8px;
+  gap: 5px;
   justify-content: center;
   align-items: center;
 }
 
 .chip {
-  width: 46px;
-  height: 46px;
+  flex: 0 0 auto;
+  width: 41px;
+  height: 41px;
   border-radius: 50%;
   border: 5px dashed rgba(255, 255, 255, 0.85);
   background: var(--cc);
@@ -297,7 +298,8 @@
 }
 
 .zoomBtn {
-  min-width: 46px;
+  min-width: 38px;
+  padding: 0 6px;
   height: 42px;
   border-radius: 12px;
   border: 1px solid var(--border-strong);
@@ -316,7 +318,7 @@
   flex-direction: column;
   align-items: center;
   line-height: 1.05;
-  min-width: 48px;
+  min-width: 40px;
   color: var(--text-secondary);
 }
 .sum b {

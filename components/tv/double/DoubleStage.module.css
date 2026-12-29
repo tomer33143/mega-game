@@ -60,7 +60,7 @@
   border-color: #fff;
 }
 .seats li[data-off] {
-  opacity: 0.45;
+  filter: grayscale(0.75) brightness(0.72);
 }
 .small {
   --d: var(--s);
@@ -101,6 +101,9 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .score {

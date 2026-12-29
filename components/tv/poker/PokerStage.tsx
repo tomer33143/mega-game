@@ -241,7 +241,7 @@ export function PokerStage({ view, players }: { view: PublicPokerState; players:
                 ))}
               </div>
             )}
-            {s.handName && <span className={styles.handName}>{s.handName}</span>}
+            {s.handName && !showBar && <span className={styles.handName}>{s.handName}</span>}
             {won > 0 && <span className={styles.won}>{ltr(`+${chips(won)}`)}</span>}
           </div>
         );

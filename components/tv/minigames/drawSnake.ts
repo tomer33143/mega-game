@@ -400,7 +400,7 @@ export function drawSnake(d: DrawCtx<PublicSnakeWorld>) {
   // Names over the heads, in screen space (always readable).
   g.textAlign = 'center';
   g.textBaseline = 'bottom';
-  const fs = Math.max(14, Math.min(26, ch / 38));
+  const fs = Math.max(15, Math.min(30, ch / 33));
   g.font = `800 ${fs}px ${uiFont()}`;
   for (const l of labels) {
     const sx = (l.x - cam.x) * cam.z + cw / 2;

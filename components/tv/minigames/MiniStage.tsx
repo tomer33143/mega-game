@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type {
   PublicBrawlWorld,
@@ -17,7 +18,6 @@ import { STEP_MS, type RtInput } from '@/lib/minigames/core';
 import { BRAWL_RADIUS, SNAKE_FINAL_SECONDS, SOCCER_REPLAY, WEAK_NET } from '@/lib/economy/config';
 import { frames, linkInfo, liveInputs } from '@/components/minigames/feed';
 import { Avatar } from '@/components/avatar';
-import { GameIcon } from '@/components/games/GameIcon';
 import { debugEnabled } from '@/lib/debug/log';
 import { drawSnake, resetSnakeCamera } from './drawSnake';
 import { drawShooter, resetShooterFx } from './drawShooter';
@@ -71,15 +71,6 @@ const fmt = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-const TITLE: Record<string, string> = {
-  snake: 'נחשים',
-  shooter: 'קרב על הגג',
-  soccer: 'כדורגל',
-  brawl: 'זירת מכות',
-  race: 'מרוץ מכוניות',
-  pong: 'פונג זירה',
-  capture_flag: 'תפוס ת׳דגל',
-};
 const TEAM_NAME: Record<SoccerSide, string> = { red: 'האדומים', blue: 'הכחולים' };
 
 export function MiniStage({
@@ -255,70 +246,68 @@ export function MiniStage({
   return (
     <div className={styles.stage} data-kind={view.kind}>
       <div className={styles.top}>
-        <span className={styles.title}>
-          <GameIcon id={view.kind as 'snake'} size="1.6em" />
-          {TITLE[view.kind] ?? ''}
-        </span>
-        {sides && (
-          <span className={styles.scoreBox} dir="ltr">
-            <i style={{ background: TEAM_COLOR.red }}>{TEAM_NAME.red}</i>
-            {flag && <FlagScoreDots n={score.red} />}
-            <b>{score.red}</b>
-            <span>:</span>
-            <b>{score.blue}</b>
-            {flag && <FlagScoreDots n={score.blue} />}
-            <i style={{ background: TEAM_COLOR.blue }}>{TEAM_NAME.blue}</i>
-          </span>
-        )}
-        <span className={styles.clock} data-final={final ? '' : undefined}>
-          {left !== null ? `⏱ ${fmt(left)}` : ''}
-          {soccer && view.phase === 'play' && view.part === 'extra' && left !== null && (
-            <b className={styles.finalTag}>הארכה</b>
+        <div className={styles.sign} data-empty={!sides && view.phase === 'ready' ? '' : undefined}>
+          {sides && (
+            <span className={styles.scoreBox} dir="ltr">
+              <i style={{ background: TEAM_COLOR.red }}>{TEAM_NAME.red}</i>
+              {flag && <FlagScoreDots n={score.red} />}
+              <b>{score.red}</b>
+              <span>:</span>
+              <b>{score.blue}</b>
+              {flag && <FlagScoreDots n={score.blue} />}
+              <i style={{ background: TEAM_COLOR.blue }}>{TEAM_NAME.blue}</i>
+            </span>
           )}
-          {soccer && view.moment === 'pens' && view.phase === 'play' && '🥅 פנדלים'}
-          {brawl && view.phase !== 'ready' && (
-            <>
-              סיבוב {brawl.round} מתוך {brawl.rounds}
-              <small
-                className={styles.shrink}
-                data-hot={brawl.radius < BRAWL_RADIUS[0][1] ? '' : undefined}
-              >
-                {brawl.moment !== 'fight' || view.phase !== 'play'
-                  ? ''
-                  : brawl.t < BRAWL_RADIUS[1][0]
-                    ? `הזירה מתכווצת בעוד ${Math.ceil(BRAWL_RADIUS[1][0] - brawl.t)}`
-                    : '⚠️ הזירה מתכווצת!'}
-              </small>
-            </>
-          )}
-          {pong &&
-            view.phase === 'play' &&
-            (pong.layout.shape === 'square'
-              ? pong.players.length > 2
-                ? '🏆 גמר'
-                : 'אחד על אחד'
-              : `נשארו ${pong.layout.ring.length}`)}
-          {race && view.phase === 'play' && (
-            <>
-              מרוץ {race.race} מתוך {race.races}
-              {race.moment === 'race' && (
-                <small className={styles.shrink} data-hot={race.graceUntil ? '' : undefined}>
-                  {race.graceUntil
-                    ? `⏱ עוד ${Math.max(0, Math.ceil((race.graceUntil - now) / 1000))} שניות לסיים`
-                    : lastLap
-                      ? '🏁 הקפה אחרונה!'
-                      : `הקפה ${leadLap + 1} מתוך ${race.laps}`}
+          <span className={styles.clock} data-final={final ? '' : undefined}>
+            {left !== null ? `⏱ ${fmt(left)}` : ''}
+            {soccer && view.phase === 'play' && view.part === 'extra' && left !== null && (
+              <b className={styles.finalTag}>הארכה</b>
+            )}
+            {soccer && view.moment === 'pens' && view.phase === 'play' && '🥅 פנדלים'}
+            {brawl && view.phase !== 'ready' && (
+              <>
+                סיבוב {brawl.round} מתוך {brawl.rounds}
+                <small
+                  className={styles.shrink}
+                  data-hot={brawl.radius < BRAWL_RADIUS[0][1] ? '' : undefined}
+                >
+                  {brawl.moment !== 'fight' || view.phase !== 'play'
+                    ? ''
+                    : brawl.t < BRAWL_RADIUS[1][0]
+                      ? `הזירה מתכווצת בעוד ${Math.ceil(BRAWL_RADIUS[1][0] - brawl.t)}`
+                      : '⚠️ הזירה מתכווצת!'}
                 </small>
-              )}
-            </>
-          )}
-          {final && <b className={styles.finalTag}>🔥 אוכל כפול!</b>}
-        </span>
+              </>
+            )}
+            {pong &&
+              view.phase === 'play' &&
+              (pong.layout.shape === 'square'
+                ? pong.players.length > 2
+                  ? '🏆 גמר'
+                  : 'אחד על אחד'
+                : `נשארו ${pong.layout.ring.length}`)}
+            {race && view.phase === 'play' && (
+              <>
+                מרוץ {race.race} מתוך {race.races}
+                {race.moment === 'race' && (
+                  <small className={styles.shrink} data-hot={race.graceUntil ? '' : undefined}>
+                    {race.graceUntil
+                      ? `⏱ עוד ${Math.max(0, Math.ceil((race.graceUntil - now) / 1000))} שניות לסיים`
+                      : lastLap
+                        ? '🏁 הקפה אחרונה!'
+                        : `הקפה ${leadLap + 1} מתוך ${race.laps}`}
+                  </small>
+                )}
+              </>
+            )}
+            {final && <b className={styles.finalTag}>🔥 אוכל כפול!</b>}
+          </span>
+        </div>
         <span className={styles.hint}>
           {soccer && view.moment === 'pens'
             ? ''
             : soccer
-              ? 'האדומים תוקפים ימינה ⬅ ➡ הכחולים שמאלה'
+              ? 'האדומים תוקפים ימינה, הכחולים שמאלה'
               : flag
                 ? '3 דגלים מנצחים · תופסים רק בחצי שלכם'
                 : pong
@@ -342,13 +331,19 @@ export function MiniStage({
                 <li key={`${e.at}-${e.victim}`}>
                   {e.killer ? (
                     <>
-                      <b style={{ color: byId.get(e.killer)?.color }}>{byId.get(e.killer)?.name}</b>
+                      <b style={{ color: inkOf(byId.get(e.killer)?.color) }}>
+                        {byId.get(e.killer)?.name}
+                      </b>
                       {shooter ? ' 🔫 ' : brawl ? ' 🥊 ' : ' ✂️ '}
-                      <b style={{ color: byId.get(e.victim)?.color }}>{byId.get(e.victim)?.name}</b>
+                      <b style={{ color: inkOf(byId.get(e.victim)?.color) }}>
+                        {byId.get(e.victim)?.name}
+                      </b>
                     </>
                   ) : (
                     <>
-                      <b style={{ color: byId.get(e.victim)?.color }}>{byId.get(e.victim)?.name}</b>{' '}
+                      <b style={{ color: inkOf(byId.get(e.victim)?.color) }}>
+                        {byId.get(e.victim)?.name}
+                      </b>{' '}
                       {brawl ? '🕳️' : '💥'}
                     </>
                   )}
@@ -384,7 +379,7 @@ export function MiniStage({
               <b>{lastGoal.own ? 'גול עצמי!' : 'גוֹל!'}</b>
               <span>
                 {lastGoal.scorer && (
-                  <span style={{ color: byId.get(lastGoal.scorer)?.color }}>
+                  <span style={{ color: inkOf(byId.get(lastGoal.scorer)?.color) }}>
                     {byId.get(lastGoal.scorer)?.name}
                   </span>
                 )}
@@ -554,7 +549,7 @@ export function MiniStage({
                   <span className={styles.av34}>
                     {p && <Avatar value={p.avatar} color={p.color} />}
                   </span>
-                  <span className={styles.name} style={{ color: p?.color }}>
+                  <span className={styles.name} style={{ color: inkOf(p?.color) }}>
                     {soccer && (
                       <i
                         className={styles.teamDot}
@@ -606,7 +601,7 @@ function SoccerSummary({
         <span className={styles.av34}>
           <Avatar value={p.avatar} color={p.color} />
         </span>
-        <b style={{ color: p.color }}>{p.name}</b>
+        <b style={{ color: inkOf(p.color) }}>{p.name}</b>
       </span>
     );
   };

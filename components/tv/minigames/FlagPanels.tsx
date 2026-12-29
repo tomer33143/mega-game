@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import type { PublicFlagWorld, PublicMiniState, PublicPlayer } from '@/lib/protocol';
 import { FLAG_WIN_SCORE } from '@/lib/economy/config';
 import { FinalTable } from '../FinalTable';
@@ -22,7 +23,7 @@ export function FlagOverlay({
   const point = world.events.filter((e) => e.kind === 'point' && now - e.at < 2200).slice(-1)[0];
   const robbed = (['red', 'blue'] as const).filter((s) => world.flags[s].holder);
   const name = (id: string) => (
-    <i style={{ color: byId.get(id)?.color }}>{byId.get(id)?.name ?? ''}</i>
+    <i style={{ color: inkOf(byId.get(id)?.color) }}>{byId.get(id)?.name ?? ''}</i>
   );
   return (
     <>

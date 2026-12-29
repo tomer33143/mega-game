@@ -790,7 +790,7 @@ export function drawBrawl(d: DrawCtx<PublicBrawlWorld>) {
     g.fillStyle = pctColor(p.pct);
     g.fillText(`${p.pct}%`, 0, 0);
     g.restore();
-    g.font = `800 ${12.5 * s}px ${uiFont()}`;
+    g.font = `800 ${14.5 * s}px ${uiFont()}`;
     g.textBaseline = 'top';
     const name = (p.asleep ? '💤 ' : '') + nameOf(p.id);
     g.lineWidth = 3.6 * s;

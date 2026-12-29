@@ -8,11 +8,13 @@ import { useHostClock } from '@/components/ui/useHostClock';
 import { CHEAT_CALL_SECONDS, CHEAT_TURN_SECONDS } from '@/lib/economy/config';
 import { rankName } from '@/lib/games/cards/deck';
 import { PrivateCheatState, PublicCheatState, PublicPlayer } from '@/lib/protocol';
+import { ltr } from '@/lib/ltr';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
 import styles from './CardsPhone.module.css';
 
 /** "2 × 8" for a play or a declaration. */
-export const playText = (count: number, rank: number) => `${count} × ${rankName(rank)}`;
+export const playText = (count: number, rank: number) =>
+  ltr(`${count}\u00a0×\u00a0${rankName(rank)}`);
 
 /**
  * Stage 8, "צ'יט" on the phone. On my turn: step 1 pick 1–4 cards from the hand

@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import React from 'react';
 import { Avatar } from '@/components/avatar';
 import type { PublicPlayer } from '@/lib/protocol';
@@ -72,7 +73,7 @@ export function winnerTitle(
   if (!p) return '🏆 תיקו בפסגה!';
   return (
     <>
-      🏆 <span style={{ color: p.color }}>{p.name}</span> {won}
+      🏆 <span style={{ color: inkOf(p.color) }}>{p.name}</span> {won}
     </>
   );
 }

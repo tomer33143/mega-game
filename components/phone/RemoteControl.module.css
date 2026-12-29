@@ -132,6 +132,9 @@
   overflow: hidden;
   text-align: center;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.75);
 }

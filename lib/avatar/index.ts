@@ -317,6 +317,19 @@ export function colorDistance(a: string, b: string): number {
 /** Two colors closer than this look like the same player on the TV. */
 export const MIN_COLOR_DISTANCE = 38;
 
+/**
+ * A player's colour as text on the dark world: the deep ones (blue, violet, red, brown) are
+ * lightened until they can be read from the sofa, the bright ones stay as they are.
+ */
+export function inkOf(color: string | undefined): string | undefined {
+  if (!color || !isValidPlayerColor(color)) return color;
+  const rgb = hexToRgb(color);
+  const light = (c: readonly number[]) => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+  let out = [...rgb];
+  for (let k = 0; k < 8 && light(out) < 0.6; k++) out = out.map((v) => v + (255 - v) * 0.16);
+  return `#${out.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+}
+
 export function isColorTaken(color: string, taken: readonly string[]): boolean {
   return taken.some((t) => isValidPlayerColor(t) && colorDistance(color, t) < MIN_COLOR_DISTANCE);
 }

@@ -26,6 +26,17 @@
   font-weight: 900;
   text-align: center;
 }
+
+/* The headline is a plate of its own: it reads over any world. */
+.banner:not(:empty) {
+  align-self: center;
+  max-width: 94%;
+  padding: 0.22em 1.2em 0.28em;
+  border: 2px solid rgba(255, 220, 150, 0.38);
+  border-radius: var(--radius-pill);
+  background: var(--slab-dark);
+  box-shadow: var(--bevel), var(--edge-sm), var(--lift-sm);
+}
 .banner > span {
   animation: drop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
@@ -218,7 +229,7 @@
   filter: grayscale(1);
 }
 .seat[data-off] {
-  opacity: 0.55;
+  filter: grayscale(0.75) brightness(0.72);
 }
 .seat[data-loser] {
   border-color: #ff3b5c;
@@ -260,6 +271,9 @@
   max-width: 9em;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 
 .diceLeft {
@@ -434,7 +448,7 @@
   filter: grayscale(1);
 }
 .cupAv[data-off] {
-  opacity: 0.55;
+  filter: grayscale(0.75) brightness(0.72);
 }
 .cupAv[data-loser] {
   animation: shakeX 0.5s;
@@ -464,11 +478,15 @@
   font-weight: 900;
   font-size: clamp(9px, 19cqi, 24px);
   line-height: 1.05;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: #fff;
   -webkit-text-stroke: 0.14em rgba(0, 0, 0, 0.55);
   paint-order: stroke fill;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+/* A long word gets smaller letters instead of breaking in two. */
+.cupName span[data-long] {
+  font-size: clamp(8px, 14cqi, 19px);
 }
 /* A lifted cup fades so the dice show: its name fades with it. */
 .cupName[data-lifted] {

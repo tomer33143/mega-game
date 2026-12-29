@@ -15,6 +15,17 @@ const CLOUDFLARE = [
   },
 ];
 
+const METERED = [
+  { urls: 'stun:stun.relay.metered.ca:80' },
+  ...[':80', ':80?transport=tcp', ':443', 's:443?transport=tcp'].map((u) => ({
+    urls: u.startsWith('s')
+      ? `turns:standard.relay.metered.ca${u.slice(1)}`
+      : `turn:standard.relay.metered.ca${u}`,
+    username: 'u',
+    credential: 'c',
+  })),
+];
+
 describe('the relay', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -38,6 +49,11 @@ describe('the relay', () => {
         username: 'u',
         credential: 'c',
       },
+    ]);
+    expect(pickRelay(METERED).flatMap((s) => s.urls)).toEqual([
+      'turn:standard.relay.metered.ca:80',
+      'turn:standard.relay.metered.ca:80?transport=tcp',
+      'turns:standard.relay.metered.ca:443?transport=tcp',
     ]);
     expect(pickRelay(null)).toEqual([]);
     expect(pickRelay([null, {}, { urls: 'turn:x' }])).toEqual([]);
@@ -83,6 +99,7 @@ describe('the relay', () => {
 describe('/api/ice', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    delete process.env.METERED_URL;
     delete process.env.TURN_KEY_ID;
     delete process.env.TURN_KEY_API_TOKEN;
   });
@@ -97,6 +114,20 @@ describe('/api/ice', () => {
   it('says there is no key, and refuses other sites', async () => {
     expect(await call()).toMatchObject({ status: 200, body: { iceServers: [] } });
     expect((await call({ 'sec-fetch-site': 'cross-site' })).status).toBe(403);
+  });
+
+  it('takes the address of the free relay as it was pasted, and asks nobody else', async () => {
+    const url = 'https://my-game.metered.live/api/v1/turn/credentials?apiKey=abc123secret';
+    const get = vi.fn(async () => ({ ok: true, json: async () => METERED }));
+    vi.stubGlobal('fetch', get);
+    process.env.METERED_URL = ` await fetch("${url}"); `;
+    const r = await call();
+    expect(get).toHaveBeenCalledWith(url);
+    expect(r.body.iceServers).toHaveLength(5);
+    expect(r.text).not.toContain('abc123secret');
+    process.env.METERED_URL = 'https://evil.example/api/v1/turn/credentials?apiKey=abc';
+    expect((await call()).body).toMatchObject({ iceServers: [], problem: 'bad-address' });
+    expect(get).toHaveBeenCalledTimes(1);
   });
 
   it('gives the pass and never the key', async () => {

@@ -897,7 +897,7 @@ export function PokerScene(props: PokerSceneProps) {
       if (potEl) {
         tmp
           .copy(POT_POS)
-          .setZ(POT_POS.z + 0.45)
+          .setZ(POT_POS.z - 0.42)
           .project(camera);
         potEl.style.transform = `translate(${((tmp.x + 1) / 2) * w}px, ${((1 - tmp.y) / 2) * h}px) translate(-50%, -50%)`;
       }

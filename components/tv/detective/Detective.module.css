@@ -71,11 +71,14 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   font-weight: 900;
 }
 .person[data-off] {
-  opacity: 0.45;
+  filter: grayscale(0.75) brightness(0.72);
 }
 
 /* --- the setup: impostors, rounds, go --- */
@@ -219,6 +222,9 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   color: var(--c, #fff);
 }
 .turnBar > .nowName:only-child {
@@ -249,6 +255,9 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 
 /* --- the evidence, and what comes in beside it --- */
@@ -351,6 +360,9 @@
   place-content: center;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   text-align: center;
   font-weight: 900;
   line-height: 1.1;

@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import React, { useEffect, useMemo } from 'react';
 import { quadOf } from '@/lib/games/queen/module';
 import { PublicPlayer, PublicQueenState } from '@/lib/protocol';
@@ -73,7 +74,7 @@ export function QueenStage({ view, players }: { view: PublicQueenState; players:
     if (view.stage === 'take')
       return (
         <span>
-          <b style={{ color: color(view.to) }}>{name(view.to)}</b>:{' '}
+          <b style={{ color: inkOf(color(view.to)) }}>{name(view.to)}</b>:{' '}
           {view.offered === 1 ? 'לקחת את קלף 1, או לבקש עוד?' : `קלף 1 או קלף 2?`}
         </span>
       );
@@ -84,9 +85,9 @@ export function QueenStage({ view, players }: { view: PublicQueenState; players:
         </span>
       ) : (
         <span>
-          <b style={{ color: color(view.from) }}>{name(view.from)}</b>
+          <b style={{ color: inkOf(color(view.from)) }}>{name(view.from)}</b>
           {view.offered ? ` מציע/ה קלף ${view.offered + 1}` : ' בוחר/ת קלף להעביר'} ל-
-          <b style={{ color: color(view.to) }}>{name(view.to)}</b>
+          <b style={{ color: inkOf(color(view.to)) }}>{name(view.to)}</b>
         </span>
       );
     if (view.stage === 'pass' && view.lastPass)

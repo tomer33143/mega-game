@@ -95,8 +95,9 @@ export function StopStage({
         <b>
           <small>עוצרים ב-</small>
           {ltr(cs(view.target))}
+          <small>שניות</small>
         </b>
-        <span>{view.stopAfterRound ? '🚪 הסיבוב האחרון' : 'שניות'}</span>
+        <span>{view.stopAfterRound ? '🚪 הסיבוב האחרון' : ''}</span>
       </header>
       {stage === 'reveal' && view.results ? (
         <Reveal key={round} view={view} results={view.results} byId={byId} />

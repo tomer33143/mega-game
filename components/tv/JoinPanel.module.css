@@ -71,7 +71,7 @@
   animation: popIn 0.45s both cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 .players li[data-off] {
-  opacity: 0.4;
+  filter: grayscale(0.75) brightness(0.72);
   filter: grayscale(0.7);
 }
 @keyframes popIn {
@@ -104,10 +104,13 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   font-weight: 800;
   font-size: 0.78em;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 58%, #fff);
 }
 .chips {
   font-size: 0.74em;

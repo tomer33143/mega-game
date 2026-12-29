@@ -18,6 +18,17 @@
   font-weight: 900;
   text-align: center;
 }
+
+/* The headline is a plate of its own: it reads over any world. */
+.banner:not(:empty) {
+  align-self: center;
+  max-width: 94%;
+  padding: 0.22em 1.2em 0.28em;
+  border: 2px solid rgba(255, 220, 150, 0.38);
+  border-radius: var(--radius-pill);
+  background: var(--slab-dark);
+  box-shadow: var(--bevel), var(--edge-sm), var(--lift-sm);
+}
 .banner > * {
   animation: drop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
@@ -164,11 +175,35 @@
   opacity: 0.45;
 }
 .avatar {
-  width: 3.6vw;
-  height: 3.6vw;
-  font-size: 3vw;
+  position: relative;
+  width: 3.8vw;
+  height: 3.9vw;
+  font-size: 3.1vw;
   display: grid;
   place-items: center;
+  filter: drop-shadow(0 0.35vw 0.25vw rgba(0, 0, 0, 0.5));
+}
+/* The disc the player stands on. */
+.avatar::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 -0.15vw;
+  height: 1vw;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    color-mix(in srgb, var(--c) 80%, #fff),
+    color-mix(in srgb, var(--c) 60%, #000) 75%
+  );
+  box-shadow: 0 0.28vw 0 color-mix(in srgb, var(--c) 32%, #05030f);
+}
+.seat[data-mark='turn'] .avatar > * {
+  animation: hop 0.9s ease-in-out infinite;
+}
+@keyframes hop {
+  50% {
+    transform: translateY(-0.35vw);
+  }
 }
 .avatar > * {
   width: 100%;
@@ -178,10 +213,13 @@
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   font-weight: 900;
   font-size: 1.05vw;
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 58%, #fff);
 }
 
 .backs {

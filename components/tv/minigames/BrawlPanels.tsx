@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import { useEffect, useRef, useState } from 'react';
 import type {
   PublicBrawler,
@@ -105,7 +106,7 @@ export function BrawlTable({
         {winner && (
           <>
             {' · '}
-            <span style={{ color: winner.color }}>{winner.name}</span> אחרון/ה על הזירה 👑
+            <span style={{ color: inkOf(winner.color) }}>{winner.name}</span> אחרון/ה על הזירה 👑
           </>
         )}
       </h2>
@@ -156,7 +157,7 @@ export function BrawlFinal({
         🏆{' '}
         {champs.length === 1 ? (
           <>
-            <span style={{ color: byId.get(champs[0].id)?.color }}>
+            <span style={{ color: inkOf(byId.get(champs[0].id)?.color) }}>
               {byId.get(champs[0].id)?.name}
             </span>{' '}
             אלוף/ת הזירה!

@@ -26,8 +26,14 @@
   border: 1px solid rgba(243, 210, 122, 0.6);
 }
 .status {
-  flex: 1;
-  text-align: center;
+  /* Beside the hand's number: the middle belongs to the dealer's head. */
+  width: fit-content;
+  margin-inline-end: auto;
+  padding: 2px 24px 4px;
+  border: 2px solid rgba(243, 210, 122, 0.4);
+  border-radius: var(--radius-pill);
+  background: var(--slab-dark);
+  box-shadow: var(--bevel), var(--edge-sm), var(--lift-sm);
 }
 .shoe {
   color: var(--text-secondary);
@@ -74,19 +80,27 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px 3px 4px;
+  padding: 3px 4px 3px 12px;
   border-radius: var(--radius-pill);
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--slab-dark);
   border: 2px solid var(--pc);
+  box-shadow:
+    var(--bevel),
+    0 5px 0 color-mix(in srgb, var(--pc) 35%, #08051a),
+    0 10px 14px rgba(0, 0, 0, 0.5);
 }
 .seat[data-acting] .who {
-  box-shadow: 0 0 18px var(--pc);
+  box-shadow:
+    var(--bevel),
+    0 5px 0 color-mix(in srgb, var(--pc) 45%, #08051a),
+    0 0 22px var(--pc);
 }
 .avatar {
   position: relative;
-  width: 40px;
-  height: 40px;
-  font-size: 1.7rem;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.65rem;
   display: grid;
   place-items: center;
 }

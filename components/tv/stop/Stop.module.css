@@ -108,6 +108,9 @@
 .who b {
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   font-size: 0.85em;
   font-weight: 900;

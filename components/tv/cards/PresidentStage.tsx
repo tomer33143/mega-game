@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import React, { useEffect, useMemo } from 'react';
 import { TITLE_INFO, groupName } from '@/components/cards/president';
 import { RollingNumber } from '@/components/tv/ShowFx';
@@ -165,7 +166,8 @@ export function PresidentStage({
       return (
         <span key={skipKey}>
           ⏭️ {name(view.skip.by)} שם/ה אותו דבר!{' '}
-          <b style={{ color: color(view.skip.skipped) }}>{name(view.skip.skipped)}</b> מדולג/ת
+          <b style={{ color: inkOf(color(view.skip.skipped)) }}>{name(view.skip.skipped)}</b>{' '}
+          מדולג/ת
         </span>
       );
     if (twoFresh)
@@ -184,7 +186,7 @@ export function PresidentStage({
       return (
         <span key={cutKey}>
           🏁 {name(view.cut.by)} נפטר/ה מכל הקלפים!{' '}
-          <b style={{ color: color(view.turn) }}>{name(view.turn)}</b> פותח/ת על ערימה נקייה
+          <b style={{ color: inkOf(color(view.turn)) }}>{name(view.turn)}</b> פותח/ת על ערימה נקייה
         </span>
       );
     if (view.stage === 'threes')
@@ -200,7 +202,7 @@ export function PresidentStage({
     if (view.turn)
       return (
         <span key="turn">
-          {roundPill} התור של <b style={{ color: color(view.turn) }}>{name(view.turn)}</b>
+          {roundPill} התור של <b style={{ color: inkOf(color(view.turn)) }}>{name(view.turn)}</b>
         </span>
       );
     return roundPill;
@@ -365,7 +367,7 @@ export function PresidentStage({
                 >
                   <span className={own.boardPlace}>{i + 1}</span>
                   <span className={own.boardName}>{name(s.id)}</span>
-                  <span className={own.boardTitle} style={{ color: t.color }}>
+                  <span className={own.boardTitle} style={{ color: inkOf(t.color) }}>
                     {t.icon} {t.name}
                   </span>
                   <span className={own.boardPlus}>+{result.points[s.id]}</span>

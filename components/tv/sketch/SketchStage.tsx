@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import React, { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { setSketchBoard, sketchBoard } from '@/components/sketch/feed';
@@ -187,7 +188,7 @@ export function SketchStage({
             <div className={styles.note}>
               <span>✏️</span>
               <b>
-                <i style={{ color: who?.color }}>{who?.name}</i> מתכונן/ת לצייר
+                <i style={{ color: inkOf(who?.color) }}>{who?.name}</i> מתכונן/ת לצייר
               </b>
               <small>מנחשים בטלפון, הכי מהר שאפשר</small>
             </div>

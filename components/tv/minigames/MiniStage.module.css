@@ -2,25 +2,35 @@
 
 .stage {
   width: 100%;
-  height: calc(min(100vh - 250px, 940px) - var(--tv-safe-y, 0vh));
+  height: calc(min(100vh - 200px, 1000px) - var(--tv-safe-y, 0vh));
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
 }
 
 .top {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
   gap: 1rem;
   font-size: 1.15rem;
 }
-.title {
+/* Nothing to say yet (the ready screen): no empty plate. */
+.sign[data-empty] {
+  visibility: hidden;
+}
+/* The scoreboard hanging over the arena. */
+.sign {
+  grid-column: 2;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 900;
-  font-size: 1.5rem;
+  gap: 1.4rem;
+  min-height: 2.9rem;
+  padding: 0.1rem 1.6rem 0.2rem;
+  border: 2px solid rgba(255, 220, 150, 0.4);
+  border-radius: 0.9rem;
+  background: var(--slab-dark);
+  box-shadow: var(--bevel), var(--edge-sm), var(--lift-sm);
 }
 .clock {
   font-weight: 900;
@@ -42,7 +52,11 @@
   animation: blink 0.8s ease-in-out infinite;
 }
 .hint {
-  opacity: 0.7;
+  grid-area: 1 / 1;
+  opacity: 0.85;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-shadow: 0 1px 4px #000;
 }
 .shrink {
   font-size: 1.15rem;
@@ -174,6 +188,9 @@
   max-width: 7rem;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .readyChip i {
@@ -220,11 +237,11 @@
   padding: 0.2rem 0.45rem;
   border-radius: 0.6rem;
   background: var(--slab);
-  box-shadow: var(--bevel);
+  box-shadow: var(--bevel), var(--edge-sm);
   transition: opacity 0.3s;
 }
 .board li[data-dead] {
-  opacity: 0.5;
+  filter: grayscale(0.7) brightness(0.65);
 }
 .board li > :nth-child(2) {
   grid-row: span 2;
@@ -238,6 +255,9 @@
   font-weight: 800;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .score {

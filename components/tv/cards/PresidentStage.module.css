@@ -298,9 +298,12 @@
   opacity: 0.7;
 }
 .boardName {
-  color: var(--c);
+  color: color-mix(in srgb, var(--c) 58%, #fff);
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .boardTitle {

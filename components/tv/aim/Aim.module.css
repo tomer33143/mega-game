@@ -58,6 +58,9 @@
 .giver b {
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   font-size: clamp(1.2rem, 1.7vw, 2.2rem);
   font-weight: 900;
@@ -161,13 +164,16 @@
   outline: 2px solid var(--c, #888);
 }
 .side li[data-off] {
-  opacity: 0.5;
+  filter: grayscale(0.75) brightness(0.72);
 }
 .side li b {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
   font-size: 0.8em;
 }
@@ -407,6 +413,9 @@
   overflow: hidden;
   text-align: start;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
   white-space: nowrap;
 }
 .table em {

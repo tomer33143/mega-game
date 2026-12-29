@@ -1,14 +1,20 @@
 /**
  * The only thing of the game that runs on a server: hands out a short-lived pass to the relay
- * (Cloudflare TURN), for a phone and a TV whose networks do not let them talk directly.
+ * (TURN), for a phone and a TV whose networks do not let them talk directly.
  * The key itself never leaves this function. Without a key the answer is an empty list, and
  * the game works with direct lines only.
  *
  * Plain JavaScript (.mjs): the project's TypeScript settings make a module Vercel cannot load.
  *
- * Vercel → Settings → Environment Variables: `TURN_KEY_ID`, `TURN_KEY_API_TOKEN`.
+ * Vercel → Settings → Environment Variables, one of the two:
+ *   `METERED_URL`: the whole address from the Metered dashboard (Open Relay, free, no card):
+ *                  https://NAME.metered.live/api/v1/turn/credentials?apiKey=KEY
+ *   `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`: Cloudflare (asks for a card).
  */
 const TTL_SECONDS = 24 * 3600;
+
+/** The address may be pasted with the code around it. Only Metered's own site is ever asked. */
+const METERED = /https:\/\/[a-z0-9-]+\.metered\.live\/api\/v1\/turn\/credentials\?apiKey=[\w-]+/i;
 
 /**
  * @param {import('http').IncomingMessage} req
@@ -24,6 +30,19 @@ export default async function handler(req, res) {
   // Not for other sites: the free gigabytes are the game's.
   const from = req.headers['sec-fetch-site'];
   if (from && from !== 'same-origin') return answer(403, [], 'other-site');
+  const pasted = process.env.METERED_URL;
+  if (pasted) {
+    const url = pasted.match(METERED)?.[0];
+    if (!url) return answer(200, [], 'bad-address');
+    try {
+      const r = await fetch(url);
+      if (!r.ok) return answer(200, [], `relay-${r.status}`);
+      const list = await r.json();
+      return answer(200, Array.isArray(list) ? list : []);
+    } catch {
+      return answer(200, [], 'relay-unreachable');
+    }
+  }
   const id = process.env.TURN_KEY_ID?.trim();
   const token = process.env.TURN_KEY_API_TOKEN?.trim();
   if (!id || !token) return answer(200, [], 'no-key');

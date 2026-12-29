@@ -15,7 +15,7 @@
   border-radius: 999px;
   white-space: nowrap;
   font-size: 1.15rem;
-  background: rgba(10, 5, 32, 0.82);
+  background: var(--slab-dark);
   box-shadow:
     0 0 0 2px var(--c),
     0 4px 0 1px rgba(0, 0, 0, 0.5);
@@ -26,6 +26,9 @@
   max-width: 8.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
 }
 .tags[data-many] .tag {
   font-size: 0.95rem;

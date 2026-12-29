@@ -1,3 +1,4 @@
+import { inkOf } from '@/lib/avatar';
 import React from 'react';
 import type { PublicPlayer, PublicMostMeState } from '@/lib/protocol';
 
@@ -6,7 +7,7 @@ export function Question({ view, players }: { view: PublicMostMeState; players: 
   const name = (id: string | null) => {
     const p = players.find((x) => x.id === id);
     return (
-      <span dir="auto" style={{ color: p?.color }}>
+      <span dir="auto" style={{ color: inkOf(p?.color) }}>
         {p?.name ?? 'מישהו'}
       </span>
     );

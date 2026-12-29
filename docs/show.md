@@ -21,6 +21,11 @@
 - `--slab`, `--slab-dark` (גוף הלוח), `--bevel` (אור על הפאה העליונה), `--edge-sm`, `--edge` (העובי: צל קשה כלפי מטה) ו-`--lift-sm`, `--lift` (הצל על הרצפה). כרטיס חדש משתמש בהם ולא ב-`box-shadow` משלו.
 - כל `button` מקבל עובי ולחיצה כברירת מחדל ב-`styles/globals.css` (`:where`, כך שכל מחלקה גוברת). כפתור שהוא טקסט בלבד צריך `box-shadow: none`.
 
+- **קריאות מהספה:** צבע שחקן/ית כטקסט תמיד דרך `inkOf(color)` (`lib/avatar`), וב-CSS `color-mix(in srgb, var(--c) 58%, #fff)`: כחול, אדום, סגול וחום לא נקראים על רקע כהה. כותרת מעל עולם יושבת על לוחית (`--slab-dark`, כמו `.banner` ב-`CardTable`). מי שלא כאן מוצג/ת כהה ואפור/ה (`filter`), לא שקוף/ה.
+- **שם שנחתך:** ליד `text-overflow: ellipsis` תמיד `unicode-bidi: plaintext` ו-`text-align: match-parent` (עם `-webkit-`), אחרת שם באנגלית נחתך בהתחלה.
+- **תווית שהסצנה ממקמת ב-`transform`** לא מקבלת אנימציה של `transform` (היא קופצת לפינה), אלא של `scale`.
+- **רגעים שקטים בטלפון** (הימור נעול, סוף ערב): `components/phone/PhonePlate.tsx`.
+
 ## מיני גיימס (`components/tv/minigames/`)
 
 המנועים שטוחים כמו קודם, ורק הציור באלכסון: דברים עומדים, ממוינים לפי Y ומטילים צל. עזרים משותפים ב-`fx2d.ts` (`shade`, `glow`, חלקיקים `Bits`, רעידה `Shake`, אירוע חד-פעמי `Seen`).

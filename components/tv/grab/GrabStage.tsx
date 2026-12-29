@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { GrabCardBack, GrabCardFace, grabMatchLabel } from '@/components/grab/GrabCard';
@@ -286,7 +287,10 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
         ) : view.turn ? (
           <span>
             {colorMode && <b className={styles.colorWord}>🎨 עכשיו לפי צבע! · </b>}
-            תורו/ה של <b style={{ color: byId.get(view.turn)?.color }}>{name(view.turn)}</b> לשלוף
+            תורו/ה של <b style={{ color: inkOf(byId.get(view.turn)?.color) }}>
+              {name(view.turn)}
+            </b>{' '}
+            לשלוף
           </span>
         ) : null}
       </div>

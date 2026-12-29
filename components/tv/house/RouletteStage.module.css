@@ -105,6 +105,11 @@
   font-size: 1.6rem;
   font-weight: 800;
   direction: rtl;
+  align-self: center;
+  padding: 4px 24px;
+  border-radius: var(--radius-pill);
+  background: var(--slab-dark);
+  box-shadow: var(--bevel), var(--edge-sm), var(--lift-sm);
 }
 
 .status b {
@@ -327,13 +332,14 @@
   gap: 8px;
   padding: 6px 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--slab);
   border: 2px solid transparent;
-  opacity: 0.6;
+  box-shadow: var(--bevel), var(--edge-sm), var(--lift-sm);
+  filter: brightness(0.8);
   transition: all 0.3s;
 }
 .player[data-in] {
-  opacity: 1;
+  filter: none;
   border-color: var(--pc);
 }
 .player[data-won] {

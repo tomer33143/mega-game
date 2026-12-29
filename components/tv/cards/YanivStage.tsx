@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import React, { useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { RollingNumber } from '@/components/tv/ShowFx';
@@ -111,7 +112,7 @@ export function YanivStage({ view, players }: { view: PublicYanivState; players:
       return (
         <span>
           סיבוב {view.round} · תורו/ה של{' '}
-          <b style={{ color: color(view.turn) }}>{name(view.turn)}</b>
+          <b style={{ color: inkOf(color(view.turn)) }}>{name(view.turn)}</b>
         </span>
       );
     return null;
@@ -137,7 +138,7 @@ export function YanivStage({ view, players }: { view: PublicYanivState; players:
           <div className={styles.resetScreen} role="status">
             {resets.map(([id, how]) => (
               <div key={id} className={styles.resetCard}>
-                <b style={{ color: color(id) }}>{name(id)}</b>
+                <b style={{ color: inkOf(color(id)) }}>{name(id)}</b>
                 <span className={styles.resetNum} dir="ltr">
                   {how === 'fifty' ? '50 → 0' : '100 → 50'}
                 </span>

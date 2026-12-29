@@ -1,5 +1,6 @@
 'use client';
 
+import { inkOf } from '@/lib/avatar';
 import React, { useEffect } from 'react';
 import { Avatar } from '@/components/avatar';
 import { GameIcon } from '@/components/games/GameIcon';
@@ -158,7 +159,7 @@ export function MostMeStage({
         <div className={styles.middle}>
           <p className={styles.lead}>
             ✍️ כולם כותבים בטלפון מה הכי מתאים ל
-            <b style={{ color: about?.color }}>{about?.name ?? '?'}</b>
+            <b style={{ color: inkOf(about?.color) }}>{about?.name ?? '?'}</b>
           </p>
           <ul className={styles.writers}>
             {view.playerIds
@@ -237,8 +238,8 @@ export function MostMeStage({
             ) : stage === 'pick' ? (
               <>
                 <p className={styles.lead}>
-                  👉 <b style={{ color: about?.color }}>{about?.name ?? '?'}</b> בוחר/ת בטלפון: מה
-                  הכי אני?
+                  👉 <b style={{ color: inkOf(about?.color) }}>{about?.name ?? '?'}</b> בוחר/ת
+                  בטלפון: מה הכי אני?
                 </p>
                 {onHostAction && about?.connected === false && (
                   <button type="button" onClick={() => host('skip')}>

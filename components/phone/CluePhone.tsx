@@ -13,6 +13,10 @@ import {
 import { triggerSuccessHaptic, vibrate } from '@/lib/sound';
 import styles from './CluePhone.module.css';
 
+/** A long word gets smaller letters, so it never breaks in the middle. */
+const longWord = (w: string) =>
+  Math.max(...w.split(/[\s-]/).map((x) => x.length)) >= 8 ? '' : undefined;
+
 /**
  * Stage 5, "מבצע רמז" on the phone: picking a team and the commander, the
  * commander's secret map with the clue form, and the agents' proposals and votes.
@@ -279,7 +283,9 @@ function Commander({
               >
                 <span className={styles.coord}>{coord(i)}</span>
                 {cell === 'bomb' && <span className={styles.skull}>💣</span>}
-                <span className={styles.mapWord}>{w}</span>
+                <span className={styles.mapWord} data-long={longWord(w)}>
+                  {w}
+                </span>
                 {done && <span className={styles.check}>✓</span>}
               </div>
             );
@@ -458,6 +464,7 @@ function Agent({
                   key={i}
                   type="button"
                   className={styles.word}
+                  data-long={longWord(w)}
                   data-cell={cell ?? undefined}
                   data-pick={pick === i ? '' : undefined}
                   disabled={!guessing || cell !== null}

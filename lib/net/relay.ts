@@ -18,20 +18,29 @@ let goodUntil = 0;
 let asking: Promise<void> | null = null;
 
 /**
- * The relay's addresses worth trying: UDP, and the one that looks like any secure site (443),
- * for a network that lets nothing else out. Every other one only makes the search longer.
+ * The relay's addresses worth trying: UDP, the one that looks like any secure site (443), for a
+ * network that lets nothing else out, and plain TCP on 80, for one that opens secure sites to
+ * look inside (a school filter). Every other one only makes the search longer.
  */
+const WORTH = [
+  /^turn:[^?]+:(3478|80)(\?transport=udp)?$/,
+  /^turns:[^?]+:443\b/,
+  /^turn:[^?]+:80\?transport=tcp$/,
+];
+
 export function pickRelay(list: unknown): RTCIceServer[] {
   if (!Array.isArray(list)) return [];
-  const out: RTCIceServer[] = [];
+  const good: RTCIceServer[] = [];
+  const rest: RTCIceServer[] = [];
   for (const s of list as Array<Partial<RTCIceServer> | null>) {
     if (!s?.urls || !s.username || !s.credential) continue;
     const all = [s.urls].flat().filter((u) => typeof u === 'string' && /^turns?:/.test(u));
-    const best = all.filter((u) => /:3478\?transport=udp$/.test(u) || /^turns:.*:443\b/.test(u));
-    const urls = best.length ? best : all;
-    if (urls.length) out.push({ urls, username: s.username, credential: s.credential });
+    const best = all.filter((u) => WORTH.some((w) => w.test(u)));
+    const { username, credential } = s;
+    if (best.length) good.push({ urls: best, username, credential });
+    else if (all.length) rest.push({ urls: all, username, credential });
   }
-  return out;
+  return good.length ? good : rest;
 }
 
 /** Only on the site itself: on a computer in development there is no `/api`. */

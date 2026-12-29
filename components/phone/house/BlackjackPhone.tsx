@@ -11,6 +11,7 @@ import {
 } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
 import { fmt, HouseBet, useDeadline, type SendAction } from './HouseBet';
+import { LockedBet } from '../PhonePlate';
 import styles from './BlackjackPhone.module.css';
 
 export const RESULT_TEXT: Record<BlackjackResult, string> = {
@@ -179,11 +180,9 @@ export function BlackjackPhone({
         {view.dealer.length > 0 && dealer}
         <div className={styles.center}>
           {myBet !== null ? (
-            <>
-              <p className={styles.sub}>ההימור נעול</p>
-              <p className={styles.big}>{fmt(myBet)} 🪙</p>
+            <LockedBet amount={myBet}>
               <p className={styles.sub}>מחכים לשאר...</p>
-            </>
+            </LockedBet>
           ) : (
             <p className={styles.sub}>לא שיחקת ביד הזו</p>
           )}
