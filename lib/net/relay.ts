@@ -19,13 +19,13 @@ let asking: Promise<void> | null = null;
 
 /**
  * The relay's addresses worth trying: UDP, the one that looks like any secure site (443), for a
- * network that lets nothing else out, and plain TCP on 80, for one that opens secure sites to
+ * network that lets nothing else out, and plain TCP, for one that opens secure sites to
  * look inside (a school filter). Every other one only makes the search longer.
  */
 const WORTH = [
-  /^turn:[^?]+:(3478|80)(\?transport=udp)?$/,
+  /^turn:[^?]+:(3478|3480|80)(\?transport=udp)?$/,
   /^turns:[^?]+:443\b/,
-  /^turn:[^?]+:80\?transport=tcp$/,
+  /^turn:[^?]+:(3478|3480|80)\?transport=tcp$/,
 ];
 
 export function pickRelay(list: unknown): RTCIceServer[] {

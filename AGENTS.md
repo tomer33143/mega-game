@@ -106,7 +106,7 @@
 
 **בלי קו ישיר (WebRTC) בין הטלוויזיה לטלפון לא נכנסים לחדר, ושום דבר מהמשחק לא עובר דרך Supabase.** המשתמש ביקש, כי המכסה החינמית נגמרה פעם אחת. לא מחזירים דרך עוקפת. Supabase משמש רק לבקשת הצטרפות ולפתיחת הקו, והשם שלו לא מופיע על המסך. טלפון שהקו לא נפתח לו רואה הסבר ו"לנסות שוב" (`step: 'noline'`), ובינתיים הטלוויזיה רק שומרת לו מקום (`lib/host/waiting.ts`). אז:
 
-- **ממסר (TURN, `lib/net/relay.ts`, `api/ice.mjs`):** כשהרשתות לא מאפשרות דרך ישירה, הקו עצמו עובר מוצפן דרך ממסר (Metered Open Relay, חינמי; או Cloudflare TURN), לא דרך Supabase. הקו תמיד מנסה קודם ישר. פעיל רק כש-`METERED_URL` (או `TURN_KEY_ID` ו-`TURN_KEY_API_TOKEN`) מוגדר ב-Vercel, ובלעדיו הכול עובד כמו קודם, רק בקו ישיר. המפתח לא יוצא מהפונקציה ולא נכנס ל-git.
+- **ממסר (TURN, `lib/net/relay.ts`, `api/ice.mjs`):** כשהרשתות לא מאפשרות דרך ישירה, הקו עצמו עובר מוצפן דרך ממסר (ExpressTURN ו-Metered, חינמיים; או Cloudflare TURN), לא דרך Supabase. הקו תמיד מנסה קודם ישר. פעיל רק כש-`EXPRESSTURN_USERNAME` ו-`EXPRESSTURN_PASSWORD`, או `METERED_URL` (או `TURN_KEY_ID` ו-`TURN_KEY_API_TOKEN`) מוגדר ב-Vercel, ובלעדיו הכול עובד כמו קודם, רק בקו ישיר. המפתח לא יוצא מהפונקציה ולא נכנס ל-git.
 - לא משדרים ישר בערוץ. בטלוויזיה `tellOne` / `tellRoom` / `broadcastEvening`, ובטלפון `sendSure` / `sendAction` (`lib/net/roads.ts`, `docs/protocol.md` סעיף 1).
 - בדיקות ומשחקי ניסיון לא רצים מול ה-Supabase האמיתי (`LOCAL_ONLY_KEY`, או שרת מדומה ב-`NEXT_PUBLIC_SUPABASE_URL`).
 
@@ -504,3 +504,4 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - 2026-12-29 — חיבור מכל רשת: ממסר (Cloudflare TURN) לטלפון ולטלוויזיה שהרשתות שלהם לא מאפשרות קו ישיר (`lib/net/relay.ts`, `api/ice.mjs`, `rtc.ts`, `RELAY_*`), ו-`?debug=1` מראה אם הקו ישיר (`host`/`srflx`) או דרך הממסר (`relay`). מחכה למפתח ב-Vercel (`README.md`, `docs/protocol.md`, `docs/minigames.md`, `docs/economy.md`).
 - 2026-12-29 — סקירה של כל המשחק: שמות באנגלית לא נחתכים בהתחלה, צבעי שמות שנקראים (`inkOf`), כותרות על לוחית, מושבים ורשימות אטומים; פוקר: תווית הקופה לא קופצת לפינה בקופה גדולה, לא מסתירה את הקלפים, ובאול-אין אין שמות ידיים כפולים; בלאק ג׳ק: קופסת קלפים מעוצבת, והכיתוב לא מסתיר את הדילר; תוצאות עם מדליות ותיקו בשורה אחת; מיני גיימס: זירה גדולה יותר בלי כותרת כפולה ושמות גדולים יותר; טלפון: `PhonePlate` להימור נעול ולסוף ערב, רולטה, מבצע רמז, צ׳יט וכדורגל נכנסים למסך (`docs/show.md`).
 - 2026-12-29 — ממסר חינמי: `METERED_URL` (Metered Open Relay) במקום Cloudflare שביקש אשראי, וגם דרך ב-TCP 80 לרשתות עם סינון (`api/ice.mjs`, `lib/net/relay.ts`, `README.md`, `docs/protocol.md`).
+- 2026-12-29 — הממסר הראשי הוא ExpressTURN (1,000GB חינם), כי Metered נותן בחינם רק 500MB ונשאר גיבוי לפורט 443 (`api/ice.mjs`, `lib/net/relay.ts`, `README.md`, `docs/protocol.md`).

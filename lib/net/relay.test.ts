@@ -44,6 +44,7 @@ describe('the relay', () => {
       {
         urls: [
           'turn:turn.cloudflare.com:3478?transport=udp',
+          'turn:turn.cloudflare.com:3478?transport=tcp',
           'turns:turn.cloudflare.com:443?transport=tcp',
         ],
         username: 'u',
@@ -100,6 +101,9 @@ describe('/api/ice', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     delete process.env.METERED_URL;
+    delete process.env.EXPRESSTURN_USERNAME;
+    delete process.env.EXPRESSTURN_PASSWORD;
+    delete process.env.EXPRESSTURN_SERVER;
     delete process.env.TURN_KEY_ID;
     delete process.env.TURN_KEY_API_TOKEN;
   });
@@ -128,6 +132,42 @@ describe('/api/ice', () => {
     process.env.METERED_URL = 'https://evil.example/api/v1/turn/credentials?apiKey=abc';
     expect((await call()).body).toMatchObject({ iceServers: [], problem: 'bad-address' });
     expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nearly everything through the big relay, and keeps the small one for port 443', async () => {
+    process.env.EXPRESSTURN_USERNAME = ' name ';
+    process.env.EXPRESSTURN_PASSWORD = 'word';
+    const alone = await call();
+    expect(alone.body.iceServers).toEqual([
+      {
+        urls: ['turn:free.expressturn.com:3478', 'turn:free.expressturn.com:3478?transport=tcp'],
+        username: 'name',
+        credential: 'word',
+      },
+    ]);
+    const { pickRelay } = await import('./relay');
+    expect(pickRelay(alone.body.iceServers)).toEqual(alone.body.iceServers);
+
+    process.env.EXPRESSTURN_SERVER = 'turn:relay1.expressturn.com:3480';
+    process.env.METERED_URL = 'https://my-game.metered.live/api/v1/turn/credentials?apiKey=abc';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => METERED })),
+    );
+    const both = pickRelay((await call()).body.iceServers).flatMap((s) => s.urls);
+    expect(both).toEqual([
+      'turn:relay1.expressturn.com:3480',
+      'turn:relay1.expressturn.com:3480?transport=tcp',
+      'turn:standard.relay.metered.ca:80?transport=tcp',
+      'turns:standard.relay.metered.ca:443?transport=tcp',
+    ]);
+
+    // The small one failing takes nothing away from the big one.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new Error('down'))),
+    );
+    expect((await call()).body.iceServers).toHaveLength(1);
   });
 
   it('gives the pass and never the key', async () => {
