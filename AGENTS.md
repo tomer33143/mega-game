@@ -17,7 +17,7 @@
 
 - **הטלוויזיה:** דפדפן על מחשב שמחובר לטלוויזיה הוא ה**מארח**. הוא מחזיק את כל מצב המשחק ומציג אותו.
 - **הטלפונים:** כל שחקן משתמש בטלפון כשלט. הם מתחברים עם קוד חדר בן 6 תווים או סריקת QR.
-- **עלות:** אין שרת משחק ואין מסד נתונים. העלות היא 0 ₪. הפונקציה היחידה בשרת היא `api/ice.ts`, שנותנת אישור זמני לממסר.
+- **עלות:** אין שרת משחק ואין מסד נתונים. העלות היא 0 ₪. הפונקציה היחידה בשרת היא `api/ice.mjs`, שנותנת אישור זמני לממסר.
 
 - **אתר חי:** https://mega-game-black.vercel.app/ . Vercel מפרסם אוטומטית כל push ל-`main`.
 - **סטאק:**
@@ -106,7 +106,7 @@
 
 **בלי קו ישיר (WebRTC) בין הטלוויזיה לטלפון לא נכנסים לחדר, ושום דבר מהמשחק לא עובר דרך Supabase.** המשתמש ביקש, כי המכסה החינמית נגמרה פעם אחת. לא מחזירים דרך עוקפת. Supabase משמש רק לבקשת הצטרפות ולפתיחת הקו, והשם שלו לא מופיע על המסך. טלפון שהקו לא נפתח לו רואה הסבר ו"לנסות שוב" (`step: 'noline'`), ובינתיים הטלוויזיה רק שומרת לו מקום (`lib/host/waiting.ts`). אז:
 
-- **ממסר (TURN, `lib/net/relay.ts`, `api/ice.ts`):** כשהרשתות לא מאפשרות דרך ישירה, הקו עצמו עובר מוצפן דרך Cloudflare TURN, לא דרך Supabase. הקו תמיד מנסה קודם ישר. פעיל רק כש-`TURN_KEY_ID` ו-`TURN_KEY_API_TOKEN` מוגדרים ב-Vercel, ובלעדיהם הכול עובד כמו קודם, רק בקו ישיר. המפתח לא יוצא מהפונקציה ולא נכנס ל-git.
+- **ממסר (TURN, `lib/net/relay.ts`, `api/ice.mjs`):** כשהרשתות לא מאפשרות דרך ישירה, הקו עצמו עובר מוצפן דרך Cloudflare TURN, לא דרך Supabase. הקו תמיד מנסה קודם ישר. פעיל רק כש-`TURN_KEY_ID` ו-`TURN_KEY_API_TOKEN` מוגדרים ב-Vercel, ובלעדיהם הכול עובד כמו קודם, רק בקו ישיר. המפתח לא יוצא מהפונקציה ולא נכנס ל-git.
 - לא משדרים ישר בערוץ. בטלוויזיה `tellOne` / `tellRoom` / `broadcastEvening`, ובטלפון `sendSure` / `sendAction` (`lib/net/roads.ts`, `docs/protocol.md` סעיף 1).
 - בדיקות ומשחקי ניסיון לא רצים מול ה-Supabase האמיתי (`LOCAL_ONLY_KEY`, או שרת מדומה ב-`NEXT_PUBLIC_SUPABASE_URL`).
 
@@ -501,4 +501,4 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - 2026-12-28 — הכול בקו הישיר: מכסת ההודעות של Supabase נגמרה, כי המצב נשלח לכולם גם דרך Supabase, כל טלפון שמע את הבקשות של כל האחרים, ונשלחו הודעות פרטיות לבוטים. עכשיו אחרי ההצטרפות עוברות שם 0 הודעות, וטלפון בלי קו מדבר רק עם הטלוויזיה בערוץ הפרטי שלו (`lib/net/roads.ts`, `useEveningHost`, `TvLobby`, `PhoneController`, `FAR_STATE_GAP_*`); מונה הודעות ב-`?debug=1`; בדיקת המסכים לא נוגעת ב-Supabase (`docs/protocol.md`, `docs/minigames.md`, `docs/economy.md`).
 - 2026-12-28 — בלי קו ישיר לא נכנסים: הטלפון נכנס לחדר רק כשקו ה-WebRTC שלו נפתח (`lib/host/waiting.ts`, `letIn` ב-`TvLobby`), ואחרת מסך הסבר עם "לנסות שוב" (`noline`); כל הדרך העוקפת דרך Supabase נמחקה (`tellFar`, `farRoad`, `FAR_STATE_GAP_*`, `MINI_ROOM_*`, `PONG`, Presence של שחקנים). הקו נפתח בקלות רבה יותר: STUN שני, כמה ניסיונות יחד, כתובות שמגיעות באיחור, והחלפת קו בלי ניתוק (`rtc.ts`, `usePhoneLink`). Supabase לא מוזכר יותר על המסך (`docs/protocol.md`, `docs/architecture.md`, `docs/minigames.md`, `docs/economy.md`).
 - 2026-12-29 — תיקונים אחרי משחק: שחקן/ית שיצא/ה לא הצליח/ה לחזור ("אין קו ישיר") כשה-Presence של הטלוויזיה הלך לאיבוד; עכשיו החזרה לא תלויה בו, הטלוויזיה אומרת שוב שהיא כאן, תשובה לבקשת קו חוזרת בדרך שבה הגיעה, טלפון מוכר מתחיל הכול מחדש לפני שהוא מוותר, ולשונית ישנה לא מוחקת את המפתח של החדשה (`PhoneController`, `useEveningHost`, `TvLobby`, `roads.ts`). זירת מכות: מכה שפונה לבד וקופצת על מי שקרוב/ה, והחזקה להמשך (`punchTarget`, `BRAWL_AIM`). הסרת שחקנים מהחדר גם מבוחר המשחקים (`removeFromEvening`, `canRemovePlayer`, `leaveFull`) (`docs/protocol.md`, `docs/minigames.md`, `docs/economy.md`, `docs/bots.md`).
-- 2026-12-29 — חיבור מכל רשת: ממסר (Cloudflare TURN) לטלפון ולטלוויזיה שהרשתות שלהם לא מאפשרות קו ישיר (`lib/net/relay.ts`, `api/ice.ts`, `rtc.ts`, `RELAY_*`), ו-`?debug=1` מראה אם הקו ישיר (`host`/`srflx`) או דרך הממסר (`relay`). מחכה למפתח ב-Vercel (`README.md`, `docs/protocol.md`, `docs/minigames.md`, `docs/economy.md`).
+- 2026-12-29 — חיבור מכל רשת: ממסר (Cloudflare TURN) לטלפון ולטלוויזיה שהרשתות שלהם לא מאפשרות קו ישיר (`lib/net/relay.ts`, `api/ice.mjs`, `rtc.ts`, `RELAY_*`), ו-`?debug=1` מראה אם הקו ישיר (`host`/`srflx`) או דרך הממסר (`relay`). מחכה למפתח ב-Vercel (`README.md`, `docs/protocol.md`, `docs/minigames.md`, `docs/economy.md`).

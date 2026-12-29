@@ -87,7 +87,7 @@ describe('/api/ice', () => {
     delete process.env.TURN_KEY_API_TOKEN;
   });
   const call = async (headers: Record<string, string> = {}) => {
-    const { default: handler } = await import('../../api/ice');
+    const { default: handler } = await import('../../api/ice.mjs');
     let text = '';
     const res = { statusCode: 0, setHeader: () => undefined, end: (s: string) => (text = s) };
     await handler({ headers } as never, res as never);
