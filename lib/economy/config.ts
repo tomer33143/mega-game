@@ -367,6 +367,13 @@ export const LINE_QUICK_REST_SECONDS = 10;
 export const LINE_QUICK_RESTS = 3;
 /** The TV keeps a newcomer's place this long; only an open line really lets them in. */
 export const LINE_SEAT_SECONDS = 40;
+/**
+ * The pass to the relay (`lib/net/relay.ts`): how long the first line waits for it, how long
+ * until it is asked for again when there was none, and after what share of its life.
+ */
+export const RELAY_WAIT_MS = 2500;
+export const RELAY_AGAIN_SECONDS = 120;
+export const RELAY_RENEW_SHARE = 0.25;
 /** The phone said it is going to sleep: asleep after this long unless it is heard again. */
 export const SLEEP_AWAY_SECONDS = 4;
 /** Every phone asleep this long: the TV shows "מחכים לשחקנים..." over the game. */

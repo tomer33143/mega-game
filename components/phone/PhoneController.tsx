@@ -1,5 +1,6 @@
 'use client';
 
+import { readyRelay } from '@/lib/net/relay';
 import { debugLog } from '@/lib/debug/log';
 import {
   LINE_GIVE_UP_SECONDS,
@@ -183,6 +184,8 @@ function TalkLine({
     reliable: true,
     keep: true,
   });
+  // The pass to the relay is here before it is needed (while the name is typed).
+  useEffect(() => void readyRelay(), []);
   useEffect(() => {
     lineRef.current = linkRef;
     return () => {

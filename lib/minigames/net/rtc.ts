@@ -1,4 +1,6 @@
 import { MINI_LINK_SILENT_MS, MINI_PING_MS, WEAK_NET } from '@/lib/economy/config';
+import { hasRelay, readyRelay, rtcConfig } from '@/lib/net/relay';
+import { debugLog } from '@/lib/debug/log';
 import type { InputAction } from '../core';
 
 /**
@@ -7,8 +9,8 @@ import type { InputAction } from '../core';
  * is more than that, so the joystick goes over a WebRTC data channel straight to the
  * TV: unordered and without retransmits (a lost joystick message is replaced 50 ms
  * later anyway). The first line of a phone is opened through its private channel (one offer,
- * one answer, and a second message only for addresses that were found late), with public STUN
- * and no TURN. Every other link is opened over that line. A phone that cannot open the line
+ * one answer, and a second message only for addresses that were found late), with public STUN,
+ * and a relay (TURN, `lib/net/relay.ts`) for networks that allow no direct way. Every other link is opened over that line. A phone that cannot open the line
  * does not get into the room: nothing of a game ever goes through the server.
  *
  * Messages on the link are short JSON arrays:
@@ -37,18 +39,12 @@ import type { InputAction } from '../core';
  * sides; the old link stays until one of them is open, so a short hiccup costs nothing.
  */
 
-export const RTC_CONFIG: RTCConfiguration = {
-  // Two providers: a network that blocks one, or a bad day of one, does not matter.
-  iceServers: [
-    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
-    { urls: 'stun:stun.cloudflare.com:3478' },
-  ],
-};
-
 /** Waiting for this side's addresses before sending the description, at most. */
 const GATHER_MS = 1200;
 /** Once the address on the internet is known, a moment more for the others (IPv6). */
 const GATHER_MORE_MS = 250;
+/** With a relay, a little longer: its address then leaves in the same message. */
+const GATHER_RELAY_MS = 600;
 /** Addresses found after that leave together. */
 const LATE_MS = 250;
 /** A try that is not open by then is given up. Newer ones run beside it meanwhile. */
@@ -98,7 +94,9 @@ export function gather(
     if (sent) {
       late.push(e.candidate.toJSON());
       timer ??= setTimeout(flush, LATE_MS);
-    } else if (/ typ srflx /.test(e.candidate.candidate)) soon ??= setTimeout(done, GATHER_MORE_MS);
+    } else if (/ typ srflx /.test(e.candidate.candidate)) {
+      soon ??= setTimeout(done, hasRelay() ? GATHER_RELAY_MS : GATHER_MORE_MS);
+    }
   };
   pc.onicegatheringstatechange = () => {
     if (pc.iceGatheringState === 'complete' && !sent) done();
@@ -150,6 +148,19 @@ export function unpackInput(raw: unknown): InputAction | null {
     f: n(6),
     u: n(7),
   };
+}
+
+/** For `?debug=1`: is this line direct, or through the relay? */
+async function logRoad(pc: RTCPeerConnection) {
+  try {
+    const all = new Map<string, Record<string, unknown>>();
+    (await pc.getStats()).forEach((r) => all.set(r.id, r));
+    const pair = [...all.values()].find((r) => r.type === 'candidate-pair' && r.nominated);
+    const side = (id: unknown) => all.get(String(id))?.candidateType ?? '?';
+    if (pair) debugLog(`line ${side(pair.localCandidateId)} - ${side(pair.remoteCandidateId)}`);
+  } catch {
+    // Only for looking.
+  }
 }
 
 function sendOn(dc: RTCDataChannel | null, data: string): boolean {
@@ -239,9 +250,10 @@ export async function openPhoneLink(opts: {
     return null;
   }
   const linkId = Math.random().toString(36).slice(2, 10);
+  await readyRelay();
   let pc: RTCPeerConnection;
   try {
-    pc = new RTCPeerConnection(RTC_CONFIG);
+    pc = new RTCPeerConnection(rtcConfig());
   } catch {
     opts.onStatus('failed');
     return null;
@@ -275,6 +287,7 @@ export async function openPhoneLink(opts: {
     clearTimeout(giveUp);
     heardAt = Date.now();
     set('open');
+    if (opts.quick) void logRoad(pc);
   };
   dc.onclose = () => set('failed');
   const hearOn = (from: RTCDataChannel) => (e: MessageEvent) => {
@@ -455,7 +468,7 @@ export class HostLinks {
   ): Promise<void> {
     // The same offer twice is answered once.
     if (typeof RTCPeerConnection !== 'function' || this.find(playerId, linkId)) return;
-    const pc = new RTCPeerConnection(RTC_CONFIG);
+    const pc = new RTCPeerConnection(rtcConfig());
     const mine = gather(pc, (more) => {
       if (this.tries.get(playerId)?.includes(link)) reply(linkId, '', more);
     });

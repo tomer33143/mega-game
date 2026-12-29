@@ -1,5 +1,6 @@
 'use client';
 
+import { readyRelay } from '@/lib/net/relay';
 import { debugLog } from '@/lib/debug/log';
 import { Logo3D, LogoMark } from '@/components/brand/Logo';
 import { DebugLog } from '@/components/ui/DebugLog';
@@ -234,6 +235,8 @@ export function TvLobby() {
     document.documentElement.classList.add('tv-screen');
     // Stage 4.5: the trivia maps load while everyone is still joining.
     preloadTriviaMedia();
+    // The pass to the relay is here before the first phone knocks.
+    void readyRelay();
     return () => document.documentElement.classList.remove('tv-screen');
   }, []);
 
