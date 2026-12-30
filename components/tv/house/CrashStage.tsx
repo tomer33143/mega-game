@@ -314,6 +314,17 @@ export function CrashStage({ view, players }: { view: PublicCrashState; players:
       ? Math.max(0, Math.ceil(view.remainingMs / 1000))
       : null;
   const bettors = Object.keys(view.bets);
+  const aboard = bettors.filter((id) => !view.cashed[id]).length;
+  // The bravest take of this game (kept as long as the stage is up).
+  const record = useRef<{ id: string; mult: number } | null>(null);
+  for (const [id, c] of Object.entries(view.cashed))
+    if (c.mult > (record.current?.mult ?? 1)) record.current = { id, mult: c.mult };
+  const top = record.current;
+  // After the bang: who held on the longest and still got out.
+  const brave =
+    view.stage === 'crashed'
+      ? Object.entries(view.cashed).sort((a, b) => b[1].mult - a[1].mult)[0]
+      : undefined;
   const g = geometry.current;
 
   return (
@@ -328,6 +339,11 @@ export function CrashStage({ view, players }: { view: PublicCrashState; players:
             {h.toFixed(2)}×
           </span>
         ))}
+        {top && (
+          <span className={styles.record} dir="rtl">
+            🏅 שיא: {byId.get(top.id)?.name} {multText(top.mult)}
+          </span>
+        )}
         <span className={styles.roundTag}>
           סיבוב {view.round}/{view.rounds}
         </span>
@@ -357,6 +373,7 @@ export function CrashStage({ view, players }: { view: PublicCrashState; players:
                 <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
               </span>
               <span className={styles.chuteLabel}>
+                <b>{p?.name}</b>
                 {multText(c.mult)} · {ltr(`+${fmt(c.payout)}`)}
               </span>
             </div>
@@ -387,6 +404,16 @@ export function CrashStage({ view, players }: { view: PublicCrashState; players:
                 ? `MAX ${mult.toFixed(2)}×`
                 : `CRASHED @ ${mult.toFixed(2)}×`
               : `${mult.toFixed(2)}×`}
+          </p>
+        )}
+        {view.stage === 'flying' && bettors.length > 0 && (
+          <p className={styles.aboard}>
+            {aboard > 0 ? `🚀 ${aboard} עוד על הרקטה` : '🪂 כולם קפצו בזמן!'}
+          </p>
+        )}
+        {brave && (
+          <p className={styles.aboard}>
+            🦅 הכי אמיץ/ה: {byId.get(brave[0])?.name} ב-{multText(brave[1].mult)}
           </p>
         )}
       </div>

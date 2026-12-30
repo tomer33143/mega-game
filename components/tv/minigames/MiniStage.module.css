@@ -57,6 +57,11 @@
   font-size: 1rem;
   line-height: 1.2;
   text-shadow: 0 1px 4px #000;
+  transition: opacity 1.5s;
+}
+/* Everybody has read it by now. */
+.hint[data-known] {
+  opacity: 0;
 }
 .shrink {
   font-size: 1.15rem;
@@ -257,6 +262,10 @@
 }
 .board li > :nth-child(2) {
   grid-row: span 2;
+}
+.board li:first-child .place {
+  color: #ffcf3a;
+  opacity: 1;
 }
 .place {
   grid-row: span 2;
@@ -591,4 +600,22 @@
 .sumPens {
   font-size: 1.7rem;
   font-weight: 800;
+}
+
+.star {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 1.4rem;
+  border-radius: 999px;
+  font-size: 1.4rem;
+  font-weight: 900;
+  background: linear-gradient(180deg, #6b4a00, #3a2700);
+  border: 2px solid #ffcf3a;
+  box-shadow: var(--bevel);
+}
+
+.stage[data-kind='race'] .main {
+  grid-template-columns: minmax(0, 1fr) clamp(15rem, 21vw, 24rem);
 }

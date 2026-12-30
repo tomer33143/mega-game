@@ -4,6 +4,7 @@ import type { DrawCtx } from './MiniStage';
 import { TEAM_COLOR } from './teamColor';
 import { drawFigure, type Pose } from './figure';
 import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont } from './fx2d';
+import { drawNameTags } from './names';
 
 /**
  * Stage 22: beach volleyball at golden hour. The court is seen from the side and a little
@@ -601,20 +602,24 @@ export function drawVolley(c: DrawCtx<PublicVolleyWorld>) {
   }
 
   // Names under the feet, a readable size on any TV.
-  const size = Math.max(17, v.s * 0.23);
-  g.font = `800 ${size}px ${uiFont()}`;
+  drawNameTags(
+    g,
+    men.map(({ p, x, y }) => {
+      const [px, py] = at(v, x, y);
+      return {
+        key: p.id,
+        text: `${p.asleep ? '💤 ' : ''}${nameOf(p.id)}`,
+        x: px,
+        y: py + v.s * 0.24,
+        side: 'below' as const,
+        size: Math.max(16, v.s * 0.21),
+        color: TEAM_COLOR[p.team],
+      };
+    }),
+    { x0: 4, y0: 4, x1: w - 4, y1: h - 4 },
+  );
   g.textAlign = 'center';
-  g.textBaseline = 'top';
   g.lineJoin = 'round';
-  for (const { p, x, y } of men) {
-    const [px, py] = at(v, x, y);
-    const label = `${p.asleep ? '💤 ' : ''}${nameOf(p.id)}`;
-    g.lineWidth = size * 0.3;
-    g.strokeStyle = shade(TEAM_COLOR[p.team], -0.62);
-    g.strokeText(label, px, py + v.s * 0.26);
-    g.fillStyle = '#fff';
-    g.fillText(label, px, py + v.s * 0.26);
-  }
   for (const p of pops) {
     const k = (now - p.at) / 900;
     const grow = Math.min(1, k * 6) * (1 + 0.25 * Math.max(0, 1 - k * 5));

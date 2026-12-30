@@ -269,6 +269,7 @@ export function MostMeStage({
           .map((id) => (
             <span key={id}>
               <Avatar value={byId.get(id)?.avatar} color={byId.get(id)?.color} />
+              {view.playerIds.length <= 8 && <i dir="auto">{byId.get(id)?.name}</i>}
               <b>{view.scores[id]}</b>
             </span>
           ))}

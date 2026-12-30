@@ -25,11 +25,35 @@ export const WIN_TIER_LABEL: Record<WinTier, string> = {
 };
 
 /** The emojis a phone can send (anything else is ignored by the host). */
-export const REACTION_EMOJIS = ['😂', '😱', '🔥', '👏', '😭', '🤯', '😎', '💀'] as const;
-export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
+export const REACTION_EMOJIS = [
+  '😂',
+  '😱',
+  '🔥',
+  '👏',
+  '😭',
+  '🤯',
+  '😎',
+  '💀',
+  '❤️',
+  '🤡',
+  '🙏',
+  '😴',
+] as const;
+/** Short words in a bubble. Only these: nobody can type on the TV. */
+export const REACTION_WORDS = [
+  'איזה מהלך!',
+  'רמאות!',
+  'עוד סיבוב!',
+  'איזה מזל',
+  'נו כבר...',
+  'אני בא/ה!',
+];
+export type ReactionEmoji = string;
 
+export const isReactionWord = (e: string): boolean => REACTION_WORDS.includes(e);
 export const isReactionEmoji = (e: unknown): e is ReactionEmoji =>
-  typeof e === 'string' && (REACTION_EMOJIS as readonly string[]).includes(e);
+  typeof e === 'string' &&
+  ((REACTION_EMOJIS as readonly string[]).includes(e) || isReactionWord(e));
 
 /**
  * Rate limit: returns the updated "last sent" map if this reaction may show,

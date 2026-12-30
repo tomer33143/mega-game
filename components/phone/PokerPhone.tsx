@@ -6,6 +6,7 @@ import { rebuyLimits } from '@/lib/games/poker/engine';
 import { PrivatePokerState, PublicPlayer, PublicPokerState } from '@/lib/protocol';
 import { soundManager, vibrate } from '@/lib/sound';
 import { BetTower } from './BetTower';
+import { HandRanks } from './HandRanks';
 import styles from './PokerPhone.module.css';
 import { PlayerTag } from '@/components/avatar';
 
@@ -258,6 +259,7 @@ export function PokerPhone({
         </div>
 
         {playing && me && !mySeat.folded && <HoleCards hole={me.hole} handName={me.handName} />}
+        {playing && !raising && <HandRanks />}
         {playing && mySeat.folded && mySeat.inHand && <p className={styles.sub}>פרשת מהיד הזאת</p>}
       </div>
 

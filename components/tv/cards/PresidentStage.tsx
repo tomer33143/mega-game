@@ -330,7 +330,7 @@ export function PresidentStage({
                 </span>
               )}
               <span className={own.seatRow}>
-                {s.cards > 0 ? <CardBacks n={s.cards} max={8} /> : null}
+                {s.cards > 0 ? <CardBacks n={s.cards} max={8} race /> : null}
                 {s.place !== null && view.stage === 'turn' && (
                   <span className={own.place} data-two={s.twoOut ? '' : undefined}>
                     {s.twoOut ? '💩 2!' : `#${s.place + 1}`}

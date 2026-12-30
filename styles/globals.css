@@ -169,3 +169,9 @@ html.phone-screen body {
 :where(button:active:not(:disabled)) {
   transform: translateY(3px);
 }
+
+/* Nobody moves the mouse: the pointer leaves the TV picture. */
+html.tv-idle,
+html.tv-idle * {
+  cursor: none !important;
+}

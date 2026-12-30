@@ -1,5 +1,6 @@
 'use client';
 
+import { GameProgress } from '@/components/tv/GameProgress';
 import { inkOf } from '@/lib/avatar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
@@ -53,6 +54,16 @@ export function DoubleStage({
     const t = by ? setTimeout(() => soundManager.effect('grab'), 900) : undefined;
     return () => clearTimeout(t);
   }, [taken, by, round]);
+  // How long the card lay open before it was taken.
+  const [quick, setQuick] = useState<number | null>(null);
+  useEffect(() => {
+    setQuick(
+      by && Math.abs(Date.now() - view.now) < 1500
+        ? Math.max(0.1, (Date.now() - view.openAt) / 1000)
+        : null,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [by, round]);
   const lockedNow = view.playerIds.filter((id) => (view.locked[id] ?? 0) > now).length;
   const lockedWas = useRef(0);
   useEffect(() => {
@@ -126,6 +137,7 @@ export function DoubleStage({
           <span className={styles.name} dir="auto">
             {p?.name}
           </span>
+          {!over && best > 0 && winners.length === 1 && winners[0] === id && <span>👑</span>}
         </span>
         <b className={styles.score} key={`s${view.scores[id]}`}>
           {view.scores[id]}
@@ -181,11 +193,13 @@ export function DoubleStage({
             </div>
           )}
         </div>
+        {!over && !view.tiebreak && <GameProgress done={round} of={round + view.left} />}
         <p className={styles.line}>
           {taken ? (
             by ? (
               <b style={{ color: inkOf(byId.get(by)?.color) }}>
                 <bdi>{byId.get(by)?.name}</bdi> לקח/ה!
+                {quick !== null && <> תוך {quick.toFixed(1)} שנ׳</>}
               </b>
             ) : (
               'אף אחד לא מצא. קלף חדש!'

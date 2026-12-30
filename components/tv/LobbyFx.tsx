@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
-import { GAME_CATALOG, getPlayableGames } from '@/lib/evening';
+import { GAME_CATALOG, getPlayableGames, unavailableReason } from '@/lib/evening';
 import { CATEGORIES, CATEGORY_ORDER } from '@/lib/evening/categories';
 import { PublicPlayer } from '@/lib/protocol';
 import styles from './LobbyFx.module.css';
@@ -65,6 +65,22 @@ export function nicknameFor(playerId: string): string {
   return NICKNAMES[h % NICKNAMES.length];
 }
 
+/** Something to say to each newcomer, by their place in the room. */
+const HELLOS = [
+  'הראשון/ה פותח/ת את המסיבה',
+  'עכשיו יש עם מי לשחק',
+  'שלישייה מנצחת',
+  'מתחמם פה',
+  'החדר מתמלא',
+  'הגיע חיזוק רציני',
+  'הסלון כבר קטן',
+  'מישהו להביא עוד כיסא',
+  'עוד מעט מלא',
+  'עשירייה שלמה',
+  'נשאר מקום אחד',
+  'החדר מלא!',
+];
+
 /** "Welcome, Dana!": a big burst on the TV when a new player joins. */
 export function WelcomeToast({ players }: { players: PublicPlayer[] }) {
   const seen = useRef<Set<string> | null>(null);
@@ -105,20 +121,41 @@ export function WelcomeToast({ players }: { players: PublicPlayer[] }) {
         <div className={styles.toastText}>
           <span className={styles.toastHello}>ברוכים הבאים</span>
           <span className={styles.toastName}>{live.name}!</span>
+          <span className={styles.toastLine}>
+            {HELLOS[players.findIndex((p) => p.id === live.id)] ?? 'שיהיה בהצלחה'}
+          </span>
         </div>
       </div>
     </div>
   );
 }
 
-/** The games that can be voted on tonight. */
-export function GamesStrip() {
+/** The categories of tonight, and how many of the games this many players can already play. */
+export function GamesStrip({ players }: { players: PublicPlayer[] }) {
+  const games = getPlayableGames();
+  const bots = players.filter((p) => p.isBot).length;
+  const open = games.filter(
+    (id) =>
+      !unavailableReason(id, {
+        players: players.length,
+        withChips: players.length,
+        people: players.length - bots,
+        bots,
+      }),
+  ).length;
   // Stage 6: the lobby shows the categories only, not the games inside them: what is
   // in each category is a surprise for the host's picker.
   const cats = new Set(getPlayableGames().map((id) => GAME_CATALOG[id].category));
   return (
     <div className={styles.games}>
-      <span className={styles.gamesTitle}>🎮 הקטגוריות הערב</span>
+      <span className={styles.gamesTitle}>
+        🎮{' '}
+        {open === games.length
+          ? `כל ${games.length} המשחקים פתוחים!`
+          : players.length === 0
+            ? `${games.length} משחקים מחכים לכם`
+            : `${open} מתוך ${games.length} משחקים פתוחים לכם`}
+      </span>
       {CATEGORY_ORDER.filter((cat) => cats.has(cat)).map((cat, i) => {
         const c = CATEGORIES[cat];
         return (
@@ -138,30 +175,52 @@ export function GamesStrip() {
   );
 }
 
+/** Tips for the lobby. The first ones by how many are here, then the general ones. */
+function tipsFor(count: number): string[] {
+  const now =
+    count === 0
+      ? ['📷 מכוונים את המצלמה של הטלפון אל הקוד, ולוחצים על הקישור שקופץ']
+      : count === 1
+        ? ['🤖 לבד? "הוסף בוט" מביא יריבים בשלוש רמות']
+        : count < 4
+          ? ['👯 מארבעה שחקנים נפתחים הכדורגל, תפוס ת׳דגל והאימפוסטר']
+          : count < 5
+            ? ['🌙 עם עוד אחד/ת נפתחת גם עיירה, המשחק של הרוצחים והשוטר/ת']
+            : ['🎉 אתם מספיק לכל המשחקים. יאללה!'];
+  return [...now, ...TIPS];
+}
+
 const TIPS = [
-  '📶 הטלפונים צריכים להיות על אותו ווייפיי כמו המסך הזה, ולא על רשת אורחים',
+  '📶 הכי טוב כשהטלפונים על אותו ווייפיי כמו המסך הזה, ולא על רשת אורחים',
   '💡 כל אחד מתחיל עם 1,000 צ׳יפים. מי שמסיים עם הכי הרבה, מנצח את הערב',
-  '🎮 המארח בוחר כל משחק בטלוויזיה, ו"יציאה מהמשחק" מחזירה לבחירה בכל רגע',
+  '🎲 לא מחליטים מה לשחק? "תפתיעו אותנו" בוחר משחק שעוד לא שיחקתם',
   '🎨 לכל שחקן צבע וסמל משלו, ואף אחד לא יכול לקחת אותם',
   '🃏 הקלפים שלכם רק בטלפון: גוררים למעלה כדי להציץ',
   '🎡 נגמרו הצ׳יפים? גלגל פושטי הרגל נותן הזדמנות שנייה',
-  '♾️ משחקים כמה שרוצים. "סיום ערב" בטלוויזיה מביא לפודיום',
+  '🌙 "ערב שלם": הטלוויזיה מנהלת הכול לפי השעון, עם הצבעות, דו-קרבות וסיכום',
   '🎰 בקזינו מהמרים נגד הבית: אפשר לנצח אותו באמת, ואפשר גם להפסיד לו',
   '🧠 בטריוויה אין הימורים: כולם משחקים, והפרס מתחלק לפי הניקוד',
   '✏️ אפשר לשנות אווטאר וצבע מהטלפון גם אחרי שנכנסתם',
+  '😀 בזמן המשחק אפשר להעיף אימוג׳י מהטלפון אל הטלוויזיה',
+  '🎛️ לוחצים כאן על שחקן/ית וממנים למנהל/ת: הטלפון שלו/ה הופך לשלט',
+  '⌨️ במקלדת: M משתיק, F פותח מסך מלא, ו-? מראה את כל הקיצורים',
+  '🖐️ שמאליים? בהגדרות שבטלפון אפשר להעביר את הג׳ויסטיק לצד ימין',
 ];
 
 /** A slow ticker of tips at the bottom of the lobby. */
-export function TipsTicker() {
+export function TipsTicker({ count }: { count: number }) {
   const [i, setI] = useState(0);
+  const tips = tipsFor(count);
+  // Somebody came: the tip for this many comes first.
+  useEffect(() => setI(0), [count]);
   useEffect(() => {
-    const t = setInterval(() => setI((x) => (x + 1) % TIPS.length), 6000);
+    const t = setInterval(() => setI((x) => x + 1), 6000);
     return () => clearInterval(t);
   }, []);
   return (
     <div className={styles.ticker}>
-      <span key={i} className={styles.tickerText}>
-        {TIPS[i]}
+      <span key={`${count}-${i}`} className={styles.tickerText}>
+        {tips[i % tips.length]}
       </span>
     </div>
   );

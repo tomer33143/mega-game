@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { vibrate } from '@/lib/sound';
 import styles from './MiniController.module.css';
 
 /**
@@ -34,11 +35,7 @@ export function PongPad({
     last.current = next;
     setWay(next);
     if (next) {
-      try {
-        navigator.vibrate?.(8);
-      } catch {
-        // No vibration.
-      }
+      vibrate(8);
     }
     moveRef.current(next);
   }, []);

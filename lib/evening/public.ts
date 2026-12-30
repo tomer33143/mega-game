@@ -101,6 +101,7 @@ export function toPublicEvening(state: EveningState, realNow: number): PublicEve
 
   const r = state.lastResult;
   return {
+    night: state.night ?? null,
     phase: state.phase,
     gameNumber: state.gameNumber,
     totalGames: state.config.totalGames,

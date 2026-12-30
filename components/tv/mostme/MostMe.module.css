@@ -399,13 +399,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1.4vw;
+  gap: 0.6vw;
   font-size: clamp(1.1rem, 1.4vw, 1.7rem);
 }
 .scores span {
   display: flex;
   align-items: center;
-  gap: 0.35em;
+  gap: 0.4em;
+  padding: 0.15em 0.7em;
+  border-radius: 2em;
+  background: rgba(12, 6, 36, 0.72);
+  box-shadow: var(--bevel);
+}
+.scores i {
+  max-width: 7em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: normal;
+  font-size: 0.8em;
+  font-weight: 700;
 }
 .scores b {
   font-family: var(--font-display);

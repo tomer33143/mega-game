@@ -72,6 +72,8 @@ export function audioBus(): (AudioBus & { ctx: AudioContext }) | null {
       // A weak phone does without the room.
       const phone = document.documentElement.classList.contains('phone-screen');
       live = buildBus(ctx, !phone) as AudioBus & { ctx: AudioContext };
+      live.music.gain.value = musicGain();
+      live.sfx.gain.value = SFX_LEVEL * getVolumes().sfx;
       // The TV was unplugged, or the sound card went away: start over with a new mixer.
       ctx.addEventListener('error', () => {
         if (live?.ctx !== ctx) return;
@@ -95,13 +97,49 @@ export function audioBus(): (AudioBus & { ctx: AudioContext }) | null {
 
 let level = 1;
 
+/** What the TV's owner chose (0..1 each), kept on this computer. */
+export interface Volumes {
+  music: number;
+  sfx: number;
+}
+const VOLUME_KEY = 'mega_game_volume_v1';
+let volumes: Volumes | null = null;
+const part = (v: unknown) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : 1);
+
+export function getVolumes(): Volumes {
+  if (volumes) return volumes;
+  let saved: Partial<Volumes> = {};
+  try {
+    saved = JSON.parse(window.localStorage.getItem(VOLUME_KEY) ?? '{}') as Partial<Volumes>;
+  } catch {
+    /* private mode, or nothing saved */
+  }
+  return (volumes = { music: part(saved?.music), sfx: part(saved?.sfx) });
+}
+
+export function setVolumes(next: Volumes): void {
+  volumes = { music: part(next.music), sfx: part(next.sfx) };
+  try {
+    window.localStorage.setItem(VOLUME_KEY, JSON.stringify(volumes));
+  } catch {
+    /* private mode */
+  }
+  if (!live) return;
+  const t = live.ctx.currentTime;
+  live.music.gain.cancelScheduledValues(t);
+  live.music.gain.setTargetAtTime(musicGain(), t, 0.05);
+  live.sfx.gain.setTargetAtTime(SFX_LEVEL * volumes.sfx, t, 0.05);
+}
+
+const musicGain = () => MUSIC_LEVEL * level * getVolumes().music;
+
 /** The music's own volume, 0..1 (a paused game turns it down). */
 export function setMusicLevel(k: number): void {
   level = k;
   if (!live) return;
   const t = live.ctx.currentTime;
   live.music.gain.cancelScheduledValues(t);
-  live.music.gain.setTargetAtTime(MUSIC_LEVEL * level, t, 0.25);
+  live.music.gain.setTargetAtTime(musicGain(), t, 0.25);
 }
 
 /** The music steps back for `seconds` under a big moment, then returns. */
@@ -110,8 +148,8 @@ export function duckMusic(seconds: number, to = 0.3): void {
   const t = live.ctx.currentTime;
   const g = live.music.gain;
   g.cancelScheduledValues(t);
-  g.setTargetAtTime(MUSIC_LEVEL * level * to, t, 0.03);
-  g.setTargetAtTime(MUSIC_LEVEL * level, t + seconds, 0.35);
+  g.setTargetAtTime(musicGain() * to, t, 0.03);
+  g.setTargetAtTime(musicGain(), t + seconds, 0.35);
 }
 
 /** Runs `fn` with every sound going to another mixer (an offline one, to measure it). */

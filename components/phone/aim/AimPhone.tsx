@@ -1,5 +1,6 @@
 'use client';
 
+import { clockText } from '@/lib/clock';
 import React, { useEffect, useRef, useState } from 'react';
 import { Dial } from '@/components/aim/Dial';
 import { useHostClock } from '@/components/ui/useHostClock';
@@ -179,7 +180,7 @@ function Clock({ view }: { view: PublicAimState }) {
   const left = view.endsAt ? Math.max(0, Math.ceil((view.endsAt - now) / 1000)) : 0;
   return (
     <span className={styles.clock} data-low={left <= 5 ? '' : undefined}>
-      {left}
+      {clockText(left)}
     </span>
   );
 }

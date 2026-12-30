@@ -53,7 +53,7 @@
 
 .qrFrame {
   position: relative;
-  width: min(100%, 18.5rem);
+  width: min(100%, 23rem);
   padding: 10px;
   border-radius: 26px;
   overflow: hidden;
@@ -324,3 +324,9 @@
 }
 
 /* --- evening length chips ---------------------------------------------------- */
+
+.toastLine {
+  margin-top: 0.3rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}

@@ -87,6 +87,8 @@ import { BlackjackPhone } from './house/BlackjackPhone';
 import { FinalPlace } from './PhonePlate';
 import styles from './EveningPanel.module.css';
 import { ResultCard } from './ResultCard';
+import { Standings } from './Standings';
+import { nightMoves } from '@/lib/evening/night';
 import { PlayerTag } from '@/components/avatar';
 import type { FullAction } from '@/lib/evening/full';
 import {
@@ -263,7 +265,7 @@ export function EveningPanel({
           ) : (
             <>
               {inFull && <BeforeGame {...inFull} />}
-              <ChoosingView evening={evening} meId={me.id} onChoose={onChoose} />
+              <ChoosingView evening={evening} meId={me.id} players={players} onChoose={onChoose} />
             </>
           ))}
         {inFull && evening.phase === 'duel' && (
@@ -327,7 +329,14 @@ export function EveningPanel({
           )}
 
         {evening.phase === 'results' && evening.result && (
-          <ResultCard result={evening.result} me={me} players={players} wallet={balance} />
+          <ResultCard
+            result={evening.result}
+            me={me}
+            players={players}
+            wallet={balance}
+            move={nightMoves(evening.wallets, evening.result.net)[me.id]}
+            wallets={evening.wallets}
+          />
         )}
 
         {(evening.phase === 'reveal' || evening.phase === 'playing') &&
@@ -391,6 +400,7 @@ export function EveningPanel({
               }
               of={Object.keys(evening.wallets).length}
               chips={evening.wallets[me.id] ?? 0}
+              me={me}
             />
           </div>
         )}
@@ -402,10 +412,12 @@ export function EveningPanel({
 function ChoosingView({
   evening,
   meId,
+  players,
   onChoose,
 }: {
   evening: PublicEveningState;
   meId: string;
+  players: PublicPlayer[];
   onChoose: (gameId: string) => void;
 }) {
   const choice = evening.choice!;
@@ -433,11 +445,8 @@ function ChoosingView({
   if (choice.chooser === 'host') {
     return (
       <div className={styles.center} data-testid="host-picking">
-        <p className={styles.hostPicking}>🎮</p>
-        <p className={styles.big}>המארח בוחר משחק...</p>
-        <p className={styles.sub}>
-          בינתיים הביטו בטלוויזיה. יש לך {chips(evening.wallets[meId] ?? 0)} 🪙
-        </p>
+        <p className={styles.big}>🎮 בוחרים משחק בטלוויזיה...</p>
+        <Standings wallets={evening.wallets} players={players} meId={meId} top={5} />
       </div>
     );
   }

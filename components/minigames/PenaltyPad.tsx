@@ -16,6 +16,7 @@ import { SOCCER_STICK } from '@/lib/minigames/controls/joystick';
 import type { PublicPens } from '@/lib/protocol';
 import { Joystick } from './Joystick';
 import { TEAM_COLOR } from '@/components/tv/minigames/teamColor';
+import { vibrate as buzz } from '@/lib/sound';
 import styles from './PenaltyPad.module.css';
 
 /**
@@ -25,14 +26,6 @@ import styles from './PenaltyPad.module.css';
  * cover. Everything moves on the phone's own clock, so a slow network changes nothing: only
  * the result goes to the TV. The others watch.
  */
-
-const buzz = (ms: number | number[]) => {
-  try {
-    navigator.vibrate?.(ms);
-  } catch {
-    // No vibration.
-  }
-};
 
 /** The goal and its net, in metres (y down on the screen). */
 function Goal({

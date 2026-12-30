@@ -1,0 +1,104 @@
+.call {
+  position: absolute;
+  z-index: 3;
+  top: 7%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 1.6rem;
+  border-radius: 999px;
+  font-size: 1.75rem;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 45%, #1c0f45), #150a35);
+  border: 3px solid var(--c);
+  box-shadow:
+    var(--bevel),
+    0 7px 0 color-mix(in srgb, var(--c) 35%, #0b0722),
+    0 20px 34px rgba(0, 0, 0, 0.5);
+  animation: callIn 2.6s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.call i {
+  font-style: normal;
+  display: inline-flex;
+  font-size: 1.3em;
+}
+@keyframes callIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -80px) scale(0.6);
+  }
+  14%,
+  86% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -30px) scale(0.9);
+  }
+}
+
+/* The last ten seconds: a big number behind the game, and warm edges. */
+.last {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font-size: 15rem;
+  font-weight: 900;
+  line-height: 1;
+  color: rgba(255, 214, 90, 0.3);
+  pointer-events: none;
+  animation: lastBeat 1s ease-out both;
+}
+@keyframes lastBeat {
+  from {
+    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 0;
+  }
+  25% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(0.94);
+    opacity: 0.35;
+  }
+}
+.edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(255, 60, 40, 0.42));
+  animation: edgeBeat 1s ease-in-out infinite;
+}
+@keyframes edgeBeat {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.rally {
+  position: absolute;
+  top: 5%;
+  inset-inline-start: 3%;
+  padding: 0.3rem 1.2rem;
+  border-radius: 999px;
+  font-size: 1.3rem;
+  font-weight: 800;
+  background: rgba(20, 10, 50, 0.82);
+  border: 2px solid #ffcc33;
+  pointer-events: none;
+  animation: rallyPop 0.35s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+.rally b {
+  font-size: 1.5em;
+  color: #ffd95e;
+}
+@keyframes rallyPop {
+  from {
+    transform: scale(1.5);
+  }
+}

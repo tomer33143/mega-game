@@ -1,0 +1,233 @@
+/* The room's code in the bar is the way into the menu. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+  color: var(--neon-cyan);
+  background: var(--slab);
+  box-shadow: var(--bevel), var(--edge-sm);
+  cursor: pointer;
+}
+.badge:active {
+  transform: translateY(2px);
+}
+.badge span {
+  color: #fff;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+}
+.tabs button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.07);
+  cursor: pointer;
+}
+.tabs button span {
+  font-size: 1.4rem;
+  line-height: 1.1;
+}
+.tabs button small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.tabs button[aria-selected='true'] {
+  background: color-mix(in srgb, var(--me) 45%, #1b1240);
+  box-shadow: var(--bevel), var(--edge-sm);
+}
+.tabs button[aria-selected='true'] small {
+  opacity: 1;
+}
+.note {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* The evening's table. */
+.standings {
+  width: 100%;
+}
+.standings ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.standings li {
+  display: grid;
+  grid-template-columns: 1.6rem 1.9rem 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 1rem;
+}
+.standings li > span:not(:first-of-type) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.standings li b {
+  text-align: center;
+  color: var(--text-secondary);
+}
+.standings li[data-place='1'] b {
+  color: #ffc21f;
+}
+.standings li[data-place='2'] b {
+  color: #cfdaf2;
+}
+.standings li[data-place='3'] b {
+  color: #e39a5a;
+}
+.standings li i {
+  font-style: normal;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.standings li[data-me] {
+  background: color-mix(in srgb, var(--c) 30%, #1b1240);
+  box-shadow: inset 0 0 0 2px var(--c);
+  font-weight: 800;
+}
+.standings p {
+  margin: 10px 0 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+.standings p b {
+  color: var(--neon-amber);
+}
+
+.invite {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+}
+.invite > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+.invite img {
+  width: min(56vw, 15rem);
+  height: auto;
+  border-radius: 16px;
+}
+.invite p {
+  margin: 0;
+  max-width: 15rem;
+  color: var(--text-secondary);
+}
+.invite b {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  letter-spacing: 0.14em;
+  color: var(--neon-cyan);
+}
+@media (orientation: portrait) {
+  .invite {
+    flex-direction: column;
+  }
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: rgba(255, 255, 255, 0.07);
+  cursor: pointer;
+}
+.switch span {
+  display: flex;
+  flex-direction: column;
+}
+.switch small {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.switch i {
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  background: #3a3458;
+  position: relative;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+.switch i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fff, #c9c3e6);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  transition: transform 0.18s;
+}
+.switch[aria-checked='true'] i {
+  background: #23b26b;
+}
+.switch[aria-checked='true'] i::after {
+  transform: translateX(22px);
+}
+.sure {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.sure p {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { clockText } from '@/lib/clock';
 import React, { useEffect } from 'react';
 import { Avatar } from '@/components/avatar';
 import { useHostClock } from '@/components/ui/useHostClock';
@@ -223,7 +224,7 @@ function Talk({
     <div className={styles.speaker}>
       <p className={styles.lead}>💬 מדברים! מי ענה על שאלה אחרת?</p>
       <b className={styles.talkClock} data-low={left <= 5 ? '' : undefined}>
-        {left}
+        {clockText(left)}
       </b>
       <p className={styles.sub}>ההצבעה נפתחת לבד כשהזמן נגמר</p>
       {onHostAction && (

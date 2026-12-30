@@ -5,6 +5,7 @@ import { GameIcon } from '@/components/games/GameIcon';
 import { Button } from '@/components/ui';
 import { CATEGORIES } from '@/lib/evening/categories';
 import { GAME_CATALOG, GameId } from '@/lib/evening/games';
+import { gameMinutes } from '@/lib/economy/config';
 import { PRIZE_LINE } from './prize';
 import { GAME_RULES } from './rules';
 import styles from './Rules.module.css';
@@ -79,6 +80,7 @@ export function GameRules({
       </ol>
 
       <div className={styles.facts}>
+        <span>⏱ כ-{gameMinutes(gameId)} דקות</span>
         <span>📱 {sheet.phone}</span>
         <span>🏆 {sheet.win}</span>
         <span>{PRIZE_LINE[game.kind]}</span>
@@ -105,7 +107,14 @@ export function GameRules({
 }
 
 /** On the phone while the host explains: the same rules as a short list. */
-export function RulesPhone({ gameId }: { gameId: string }) {
+export function RulesPhone({
+  gameId,
+  live,
+}: {
+  gameId: string;
+  /** Opened from the menu, with the game already on. */
+  live?: boolean;
+}) {
   const game = GAME_CATALOG[gameId as GameId];
   const sheet = GAME_RULES[gameId as GameId];
   if (!game || !sheet) return null;
@@ -124,7 +133,8 @@ export function RulesPhone({ gameId }: { gameId: string }) {
         ))}
       </ol>
       <p className={styles.phoneTag}>📱 {sheet.phone}</p>
-      <p className={styles.phoneWait}>⏳ מתחילים עוד רגע, מהטלוויזיה</p>
+      <p className={styles.phoneTag}>🏆 {sheet.win}</p>
+      {!live && <p className={styles.phoneWait}>⏳ מתחילים עוד רגע, מהטלוויזיה</p>}
     </div>
   );
 }

@@ -1,15 +1,30 @@
 'use client';
 
+import { clockText } from '@/lib/clock';
 import { ltr } from '@/lib/ltr';
-import { ALL_ASLEEP_SCREEN_SECONDS } from '@/lib/economy/config';
+import { ALL_ASLEEP_SCREEN_SECONDS, WAIT_NUDGE_SECONDS } from '@/lib/economy/config';
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, Card, FitBox } from '@/components/ui';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { houseProfit, triviaMinted } from '@/lib/economy';
-import { canPause, EveningState, isRealtimeGame, toPublicEvening } from '@/lib/evening';
+import {
+  canPause,
+  EveningState,
+  GAME_CATALOG,
+  type GameId,
+  gameTitle,
+  isRealtimeGame,
+  mostWins,
+  newLeader,
+  type NightMove,
+  nightMoves,
+  type NightStats,
+  toPublicEvening,
+} from '@/lib/evening';
 import {
   PublicBlackjackState,
   PublicCrashState,
+  PublicEveningState,
   PublicPlayer,
   PublicPokerState,
   PublicRouletteState,
@@ -281,27 +296,6 @@ export function EveningStage({
       pub.phase !== 'finished',
   );
 
-  const PlayerChip = ({ id, children }: { id: string; children?: React.ReactNode }) => {
-    const p = byId.get(id);
-    return (
-      <div
-        className={styles.playerChip}
-        style={{ borderColor: p?.color, opacity: p?.connected === false ? 0.45 : 1 }}
-      >
-        {p?.connected === false && (
-          <span className={styles.asleepBadge} title="הטלפון נרדם">
-            📵
-          </span>
-        )}
-        <span className={styles.chipAvatar}>
-          <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
-        </span>
-        <span className={styles.chipName}>{p?.name ?? id}</span>
-        {children}
-      </div>
-    );
-  };
-
   return (
     <Card className={styles.stage}>
       {/* Not over the colour board: its shades must be exactly the phone's. */}
@@ -471,7 +465,7 @@ export function EveningStage({
                 strokeDasharray={`${(progress ?? 0) * 100.5} 100.5`}
               />
             </svg>
-            <span>{secondsLeft}</span>
+            <span data-long={secondsLeft >= 90 ? '' : undefined}>{clockText(secondsLeft)}</span>
           </div>
         )}
       </header>
@@ -514,6 +508,7 @@ export function EveningStage({
                       joinUrl={joinUrl}
                       players={players}
                       wallets={pub.wallets}
+                      net={evening.lastResult?.refunded ? undefined : evening.lastResult?.net}
                       onAddBot={onAddBot}
                       onRemoveBot={onRemoveBot}
                       onProfile={onProfile}
@@ -546,6 +541,7 @@ export function EveningStage({
                         onPick={onPickGame}
                         players={Object.keys(pub.wallets).length}
                         lastPlayed={evening.lastPlayed ?? null}
+                        played={pub.night?.played}
                       />
                     </>
                   )}
@@ -916,6 +912,7 @@ export function EveningStage({
               // Payees in table order: their chips leave the pile one after the other.
               const payees = result.ranking.flat().filter((id) => paid && result.payouts[id] > 0);
               const dense = result.ranking.flat().length > 6;
+              const moves = nightMoves(pub.wallets, result.net);
               return (
                 <>
                   <div className={styles.resultsHead}>
@@ -1014,7 +1011,10 @@ export function EveningStage({
                                 <td data-sign={net > 0 ? 'up' : net < 0 ? 'down' : undefined}>
                                   {bet || isPrize ? signed(net) : '—'}
                                 </td>
-                                <td>{chips(pub.wallets[id])}</td>
+                                <td style={{ whiteSpace: 'nowrap' }}>
+                                  {chips(pub.wallets[id])}
+                                  <PlaceMove move={moves[id]} />
+                                </td>
                               </tr>
                             );
                           });
@@ -1081,6 +1081,14 @@ export function EveningStage({
                       </div>
                     )}
                   </div>
+                  {!result.refunded && !full && (
+                    <NightNews
+                      night={pub.night ?? null}
+                      result={result}
+                      wallets={pub.wallets}
+                      byId={byId}
+                    />
+                  )}
                   {!result.refunded && (
                     <WinBanner net={result.net} players={byId} gameKey={`g${pub.gameNumber}`} />
                   )}
@@ -1106,6 +1114,14 @@ export function EveningStage({
                     chips: pub.wallets[id],
                   }))}
                 />
+                {!full && (
+                  <PodiumRest
+                    ids={podium.slice(3)}
+                    wallets={pub.wallets}
+                    night={pub.night ?? null}
+                    byId={byId}
+                  />
+                )}
                 <EveningSummary
                   house={houseProfit(evening.economy)}
                   prizes={triviaMinted(evening.economy)}
@@ -1157,9 +1173,22 @@ function WaitBar({
   players: PublicPlayer[];
   onAdvance?: () => void;
 }) {
+  const missing = players.filter((p) => p.connected && !done.includes(p.id)).length;
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    setLate(false);
+    if (!missing || missing > 3) return;
+    const t = setTimeout(() => setLate(true), WAIT_NUDGE_SECONDS * 1000);
+    return () => clearTimeout(t);
+  }, [missing]);
   return (
     <div className={styles.waitBar}>
-      <span className={styles.waitTitle}>{title}</span>
+      <span className={styles.waitTitle}>
+        {title}{' '}
+        <b>
+          ({players.filter((p) => done.includes(p.id)).length}/{players.length})
+        </b>
+      </span>
       <div className={styles.waitPlayers}>
         {players.map((p) => {
           const ok = done.includes(p.id);
@@ -1169,10 +1198,13 @@ function WaitBar({
               className={styles.waitPlayer}
               data-done={ok ? '' : undefined}
               data-off={p.connected ? undefined : ''}
+              // The last ones are nudged by name: it is easier to call out to someone.
+              data-nudge={!ok && p.connected && late ? '' : undefined}
               style={{ ['--c' as string]: p.color }}
               title={p.name}
             >
               <Avatar value={p.avatar} color={p.color} />
+              {!ok && p.connected && late && <em>{p.name}</em>}
               <i>{ok ? '✓' : '…'}</i>
             </span>
           );
@@ -1184,6 +1216,114 @@ function WaitBar({
         </Button>
       )}
     </div>
+  );
+}
+
+/** Beside the wallet: places climbed or lost in the evening's table. */
+function PlaceMove({ move }: { move?: NightMove }) {
+  if (!move?.up) return null;
+  return (
+    <small className={styles.move} data-sign={move.up > 0 ? 'up' : 'down'}>
+      {move.up > 0 ? '▲' : '▼'}
+      {Math.abs(move.up)}
+    </small>
+  );
+}
+
+/** Under the results: what this game changed in the evening (a new leader, a record). */
+function NightNews({
+  night,
+  result,
+  wallets,
+  byId,
+}: {
+  night: NightStats | null;
+  result: NonNullable<PublicEveningState['result']>;
+  wallets: Record<string, number>;
+  byId: Map<string, PublicPlayer>;
+}) {
+  const leader = newLeader(wallets, result.net);
+  const record = night?.best && night.best.game === result.gameNumber ? night.best : null;
+  const wins = night && result.potWinnerId ? (night.wins[result.potWinnerId] ?? 0) : 0;
+  const games = night ? Object.values(night.played).reduce((a, b) => a + b, 0) : 0;
+  const lines = [
+    leader && byId.has(leader) && { id: leader, icon: '👑', text: 'עלה/תה למקום הראשון בערב' },
+    // (The first game is a record by definition.)
+    record &&
+      games > 1 &&
+      byId.has(record.id) && {
+        id: record.id,
+        icon: '🚀',
+        text: `שיא הערב: ${ltr(`+${chips(record.chips)}`)} במשחק אחד`,
+      },
+    result.potWinnerId &&
+      wins > 1 &&
+      byId.has(result.potWinnerId) && {
+        id: result.potWinnerId,
+        icon: '🏅',
+        text: `כבר ${wins} ניצחונות הערב`,
+      },
+  ].filter((l): l is { id: string; icon: string; text: string } => !!l);
+  if (!lines.length) return null;
+  return (
+    <div className={styles.nightNews}>
+      {lines.map((l, i) => (
+        <span key={l.icon} style={{ animationDelay: `${1.2 + i * 0.35}s` }}>
+          {l.icon} <PlayerTag player={byId.get(l.id)} /> {l.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** Everyone who is not on the podium, and the evening's own records. */
+function PodiumRest({
+  ids,
+  wallets,
+  night,
+  byId,
+}: {
+  ids: string[];
+  wallets: Record<string, number>;
+  night: NightStats | null;
+  byId: Map<string, PublicPlayer>;
+}) {
+  const top = night ? mostWins(night) : null;
+  const best = night?.best && byId.has(night.best.id) ? night.best : null;
+  const games = night ? Object.values(night.played).reduce((a, b) => a + b, 0) : 0;
+  return (
+    <>
+      {ids.length > 0 && (
+        <ol className={styles.rest} start={4}>
+          {ids.map((id, i) => (
+            <li key={id} style={{ ['--c' as string]: byId.get(id)?.color }}>
+              <b>{i + 4}</b> <PlayerTag player={byId.get(id)} /> {chips(wallets[id])}
+            </li>
+          ))}
+        </ol>
+      )}
+      {(best || top || games > 1) && (
+        <div className={styles.eveningSummary}>
+          {games > 1 && (
+            <span>
+              🎮 שיחקנו <strong>{games}</strong> משחקים
+            </span>
+          )}
+          {top && byId.has(top.id) && (
+            <span>
+              🏅 הכי הרבה ניצחונות: <PlayerTag player={byId.get(top.id)} /> ({top.wins})
+            </span>
+          )}
+          {best && (
+            <span>
+              🚀 הזכייה הגדולה: <PlayerTag player={byId.get(best.id)} />{' '}
+              <strong>{ltr(`+${chips(best.chips)}`)}</strong> ב
+              {gameTitle(GAME_CATALOG[best.gameId as GameId])}
+            </span>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 

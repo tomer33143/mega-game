@@ -10,6 +10,7 @@ import {
 import { punchPhase } from '@/lib/games/brawl/engine';
 import type { DrawCtx } from './MiniStage';
 import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont } from './fx2d';
+import { drawNameTags } from './names';
 
 /**
  * Stage 16, "זירת מכות": a round stone arena floating over a stadium at night. The

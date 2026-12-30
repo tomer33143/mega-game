@@ -9,6 +9,9 @@ import { useWorldPicture } from '@/components/world/WorldBackdrop';
 import { CATEGORY_WORLD, worldOf } from '@/components/world/worlds';
 import styles from './GamePicker.module.css';
 import { GameIcon } from '@/components/games/GameIcon';
+import { gameMinutes } from '@/lib/economy/config';
+import { GAME_CATALOG, type GameId } from '@/lib/evening/games';
+import { cryptoRandom } from '@/lib/random';
 
 type Choice = NonNullable<PublicEveningState['choice']>;
 
@@ -67,6 +70,33 @@ const KIND_LABEL: Record<PublicGameOption['kind'], string> = {
 /** How many can play a game at once (the rest watch). */
 const seatsOf = (id: string) => getGameModule(id)?.maxPlayers ?? Infinity;
 
+/** "2–8", or "4+" when the whole room fits. */
+function seatsText(id: string): string {
+  const min = GAME_CATALOG[id as GameId]?.minPlayers ?? 1;
+  const max = seatsOf(id);
+  return max >= 12 ? `${min}+` : `${min}–${max}`;
+}
+
+/**
+ * "🎲 הפתעה": one of the open games, the ones played least tonight first. The light runs
+ * over the cards before it lands, so the room can guess.
+ */
+export function surpriseOf(
+  options: PublicGameOption[],
+  played: Readonly<Record<string, number>>,
+  rng: () => number,
+): PublicGameOption | null {
+  const open = options.filter((g) => !g.disabled);
+  if (!open.length) return null;
+  const least = Math.min(...open.map((g) => played[g.id] ?? 0));
+  const fresh = open.filter((g) => (played[g.id] ?? 0) === least);
+  // A category first: trivia has many games and would win most of the time.
+  const cats = [...new Set(fresh.map((g) => g.category))];
+  const cat = cats[Math.floor(rng() * cats.length)];
+  const inside = fresh.filter((g) => g.category === cat);
+  return inside[Math.floor(rng() * inside.length)];
+}
+
 /** The world a category plays in, as a small picture behind its card. */
 function CategoryPicture({ id }: { id: CategoryId }) {
   const pic = useWorldPicture(CATEGORY_WORLD[id], 0.4, true);
@@ -91,7 +121,10 @@ export function GamePicker({
   onPick,
   players = 0,
   lastPlayed = null,
+  played = {},
 }: {
+  /** How many times each game was played tonight. */
+  played?: Readonly<Record<string, number>>;
   choice: Choice;
   onPick?: (gameId: string) => void;
   /** Players in the evening: games with fewer seats say who will watch. */
@@ -113,7 +146,14 @@ export function GamePicker({
   // Once a game is picked, everyone sees it inside its category.
   const shownCat = pickedGame?.category ?? open;
   const row = cats.find((r) => r.cat.id === shownCat) ?? null;
-  const [focusCat, setFocusCat] = useState<CategoryId | null>(cats[0]?.cat.id ?? null);
+  // The light starts where the last game was: the next one is often its neighbour.
+  const [focusCat, setFocusCat] = useState<CategoryId | null>(
+    () =>
+      (cats.find((r) => r.games.some((g) => g.id === lastPlayed))?.cat.id as
+        CategoryId | undefined) ??
+      cats[0]?.cat.id ??
+      null,
+  );
   const [focus, setFocus] = useState<string | null>(null);
   const cardRefs = useRef(new Map<string, HTMLButtonElement>());
   const catRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -130,11 +170,46 @@ export function GamePicker({
     soundManager.tick(0.15);
   };
 
+  const [running, setRunning] = useState(false);
+  const timers = useRef<Array<ReturnType<typeof setTimeout>>>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const surprise = () => {
+    const game = surpriseOf(choice.options, played, cryptoRandom);
+    if (!game || running || picked || !onPick) return;
+    setRunning(true);
+    setOpen(null);
+    soundManager.effect('drumroll');
+    const at = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
+    const target = cats.findIndex((r) => r.cat.id === game.category);
+    // Round the categories, slower and slower, and it stops on the right one.
+    const hops = cats.length * 2 + target;
+    let t = 0;
+    for (let i = 0; i <= hops; i++) {
+      at(t, () => {
+        setFocusCat(cats[i % cats.length].cat.id);
+        soundManager.tick(i / hops);
+      });
+      t += 60 + 190 * Math.pow(i / hops, 3);
+    }
+    at(t + 250, () => {
+      setOpen(game.category as CategoryId);
+      setFocus(game.id);
+      soundManager.effect('whoosh');
+    });
+    at(t + 1100, () => {
+      setRunning(false);
+      onPick(game.id);
+    });
+  };
+  const surpriseRef = useRef(surprise);
+  surpriseRef.current = surprise;
+
   // Keyboard. RTL: left = next.
   useEffect(() => {
-    if (picked || !onPick) return;
+    if (picked || !onPick || running) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+      if (e.code === 'KeyR' && !e.repeat && !e.ctrlKey && !e.metaKey) return surpriseRef.current();
       if (!row) {
         const i = Math.max(
           0,
@@ -222,10 +297,19 @@ export function GamePicker({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focus, focusCat, row, cats, onPick, picked]);
+  }, [focus, focusCat, row, cats, onPick, picked, running]);
 
   return (
-    <div className={styles.root} data-picked={picked ? '' : undefined}>
+    <div
+      className={styles.root}
+      data-picked={picked ? '' : undefined}
+      data-running={running ? '' : undefined}
+    >
+      {!picked && onPick && !row && (
+        <button type="button" className={styles.surprise} disabled={running} onClick={surprise}>
+          <span aria-hidden>🎲</span> תפתיעו אותנו
+        </button>
+      )}
       <h2 className={styles.title}>
         {pickedGame ? (
           <span className={styles.pickedTitle}>
@@ -241,9 +325,11 @@ export function GamePicker({
       </h2>
       {!picked && (
         <p className={styles.hint}>
-          {row
-            ? 'חצים בין משחקים, Enter בוחר, Backspace חוזר לקטגוריות'
-            : 'בוחרים קטגוריה: עכבר, או חצים ו-Enter'}
+          {running
+            ? 'מי יצא בגורל?'
+            : row
+              ? 'חצים בין משחקים, Enter בוחר, Backspace חוזר לקטגוריות'
+              : 'בוחרים קטגוריה: עכבר, או חצים ו-Enter'}
         </p>
       )}
 
@@ -315,6 +401,12 @@ export function GamePicker({
                   <GamePreview id={g.id} live={focus === g.id || isPicked} />
                   <span className={styles.name}>{g.name}</span>
                   <span className={styles.blurb}>{g.blurb}</span>
+                  <span className={styles.facts}>
+                    <span>⏱ {gameMinutes(g.id)} דק׳</span>
+                    <span>
+                      👥 <bdi dir="ltr">{seatsText(g.id)}</bdi>
+                    </span>
+                  </span>
                   <span className={styles.kind}>{KIND_LABEL[g.kind]}</span>
                   {g.disabled && <span className={styles.reason}>🔒 {g.disabled}</span>}
                   {!g.disabled && seatsOf(g.id) < players && (
@@ -324,6 +416,11 @@ export function GamePicker({
                   )}
                   {lastPlayed === g.id && !isPicked && (
                     <span className={styles.lastTag}>↺ האחרון</span>
+                  )}
+                  {!isPicked && lastPlayed !== g.id && (played[g.id] ?? 0) > 0 && (
+                    <span className={styles.lastTag}>
+                      {played[g.id] === 1 ? '✓ שיחקנו' : `✓ שיחקנו ${played[g.id]} פעמים`}
+                    </span>
                   )}
                   {isPicked && <span className={styles.stamp}>נבחר!</span>}
                 </button>

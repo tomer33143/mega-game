@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MiniScoreRow, PublicPlayer, PublicRaceWorld } from '@/lib/protocol';
 import { RACE_COUNTS, RACE_DEFAULT_COUNT } from '@/lib/economy/config';
 import { getTrack } from '@/lib/games/race/track';
@@ -124,6 +124,12 @@ export function Lights({ world }: { world: PublicRaceWorld }) {
   );
 }
 
+/** How much of all the laps a car has behind it, 0..1. */
+function lapShare(w: PublicRaceWorld, c: PublicRaceWorld['cars'][number]): number {
+  const { pts } = getTrack(w.track);
+  return Math.max(0, Math.min(1, (c.lap + c.at / pts.length) / w.laps));
+}
+
 /** The live table: rows slide to their place. */
 export function RaceList({
   world,
@@ -133,6 +139,15 @@ export function RaceList({
   byId: Map<string, PublicPlayer>;
 }) {
   const racing = world.moment === 'race';
+  // Who has just passed somebody (green) or was passed (red), for a moment.
+  const was = useRef(new Map<string, number>());
+  const moved = useRef(new Map<string, { up: boolean; at: number }>());
+  for (const c of world.cars) {
+    const before = was.current.get(c.id);
+    if (racing && before !== undefined && before !== c.place && world.t > 3)
+      moved.current.set(c.id, { up: c.place < before, at: world.t });
+    was.current.set(c.id, c.place);
+  }
   // Between races the list is the points, not the last finish.
   const total = [...world.cars].sort((a, b) => b.points - a.points || a.place - b.place);
   return (
@@ -140,6 +155,8 @@ export function RaceList({
       {world.cars.map((c) => {
         const p = byId.get(c.id);
         const row = racing ? c.place : total.indexOf(c) + 1;
+        const m = moved.current.get(c.id);
+        const fresh = racing && m && world.t >= m.at && world.t - m.at < 1.6 ? m : null;
         return (
           <li
             key={c.id}
@@ -148,6 +165,7 @@ export function RaceList({
               transform: `translateY(${(row - 1) * 100}%)`,
             }}
             data-done={racing && c.finished !== null ? '' : undefined}
+            data-move={fresh ? (fresh.up ? 'up' : 'down') : undefined}
           >
             <div>
               <b className={styles.place}>{row}</b>
@@ -157,8 +175,15 @@ export function RaceList({
               <span className={styles.name} dir="auto">
                 {p?.name}
               </span>
+              {racing && c.finished === null && (
+                <span
+                  className={styles.lap}
+                  style={{ transform: `scaleX(${lapShare(world, c)})` }}
+                  aria-hidden
+                />
+              )}
               <span className={styles.gap}>
-                {c.asleep
+                {c.asleep && racing
                   ? '💤'
                   : racing && c.finished !== null
                     ? '🏁'

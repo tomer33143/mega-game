@@ -1,5 +1,6 @@
 'use client';
 
+import { clockText } from '@/lib/clock';
 import { inkOf } from '@/lib/avatar';
 import React, { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
@@ -114,7 +115,7 @@ export function SketchStage({
             ▶ מתחילים
           </button>
         )}
-        <span className={styles.dim}>מתחילים לבד בעוד {left}</span>
+        <span className={styles.dim}>מתחילים לבד בעוד {clockText(left)}</span>
       </div>
     );
 
@@ -175,7 +176,7 @@ export function SketchStage({
                   strokeDasharray={`${(100 * left) / SKETCH_DRAW_SECONDS} 100`}
                 />
               </svg>
-              <b>{left}</b>
+              <b>{clockText(left)}</b>
             </>
           )}
         </div>

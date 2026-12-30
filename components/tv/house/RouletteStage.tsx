@@ -12,7 +12,7 @@ import {
   OUTSIDE_LABELS,
   rowOf,
 } from '@/components/roulette/board';
-import { betReturn, covered } from '@/lib/games/roulette/table';
+import { betReturn, covered, pocketColor } from '@/lib/games/roulette/table';
 import { PublicPlayer, PublicRouletteState } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
@@ -131,6 +131,14 @@ export function RouletteStage({
   const cellState = (nums: number[] | null) =>
     result === null ? undefined : nums?.includes(result) ? 'win' : 'dim';
 
+  // The best of the round, once the ball has landed.
+  const best = revealed
+    ? Object.entries(view.payouts)
+        .map(([id, x]) => ({ id, net: x.returned - x.staked }))
+        .filter((x) => x.net > 0)
+        .sort((a, b) => b.net - a.net)[0]
+    : undefined;
+
   const secs = view.stage === 'betting' ? Math.ceil(left / 1000) : null;
 
   return (
@@ -169,7 +177,20 @@ export function RouletteStage({
               {result}
             </div>
           )}
-          {straightHit && result !== null && <div className={styles.jackpot}>💎 JACKPOT 💎</div>}
+          {straightHit && result !== null && (
+            <div className={styles.jackpot}>
+              💎{' '}
+              {Object.entries(view.bets)
+                .filter(([, b]) =>
+                  Object.keys(b).some(
+                    (k) => covered(k)?.length === 1 && betReturn(k, 1, result) > 0,
+                  ),
+                )
+                .map(([id]) => byId.get(id)?.name)
+                .join(', ')}{' '}
+              בול על {result}!
+            </div>
+          )}
         </div>
         <div className={styles.status}>
           {view.stage === 'betting' && (
@@ -185,6 +206,11 @@ export function RouletteStage({
           {revealed && (
             <span>
               יצא <b>{result}</b>
+              {best && (
+                <em className={styles.best}>
+                  🏅 {byId.get(best.id)?.name} {ltr(`+${fmt(best.net)}`)}
+                </em>
+              )}
             </span>
           )}
           <span className={styles.roundTag}>
@@ -195,6 +221,13 @@ export function RouletteStage({
 
       <div className={styles.boardSide}>
         <div className={styles.history} dir="ltr">
+          {history.length > 1 && (
+            <em className={styles.tally} dir="rtl">
+              🔴 {history.filter((n) => pocketColor(n) === 'red').length} · ⚫{' '}
+              {history.filter((n) => pocketColor(n) === 'black').length} · 🟢{' '}
+              {history.filter((n) => n === 0).length}
+            </em>
+          )}
           {history.slice(-14).map((n, i, arr) => (
             <span
               key={`${i}-${n}`}

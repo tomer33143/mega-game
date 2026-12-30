@@ -3,6 +3,7 @@ import { FLAG_HOME_R, FLAG_SHELTER_MS } from '@/lib/economy/config';
 import type { DrawCtx } from './MiniStage';
 import { drawFootballer, TEAM_COLOR } from './drawSoccer';
 import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont } from './fx2d';
+import { drawNameTags, type NameTag, screenArea } from './names';
 
 /**
  * Stage 18: capture the flag on a 2D canvas: a summer-camp meadow at sunset, the whole of
@@ -306,6 +307,7 @@ export function drawFlag(c: DrawCtx<PublicFlagWorld>) {
   }
 
   const before = new Map((prev?.players ?? []).map((p) => [p.id, p]));
+  const tags: NameTag[] = [];
   const placed: Array<{ y: number; draw: () => void }> = cur.players
     .filter((p) => p.outUntil === null)
     .map((p) => {
@@ -313,7 +315,16 @@ export function drawFlag(c: DrawCtx<PublicFlagWorld>) {
       const smooth = !!o && o.outUntil === null && Math.hypot(o.x - p.x, o.y - p.y) < 4;
       const x = (smooth ? lerp(o!.x, p.x, t) : p.x) * U;
       const y = (smooth ? lerp(o!.y, p.y, t) : p.y) * U;
-      return { y, draw: () => player(g, p, x, y, cur, now, colorOf(p.id), nameOf(p.id), s) };
+      tags.push({
+        key: p.id,
+        text: (p.asleep ? '💤 ' : '') + nameOf(p.id),
+        x,
+        y: y + 25,
+        side: 'below',
+        size: Math.max(17, 17 / s),
+        color: TEAM_COLOR[p.team],
+      });
+      return { y, draw: () => player(g, p, x, y, cur, now, colorOf(p.id)) };
     });
   for (const b of cur.bushes)
     placed.push({ y: b.y * U + 6, draw: () => bush(g, b.x * U, b.y * U, b.r * U, b.crate) });
@@ -340,6 +351,7 @@ export function drawFlag(c: DrawCtx<PublicFlagWorld>) {
   }
   placed.sort((a, b) => a.y - b.y);
   for (const q of placed) q.draw();
+  drawNameTags(g, tags, screenArea(w, h, ox, oy, s));
   bits.draw(g, now);
   // "Missed": an empty hand.
   for (const e of cur.events) {
@@ -359,8 +371,6 @@ function player(
   w: PublicFlagWorld,
   now: number,
   hair: string,
-  name: string,
-  s: number,
 ) {
   const enemy: SoccerSide = p.team === 'red' ? 'blue' : 'red';
   const carrying = w.flags[enemy].holder === p.id;
@@ -382,8 +392,6 @@ function player(
     p.dir,
     now,
     hair,
-    name,
-    s,
     carrying,
     w.done && w.winner === p.team ? 1 : 0,
   );

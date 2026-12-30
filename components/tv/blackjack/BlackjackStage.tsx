@@ -108,6 +108,16 @@ export function BlackjackStage({
   };
 
   const secs = view.remainingMs === null ? null : Math.ceil(view.remainingMs / 1000);
+  /** "3 ניצחו את הדילר · 2 הפסידו". */
+  const settled = () => {
+    const all = Object.values(view.results);
+    const won = all.filter((r) => r.returned > r.staked).length;
+    const lost = all.filter((r) => r.returned < r.staked).length;
+    if (!all.length) return 'חלוקת זכיות';
+    if (!won) return lost ? '🎩 הדילר לקח/ה את היד' : '🤝 תיקו עם הדילר';
+    if (!lost) return '🎉 כל השולחן ניצח!';
+    return `🎉 ${won} ניצחו את הדילר · ${lost} הפסידו`;
+  };
   const status =
     view.stage === 'betting'
       ? `🃏 מהמרים בטלפון${secs !== null ? ` · ${secs}` : ''}`
@@ -119,7 +129,7 @@ export function BlackjackStage({
             ? 'תור הדילר...'
             : dealerBust
               ? '💥 הדילר נשרף! כולם מנצחים'
-              : 'חלוקת זכיות';
+              : settled();
 
   return (
     <div

@@ -279,3 +279,18 @@
     transform: translateX(5px);
   }
 }
+
+.tip {
+  margin-inline: auto 0.6rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 211, 77, 0.6);
+  background: var(--slab);
+  color: #ffe49a;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+.tip[data-on] {
+  background: #5a4300;
+  color: #fff;
+}

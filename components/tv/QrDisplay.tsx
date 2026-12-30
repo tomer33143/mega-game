@@ -34,7 +34,7 @@ export function QrDisplay({ joinUrl }: QrDisplayProps) {
   return (
     <div
       style={{
-        width: 'min(100%, 17rem)',
+        width: '100%',
         aspectRatio: '1',
         borderRadius: '20px',
         background: '#f4f7ff',

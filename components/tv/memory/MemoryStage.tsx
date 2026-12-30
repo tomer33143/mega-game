@@ -1,5 +1,6 @@
 'use client';
 
+import { GameProgress } from '@/components/tv/GameProgress';
 import React, { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { GameIcon } from '@/components/games/GameIcon';
@@ -170,7 +171,10 @@ export function MemoryStage({
             </div>
           )
         )}
-        <p className={styles.left}>נשארו {left} זוגות</p>
+        <p className={styles.left}>
+          {left === 1 ? 'נשאר זוג אחד!' : left === 0 ? 'הלוח ריק' : `נשארו ${left} זוגות`}
+        </p>
+        <GameProgress done={view.totalPairs - left} of={view.totalPairs} />
       </aside>
 
       <div

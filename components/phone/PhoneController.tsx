@@ -90,6 +90,7 @@ import { CodeInputBoxes } from './CodeInputBoxes';
 import { PhoneSheet } from './PhoneSheet';
 import type { FullAction } from '@/lib/evening/full';
 import { EveningPanel } from './EveningPanel';
+import { PhoneMenu } from './PhoneMenu';
 import { ReactionButton } from './ReactionButton';
 import { WeakNet } from './WeakNet';
 import { RemoteControl } from './RemoteControl';
@@ -1404,11 +1405,21 @@ export function PhoneController({ initialCode }: PhoneControllerProps) {
             }
           />
         )}
-        {code.length === ROOM_CODE_LENGTH && (
-          <span className={styles.roomBadge}>
-            <span className={styles.roomBadgeLabel}>חדר</span>
-            {code}
-          </span>
+        {step === 'joined' && me ? (
+          <PhoneMenu
+            code={code}
+            evening={inEvening ? evening!.state : null}
+            players={roster}
+            me={me}
+            onLeave={handleLeaveRoom}
+          />
+        ) : (
+          code.length === ROOM_CODE_LENGTH && (
+            <span className={styles.roomBadge}>
+              <span className={styles.roomBadgeLabel}>חדר</span>
+              {code}
+            </span>
+          )
         )}
       </header>
 

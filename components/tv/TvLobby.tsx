@@ -100,6 +100,7 @@ import { addBot, removeBot as removeBotFromRoom } from '@/lib/bots/roster';
 import type { BotLevel } from '@/lib/bots/brain';
 import { TvBotAdd } from './TvBotAdd';
 import { TvDialog } from './TvDialog';
+import { RoomNotes, TvClock, TvSettings, useIdleCursor, useTvKeys } from './TvShell';
 import { TvRemote } from './TvRemote';
 import { cryptoRandom } from '@/lib/random';
 import { Avatar } from '@/components/avatar';
@@ -117,6 +118,9 @@ export function TvLobby() {
   } | null>(null);
   const [channelReady, setChannelReady] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [settings, setSettings] = useState(false);
+  useIdleCursor();
+  useEffect(() => setMuted(soundManager.restoreMuted()), []);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [lowQuality, setLowQuality] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
@@ -764,7 +768,13 @@ export function TvLobby() {
     const next = !muted;
     setMuted(next);
     soundManager.setMuted(next);
+    if (!next) soundManager.play('click');
   };
+  useTvKeys({
+    mute: toggleMute,
+    full: () => void toggleFullscreen(),
+    help: () => setSettings(true),
+  });
 
   const handleRemovePlayer = (playerId: string) => {
     if (!room) return;
@@ -1001,6 +1011,7 @@ export function TvLobby() {
               />
               {realtimeReady ? 'החדר חי' : online ? 'מתחבר...' : 'במחשב הזה בלבד'}
             </span>
+            <TvClock />
             {lowQuality && <span className={styles.statusPill}>איכות חסכונית</span>}
             {room && eveningActive && (
               <span className={styles.statusPill} data-testid="tv-room-code-small">
@@ -1011,17 +1022,17 @@ export function TvLobby() {
 
           <div className={styles.controls}>
             <Button variant="ghost" size="sm" onClick={toggleMute}>
-              {muted ? '🔇 מושתק' : '🔊 צלילים פעילים'}
+              {muted ? '🔇 מושתק' : '🔊 צליל'}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setSettings(true)}>
+              ⚙️ הגדרות
             </Button>
             <Button
               variant="ghost"
               size="sm"
-              onClick={toggleSafeFrame}
-              title="לטלוויזיות שחותכות את שולי המסך"
+              onClick={toggleFullscreen}
+              className={!isFullscreen && !eveningActive ? styles.askFullscreen : undefined}
             >
-              {safeFrame ? '📺 שוליים רחבים' : '📺 שוליים רגילים'}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={toggleFullscreen}>
               {isFullscreen ? 'יציאה ממסך מלא' : '⛶ מסך מלא'}
             </Button>
             {/* Stage 10: "חדר חדש" is gone (it was never used); the end of the evening
@@ -1095,7 +1106,10 @@ export function TvLobby() {
                     </div>
                   </div>
 
-                  <div className={styles.playersGrid}>
+                  <div
+                    className={styles.playersGrid}
+                    data-many={room.players.length > 6 ? '' : undefined}
+                  >
                     {room.players.map((player) => (
                       <PlayerTile
                         key={player.id}
@@ -1120,7 +1134,7 @@ export function TvLobby() {
                     disabled={room.players.length >= room.maxPlayers}
                   />
 
-                  <GamesStrip />
+                  <GamesStrip players={room.players} />
 
                   <div className={styles.lobbyFooter}>
                     <div className={styles.lengthBox}>
@@ -1156,7 +1170,7 @@ export function TvLobby() {
                     </div>
                   </div>
 
-                  <TipsTicker />
+                  <TipsTicker count={room.players.length} />
                 </Card>
               ) : (
                 <EveningStage
@@ -1193,11 +1207,21 @@ export function TvLobby() {
       </main>
 
       {room && !eveningActive && !backupPrompt && <WelcomeToast players={room.players} />}
+      {room && !backupPrompt && (
+        <RoomNotes key={room.code} players={room.players} arrivals={eveningActive} />
+      )}
 
       {backupPrompt && (
         <div className={styles.modalBackdrop} role="dialog" aria-modal="true">
           <Card glow="cyan" className={styles.modalCard}>
             <h2 className={styles.modalTitle}>נמצא ערב קודם, להמשיך?</h2>
+            <div className={styles.backupFaces}>
+              {backupPrompt.room.players.map((p) => (
+                <span key={p.id} title={p.name}>
+                  <Avatar value={p.avatar} color={p.color} />
+                </span>
+              ))}
+            </div>
             <p className={styles.modalText}>
               חדר <strong>{backupPrompt.room.code}</strong> עם {backupPrompt.room.players.length}{' '}
               שחקנים נשמר בדפדפן
@@ -1271,6 +1295,15 @@ export function TvLobby() {
           )}
         </TvDialog>
       )}
+      {settings && (
+        <TvSettings
+          muted={muted}
+          wide={safeFrame}
+          onMute={toggleMute}
+          onWide={toggleSafeFrame}
+          onClose={() => setSettings(false)}
+        />
+      )}
       {askFull && room && (
         <FullSetup
           players={room.players}
@@ -1311,10 +1344,14 @@ export function TvLobby() {
         <div className={styles.modalBackdrop} role="dialog" aria-modal="true">
           <Card glow="pink" className={styles.modalCard}>
             <h2 className={styles.modalTitle}>
-              {firstPendingTakeover.playerName} מנסה לחזור, זה הוא?
+              {(() => {
+                const p = room?.players.find((x) => x.name === firstPendingTakeover.playerName);
+                return p ? <Avatar value={p.avatar} color={p.color} /> : null;
+              })()}{' '}
+              מישהו נכנס בשם {firstPendingTakeover.playerName}. מכירים?
             </h2>
             <p className={styles.modalText}>
-              התקבלה בקשת הצטרפות ממכשיר חדש עם שם קיים בחדר. אישור יעביר את השחקן למכשיר החדש.
+              השם הזה כבר בחדר, והבקשה הגיעה מטלפון חדש. אישור מעביר לשם את המקום והצ׳יפים.
             </p>
             <div className={styles.modalActions}>
               <Button
@@ -1322,14 +1359,14 @@ export function TvLobby() {
                 size="lg"
                 onClick={() => handleApproveTakeover(firstPendingTakeover.id)}
               >
-                כן, זה הוא
+                כן, אותו שחקן/ית
               </Button>
               <Button
                 variant="danger"
                 size="lg"
                 onClick={() => handleRejectTakeover(firstPendingTakeover.id)}
               >
-                לא, דחה
+                לא, לבחור שם אחר
               </Button>
             </div>
           </Card>

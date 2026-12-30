@@ -1,5 +1,6 @@
 'use client';
 
+import { clockText } from '@/lib/clock';
 import React, { useEffect } from 'react';
 import { Avatar } from '@/components/avatar';
 import { useHostClock } from '@/components/ui/useHostClock';
@@ -253,7 +254,7 @@ function TurnBar({ view, byId }: { view: PublicImpostorState; byId: ById }) {
         <small>אומר/ת מילה</small>
       </span>
       <span className={styles.clock} data-low={left <= 10 ? '' : undefined}>
-        {left}
+        {clockText(left)}
       </span>
       <span className={styles.next}>
         {next ? <>אחר כך: {nameOf(byId, next)}</> : 'אחרון/ה בסבב'}

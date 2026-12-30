@@ -4,6 +4,7 @@ import { SOCCER_REPLAY } from '@/lib/economy/config';
 import { TEAM_COLOR } from './teamColor';
 import type { DrawCtx } from './MiniStage';
 import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont } from './fx2d';
+import { drawNameTags, screenArea } from './names';
 
 /**
  * Stage 12: the soccer pitch on a 2D canvas, the whole pitch on screen (no camera).
@@ -403,8 +404,6 @@ export function drawFootballer(
   dir: number,
   now: number,
   hair: string,
-  name: string,
-  s: number,
   hasBall: boolean,
   joy: number,
   /** Ms since this one kicked. */
@@ -542,20 +541,6 @@ export function drawFootballer(
       g.fillText('⭐', hx + Math.cos(a) * 24, hy - 14 + Math.sin(a) * 8);
     }
   }
-
-  // Name under the player (a readable size on the TV, whatever the scale).
-  const px = Math.max(18, 21 / Math.max(0.5, s));
-  g.font = `800 ${px}px ${uiFont()}`;
-  g.textAlign = 'center';
-  g.textBaseline = 'top';
-  g.lineWidth = Math.max(3, px * 0.28);
-  g.strokeStyle = 'rgba(0,20,15,0.85)';
-  g.lineJoin = 'round';
-  const label = p.asleep ? `💤 ${name}` : name;
-  const ny = y + R * 0.74 + 9;
-  g.strokeText(label, x, ny);
-  g.fillStyle = '#fff';
-  g.fillText(label, x, ny);
 }
 
 function drawBall(
@@ -846,8 +831,6 @@ function paint(c: DrawCtx<PublicSoccerWorld>, replay: boolean) {
       q.dir,
       now,
       colorOf(q.p.id),
-      nameOf(q.p.id),
-      fit.s,
       cur.ball.holder === q.p.id,
       lastGoal && lastGoal.team === q.p.team ? joy : 0,
       cur.kickBy === q.p.id ? now - cur.kickAt : Infinity,
@@ -882,6 +865,20 @@ function paint(c: DrawCtx<PublicSoccerWorld>, replay: boolean) {
     g.restore();
   }
   for (const side of ['red', 'blue'] as const) drawGoal(g, pitch, side, false, netHit(side));
+  // Names under the players, a readable size on the TV whatever the scale.
+  drawNameTags(
+    g,
+    placed.map((q) => ({
+      key: q.p.id,
+      text: (q.p.asleep ? '💤 ' : '') + nameOf(q.p.id),
+      x: q.x,
+      y: q.y + PLAYER_R * 0.74 + 6,
+      side: 'below' as const,
+      size: Math.max(17, 19 / Math.max(0.5, fit.s)),
+      color: TEAM_COLOR[q.p.team],
+    })),
+    screenArea(w, h, fit.ox, fit.oy, fit.s),
+  );
   if (!replay) bits.draw(g, now);
   g.restore();
 }

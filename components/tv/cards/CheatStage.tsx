@@ -161,7 +161,7 @@ export function CheatStage({ view, players }: { view: PublicCheatState; players:
                 : null,
         extra: (
           <>
-            <CardBacks n={s.cards} max={12} />
+            <CardBacks n={s.cards} max={12} race />
             {view.lastDraw?.by === s.id && now - view.lastDraw.at < 3000 && (
               <span className={styles.drawTag} key={drawKey}>
                 📥 משך/ה מהקופה

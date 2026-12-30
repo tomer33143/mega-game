@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { PlayingCard } from '@/components/poker/PlayingCard';
-import { legalMoves } from '@/lib/games/blackjack/rules';
+import { basicStrategy } from '@/lib/games/blackjack/bot';
+import { cardPoints, legalMoves } from '@/lib/games/blackjack/rules';
 import {
   BlackjackHandView,
   BlackjackResult,
@@ -14,6 +15,7 @@ import { fmt, HouseBet, useDeadline, type SendAction } from './HouseBet';
 import { LockedBet } from '../PhonePlate';
 import styles from './BlackjackPhone.module.css';
 
+const MOVE_TEXT = { hit: 'קלף', stand: 'לעמוד', double: 'להכפיל', split: 'לפצל' } as const;
 export const RESULT_TEXT: Record<BlackjackResult, string> = {
   blackjack: 'בלאק ג׳ק!',
   win: 'ניצחון',
@@ -76,6 +78,10 @@ export function BlackjackPhone({
   const moves = active
     ? legalMoves(active, seat!.hands.length, seat!.hands.length > 1, balance)
     : { hit: false, stand: false, double: false, split: false };
+  // For whoever does not know the chart: what the odds say about this hand.
+  const [tip, setTip] = useState(false);
+  const up = view.dealer[0];
+  const advice = active && up ? basicStrategy(active.cards, cardPoints(up), moves) : null;
   const [sent, setSent] = useState('');
   const act = (type: 'hit' | 'stand' | 'double' | 'split') => {
     if (!active || sent === decisionKey + type) return;
@@ -109,6 +115,19 @@ export function BlackjackPhone({
       <span>
         🃏 יד {view.hand}/{view.hands}
       </span>
+      {active && advice && (
+        <button
+          type="button"
+          className={styles.tip}
+          data-on={tip ? '' : undefined}
+          onClick={() => {
+            setTip(!tip);
+            vibrate(8);
+          }}
+        >
+          {tip ? `💡 כדאי: ${MOVE_TEXT[advice]}` : '💡 מה כדאי?'}
+        </button>
+      )}
       {decisionLeft !== null && active && (
         <span className={styles.clock} data-low={decisionLeft < 5000 ? '' : undefined}>
           {Math.ceil(decisionLeft / 1000)}
@@ -250,7 +269,7 @@ export function BlackjackPhone({
               </div>
             </div>
           ))}
-          {active && <p className={styles.swipeHint}>החלק ימינה לקלף, שמאלה לעמוד</p>}
+          {active && !tip && <p className={styles.swipeHint}>החלקה ימינה לקלף, שמאלה לעמוד</p>}
         </div>
       </div>
 

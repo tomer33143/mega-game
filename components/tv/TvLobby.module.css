@@ -157,7 +157,7 @@
 .mainGrid {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(300px, 25rem) 1fr;
+  grid-template-columns: minmax(320px, 30rem) 1fr;
   gap: 28px;
   align-items: stretch;
 }
@@ -298,6 +298,11 @@
   flex: 1;
 }
 
+/* A full room: four in a row, so the lobby stays wide and big. */
+.playersGrid[data-many] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .lobbyFooter {
   display: flex;
   align-items: center;
@@ -321,7 +326,10 @@
 }
 
 .startBox {
-  align-items: flex-end;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.9rem;
 }
 
 .lengthLabel {
@@ -507,4 +515,30 @@
   display: inline-flex;
   align-items: center;
   gap: 0.4em;
+}
+
+/* The lobby asks for the whole screen once: a soft shine that passes over the button. */
+.askFullscreen {
+  animation: askFull 4s ease-in-out infinite;
+}
+@keyframes askFull {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  78% {
+    transform: scale(1.1) rotate(-2deg);
+  }
+  86% {
+    transform: scale(1.1) rotate(2deg);
+  }
+}
+
+.backupFaces {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 2.2rem;
 }

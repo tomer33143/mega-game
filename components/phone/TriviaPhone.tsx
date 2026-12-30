@@ -71,6 +71,9 @@ export function TriviaPhone({
   const qCat =
     view.category === 'mix' && q ? TRIVIA_CATEGORIES[q.category as TriviaCategoryId] : null;
   const myScore = view.scores[meId] ?? me?.score ?? 0;
+  /** Points missing to the place above. */
+  const above = Object.values(view.scores).filter((v) => v > (view.scores[meId] ?? 0));
+  const ahead = above.length ? Math.min(...above) - (view.scores[meId] ?? 0) : 0;
   const place = Object.values(view.scores).filter((v) => v > (view.scores[meId] ?? 0)).length + 1;
 
   // Reveal feedback: a happy buzz when right, a short one when not.
@@ -164,8 +167,11 @@ export function TriviaPhone({
             </p>
           )}
           <p className={styles.sub}>
-            יש לך {fmtNum(myScore)} נקודות · מקום {place}
+            יש לך {fmtNum(myScore)} נקודות · {place === 1 ? '👑 מקום ראשון' : `מקום ${place}`}
           </p>
+          {ahead > 0 && (
+            <p className={styles.sub}>עוד {fmtNum(ahead)} נקודות ועוקפים את המקום שמעליך</p>
+          )}
           <FeedbackRow key={view.index} index={view.index} onAction={onAction} />
         </div>
       </div>

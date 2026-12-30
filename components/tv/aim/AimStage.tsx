@@ -1,5 +1,6 @@
 'use client';
 
+import { clockText } from '@/lib/clock';
 import React, { useEffect, useRef } from 'react';
 import { Avatar } from '@/components/avatar';
 import { Dial } from '@/components/aim/Dial';
@@ -13,6 +14,7 @@ import styles from './Aim.module.css';
 type ById = Map<string, PublicPlayer>;
 
 /** The one line that tells the two games apart, all through the clue giver's turn. */
+const MEDALS = ['🥇', '🥈', '🥉'];
 const GOAL = {
   wavelength: 'רמז טוב: שכולם יכוונו הכי קרוב',
   colour_cue: 'רמז טוב: שכולם יבינו',
@@ -130,10 +132,17 @@ export function AimStage({
       </div>
     );
 
+  const firsts = view.playerIds.filter((id) => placeIn(view.scores, id) === 1);
   if (stage === 'table' || stage === 'over')
     return (
       <div className={styles.full}>
-        <h2>{stage === 'over' ? '🏁 הטבלה הסופית' : `סוף סיבוב ${view.round}`}</h2>
+        <h2>
+          {stage !== 'over'
+            ? `סוף סיבוב ${view.round}`
+            : firsts.length === 1
+              ? `🏆 ${byId.get(firsts[0])?.name ?? ''} ניצח/ה!`
+              : '🏆 תיקו בפסגה!'}
+        </h2>
         <ol className={styles.table} data-two={view.playerIds.length > 6 ? '' : undefined}>
           {ranked(view).map((id, i) => (
             <li
@@ -141,7 +150,7 @@ export function AimStage({
               style={{ ['--c' as string]: byId.get(id)?.color, animationDelay: `${i * 0.06}s` }}
               data-first={placeIn(view.scores, id) === 1 ? '' : undefined}
             >
-              <i>{placeIn(view.scores, id)}</i>
+              <i>{MEDALS[placeIn(view.scores, id) - 1] ?? placeIn(view.scores, id)}</i>
               <Avatar value={byId.get(id)?.avatar} color={byId.get(id)?.color} />
               <b dir="auto">{byId.get(id)?.name ?? '?'}</b>
               <em>{view.scores[id]}</em>
@@ -287,7 +296,7 @@ function Clock({
   return (
     <span className={styles.clock} data-low={ticking && left <= 5 ? '' : undefined}>
       {label && <small>{label} </small>}
-      {left}
+      {clockText(left)}
     </span>
   );
 }

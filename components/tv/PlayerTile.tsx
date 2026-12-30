@@ -53,7 +53,7 @@ export function PlayerTile({ player, nickname, onOpen }: PlayerTileProps) {
               boxShadow: player.connected ? '0 0 8px var(--neon-lime)' : 'none',
             }}
           />
-          {player.connected ? 'מחובר' : 'מנותק (נרדם)'}
+          {player.connected ? 'מחובר' : 'ישן/ה 📵'}
           {player.isManager && ' · 🎛️ מנהל/ת'}
         </span>
       </div>

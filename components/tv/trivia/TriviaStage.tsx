@@ -185,6 +185,12 @@ export function TriviaStage({
             )}
             <span className={styles.chip}>רמה {LEVEL_NAMES[view.level]}</span>
             <span className={styles.chip}>{q.topic}</span>
+            {view.stage === 'question' && (
+              <span className={styles.chip}>
+                ✋ ענו {view.answered.length}/{view.playerIds.length}
+              </span>
+            )}
+            {view.stage === 'reveal' && <Verdict view={view} byId={byId} />}
             {(view.stage === 'reveal' || view.stage === 'question') && (
               <ReportButton key={q.id} id={q.id} text={q.text} category={look.id} />
             )}
@@ -206,6 +212,16 @@ export function TriviaStage({
                 <b>{msLeft === null ? '' : Math.ceil(msLeft / 1000)}</b>
               </span>
             )}
+          </div>
+
+          <div className={styles.steps} aria-hidden>
+            {Array.from({ length: view.total }, (_, i) => (
+              <i
+                key={i}
+                data-now={i === view.index ? '' : undefined}
+                data-done={i < view.index ? '' : undefined}
+              />
+            ))}
           </div>
 
           <div className={styles.board} key={`q${view.index}`}>
@@ -297,6 +313,7 @@ function AnswerTile({
         .filter(([, v]) => v === value)
         .map(([id]) => id)
     : [];
+  const voters = reveal ? Object.keys(reveal.answers).length : 0;
   return (
     <div
       className={styles.tile}
@@ -307,6 +324,11 @@ function AnswerTile({
     >
       <span className={styles.tileShape}>{shape}</span>
       <span className={styles.tileText}>{text}</span>
+      {reveal && voters > 0 && (
+        <span className={styles.share} dir="ltr">
+          {Math.round((choosers.length / voters) * 100)}%
+        </span>
+      )}
       {right && <span className={styles.burst} aria-hidden />}
       {choosers.length > 0 && (
         <span className={styles.choosers}>
@@ -326,6 +348,26 @@ function AnswerTile({
       )}
     </div>
   );
+}
+
+/** How the room did, in a word: only one knew, everybody did, or nobody. */
+function Verdict({ view, byId }: { view: PublicTriviaState; byId: Map<string, PublicPlayer> }) {
+  const { reveal } = view;
+  if (!reveal || view.playerIds.length < 2) return null;
+  const type = view.question?.type;
+  if (type === 'slider' || type === 'order') return null;
+  const right = Object.entries(reveal.answers)
+    .filter(([, v]) => v === reveal.correct)
+    .map(([id]) => id);
+  const text =
+    right.length === 0
+      ? '😮 אף אחד לא ידע!'
+      : right.length === 1
+        ? `🧠 רק ${byId.get(right[0])?.name ?? ''} ידע/ה!`
+        : right.length === view.playerIds.length
+          ? '🎉 כולם ידעו!'
+          : null;
+  return text ? <span className={styles.verdict}>{text}</span> : null;
 }
 
 /** Players along the bottom: lit once they answered; points on the reveal. */
@@ -558,6 +600,7 @@ function Leaderboard({ view, byId }: { view: PublicTriviaState; byId: Map<string
           view={view}
           p={byId.get(id)}
           moved={moved}
+          climbed={before.indexOf(id) - after.indexOf(id)}
         />
       ))}
     </div>
@@ -571,6 +614,7 @@ function LeaderRow({
   view,
   p,
   moved,
+  climbed,
 }: {
   id: string;
   rank: number;
@@ -578,6 +622,8 @@ function LeaderRow({
   view: PublicTriviaState;
   p: PublicPlayer | undefined;
   moved: boolean;
+  /** Places gained by this question. */
+  climbed: number;
 }) {
   const score = useTween(view.prevScores[id] ?? 0, view.scores[id] ?? 0, moved);
   const gained = (view.scores[id] ?? 0) - (view.prevScores[id] ?? 0);
@@ -594,6 +640,7 @@ function LeaderRow({
       <span className={styles.rank}>{rank + 1}</span>
       <Avatar value={p?.avatar ?? '❔'} color={p?.color} />
       <span className={styles.leaderName}>{p?.name ?? id}</span>
+      {climbed > 0 && moved && <span className={styles.climb}>▲{climbed}</span>}
       {gained > 0 && <span className={styles.gain}>{ltr(`+${fmtNum(gained)}`)}</span>}
       <span className={styles.leaderScore}>{fmtNum(score)}</span>
     </div>

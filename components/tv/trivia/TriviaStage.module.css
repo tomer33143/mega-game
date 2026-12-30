@@ -278,8 +278,8 @@
   align-items: center;
   gap: 2px;
   width: 96px;
-  opacity: 0.7;
-  filter: grayscale(0.5);
+  opacity: 0.9;
+  filter: saturate(0.75);
   transition:
     opacity 0.3s,
     filter 0.3s,
@@ -291,7 +291,7 @@
   transform: translateY(-6px) scale(1.08);
 }
 .who[data-off] {
-  opacity: 0.2;
+  opacity: 0.45;
 }
 .whoAvatar {
   position: relative;
@@ -1117,4 +1117,49 @@
   font-size: 1rem;
   cursor: pointer;
   text-decoration: underline;
+}
+
+/* Where we are in the quiz: a bead for each question. */
+.steps {
+  display: flex;
+  gap: 8px;
+}
+.steps i {
+  width: 30px;
+  height: 7px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.steps i[data-done] {
+  background: color-mix(in srgb, var(--lvl) 65%, #fff);
+}
+.steps i[data-now] {
+  background: #fff;
+  box-shadow: 0 0 12px var(--lvl);
+  transform: scaleY(1.6);
+}
+.share {
+  margin-inline-start: auto;
+  font-size: 1.5rem;
+  font-weight: 900;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+.share + .choosers,
+.share ~ .choosers {
+  margin-inline-start: 0;
+}
+.verdict {
+  margin-inline-start: auto;
+  padding: 6px 22px;
+  border-radius: var(--radius-pill);
+  font-size: 1.45rem;
+  font-weight: 900;
+  background: linear-gradient(180deg, #5b3fc4, #2f1c7c);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: var(--bevel), var(--lift-sm);
+  animation: drop 0.5s 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.climb {
+  color: #6dff7a;
+  font-weight: 900;
 }

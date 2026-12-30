@@ -162,13 +162,23 @@ export function CardTable({
 }
 
 /** A row of small face-down cards (how many a player holds). */
-export function CardBacks({ n, max = 10 }: { n: number; max?: number }) {
+export function CardBacks({
+  n,
+  max = 10,
+  race = false,
+}: {
+  n: number;
+  max?: number;
+  /** Whoever empties the hand wins: the last two cards are a warning to the table. */
+  race?: boolean;
+}) {
+  const close = race && n > 0 && n <= 2;
   return (
-    <span className={styles.backs}>
+    <span className={styles.backs} data-close={close ? '' : undefined}>
       {Array.from({ length: Math.min(n, max) }, (_, i) => (
         <i key={i} />
       ))}
-      <b>{n}</b>
+      <b>{close ? (n === 1 ? 'קלף אחרון!' : 'עוד 2!') : n}</b>
     </span>
   );
 }

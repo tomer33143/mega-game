@@ -215,6 +215,7 @@ export function LiarStage({ view, players }: { view: PublicLiarState; players: P
           <div className={styles.total} aria-label={`${view.totalDice} קוביות על השולחן`}>
             <b>🎲 {view.totalDice}</b>
             <span>קוביות על השולחן</span>
+            <small>בממוצע {Math.round(view.totalDice / (jokers ? 3 : 6))} מכל מספר</small>
           </div>
         )}
         <LiarScene

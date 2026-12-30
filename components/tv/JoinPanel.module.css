@@ -179,3 +179,15 @@
 .removeBot:focus-visible {
   opacity: 1;
 }
+
+.chips i {
+  font-style: normal;
+  font-size: 0.8em;
+  margin-inline-start: 0.25em;
+}
+.chips i[data-sign='up'] {
+  color: var(--neon-lime);
+}
+.chips i[data-sign='down'] {
+  color: #ff8095;
+}

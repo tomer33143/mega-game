@@ -1,4 +1,5 @@
 .root {
+  position: relative;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -633,4 +634,58 @@
 .catGrid[data-count='5'] .catName,
 .catGrid[data-count='6'] .catName {
   font-size: clamp(1.2rem, min(3.4vh, 2vw), 3rem);
+}
+
+/* "🎲 תפתיעו אותנו": beside the title. */
+.surprise {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0.6vw;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.4em 1.1em;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(0.95rem, 1.15vw, 1.4rem);
+  color: #2b1400;
+  cursor: pointer;
+  background: linear-gradient(180deg, #ffe27a, #ffab2e);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.8),
+    0 5px 0 #8a4a05,
+    0 14px 20px rgba(0, 0, 0, 0.5);
+  transition: transform 0.15s;
+}
+.surprise span {
+  font-size: 1.35em;
+  line-height: 1;
+}
+.surprise:hover span,
+.surprise:disabled span {
+  animation: diceRoll 0.7s linear infinite;
+}
+.surprise:active {
+  transform: translateY(4px);
+}
+@keyframes diceRoll {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.root[data-running] .catBtn,
+.root[data-running] .card {
+  pointer-events: none;
+}
+
+.facts {
+  display: flex;
+  gap: 0.9em;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #d9d2ff;
+  white-space: nowrap;
 }

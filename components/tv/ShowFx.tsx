@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Avatar } from '@/components/avatar';
-import { WIN_TIER_LABEL, WinTier, winTier } from '@/lib/evening';
+import { isReactionWord, WIN_TIER_LABEL, WinTier, winTier } from '@/lib/evening';
 import { PublicPlayer } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { REACTION_SHOW_MS } from '@/lib/economy/config';
@@ -117,7 +117,9 @@ export function ReactionLayer({
               } as React.CSSProperties
             }
           >
-            <span className={styles.reactionEmoji}>{r.emoji}</span>
+            <span className={isReactionWord(r.emoji) ? styles.reactionWord : styles.reactionEmoji}>
+              {r.emoji}
+            </span>
             {p && (
               <span className={styles.reactionWho}>
                 <Avatar value={p.avatar} color={p.color} />

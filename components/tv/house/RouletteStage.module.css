@@ -469,3 +469,33 @@
     transform: rotate(360deg);
   }
 }
+
+.tally {
+  margin-inline-end: auto;
+  align-self: center;
+  padding: 0.2rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+.best {
+  display: block;
+  font-size: 0.72em;
+  white-space: nowrap;
+  font-style: normal;
+  color: var(--neon-lime);
+}
+/* On the outside bets the chips stand in the corner: the words stay readable. */
+.out > .stacks {
+  left: auto;
+  right: 4px;
+  bottom: -9px;
+  transform: scale(0.8);
+  transform-origin: right bottom;
+}
+.out > .stacks[data-lost] {
+  transform: translateY(-260px) scale(0.4);
+}

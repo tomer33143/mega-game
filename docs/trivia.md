@@ -79,3 +79,7 @@
 ## ערכים לכוונון
 
 נמצאים ב-`lib/economy/config.ts` ובטבלה ב-`docs/economy.md`: `TRIVIA_LEVEL_POINTS`, `TRIVIA_SPEED_BONUS`, `TRIVIA_LEVELS`, `TRIVIA_SLIDER_COUNT`, `TRIVIA_TF_COUNT`, `TRIVIA_ANSWER_SECONDS`, `TRIVIA_SLIDER_SECONDS`, `TRIVIA_ORDER_SECONDS`, `TRIVIA_KEYPAD_SECONDS`, `TRIVIA_ORDER_PAIR_PENALTY`, `TRIVIA_ORDER_ZERO_AT`, `TRIVIA_MIX_PER_CATEGORY`, `MATH_MC_COUNT`, `MATH_HARD_SECONDS`, `TRIVIA_SLIDER_NEAR_SHARE`, `TRIVIA_SLIDER_ZERO_AT`, ואורכי המסכים.
+
+## תוספות מסך (30.12.2026)
+
+פס 10 השאלות, "ענו X מתוך Y", אחוזים ופסק הדין ("רק X ידע/ה!") רק בחשיפה, מקומות שעלו בטבלה, ובטלפון המקום וכמה חסר לעקיפה.

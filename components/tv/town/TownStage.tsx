@@ -1,5 +1,6 @@
 'use client';
 
+import { clockText } from '@/lib/clock';
 import React, { useEffect, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { useHostClock } from '@/components/ui/useHostClock';
@@ -256,7 +257,7 @@ function Clock({ view, pausedAt }: { view: PublicTownState; pausedAt: number | n
   const left = useLeft(view, pausedAt);
   return (
     <b className={shared.clock} data-low={left <= 10 ? '' : undefined}>
-      {left}
+      {clockText(left)}
     </b>
   );
 }

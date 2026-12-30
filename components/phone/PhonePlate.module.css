@@ -118,3 +118,30 @@
     opacity: 0;
   }
 }
+
+.final {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+.confetti {
+  position: absolute;
+  inset: -60px -40px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  top: -14px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confettiFall 4s linear infinite;
+}
+@keyframes confettiFall {
+  to {
+    transform: translateY(420px) rotate(560deg);
+  }
+}

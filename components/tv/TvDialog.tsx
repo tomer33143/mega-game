@@ -13,11 +13,13 @@ export function TvDialog({
   title,
   onClose,
   wide,
+  closeLabel = 'ביטול',
   children,
 }: {
   title: React.ReactNode;
   onClose: () => void;
   wide?: boolean;
+  closeLabel?: string;
   children: React.ReactNode;
 }) {
   const closeRef = useRef(onClose);
@@ -44,7 +46,7 @@ export function TvDialog({
         {children}
         {/* The ring starts here, unless the question marked another button. */}
         <Button variant="ghost" size="lg" onClick={onClose} data-remote-main="">
-          ביטול
+          {closeLabel}
         </Button>
       </Card>
     </div>

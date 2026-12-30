@@ -154,6 +154,24 @@
   font-size: 1.1rem;
 }
 
+.walletPill i {
+  font-style: normal;
+  font-weight: 900;
+  margin-inline-start: 0.35em;
+}
+.walletPill i[data-sign='up'] {
+  color: var(--neon-lime);
+}
+.walletPill i[data-sign='down'] {
+  color: #ff8095;
+}
+.next {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
 .board {
   list-style: none;
   margin: 4px 0 0;
@@ -303,6 +321,7 @@
   .sub,
   .crown,
   .walletPill,
+  .next,
   .icon,
   .title {
     grid-column: 1;
@@ -313,7 +332,7 @@
   }
   .board {
     grid-column: 2;
-    grid-row: 1 / span 6;
+    grid-row: 1 / span 7;
   }
 }
 

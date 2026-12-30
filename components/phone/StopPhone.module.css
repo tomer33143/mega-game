@@ -111,3 +111,12 @@
     gap: 8px;
   }
 }
+
+.record {
+  padding: 0.3rem 1.2rem;
+  border-radius: 999px;
+  background: #5a4300;
+  border: 2px solid #ffcf3a;
+  color: #ffe49a;
+  font-weight: 900;
+}

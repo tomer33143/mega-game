@@ -373,3 +373,19 @@
 .big {
   font-size: 1.1em;
 }
+
+/* Almost out of cards. */
+.backs[data-close] b {
+  padding: 0 0.6em;
+  border-radius: 1em;
+  background: #ff3b5c;
+  color: #fff;
+  white-space: nowrap;
+  direction: rtl;
+  animation: closeBeat 0.7s ease-in-out infinite alternate;
+}
+@keyframes closeBeat {
+  to {
+    transform: scale(1.12);
+  }
+}

@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { PublicEveningState, PublicPlayer } from '@/lib/protocol';
 import { WIN_TIER_LABEL, winTier } from '@/lib/evening/fx';
+import { nextAbove, type NightMove } from '@/lib/evening/night';
 import { vibrate } from '@/lib/sound';
 import styles from './ResultCard.module.css';
 import { GameIcon } from '@/components/games/GameIcon';
@@ -50,11 +51,16 @@ export function ResultCard({
   me,
   players,
   wallet,
+  wallets,
+  move,
 }: {
   result: Result;
   me: PublicPlayer;
   players: PublicPlayer[];
   wallet: number;
+  wallets: Record<string, number>;
+  /** My place in the evening, and how far this game moved it. */
+  move?: NightMove;
 }) {
   const isPrize = result.mode === 'prize';
   const isHouse = result.mode === 'house';
@@ -78,6 +84,7 @@ export function ResultCard({
   })();
   const sign = amount > 0 ? 'up' : amount < 0 ? 'down' : 'even';
   const byId = new Map(players.map((p) => [p.id, p]));
+  const next = nextAbove(wallets, me.id);
 
   if (result.refunded)
     return (
@@ -165,7 +172,23 @@ export function ResultCard({
 
       <div className={styles.walletPill}>
         👛 בארנק: <b>{chips(wallet)}</b>
+        {move && players.length > 1 && (
+          <>
+            {' · '}מקום <b>{move.place}</b> בערב
+            {!!move.up && (
+              <i data-sign={move.up > 0 ? 'up' : 'down'}>
+                {move.up > 0 ? '▲' : '▼'}
+                {Math.abs(move.up)}
+              </i>
+            )}
+          </>
+        )}
       </div>
+      {next && byId.has(next.id) && (
+        <p className={styles.next}>
+          🎯 עוד {chips(next.chips)} ועוברים את {byId.get(next.id)!.name}
+        </p>
+      )}
 
       {order.length > 1 && (
         <ol className={styles.board}>

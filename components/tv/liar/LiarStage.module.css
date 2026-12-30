@@ -153,6 +153,10 @@
   background: rgba(30, 14, 6, 0.72);
   border: 2px solid rgba(217, 169, 60, 0.65);
 }
+.total small {
+  font-size: 0.85em;
+  color: #fff;
+}
 .total b {
   font-size: 2em;
   line-height: 1.1;

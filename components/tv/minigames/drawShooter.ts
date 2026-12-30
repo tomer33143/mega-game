@@ -9,6 +9,7 @@ import {
 } from '@/lib/economy/config';
 import type { DrawCtx } from './MiniStage';
 import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont } from './fx2d';
+import { drawNameTags } from './names';
 
 /**
  * Stage 11: the rooftop arena on a 2D canvas, the whole map on screen (no camera).
@@ -759,22 +760,26 @@ export function drawShooter(d: DrawCtx<PublicShooterWorld>) {
   g.restore();
 
   // --- names and life points, in screen space ---------------------------------------------------------
-  g.textAlign = 'center';
-  g.textBaseline = 'bottom';
-  const fs = Math.max(15, Math.min(28, ch / 36));
+  const fs = Math.max(15, Math.min(26, ch / 38));
+  const heartsAt = (y: number) => Math.max(fs * 2.1, oy + (y - PLAYER_R - 58) * z);
+  drawNameTags(
+    g,
+    labels.map(({ x, y, p }) => ({
+      key: p.id,
+      text:
+        (p.asleep ? '💤 ' : '') + nameOf(p.id) + (p.ability ? ` ${ABILITY_ICON[p.ability]}` : ''),
+      x: ox + x * z,
+      y: heartsAt(y) - fs * 0.55,
+      side: 'above' as const,
+      size: fs,
+      color: d.colorOf(p.id),
+      crown: p.id === d.leader,
+    })),
+    { x0: 6, y0: 4, x1: cw - 6, y1: ch - 6 },
+  );
   for (const { x, y, p } of labels) {
     const sx = ox + x * z;
-    // Over the head, and never above the top of the screen.
-    const sy = Math.max(fs * 1.7, oy + (y - PLAYER_R - 58) * z);
-    g.font = `800 ${fs}px ${uiFont()}`;
-    const text =
-      (p.asleep ? '💤 ' : '') + nameOf(p.id) + (p.ability ? ` ${ABILITY_ICON[p.ability]}` : '');
-    g.lineWidth = 4;
-    g.lineJoin = 'round';
-    g.strokeStyle = 'rgba(30,5,30,0.9)';
-    g.strokeText(text, sx, sy - fs * 0.55);
-    g.fillStyle = '#fff';
-    g.fillText(text, sx, sy - fs * 0.55);
+    const sy = heartsAt(y);
     for (let i = 0; i < SHOOTER_HP; i++) {
       const hx = sx + (i - (SHOOTER_HP - 1) / 2) * fs * 0.62;
       g.fillStyle = 'rgba(30,5,30,0.85)';

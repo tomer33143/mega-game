@@ -142,6 +142,21 @@ export const GAME_MINUTES: Readonly<Record<string, number>> = {
 };
 export const DEFAULT_GAME_MINUTES = 6;
 
+/** The calls over the live games: how long each shows, and what counts. */
+export const LIVE_MOMENTS = {
+  showMs: 2600,
+  /** A new leader is news only after the opening. */
+  leaderAfterMs: 15_000,
+  /** Two falls by the same hand closer than this are "in a row". */
+  comboMs: 5000,
+  /** Volleyball: from this many times over the net the rally is counted aloud. */
+  rallyFrom: 6,
+} as const;
+/** Waiting for the last players between games: after this long the TV calls them by name. */
+export const WAIT_NUDGE_SECONDS = 8;
+/** The mouse pointer leaves the TV picture after this long without moving. */
+export const TV_CURSOR_HIDE_SECONDS = 3;
+
 export function gameLength(minutes: number): GameLength {
   if (minutes <= SHORT_GAME_MINUTES) return 'short';
   return minutes <= MEDIUM_GAME_MINUTES ? 'medium' : 'long';

@@ -449,3 +449,19 @@
   box-shadow: 0 4px 0 #14552f;
   animation: answer 0.5s 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
+
+/* Two rows of players: a guess stays inside its own tile, so it never covers the row above. */
+.players[data-two] .bubble {
+  inset: 2px;
+  inset-inline-start: 2.9rem;
+  max-width: none;
+  translate: none;
+  display: grid;
+  place-items: center;
+  padding: 0 0.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.players[data-two] .bubble::after {
+  display: none;
+}

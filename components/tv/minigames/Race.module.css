@@ -229,6 +229,24 @@
     inset 0 2px 0 rgba(255, 255, 255, 0.18),
     0 0.2rem 0 #05070f;
 }
+/* The road behind them, along the bottom of the row. */
+.lap {
+  position: absolute;
+  inset-inline: 0.9rem 0.9rem;
+  bottom: 0.7rem;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--c);
+  transform-origin: right;
+  transition: transform 0.25s linear;
+}
+/* Just passed somebody, or was passed. */
+.list li[data-move='up'] > div {
+  outline: 3px solid #6dff7a;
+}
+.list li[data-move='down'] > div {
+  outline: 3px solid #ff6378;
+}
 .list li[data-done] > div {
   outline: 2px solid #ffd23f;
 }

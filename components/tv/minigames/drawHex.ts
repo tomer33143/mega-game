@@ -5,6 +5,7 @@ import { HEX_WIDTH, hexFloor } from '@/lib/games/hexfall/tiles';
 import type { DrawCtx } from './MiniStage';
 import { drawFigure } from './figure';
 import { Bits, Seen, Shake, canvasOf, disc, shade, stampGlow, uiFont } from './fx2d';
+import { drawNameTags } from './names';
 
 /**
  * Stage 22, "הרצפה בורחת": a floor of six-sided stone tiles high over the clouds at sunset.
@@ -599,21 +600,24 @@ export function drawHex(c: DrawCtx<PublicHexWorld>) {
   bits.draw(g, now);
 
   // Names last, over everything, a readable size on any TV.
-  const size = Math.max(17, s * 0.78);
-  g.font = `800 ${size}px ${uiFont()}`;
-  g.textAlign = 'center';
-  g.textBaseline = 'bottom';
-  g.lineJoin = 'round';
-  for (const { p, x, y, z, top } of men) {
-    if (!p.alive) continue;
-    const [px, py] = at(x, y, top + z + 3.9);
-    const label = `${p.asleep ? '💤 ' : ''}${nameOf(p.id)}`;
-    g.lineWidth = size * 0.3;
-    g.strokeStyle = 'rgba(32,8,56,0.9)';
-    g.strokeText(label, px, py);
-    g.fillStyle = '#fff';
-    g.fillText(label, px, py);
-  }
+  drawNameTags(
+    g,
+    men
+      .filter(({ p }) => p.alive)
+      .map(({ p, x, y, z, top }) => {
+        const [px, py] = at(x, y, top + z + 3.9);
+        return {
+          key: p.id,
+          text: `${p.asleep ? '💤 ' : ''}${nameOf(p.id)}`,
+          x: px,
+          y: py,
+          side: 'above' as const,
+          size: Math.max(16, s * 0.7),
+          color: colorOf(p.id),
+        };
+      }),
+    { x0: 4, y0: 4, x1: w - 4, y1: h - 4 },
+  );
 }
 
 function poseOf(p: PublicHexPlayer, w: PublicHexWorld, fallen: boolean) {

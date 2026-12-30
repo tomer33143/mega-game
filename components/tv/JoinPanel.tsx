@@ -23,6 +23,7 @@ export function JoinPanel({
   joinUrl,
   players,
   wallets,
+  net,
   onAddBot,
   onRemoveBot,
   onProfile,
@@ -32,6 +33,8 @@ export function JoinPanel({
   players: PublicPlayer[];
   /** Stage 10: each player's chips under the circle (the bottom bar is gone). */
   wallets?: Record<string, number>;
+  /** What each one won or lost in the last game. */
+  net?: Record<string, number>;
   /** Stage 10: add a bot from the TV, between games. */
   onAddBot?: (level: BotLevel) => void;
   /** Stage 10: a bot's circle gets a small ✕ that removes it (between games). */
@@ -99,6 +102,11 @@ export function JoinPanel({
               <span className={styles.chips} data-top={wallets[p.id] === top ? '' : undefined}>
                 {wallets[p.id] === top ? '👑 ' : '🪙 '}
                 <RollingNumber value={wallets[p.id]} />
+                {!!net?.[p.id] && (
+                  <i data-sign={net[p.id] > 0 ? 'up' : 'down'} aria-label="במשחק האחרון">
+                    {net[p.id] > 0 ? '▲' : '▼'}
+                  </i>
+                )}
               </span>
             )}
           </li>

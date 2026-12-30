@@ -46,6 +46,8 @@ import {
 import { TEAM_COLOR } from '@/components/tv/minigames/drawSoccer';
 import { pctColor } from '@/components/tv/minigames/drawBrawl';
 import { useHostClock } from '@/components/ui/useHostClock';
+import { setPhonePrefs, usePhonePrefs } from '@/lib/device/phonePrefs';
+import { vibrate as buzz } from '@/lib/sound';
 import { useWakeLock } from '@/lib/wakeLock';
 import { Joystick } from './Joystick';
 import { Pedals } from './Pedals';
@@ -86,14 +88,6 @@ const HEX_JUMP_MS = Math.round((HEX_JUMP.ticks + HEX_JUMP.cooldown) * STEP_MS);
 const NO_BALL: VolleyHint = { big: 'set', to: null, mine: false, jump: null };
 /** Points may be halves (a shared place). */
 const pts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
-
-const buzz = (ms: number | number[] = 10) => {
-  try {
-    navigator.vibrate?.(ms);
-  } catch {
-    // No vibration.
-  }
-};
 
 /** Keep the finger's events on the button (never fails a press if the browser refuses). */
 const capture = (e: React.PointerEvent) => {
@@ -141,6 +135,7 @@ function Controller({
 }: MiniControllerProps) {
   const worldPicture = useWorldPicture('arcade', 0.5);
   const landscape = useLandscape();
+  const prefs = usePhonePrefs();
   const fullscreen = useFullscreen();
   const [skipFs, setSkipFs] = useState(() => !fsSupported());
   const hostNow = useHostClock(view.now, true, 200);
@@ -409,7 +404,7 @@ function Controller({
   const [boosting, setBoosting] = useState(false);
   const boostDown = (e: React.PointerEvent) => {
     (e.target as Element).setPointerCapture?.(e.pointerId);
-    buzz();
+    buzz(10);
     inp.current.b |= BTN_A;
     sendInput(true);
     setBoosting(true);
@@ -428,7 +423,7 @@ function Controller({
   const fireDown = (e: React.PointerEvent) => {
     capture(e);
     fireStart.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    buzz();
+    buzz(10);
     inp.current.f += 1;
     inp.current.b |= BTN_A;
     sendInput(true);
@@ -457,7 +452,7 @@ function Controller({
   const useAbility = (e: React.PointerEvent) => {
     capture(e);
     if (!ability) return;
-    buzz();
+    buzz(10);
     inp.current.u += 1;
     sendInput(true);
   };
@@ -591,11 +586,11 @@ function Controller({
       meId={meId}
       team={myTeam}
       onTeam={(team) => {
-        buzz();
+        buzz(10);
         actRef.current({ type: 'team', team });
       }}
       onSplit={() => {
-        buzz();
+        buzz(10);
         actRef.current({ type: 'split' });
       }}
     />
@@ -606,6 +601,8 @@ function Controller({
     ['--me' as string]: myTeam ? TEAM_COLOR[myTeam] : color,
     ['--world' as string]: worldPicture ?? 'none',
   } as React.CSSProperties;
+  const mine = prefs.lefty ? 'מימין' : 'משמאל';
+  const other = prefs.lefty ? 'משמאל' : 'מימין';
   if (!fullscreen && !skipFs && view.phase === 'ready') {
     return (
       <div className={styles.layer} style={style}>
@@ -616,7 +613,7 @@ function Controller({
             type="button"
             className={styles.fsButton}
             onClick={() => {
-              buzz();
+              buzz(10);
               void goFullscreen();
             }}
           >
@@ -624,12 +621,24 @@ function Controller({
           </button>
           <span className={styles.gateHint}>
             {race
-              ? 'הגה משמאל, גז וברקס מימין. '
+              ? `הגה ${mine}, גז וברקס ${other}. `
               : pong
                 ? 'שני כפתורים ענקיים, מחזיקים כדי לזוז. '
-                : 'ג׳ויסטיק משמאל, כפתורים מימין. '}
+                : `ג׳ויסטיק ${mine}, כפתורים ${other}. `}
             הטלפון לרוחב.
           </span>
+          {!pong && (
+            <button
+              type="button"
+              className={styles.swap}
+              onClick={() => {
+                buzz(10);
+                setPhonePrefs({ lefty: !prefs.lefty });
+              }}
+            >
+              🔁 להחליף צדדים
+            </button>
+          )}
           <button type="button" className={styles.skip} onClick={() => setSkipFs(true)}>
             להמשיך בלי מסך מלא
           </button>
@@ -652,12 +661,17 @@ function Controller({
     hexMe && view.phase === 'play' && !(hexMe.moment === 'fight' && hexMe.alive) ? hexMe : null;
   const respawnIn = me?.respawnAt ? me.respawnAt - hostNow : 0;
   const readyCount = view.ready.length;
+  const myRow = view.board.find((r) => r.id === meId);
+  const rank =
+    myRow && myRow.score > 0 ? 1 + view.board.filter((r) => r.score > myRow.score).length : 0;
 
   return (
     <div
       className={styles.layer}
       style={style}
       data-kind={view.kind}
+      data-lefty={prefs.lefty ? '' : undefined}
+      data-big={prefs.big ? '' : undefined}
       data-idle={
         (between && between.moment !== 'countdown') || (hexOut && hexOut.moment !== 'countdown')
           ? ''
@@ -683,6 +697,11 @@ function Controller({
                   ? '🥅 פנדלים'
                   : title}
         </span>
+        {(snakeMe || shootMe) && rank > 0 && view.phase === 'play' && (
+          <b className={styles.rank} data-first={rank === 1 ? '' : undefined}>
+            {rank === 1 ? '👑 ראשון/ה' : `מקום ${rank}`}
+          </b>
+        )}
         {snakeMe && (
           <span className={styles.stats}>
             <b>📏 {snakeMe.len}</b>

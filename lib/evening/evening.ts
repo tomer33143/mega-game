@@ -45,6 +45,7 @@ import {
 } from '@/lib/economy';
 import { DummyPureState } from '@/lib/games/dummyPure';
 import { getGameModule } from '@/lib/games/registry';
+import { noteNight, type NightStats } from './night';
 import { GameOutcome, HouseEffect } from '@/lib/games/types';
 import { Rng } from '@/lib/random';
 import {
@@ -332,6 +333,8 @@ export interface EveningState {
   finalAt?: number | null;
   /** Players who tapped "continue" on the results of `game` (waitForPlayers mode). */
   ready?: { game: number; ids: string[] } | null;
+  /** Games played, wins and the biggest win so far (`night.ts`). */
+  night?: NightStats | null;
   /** Stage 20: when the running game was entered (host clock). */
   gameStartedAt?: number | null;
   /** Stage 20: how long the last games of each kind took here (kept by the TV). */
@@ -992,7 +995,11 @@ function refundOpenHouseStakes(state: EveningState, now: number): EveningState['
 
 /** Every game ends here, played or called off: the bounty, and the schedule of a full evening. */
 function closeGame(done: EveningState, now: number): EveningState {
-  const s = noteLength({ ...payBounty(done, now), boost: null, tables: null }, now);
+  const paid = payBounty(done, now);
+  const s = noteLength(
+    { ...paid, boost: null, tables: null, night: noteNight(paid.night, paid.lastResult) },
+    now,
+  );
   return s.full ? closeFullGame(s, now) : s;
 }
 

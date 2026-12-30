@@ -1,4 +1,5 @@
 import type { FullAction } from '@/lib/evening/full';
+import type { NightStats } from '@/lib/evening/night';
 import type { PublicFull } from './full';
 import type { RemoteControlMessage } from './remote';
 
@@ -231,6 +232,8 @@ export interface PublicEveningState {
   paused?: boolean;
   /** No countdown between games: the vote and results wait for everyone. */
   waitForPlayers: boolean;
+  /** Games played, wins and the biggest win of the evening so far. */
+  night?: NightStats | null;
   /** Players who tapped "continue" on the current results. */
   readyIds: string[];
   /** Milliseconds left in the current timed phase when the message was sent. */

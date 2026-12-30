@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { REACTION_EMOJIS } from '@/lib/evening/fx';
+import { REACTION_EMOJIS, REACTION_WORDS } from '@/lib/evening/fx';
 import { REACTION_COOLDOWN_MS } from '@/lib/economy/config';
 import { vibrate } from '@/lib/sound';
 import styles from './ReactionButton.module.css';
@@ -51,6 +51,17 @@ export function ReactionButton({ onSend }: { onSend: (emoji: string) => void }) 
           {REACTION_EMOJIS.map((e) => (
             <button key={e} type="button" className={styles.emoji} onClick={() => send(e)}>
               {e}
+            </button>
+          ))}
+          {REACTION_WORDS.map((w) => (
+            <button
+              key={w}
+              type="button"
+              role="menuitem"
+              className={styles.word}
+              onClick={() => send(w)}
+            >
+              {w}
             </button>
           ))}
         </div>

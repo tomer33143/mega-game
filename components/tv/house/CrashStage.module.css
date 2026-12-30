@@ -204,7 +204,7 @@
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.25),
     0 5px 0 #0b0722;
-  opacity: 0.6;
+  opacity: 0.85;
   transition: all 0.3s;
 }
 .player[data-in] {
@@ -307,4 +307,25 @@
   to {
     filter: brightness(1.4) saturate(1.4);
   }
+}
+
+.record {
+  padding: 3px 14px;
+  border-radius: var(--radius-pill);
+  border: 2px solid #ffcf3a;
+  background: rgba(60, 40, 0, 0.75);
+  color: #ffe49a;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.aboard {
+  margin: 0.4rem 0 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-shadow: 0 2px 8px #000;
+}
+.chuteLabel b {
+  display: block;
+  color: #fff;
+  text-align: center;
 }

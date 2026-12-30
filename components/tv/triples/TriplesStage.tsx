@@ -1,5 +1,6 @@
 'use client';
 
+import { GameProgress } from '@/components/tv/GameProgress';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { TriplesCard } from '@/components/triples/TriplesCard';
@@ -184,6 +185,20 @@ export function TriplesStage({
     if (view.stage === 'play') soundManager.effect('shimmer');
   }, [view.stage]);
 
+  // How fast the last triple was found: from the moment these cards were on the table.
+  const [found, setFound] = useState<{ by: string; secs: number } | null>(null);
+  const laidAt = useRef(view.now);
+  useEffect(() => {
+    const from = laidAt.current;
+    laidAt.current = Date.now();
+    if (!lastKey || !view.last || view.stage !== 'play') return;
+    if (Math.abs(Date.now() - view.last.at) > 1500) return;
+    setFound({ by: view.last.by, secs: Math.max(0.1, (view.last.at - from) / 1000) });
+    const t = setTimeout(() => setFound(null), 3500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view.boardVersion, view.stage === 'play']);
+
   const ranking = [...view.playerIds].sort(
     (a, b) =>
       (view.scores[b] ?? 0) - (view.scores[a] ?? 0) || (view.wrong[a] ?? 0) - (view.wrong[b] ?? 0),
@@ -202,6 +217,14 @@ export function TriplesStage({
             <b>{view.totalSets}</b>
             {view.all ? ' שלישיות · כל החבילה' : `/${view.target} שלישיות`}
           </span>
+          {!view.all && view.stage === 'play' && (
+            <GameProgress done={view.totalSets} of={view.target} />
+          )}
+          {found && (
+            <span className={styles.found} key={lastKey}>
+              ⚡ {byId.get(found.by)?.name} תוך {found.secs.toFixed(1)} שניות
+            </span>
+          )}
           {view.stage === 'intro' && <span className={styles.hint}>מתחילים עוד רגע...</span>}
         </div>
 

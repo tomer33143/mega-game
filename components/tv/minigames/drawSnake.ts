@@ -1,6 +1,7 @@
 import type { PublicSnakeWorld } from '@/lib/protocol';
 import type { DrawCtx } from './MiniStage';
 import { Bits, Seen, Shake, canvasOf, disc, glow, shade, stampGlow, uiFont } from './fx2d';
+import { drawNameTags } from './names';
 
 /**
  * Stage 11: the snake arena on a 2D canvas. The background (grid and glowing walls)
@@ -124,7 +125,7 @@ function food(): HTMLCanvasElement[] {
 let cam = { x: 0, y: 0, z: 0 };
 
 export function drawSnake(d: DrawCtx<PublicSnakeWorld>) {
-  const { g, w: cw, h: ch, cur, prev, t, now, colorOf, nameOf } = d;
+  const { g, w: cw, h: ch, cur, prev, t, now, colorOf, nameOf, leader } = d;
   const { w: AW, h: AH } = cur.arena;
 
   // --- camera: fit the living snakes, never wider than the arena -------------------------
@@ -397,21 +398,22 @@ export function drawSnake(d: DrawCtx<PublicSnakeWorld>) {
   strip(0, AH - 4, AW, AH - 4);
   g.restore();
 
-  // Names over the heads, in screen space (always readable).
-  g.textAlign = 'center';
-  g.textBaseline = 'bottom';
-  const fs = Math.max(15, Math.min(30, ch / 33));
-  g.font = `800 ${fs}px ${uiFont()}`;
-  for (const l of labels) {
-    const sx = (l.x - cam.x) * cam.z + cw / 2;
-    const sy = (l.y - cam.y) * cam.z + ch / 2 - (l.r + 8) * cam.z;
-    const text = (l.asleep ? '💤 ' : '') + nameOf(l.id);
-    g.lineWidth = 4;
-    g.strokeStyle = 'rgba(0,0,0,0.8)';
-    g.strokeText(text, sx, sy);
-    g.fillStyle = '#fff';
-    g.fillText(text, sx, sy);
-  }
+  // Names over the heads, in screen space (always readable). The leader wears a crown.
+  const fs = Math.max(15, Math.min(28, ch / 35));
+  drawNameTags(
+    g,
+    labels.map((l) => ({
+      key: l.id,
+      text: (l.asleep ? '💤 ' : '') + nameOf(l.id),
+      x: (l.x - cam.x) * cam.z + cw / 2,
+      y: (l.y - cam.y) * cam.z + ch / 2 - (l.r + 12) * cam.z,
+      side: 'above' as const,
+      size: fs,
+      color: colorOf(l.id),
+      crown: l.id === leader,
+    })),
+    { x0: 6, y0: 6, x1: cw - 6, y1: ch - 6 },
+  );
 }
 
 /** Chaikin's corner cutting (keeps both ends): a polyline becomes a smooth curve. */

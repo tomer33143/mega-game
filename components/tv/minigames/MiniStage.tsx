@@ -27,6 +27,7 @@ import {
 import { frames, linkInfo, liveInputs } from '@/components/minigames/feed';
 import { Avatar } from '@/components/avatar';
 import { debugEnabled } from '@/lib/debug/log';
+import { BoardFinal, LiveMoments, leaderOf } from './LiveMoments';
 import { drawSnake, resetSnakeCamera } from './drawSnake';
 import { drawShooter, resetShooterFx } from './drawShooter';
 import { drawSoccer, resetSoccerPitch, TEAM_COLOR } from './drawSoccer';
@@ -75,6 +76,8 @@ export interface DrawCtx<W> {
   now: number;
   /** The newest input of every phone (the race draws with it). */
   live: Readonly<Record<string, RtInput>>;
+  /** The first place alone (a crown), or null. */
+  leader: string | null;
   colorOf: (id: string) => string;
   nameOf: (id: string) => string;
 }
@@ -165,6 +168,7 @@ export function MiniStage({
         curAt: cur?.at ?? now,
         renderAt,
         now,
+        leader: leaderOf(v),
         colorOf,
         nameOf,
       };
@@ -269,7 +273,14 @@ export function MiniStage({
   return (
     <div className={styles.stage} data-kind={view.kind}>
       <div className={styles.top}>
-        <div className={styles.sign} data-empty={!sides && view.phase === 'ready' ? '' : undefined}>
+        <div
+          className={styles.sign}
+          data-empty={
+            !sides && (view.phase === 'ready' || (view.phase === 'over' && !brawl && !hex))
+              ? ''
+              : undefined
+          }
+        >
           {sides && (
             <span className={styles.scoreBox} dir="ltr">
               <i style={{ background: TEAM_COLOR.red }}>{TEAM_NAME.red}</i>
@@ -338,7 +349,7 @@ export function MiniStage({
             {final && <b className={styles.finalTag}>🔥 אוכל כפול!</b>}
           </span>
         </div>
-        <span className={styles.hint}>
+        <span className={styles.hint} data-known={now - view.startedAt > 25_000 ? '' : undefined}>
           {soccer && view.moment === 'pens'
             ? ''
             : soccer
@@ -350,9 +361,9 @@ export function MiniStage({
                   : flag
                     ? '3 דגלים מנצחים · תופסים רק בחצי שלכם'
                     : pong
-                      ? 'שומרים על הקשת שלכם · 3 החמצות וחוץ · קצה המחבט מסובב את הכדור'
+                      ? '3 החמצות וחוץ · קצה המחבט מסובב את הכדור'
                       : race
-                        ? 'ההגה מצביע לאן נוסעים · ברקס לפני פנייה חדה · ⚡ לישורת'
+                        ? 'ברקס לפני פנייה חדה · ⚡ לישורת'
                         : brawl
                           ? 'יותר אחוזים = עפים רחוק יותר 🥊'
                           : shooter
@@ -396,6 +407,7 @@ export function MiniStage({
               {slow.map((id) => byId.get(id)?.name).join(', ')}
             </div>
           )}
+          <LiveMoments view={view} left={left} byId={byId} />
           {soccer && view.phase === 'play' && left !== null && left > 0 && left <= 10_000 && (
             <div className={soccerStyles.last} key={Math.ceil(left / 1000)} aria-hidden>
               {Math.ceil(left / 1000)}
@@ -568,9 +580,7 @@ export function MiniStage({
             <SoccerSummary log={sw?.log ?? []} score={score} pens={sw?.pens ?? null} byId={byId} />
           )}
           {!sides && !brawl && !race && !pong && !hex && view.phase === 'over' && (
-            <div className={styles.cover}>
-              <b>🏁 הסיבוב נגמר!</b>
-            </div>
+            <BoardFinal view={view} byId={byId} />
           )}
           {debug && (
             <div className={styles.debug}>
@@ -628,6 +638,18 @@ export function MiniStage({
       </div>
     </div>
   );
+}
+
+/** The star of the match: goals count twice as much as passes. Alone at the top, or nobody. */
+function starOf(log: PublicSoccerWorld['log']): string | null {
+  const worth = new Map<string, number>();
+  const add = (id: string | null, n: number) => id && worth.set(id, (worth.get(id) ?? 0) + n);
+  for (const g of log) {
+    if (!g.own) add(g.scorer, 2);
+    add(g.assist, 1);
+  }
+  const [a, b] = [...worth.entries()].sort((x, y) => y[1] - x[1]);
+  return a && a[1] > (b?.[1] ?? 0) ? a[0] : null;
 }
 
 /** One line for each player who had a part in the goals of a team, the best first. */
@@ -698,6 +720,7 @@ function SoccerSummary({
       </span>
     );
   };
+  const star = starOf(log);
   // Many goals: a line for each player instead of one for each goal. `FitBox` does the rest.
   const most = Math.max(...(['red', 'blue'] as const).map((s) => teamGoals(s).length));
   const many = most > SUM_ONE_LIST;
@@ -725,6 +748,7 @@ function SoccerSummary({
               </span>
             )}
           </div>
+          {star && <span className={styles.star}>⭐ כוכב/ת המשחק: {tag(star)}</span>}
           <div className={styles.sumCols}>
             {(['red', 'blue'] as const).map((side) => {
               const goals = teamGoals(side);

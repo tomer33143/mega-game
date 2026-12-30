@@ -13,6 +13,7 @@ import { getTrack, onRoad, pointAt, type Track } from '@/lib/games/race/track';
 import type { RaceTheme } from '@/lib/games/race/tracks';
 import type { DrawCtx } from './MiniStage';
 import { Bits, Seen, Shake, canvasOf, disc, roundRect, shade, stampGlow, uiFont } from './fx2d';
+import { drawNameTags } from './names';
 
 /**
  * Stage 17, "מרוץ מכוניות": the whole track on one fixed picture, seen from above at a
@@ -843,20 +844,32 @@ export function drawRace({
   for (const e of cars) drawCar(g, e.c, e.x, e.y, e.dir, k, e.color, now);
   bits.draw(g, now);
 
-  // --- a name and the boosts under every car, over all of them ---
+  // --- a name (with the place) and the boosts under every car, over all of them ---
+  const racing = cur.moment === 'race';
+  drawNameTags(
+    g,
+    cars.map(({ c, x, y, color }) => ({
+      key: c.id,
+      text: (racing && cars.length > 1 ? `${c.place}. ` : '') + nameOf(c.id),
+      x,
+      y: y + k * 1.12,
+      side: 'below' as const,
+      size: Math.max(14, k * 0.56),
+      color,
+      faint: c.asleep,
+    })),
+    { x0: 4, y0: 4, x1: w - 4, y1: h - 4 },
+  );
   const font = Math.max(14, k * 0.62);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = `800 ${font}px ${uiFont()}`;
   g.lineJoin = 'round';
   for (const { c, x, y, color } of cars) {
-    const ty = y + k * 0.98;
+    const ty = y + k * 0.62;
     g.globalAlpha = c.asleep ? 0.5 : 1;
     g.strokeStyle = 'rgba(0,0,0,0.75)';
     g.lineWidth = font * 0.28;
-    g.strokeText(nameOf(c.id), x, ty);
-    g.fillStyle = shade(color, 0.45);
-    g.fillText(nameOf(c.id), x, ty);
     const bw = k * 0.36;
     for (let i = 0; i < RACE_BOOST.max; i++) {
       g.fillStyle = 'rgba(0,0,0,0.6)';

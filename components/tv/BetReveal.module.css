@@ -29,8 +29,8 @@
 
 .card[data-mode='choosing'],
 .card[data-mode='locked'] {
-  --heat: #6e799e;
-  --heat-soft: rgba(110, 121, 158, 0.35);
+  --heat: #93a0cc;
+  --heat-soft: rgba(147, 160, 204, 0.4);
 }
 
 .card[data-mode='locked'] {

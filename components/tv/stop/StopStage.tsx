@@ -65,6 +65,15 @@ export function StopStage({
     return () => timers.forEach((t) => t && clearTimeout(t));
   }, [runAt, hiddenAt, paused, view.effect]);
 
+  // The nearest press of the game, told only after its round's reveal.
+  const near = useRef<{ id: string; off: number } | null>(null);
+  const first = view.results?.[0];
+  const firstOff = first?.diff == null ? null : Math.abs(first.diff);
+  useEffect(() => {
+    if (!first || firstOff === null) return;
+    if (firstOff < (near.current?.off ?? Infinity)) near.current = { id: first.id, off: firstOff };
+  }, [first, firstOff]);
+
   if (stage === 'over') {
     const rows: FinalRow[] = [...view.playerIds]
       .sort((a, b) => view.scores[b] - view.scores[a] || view.off[a] - view.off[b])
@@ -97,7 +106,13 @@ export function StopStage({
           {ltr(cs(view.target))}
           <small>שניות</small>
         </b>
-        <span>{view.stopAfterRound ? '🚪 הסיבוב האחרון' : ''}</span>
+        <span>
+          {view.stopAfterRound
+            ? '🚪 הסיבוב האחרון'
+            : stage !== 'reveal' &&
+              near.current &&
+              `🏅 הכי קרוב: ${byId.get(near.current.id)?.name ?? ''} ${ltr(cs(near.current.off))}`}
+        </span>
       </header>
       {stage === 'reveal' && view.results ? (
         <Reveal key={round} view={view} results={view.results} byId={byId} />

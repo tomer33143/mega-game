@@ -9,6 +9,9 @@ import type { PrivateStopState, PublicStopState } from '@/lib/protocol';
 import { soundManager, triggerSuccessHaptic, vibrate } from '@/lib/sound';
 import styles from './StopPhone.module.css';
 
+/** The nearest press of this phone, in hundredths of a second. */
+const BEST_KEY = 'mega_game_stop_best_v1';
+
 /**
  * Stage 18, עצירה מושלמת on the phone: one giant button and no timer. The touch is timed
  * here, on the TV's clock (`hostClock`), so the network never costs a hundredth.
@@ -57,6 +60,8 @@ export function StopPhone({
   };
 
   // The TV tells the story first; the phone only then.
+  /** This round beat everything this phone has done before. */
+  const [record, setRecord] = useState(false);
   const mine = view.results?.findIndex((r) => r.id === meId) ?? -1;
   const result = mine >= 0 ? view.results![mine] : null;
   const shown =
@@ -67,6 +72,13 @@ export function StopPhone({
         (STOP_REVEAL.start + (view.playerIds.length - 1 - mine) * STOP_REVEAL.each + 0.5) * 1000;
   useEffect(() => {
     if (!shown || !result) return;
+    const off = result.diff === null ? null : Math.abs(result.diff);
+    const best = Number(localStorage.getItem(BEST_KEY) ?? NaN);
+    if (off !== null && !(off >= best)) {
+      localStorage.setItem(BEST_KEY, String(off));
+      // The first press ever is not a record yet.
+      setRecord(!Number.isNaN(best));
+    } else setRecord(false);
     if (result.bull) {
       triggerSuccessHaptic();
       soundManager.effect('bull');
@@ -134,6 +146,7 @@ export function StopPhone({
               ? 'מדויק לגמרי!'
               : `${(Math.abs(result.diff) / 100).toFixed(2)} שניות ${result.diff < 0 ? 'מוקדם' : 'מאוחר'} מדי`}
           </p>
+          {record && <p className={styles.record}>🏅 שיא אישי חדש!</p>}
           <p className={styles.gain}>
             {ltr(`+${result.points}`)} <small>מקום {result.place} בסיבוב</small>
           </p>

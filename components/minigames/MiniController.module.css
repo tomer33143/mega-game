@@ -1207,3 +1207,52 @@
 .layer[data-kind='volleyball'] .cover {
   inset: 6% 18%;
 }
+
+.swap {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  padding: 0.5rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* The other hand: the joystick on the right, the buttons on the left. */
+.layer[data-lefty] .stickZone {
+  left: auto;
+  right: 0;
+}
+.layer[data-lefty] .stickHint {
+  left: 78%;
+}
+.layer[data-lefty] .wheelBox {
+  left: auto;
+  right: calc(env(safe-area-inset-right) + 4vw);
+}
+.layer[data-lefty] .buttons {
+  right: auto;
+  left: calc(env(safe-area-inset-left) + 1.2rem);
+  flex-direction: row-reverse;
+}
+.layer[data-lefty] .pedals {
+  right: auto;
+  left: 0;
+}
+
+/* Bigger buttons, from their own corner. */
+.layer[data-big] .buttons {
+  scale: 1.18;
+  transform-origin: 100% 100%;
+}
+.layer[data-big][data-lefty] .buttons {
+  transform-origin: 0 100%;
+}
+
+.rank {
+  color: #cfe6ff;
+}
+.rank[data-first] {
+  color: #ffd34d;
+}

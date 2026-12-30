@@ -3,7 +3,7 @@
 import { Howl, Howler } from 'howler';
 
 import { debugLog } from '@/lib/debug/log';
-import { audioBus, duckMusic } from './bus';
+import { audioBus, duckMusic, getVolumes, setVolumes, type Volumes } from './bus';
 import {
   DEFAULT_TRANSITION,
   GAME_TRANSITIONS,
@@ -85,6 +85,8 @@ export const EFFECT_NAMES = [
 ] as const;
 export type EffectName = (typeof EFFECT_NAMES)[number];
 
+const MUTED_KEY = 'mega_game_muted_v1';
+const VIBRATE_KEY = 'mega_game_vibrate_v1';
 const TRANSITION_KEY = 'mega_game_transition_v1';
 
 class SoundManager {
@@ -98,6 +100,31 @@ class SoundManager {
   public setMuted(muted: boolean): void {
     this.muted = muted;
     Howler.mute(muted);
+    try {
+      window.localStorage.setItem(MUTED_KEY, muted ? '1' : '');
+    } catch {
+      /* private mode */
+    }
+  }
+
+  /** Quiet stays quiet after a refresh. Returns whether it is muted. */
+  public restoreMuted(): boolean {
+    try {
+      if (window.localStorage.getItem(MUTED_KEY)) {
+        this.muted = true;
+        Howler.mute(true);
+      }
+    } catch {
+      /* private mode */
+    }
+    Howler.volume(getVolumes().sfx);
+    return this.muted;
+  }
+
+  /** The TV's own music and effects volume, 0..1. */
+  public setVolumes(v: Volumes): void {
+    setVolumes(v);
+    Howler.volume(v.sfx);
   }
 
   public isMuted(): boolean {
@@ -863,23 +890,37 @@ class SoundManager {
 
 export const soundManager = new SoundManager();
 
-export function triggerSuccessHaptic(): void {
-  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+let vibrates: boolean | null = null;
+/** Does this phone want to be felt? (Its own setting; on until turned off.) */
+export function vibrationOn(): boolean {
+  if (vibrates === null)
     try {
-      navigator.vibrate([25, 30, 45]);
+      vibrates = window.localStorage.getItem(VIBRATE_KEY) !== '0';
     } catch {
-      // Ignore unsupported environments
+      vibrates = true;
     }
+  return vibrates;
+}
+export function setVibration(on: boolean): void {
+  vibrates = on;
+  try {
+    window.localStorage.setItem(VIBRATE_KEY, on ? '1' : '0');
+  } catch {
+    /* private mode */
   }
+}
+
+export function triggerSuccessHaptic(): void {
+  vibrate([25, 30, 45]);
 }
 
 /** Vibrate if the device supports it (Android; iOS Safari ignores it silently). */
 export function vibrate(pattern: number | number[]): void {
-  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-    try {
-      navigator.vibrate(pattern);
-    } catch {
-      // Ignore unsupported environments
-    }
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  if (!vibrationOn()) return;
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    // Ignore unsupported environments
   }
 }

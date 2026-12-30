@@ -131,6 +131,11 @@ export function YanivStage({ view, players }: { view: PublicYanivState; players:
     now - r.at < RESET_AT_MS + RESET_MS;
   const showReveal = !!r && (view.stage === 'reveal' || view.stage === 'over');
 
+  // Fewest points leads (alone, and only once somebody has points).
+  const low = Math.min(...view.seats.filter((s) => !s.out).map((s) => s.score));
+  const leads = view.seats.filter((s) => !s.out && s.score === low);
+  const lead = leads.length === 1 && view.seats.some((s) => s.score > 0) ? leads[0].id : null;
+
   return (
     <>
       {showReset &&
@@ -182,6 +187,7 @@ export function YanivStage({ view, players }: { view: PublicYanivState; players:
                 <span className={styles.meter} data-hot={s.score >= 80 ? '' : undefined}>
                   <i style={{ width: `${Math.min(100, (s.score / YANIV_OUT_OVER) * 100)}%` }} />
                   <b>
+                    {s.id === lead && '👑 '}
                     <RollingNumber value={s.score} ms={1400} />
                   </b>
                 </span>
