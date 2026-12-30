@@ -54,15 +54,15 @@ export interface RealtimeSpec<W, WPub, Priv> {
   minPlayers?: number;
   maxPlayers?: number;
   /** Longest wait for phones before the countdown (default `MINI_READY_SECONDS`). */
-  readySeconds?: number;
+  readySeconds?: number | ((players: number) => number);
   /** How long the end screen stays (default `MINI_OVER_SECONDS`). */
   overSeconds?: number;
   /** The longest play, seconds (default `MINI_ROUND_SECONDS`). */
-  playSeconds?: number;
+  playSeconds?: number | ((world: W) => number);
   /** The game ended by itself (brawl: the last round's table is over). */
   isOver?(world: W): boolean;
-  /** The share of the prize an early exit pays (default: by time played). */
-  share?(world: W): number;
+  /** The share of the prize an early exit pays (default, or null: by time played). */
+  share?(world: W): number | null;
   /**
    * Other actions while waiting (soccer: pick a side, "split us"). `playerId` may be
    * the TV (`HOST_ID`). Returns the new world, or throws with a `code`.
@@ -74,8 +74,8 @@ export interface RealtimeSpec<W, WPub, Priv> {
   canStart?(world: W): boolean;
   /** The wait is over: last fixes before the countdown (soccer: even out the teams). */
   closeReady?(world: W): W;
-  /** `duel`: the short version, for a duel of the full evening. */
-  newWorld(playerIds: string[], now: number, seed: number, duel?: boolean): W;
+  /** `duel`: the short version, for a duel of the full evening. `full`: nobody is at the TV to pick. */
+  newWorld(playerIds: string[], now: number, seed: number, duel?: boolean, full?: boolean): W;
   /** One step while everyone gets ready: phones that are in already move around. */
   warmUp?(world: W, inputs: Readonly<Record<string, RtInput>>, at: number): W;
   /** The round starts: `endsAt` is when it ends (host time). */
@@ -86,7 +86,7 @@ export interface RealtimeSpec<W, WPub, Priv> {
   /** The board on the TV and the phones, best first. */
   board(world: W, playerIds: string[]): MiniScoreRow[];
   /** A team game: the pot goes to the sides, not by place. */
-  teams?: boolean;
+  teams?: boolean | ((world: W) => boolean);
   /** Another pot per player than the length of the game gives (the race: by its races). */
   prizePerPlayer?(world: W): number;
   stats?(world: W): Record<string, Record<string, number>>;
@@ -116,19 +116,23 @@ export function makeRealtimeModule<W, WPub, Priv>(
       const people = ctx.playerIds.filter((id) => !isBotId(id));
       const chosen = new Set([...people, ...ctx.playerIds.filter(isBotId)].slice(0, max));
       const playerIds = ctx.playerIds.filter((id) => chosen.has(id));
+      const wait =
+        typeof spec.readySeconds === 'function'
+          ? spec.readySeconds(playerIds.length)
+          : (spec.readySeconds ?? MINI_READY_SECONDS);
       return {
         kind: spec.id,
         playerIds,
         phase: 'ready',
         ready: [],
-        readyUntil: ctx.now + (spec.readySeconds ?? MINI_READY_SECONDS) * 1000,
+        readyUntil: ctx.now + wait * 1000,
         countdownEnds: 0,
         startedAt: 0,
         endsAt: 0,
         overUntil: 0,
         lastStepAt: ctx.now,
         inputs: {},
-        world: spec.newWorld(playerIds, ctx.now, seed, ctx.duel),
+        world: spec.newWorld(playerIds, ctx.now, seed, ctx.duel, ctx.full),
       };
     },
     onAction(state, playerId, action, ctx) {
@@ -188,16 +192,16 @@ export function makeRealtimeModule<W, WPub, Priv>(
     },
     isDone: (state) => !!state.done,
     outcome(state): GameOutcome {
-      const whole = (spec.playSeconds ?? MINI_ROUND_SECONDS) * 1000;
+      const whole = longest(spec, state.world) * 1000;
       const played = state.playedMs ?? (state.phase === 'over' || state.done ? whole : 0);
-      const share = spec.share
-        ? Math.max(0, Math.min(1, spec.share(state.world)))
-        : Math.min(1, played / whole);
+      const own = spec.share?.(state.world) ?? null;
+      const share = own !== null ? Math.max(0, Math.min(1, own)) : Math.min(1, played / whole);
+      const teams = typeof spec.teams === 'function' ? spec.teams(state.world) : spec.teams;
       return {
         kind: 'prize',
         scores: spec.prizeScores(state.world, state.playerIds),
         ...(spec.prizePerPlayer ? { prizePerPlayer: spec.prizePerPlayer(state.world) } : {}),
-        ...(spec.teams ? { split: 'side', floorShare: MINI_PRIZE_FLOOR } : {}),
+        ...(teams ? { split: 'side', floorShare: MINI_PRIZE_FLOOR } : {}),
         share,
         stats: spec.stats?.(state.world),
       };
@@ -251,6 +255,11 @@ export function makeRealtimeModule<W, WPub, Priv>(
   };
 }
 
+function longest<W>(spec: { playSeconds?: number | ((world: W) => number) }, world: W): number {
+  const s = spec.playSeconds ?? MINI_ROUND_SECONDS;
+  return typeof s === 'function' ? s(world) : s;
+}
+
 export function tickRound<W, WPub, Priv>(
   spec: RealtimeSpec<W, WPub, Priv>,
   state: RoundState<W>,
@@ -279,7 +288,7 @@ export function tickRound<W, WPub, Priv>(
   if (s.phase === 'countdown') {
     if (now < s.countdownEnds) return s;
     const startedAt = s.countdownEnds;
-    const endsAt = startedAt + (spec.playSeconds ?? MINI_ROUND_SECONDS) * 1000;
+    const endsAt = startedAt + longest(spec, s.world) * 1000;
     s = {
       ...s,
       phase: 'play',

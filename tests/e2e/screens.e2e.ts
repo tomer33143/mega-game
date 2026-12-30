@@ -25,6 +25,8 @@ import { chromium, Browser, Page } from 'playwright-core';
 import { PLAYER_PALETTE } from '@/lib/avatar';
 import type { EveningState } from '@/lib/evening';
 import { getPlayableGames, type GameId } from '@/lib/evening/games';
+import { SHOOTER_MAPS } from '@/lib/games/shooter/map';
+import { setMode, setRoof, startShooterWorld, type ShooterWorld } from '@/lib/games/shooter/engine';
 import { hostPause, hostPickGame } from '@/lib/evening/evening';
 import { playEvening, registerBot } from '@/lib/evening/simulate';
 import { simulateFull } from '@/lib/evening/fullSim';
@@ -242,6 +244,7 @@ function snapshots(): Shot[] {
     'sketch',
     'most_me',
     'perfect_stop',
+    'cups',
     'pong',
     'capture_flag',
     'hexfall',
@@ -426,6 +429,13 @@ function snapshots(): Shot[] {
     ['perfect_stop', 'stop:wait', (g) => g.stage === 'wait'],
     ['perfect_stop', 'stop:reveal', (g) => g.stage === 'reveal'],
     ['perfect_stop', 'stop:over', (g) => g.stage === 'over'],
+    ['cups', 'cups:show', (g) => g.stage === 'show' && g.round === 1],
+    ['cups', 'cups:shuffle', (g) => g.stage === 'shuffle' && g.round === 2],
+    ['cups', 'cups:pick', (g) => g.stage === 'pick' && len(Object.keys(g.picks as object)) > 3],
+    ['cups', 'cups:reveal', (g) => g.stage === 'reveal' && g.round === 2],
+    ['cups', 'cups:gold', (g) => g.stage === 'show' && g.round === 5],
+    ['cups', 'cups:gold-reveal', (g) => g.stage === 'reveal' && g.round === 5],
+    ['cups', 'cups:over', (g) => g.stage === 'over'],
     ['double', 'double:setup', (g) => g.stage === 'setup'],
     ['double', 'double:count', (g) => g.stage === 'count'],
     ['double', 'double:play', (g) => g.stage === 'play' && (g.round as number) > 3],
@@ -608,6 +618,68 @@ function snapshots(): Shot[] {
       shots.push({ name: 'president:quad', evening: { ...hold, game }, ids: ids.slice(0, 6) });
     }
   });
+  // The rooftop (stage 23): every roof, choosing the fight, and the parts of a fight in teams.
+  const eight = ids.slice(0, 8);
+  const roofs = playEvening(eight, 1, 641, {
+    config: { chooser: 'host', gamePool: ['shooter', 'dummy', 'crash'] },
+    vote: () => 'shooter',
+  }).history.filter((s) => s.phase === 'playing');
+  type Roofed = { phase: string; world: ShooterWorld; lastStepAt: number; endsAt: number };
+  const roofAt = (phase: string) =>
+    roofs.find((s) => (s.game as unknown as Roofed).phase === phase);
+  const waiting = roofAt('ready');
+  const fighting = roofAt('play');
+  if (waiting && fighting) {
+    const put = (name: string, evening: EveningState, game: object) =>
+      shots.push({
+        name: `shooter:${name}`,
+        evening: { ...evening, game: { ...evening.game, ...game } } as unknown as EveningState,
+        ids: eight,
+      });
+    const ready = waiting.game as unknown as Roofed;
+    const play = fighting.game as unknown as Roofed;
+    const at = play.lastStepAt;
+    const teams = setMode(ready.world, 'teams', at);
+    put('pick', waiting, {});
+    put('teams', waiting, { world: teams });
+    for (const roof of SHOOTER_MAPS)
+      put(roof, fighting, {
+        world: startShooterWorld(setRoof(setMode(ready.world, 'solo', at), roof, at), at),
+        endsAt: at + 120_000,
+      });
+    const fight = startShooterWorld(teams, at);
+    const until = { endsAt: at + 900_000 };
+    put('squads', fighting, { ...until, world: { ...fight, moment: 'fight', since: at } });
+    const side = fight.players.p1.team;
+    const score = side === 'red' ? { red: 2, blue: 1 } : { red: 1, blue: 2 };
+    const down = { ...fight.players.p1, hp: 0, alive: false, respawnAt: null };
+    put('out', fighting, {
+      ...until,
+      world: {
+        ...fight,
+        moment: 'fight',
+        since: at,
+        score,
+        players: { ...fight.players, p1: down },
+      },
+    });
+    put('table', fighting, {
+      ...until,
+      world: {
+        ...fight,
+        moment: 'table',
+        momentUntil: at + 120_000,
+        roundWon: side,
+        round: 3,
+        score,
+      },
+    });
+    put('won', fighting, {
+      phase: 'over',
+      endsAt: at + 120_000,
+      world: { ...fight, score: { ...score, [side!]: 3 }, round: 4, winner: side, done: true },
+    });
+  }
   // Soccer's parts: choosing the match, the break, and every step of a penalty.
   const pitch = playEvening(ids.slice(0, 6), 1, 612, {
     config: { chooser: 'host', gamePool: ['soccer', 'dummy', 'crash'] },

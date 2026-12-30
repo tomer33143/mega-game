@@ -1256,3 +1256,28 @@
 .rank[data-first] {
   color: #ffd34d;
 }
+
+/* The roof in teams: ten hearts are a bar with a number. */
+.life {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: 6.5rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+}
+.life i {
+  position: absolute;
+  inset: 0;
+  background: #2f9e55;
+  transform-origin: left;
+  transition: transform 0.2s;
+}
+.life[data-low] i {
+  background: #d0263f;
+}
+.life b {
+  position: relative;
+}

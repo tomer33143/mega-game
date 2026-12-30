@@ -37,7 +37,6 @@ import {
   MINI_INPUT_GAP_MS,
   MINI_INPUT_HZ,
   PONG_LIVES,
-  SHOOTER_HP,
   SHOOTER_MAGAZINE,
   SHOOTER_RELOAD_MS,
   SOCCER_BUFFER_MS,
@@ -156,9 +155,16 @@ function Controller({
   const race = view.kind === 'race';
   const soccer = view.kind === 'soccer';
   const brawl = view.kind === 'brawl';
-  const sides = soccer || flag || volley;
+  /** The roof in teams. */
+  const squads = shooter && view.fight === 'teams';
+  const sides = soccer || flag || volley || squads;
   const myTeam = sides
-    ? (view.teams?.[meId] ?? soccerMe?.team ?? flagMe?.team ?? volleyMe?.team ?? null)
+    ? (view.teams?.[meId] ??
+      soccerMe?.team ??
+      flagMe?.team ??
+      volleyMe?.team ??
+      shootMe?.team ??
+      null)
     : null;
 
   // While this layer is up the page under it never scrolls or bounces.
@@ -277,7 +283,10 @@ function Controller({
   }, [privBall, soccerMe]);
   // Without the link the private view tells the same, a little later.
   const tally = shootMe
-    ? { hit: shootMe.points + shootMe.deaths, hurt: shootMe.alive ? SHOOTER_HP - shootMe.hp : 0 }
+    ? {
+        hit: squads ? shootMe.hits : shootMe.points + shootMe.deaths,
+        hurt: shootMe.alive ? shootMe.max - shootMe.hp : 0,
+      }
     : brawlMe
       ? { hit: 0, hurt: brawlMe.pct }
       : null;
@@ -648,13 +657,19 @@ function Controller({
   }
   const untilAt = flagMe?.until ?? (soccer ? view.until || null : view.endsAt);
   const left =
-    view.phase === 'play' && !race && !pong && !hex && !volley && untilAt !== null
+    view.phase === 'play' && !race && !pong && !hex && !volley && !squads && untilAt !== null
       ? untilAt - hostNow
       : null;
   const pens = soccer && view.phase === 'play' && view.moment === 'pens' ? view.pens : null;
   /** Soccer between its parts: the pitch is not played on. */
   const paused = soccer && view.phase === 'play' && (view.moment === 'break' || !!pens);
-  const dead = me && !me.alive && view.phase === 'play' && !brawl && !race && !pong && !hex;
+  const dead =
+    me && !me.alive && view.phase === 'play' && !brawl && !race && !pong && !hex && !squads;
+  /** In teams: out until the next round, or between two rounds. */
+  const downMe =
+    squads && shootMe && view.phase === 'play' && !(shootMe.moment === 'fight' && shootMe.alive)
+      ? shootMe
+      : null;
   const fighting = brawlMe?.moment === 'fight' && brawlMe.alive;
   const between = brawl && view.phase === 'play' && brawlMe && !fighting ? brawlMe : null;
   const hexOut =
@@ -673,7 +688,9 @@ function Controller({
       data-lefty={prefs.lefty ? '' : undefined}
       data-big={prefs.big ? '' : undefined}
       data-idle={
-        (between && between.moment !== 'countdown') || (hexOut && hexOut.moment !== 'countdown')
+        (between && between.moment !== 'countdown') ||
+        (hexOut && hexOut.moment !== 'countdown') ||
+        (downMe && downMe.moment !== 'countdown')
           ? ''
           : undefined
       }
@@ -689,15 +706,17 @@ function Controller({
         <span className={styles.timer}>
           {(brawlMe ?? hexMe) && view.phase !== 'ready'
             ? `סיבוב ${(brawlMe ?? hexMe)!.round}/${(brawlMe ?? hexMe)!.rounds}`
-            : left !== null
-              ? `${view.part === 'extra' ? '⏱ הארכה' : '⏱'} ${clock(left)}`
-              : raceMe && view.phase !== 'ready'
-                ? `מרוץ ${raceMe.race}/${raceMe.races}`
-                : pens
-                  ? '🥅 פנדלים'
-                  : title}
+            : squads && shootMe && view.phase !== 'ready'
+              ? `סיבוב ${shootMe.round}/${shootMe.rounds}`
+              : left !== null
+                ? `${view.part === 'extra' ? '⏱ הארכה' : '⏱'} ${clock(left)}`
+                : raceMe && view.phase !== 'ready'
+                  ? `מרוץ ${raceMe.race}/${raceMe.races}`
+                  : pens
+                    ? '🥅 פנדלים'
+                    : title}
         </span>
-        {(snakeMe || shootMe) && rank > 0 && view.phase === 'play' && (
+        {(snakeMe || shootMe) && !squads && rank > 0 && view.phase === 'play' && (
           <b className={styles.rank} data-first={rank === 1 ? '' : undefined}>
             {rank === 1 ? '👑 ראשון/ה' : `מקום ${rank}`}
           </b>
@@ -709,10 +728,27 @@ function Controller({
             <span>⚔️ {snakeMe.kills}</span>
           </span>
         )}
-        {shootMe && (
+        {shootMe && squads && (
+          <span className={styles.stats}>
+            <b dir="ltr" className={styles.soccerScore}>
+              <i style={{ color: TEAM_COLOR.red }}>{view.score?.red ?? 0}</i> :{' '}
+              <i style={{ color: TEAM_COLOR.blue }}>{view.score?.blue ?? 0}</i>
+            </b>
+            <span
+              className={styles.life}
+              data-low={shootMe.hp <= shootMe.max * 0.3 ? '' : undefined}
+            >
+              <i style={{ transform: `scaleX(${shootMe.hp / shootMe.max})` }} />
+              <b>❤️ {shootMe.hp}</b>
+            </span>
+            <span>🎯 {shootMe.hits}</span>
+            <span>💥 {shootMe.kills}</span>
+          </span>
+        )}
+        {shootMe && !squads && (
           <span className={styles.stats}>
             <span className={styles.hearts}>
-              {Array.from({ length: SHOOTER_HP }, (_, i) => (
+              {Array.from({ length: shootMe.max }, (_, i) => (
                 <i key={i} data-on={i < shootMe.hp ? '' : undefined} />
               ))}
             </span>
@@ -1119,6 +1155,9 @@ function Controller({
         <div className={styles.cover}>
           <b>{amReady ? 'מוכנים! ✅' : 'מתכוננים...'}</b>
           {teamPick}
+          {shooter && view.picked === false && (
+            <span>📺 בוחרים בטלוויזיה: כל אחד לעצמו או קבוצות</span>
+          )}
           <span>
             מחכים לכולם ({readyCount}/{view.playerIds.length}) · מתחילים לבד בעוד{' '}
             {Math.max(0, Math.ceil((view.readyUntil - hostNow) / 1000))}
@@ -1145,6 +1184,42 @@ function Controller({
       {canSpike && <div className={styles.raceNote}>🔥 קופצים עכשיו להנחתה!</div>}
       {volleyMe?.moment === 'serve' && myBall && (
         <div className={styles.raceNote}>🏐 הפתיחה שלך</div>
+      )}
+      {downMe?.moment === 'countdown' && (
+        <div className={styles.countdown} key={Math.ceil((downMe.momentUntil - hostNow) / 1000)}>
+          {Math.max(1, Math.ceil((downMe.momentUntil - hostNow) / 1000))}
+        </div>
+      )}
+      {downMe && downMe.moment !== 'countdown' && (
+        <div
+          className={styles.outCover}
+          data-win={downMe.moment === 'table' && downMe.roundWon === downMe.team ? '' : undefined}
+        >
+          <b>
+            {downMe.moment === 'fight'
+              ? '💥 יצאת עד הסיבוב הבא'
+              : downMe.roundWon === downMe.team
+                ? '🏆 הסיבוב שלנו!'
+                : 'הסיבוב שלהם'}
+          </b>
+          <span className={styles.outRow}>
+            {downMe.moment === 'fight' ? (
+              <i>
+                נשארו {downMe.mates} שלנו מול {downMe.foes}
+              </i>
+            ) : (
+              <i dir="ltr">
+                <span style={{ color: TEAM_COLOR.red }}>{view.score?.red ?? 0}</span> :{' '}
+                <span style={{ color: TEAM_COLOR.blue }}>{view.score?.blue ?? 0}</span>
+              </i>
+            )}
+          </span>
+          <small>
+            {downMe.moment === 'fight'
+              ? 'מעודדים את הקבוצה, רואים על המסך הגדול'
+              : 'כולם חוזרים לסיבוב הבא עם כל החיים'}
+          </small>
+        </div>
       )}
       {hexOut?.moment === 'countdown' && (
         <div className={styles.countdown} key={Math.ceil((hexOut.momentUntil - hostNow) / 1000)}>

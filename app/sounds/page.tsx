@@ -28,6 +28,7 @@ const SONGS: Array<[MusicFlavor, string]> = [
   ['rooftop', '🔫 קרב על הגג'],
   ['stadium', '⚽ כדורגל'],
   ['ring', '🥊 זירת מכות'],
+  ['magic', '🪄 הכוסות של הקוסם'],
   ['race', '🏎️ מרוץ מכוניות'],
   ['pong', '🏓 פונג זירה'],
   ['skyfall', '🕳️ הרצפה בורחת'],

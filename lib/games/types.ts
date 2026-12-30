@@ -45,6 +45,8 @@ export interface GameStartContext {
   wallets?: Readonly<Record<string, number>>;
   /** Stage 20: a duel of the full evening, so the short version of the game. */
   duel?: boolean;
+  /** Stage 23: a full evening, where nobody sits at the TV to choose: the game picks its own kind. */
+  full?: boolean;
 }
 
 export interface GameTickContext {

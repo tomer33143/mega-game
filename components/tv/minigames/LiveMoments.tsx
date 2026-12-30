@@ -60,7 +60,7 @@ export function LiveMoments({
   const board = view.kind === 'snake' || view.kind === 'shooter';
 
   // A new leader. Not in the opening seconds, when everybody is.
-  const leader = playing && board ? leaderOf(view) : null;
+  const leader = playing && board && view.fight !== 'teams' ? leaderOf(view) : null;
   const led = useRef<string | null>(null);
   useEffect(() => {
     if (!leader || leader === led.current) return;

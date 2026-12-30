@@ -119,6 +119,7 @@ const GAMES: GameId[] = [
   'memory',
   'race',
   'perfect_stop',
+  'cups',
   'pong',
   'capture_flag',
   'hexfall',

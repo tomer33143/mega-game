@@ -307,3 +307,9 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **כדורעף בהמתנה:** `team` ו-`split` כמו בכדורגל.
 - **רמז לכפתורים:** הטלוויזיה שולחת לכל טלפון `['v', big, to, mine, jump]` בקו הישיר כשמשהו משתנה, ופעם בשנייה: `big` הוא `set` / `over` / `serve`, `to` מזהה החבר/ה, `mine` 0 או 1, `jump` הוא `attack` / `block` / `null`. אותו מידע מגיע גם בתצוגה הפרטית (`hint`).
 - **טיפוסים:** `PublicHexWorld`, `PrivateHexState`, `PublicVolleyWorld`, `PrivateVolleyState` ב-`lib/protocol/minigames.ts`. העולם לא נשלח לטלפונים (`liteMiniView`).
+
+## 8.17 שלב 23: הכוסות של הקוסם וקרב על הגג בקבוצות
+
+- **כוסות, ציבורי** (`PublicCupsState`, `lib/protocol/cups.ts`): `picked` אומר מי בחר/ה, לא מה. `answer` ו-`results` הם `null` עד החשיפה. `world` (ההחלפות) רק לטלוויזיה (`liteMiniView`). **פרטי:** `pick`. **שחקן/ית:** `{type:'pick', round, cup}`; בחירה לסיבוב אחר נדחית.
+- **קרב על הגג, מארח (`HOST_ID`, בזמן `ready`):** `{type:'mode', mode:'solo'|'teams'}` ו-`{type:'roof', roof:'any'|<גג>}`. **קבוצות:** `team` ו-`split` כמו בכדורגל.
+- **ציבורי:** `fight`, `picked`, `roof`, ובקבוצות גם `teams`, `teamsProblem`, `score`. **פרטי** (`PrivateShooterState`): `max`, `mode`, `team`, `round`, `moment` (`countdown` / `fight` / `table`), `roundWon`, `mates`, `foes`.

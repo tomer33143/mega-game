@@ -22,6 +22,7 @@ const GAME_WORLD: Partial<Record<GameId, WorldId>> = {
   wavelength: 'studio',
   colour_cue: 'city',
   sketch: 'studio',
+  cups: 'salon',
   most_me: 'studio',
 };
 

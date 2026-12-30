@@ -19,6 +19,7 @@ import type {
 import { STEP_MS, type RtInput } from '@/lib/minigames/core';
 import {
   BRAWL_RADIUS,
+  SHOOTER_TEAM,
   SNAKE_FINAL_SECONDS,
   SOCCER_REPLAY,
   VOLLEY_SCORE,
@@ -26,10 +27,18 @@ import {
 } from '@/lib/economy/config';
 import { frames, linkInfo, liveInputs } from '@/components/minigames/feed';
 import { Avatar } from '@/components/avatar';
+import { MAP_NAME } from '@/lib/games/shooter/map';
 import { debugEnabled } from '@/lib/debug/log';
 import { BoardFinal, LiveMoments, leaderOf } from './LiveMoments';
 import { drawSnake, resetSnakeCamera } from './drawSnake';
 import { drawShooter, resetShooterFx } from './drawShooter';
+import {
+  RoundDots,
+  ShooterRound,
+  ShooterSetup,
+  ShooterStorm,
+  ShooterTeamsFinal,
+} from './ShooterPanels';
 import { drawSoccer, resetSoccerPitch, TEAM_COLOR } from './drawSoccer';
 import { PenaltyStage, SoccerBreak, SoccerSetup } from './SoccerPanels';
 import soccerStyles from './Soccer.module.css';
@@ -168,7 +177,7 @@ export function MiniStage({
         curAt: cur?.at ?? now,
         renderAt,
         now,
-        leader: leaderOf(v),
+        leader: v.fight === 'teams' ? null : leaderOf(v),
         colorOf,
         nameOf,
       };
@@ -213,12 +222,16 @@ export function MiniStage({
   const hex = view.kind === 'hexfall' ? (view.world as PublicHexWorld | undefined) : undefined;
   const volley = view.kind === 'volleyball';
   const vw = volley ? (view.world as PublicVolleyWorld | undefined) : undefined;
+  const shooter = view.kind === 'shooter';
+  const roof = shooter ? (view.world as PublicShooterWorld | undefined) : undefined;
+  /** The roof in teams: rounds instead of one clock. */
+  const squads = shooter && view.fight === 'teams';
   const leadLap = race ? Math.max(0, ...race.cars.map((c) => c.lap)) : 0;
   const lastLap = !!race && race.moment === 'race' && leadLap >= race.laps - 1;
   const soccer = view.kind === 'soccer';
   // Brawl and the race have rounds of their own, not one clock.
   const left =
-    view.phase === 'play' && !brawl && !race && !pong && !flag && !hex && !volley
+    view.phase === 'play' && !brawl && !race && !pong && !flag && !hex && !volley && !squads
       ? soccer
         ? view.until
           ? view.until - now
@@ -236,7 +249,8 @@ export function MiniStage({
         lastLap ||
         (pong && pong.layout.shape === 'square') ||
         (hex && (hex.rush || hex.round === hex.rounds)) ||
-        !!vw?.matchPoint
+        !!vw?.matchPoint ||
+        (squads && roof && Math.max(roof.score.red, roof.score.blue) === SHOOTER_TEAM.toWin - 1)
         ? 3
         : 2
       : view.phase === 'over'
@@ -262,16 +276,25 @@ export function MiniStage({
     const l = links.get(id);
     return l && now - l.lastInputAt < 3000 && l.rttMs !== null && l.rttMs > WEAK_NET.rttMs;
   });
-  const shooter = view.kind === 'shooter';
   /** Two teams, picked before the start. */
-  const sides = soccer || flag || volley;
+  const sides = soccer || flag || volley || squads;
   const sw = soccer ? (view.world as PublicSoccerWorld | undefined) : undefined;
   const lastGoal = sw && sw.moment === 'goal' ? sw.events[sw.events.length - 1] : null;
   const teams = view.teams ?? {};
   const score = view.score ?? { red: 0, blue: 0 };
 
+  const shooterSetup = shooter && view.phase === 'ready' && (
+    <ShooterSetup
+      mode={view.fight ?? 'solo'}
+      picked={!!view.picked}
+      canTeams={view.playerIds.length >= SHOOTER_TEAM.minPlayers}
+      roof={view.roof ?? 'any'}
+      onAction={onHostAction}
+    />
+  );
+
   return (
-    <div className={styles.stage} data-kind={view.kind}>
+    <div className={styles.stage} data-kind={view.kind} data-squads={squads || undefined}>
       <div className={styles.top}>
         <div
           className={styles.sign}
@@ -285,10 +308,12 @@ export function MiniStage({
             <span className={styles.scoreBox} dir="ltr">
               <i style={{ background: TEAM_COLOR.red }}>{TEAM_NAME.red}</i>
               {flag && <FlagScoreDots n={score.red} />}
+              {squads && <RoundDots n={score.red} />}
               <b>{score.red}</b>
               <span>:</span>
               <b>{score.blue}</b>
               {flag && <FlagScoreDots n={score.blue} />}
+              {squads && <RoundDots n={score.blue} />}
               <i style={{ background: TEAM_COLOR.blue }}>{TEAM_NAME.blue}</i>
             </span>
           )}
@@ -311,6 +336,12 @@ export function MiniStage({
                       ? `הזירה מתכווצת בעוד ${Math.ceil(BRAWL_RADIUS[1][0] - brawl.t)}`
                       : '⚠️ הזירה מתכווצת!'}
                 </small>
+              </>
+            )}
+            {squads && roof && view.phase !== 'ready' && (
+              <>
+                סיבוב {roof.round} מתוך {roof.rounds}
+                <small className={styles.shrink}>{MAP_NAME[roof.map]}</small>
               </>
             )}
             {hex && view.phase !== 'ready' && (
@@ -366,9 +397,11 @@ export function MiniStage({
                         ? 'ברקס לפני פנייה חדה · ⚡ לישורת'
                         : brawl
                           ? 'יותר אחוזים = עפים רחוק יותר 🥊'
-                          : shooter
-                            ? '🎯 נקודה על כל פגיעה · 💀 פחות נקודה כשנפסלים'
-                            : 'הנקודות: האורך הכי גדול'}
+                          : squads
+                            ? 'אין חזרה באמצע סיבוב · הקבוצה האחרונה על הגג לוקחת אותו'
+                            : shooter
+                              ? '🎯 נקודה על כל פגיעה · 💀 פחות נקודה כשנפסלים'
+                              : 'הנקודות: האורך הכי גדול'}
         </span>
       </div>
 
@@ -443,7 +476,10 @@ export function MiniStage({
           )}
           {sides && view.phase === 'ready' && (
             <Cover key="teams">
-              <b>{flag ? '🚩' : volley ? '🏐' : '⚽'} בוחרים קבוצה בטלפון, ומסובבים לרוחב</b>
+              <b>
+                {flag ? '🚩' : volley ? '🏐' : squads ? '🛡️' : '⚽'} בוחרים קבוצה בטלפון, ומסובבים
+                לרוחב
+              </b>
               <div className={styles.teams}>
                 {(['red', 'blue'] as const).map((side) => (
                   <div
@@ -478,6 +514,7 @@ export function MiniStage({
                   onPick={onHostAction && ((mode) => onHostAction({ type: 'mode', mode }))}
                 />
               )}
+              {squads && shooterSetup}
               {onHostAction && (
                 <button
                   type="button"
@@ -505,6 +542,7 @@ export function MiniStage({
             <Cover race={!!race}>
               <b>📱 מסך מלא ומסובבים את הטלפון לרוחב</b>
               {pong && <PongHow square={pong.layout.shape === 'square'} />}
+              {shooterSetup}
               <div className={styles.readyRow}>
                 {view.playerIds.map((id) => {
                   const p = byId.get(id);
@@ -523,7 +561,7 @@ export function MiniStage({
                 })}
               </div>
               <small>
-                {race && !race.picked
+                {(race && !race.picked) || (shooter && view.picked === false)
                   ? 'מתחילים כשבוחרים וכולם מוכנים, או בעוד'
                   : 'מתחילים כשכולם מוכנים, או בעוד'}{' '}
                 {Math.max(0, Math.ceil((view.readyUntil - now) / 1000))} שניות
@@ -557,6 +595,20 @@ export function MiniStage({
             <HexTable key={hex.round} world={hex} byId={byId} />
           )}
           {hex && view.phase === 'over' && <HexFinal board={board} byId={byId} />}
+          {squads && roof && view.phase === 'play' && (
+            <>
+              <ShooterStorm at={roof.stormAt} now={now} />
+              {roof.moment === 'countdown' && (
+                <div className={styles.countdown} key={Math.ceil((roof.momentUntil - now) / 1000)}>
+                  {Math.max(1, Math.ceil((roof.momentUntil - now) / 1000))}
+                </div>
+              )}
+              {roof.moment === 'table' && (
+                <ShooterRound key={roof.round} world={roof} byId={byId} now={now} />
+              )}
+            </>
+          )}
+          {squads && roof && view.phase === 'over' && <ShooterTeamsFinal view={view} byId={byId} />}
           {vw && view.phase === 'play' && <VolleyOverlay world={vw} byId={byId} />}
           {vw && view.phase === 'over' && <VolleyFinal view={view} byId={byId} />}
           {fw && view.phase === 'play' && <FlagOverlay world={fw} byId={byId} now={now} />}

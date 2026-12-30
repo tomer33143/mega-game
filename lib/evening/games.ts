@@ -32,6 +32,7 @@ export type GameId =
   | 'memory'
   | 'race'
   | 'perfect_stop'
+  | 'cups'
   | 'pong'
   | 'capture_flag'
   | 'hexfall'
@@ -340,7 +341,7 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     realtime: true,
     minPlayers: 2,
-    blurb: 'יורים, מתחבאים ותופסים יכולות על גג בתל אביב',
+    blurb: 'יורים ומתחבאים על שישה גגות. כל אחד לעצמו, או בקבוצות',
   },
   // Stage 12: the first team game in the category.
   soccer: {
@@ -411,6 +412,17 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 2,
     blurb: 'השעון נעלם. מי יעצור הכי קרוב לזמן?',
+  },
+  // Stage 23: a magician, five cups and one ball.
+  cups: {
+    id: 'cups',
+    name: 'הכוסות של הקוסם',
+    emoji: '🪄',
+    kind: 'prize',
+    category: 'mini',
+    available: true,
+    minPlayers: 2,
+    blurb: 'הקוסם מערבב חמש כוסות. מי עוד יודע איפה הכדור?',
   },
   // Stage 16: a round arena in the air; the more percent, the farther you fly.
   brawl: {

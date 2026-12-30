@@ -35,6 +35,7 @@ export type MusicFlavor =
   | 'skyfall'
   | 'beach'
   | 'doodle'
+  | 'magic'
   | 'tension';
 
 export type KeysVoice = 'epiano' | 'marimba' | 'organ' | 'pluck' | 'strings';
@@ -728,6 +729,31 @@ export const TRACKS: Record<MusicFlavor, Track> = {
       '76 . . 79 . . 76 . 72 . 74 . 76 . . .',
     ],
     leadVoice: 'brass',
+  },
+  // A magician's walk: sly minor swing on tiptoe, with a bell that winks.
+  magic: {
+    tempo: 112,
+    swing: 0.42,
+    bars: [
+      { chord: [57, 60, 64, 68], bass: 33 },
+      { chord: [57, 62, 65, 69], bass: 38 },
+      { chord: [56, 59, 62, 64], bass: 40 },
+      { chord: [57, 60, 64, 66], bass: 33 },
+    ],
+    keys: 'pluck',
+    comp: '....x..o....x.o.',
+    bass: '0 . . . 7 . . 6 5 . . . 7 . 8 .',
+    bassVoice: 'up',
+    kick: 'x.......x.......',
+    snare: '....o.......o..o',
+    hat: 'x..ox..ox..ox..o',
+    lead: [
+      '76 . 75 76 . . 72 . . . 69 . 68 . 69 .',
+      '. . 74 . 77 . 76 . 74 . . . . . . .',
+      '71 . 70 71 . . 76 . . . 74 . 71 . 68 .',
+      '69 . . . . . 81 . . . . . . 80 81 .',
+    ],
+    leadVoice: 'bell',
   },
   // Everything hangs on one thing (all-in, a reveal): a low pulse with a half-step rub.
   tension: {

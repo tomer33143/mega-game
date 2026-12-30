@@ -33,6 +33,7 @@ import { CluePhone } from './CluePhone';
 import { TriplesPhone } from './TriplesPhone';
 import { MemoryPhone } from './MemoryPhone';
 import { StopPhone } from './StopPhone';
+import { CupsPhone } from './CupsPhone';
 import { DoublePhone } from './DoublePhone';
 import { TownPhone } from './detective/TownPhone';
 import { ImpostorPhone } from './detective/ImpostorPhone';
@@ -69,6 +70,8 @@ import type {
   PublicImpostorState,
   PrivateStopState,
   PublicMemoryState,
+  PrivateCupsState,
+  PublicCupsState,
   PublicStopState,
   PublicQuestionsState,
   PublicClueState,
@@ -685,6 +688,16 @@ function PureGamePanel({
         meId={meId}
         view={evening.game.view as PublicStopState}
         me={gamePrivate?.kind === 'perfect_stop' ? (gamePrivate.view as PrivateStopState) : null}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'cups') {
+    return (
+      <CupsPhone
+        meId={meId}
+        view={evening.game.view as PublicCupsState}
+        me={gamePrivate?.kind === 'cups' ? (gamePrivate.view as PrivateCupsState) : null}
         onAction={onAction}
       />
     );

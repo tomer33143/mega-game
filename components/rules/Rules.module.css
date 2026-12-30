@@ -1017,6 +1017,10 @@
     opacity: 0;
   }
 }
+.abilityRow[data-four] {
+  white-space: nowrap;
+  font-size: 1.8rem;
+}
 .abilityRow {
   font-size: 2.6rem;
   letter-spacing: 0.3rem;
@@ -1594,5 +1598,42 @@
   70%,
   100% {
     transform: translate(100px, 66px);
+  }
+}
+/* Stage 23: the magician's cups. */
+.cupUp {
+  animation: cupUp 2.6s ease-in-out infinite;
+}
+.cupRight {
+  animation: cupRight 1.7s ease-in-out infinite alternate;
+}
+.cupLeft {
+  animation: cupLeft 1.7s ease-in-out infinite alternate;
+}
+@keyframes cupUp {
+  0%,
+  20%,
+  100% {
+    transform: translateY(0);
+  }
+  45%,
+  80% {
+    transform: translateY(-19px);
+  }
+}
+@keyframes cupRight {
+  50% {
+    transform: translate(14px, 7px);
+  }
+  100% {
+    transform: translate(28px, 0);
+  }
+}
+@keyframes cupLeft {
+  50% {
+    transform: translate(-14px, -7px);
+  }
+  100% {
+    transform: translate(-28px, 0);
   }
 }

@@ -7,6 +7,8 @@
  * private view (alive, respawn, ammo, ability), and the TV draws the arena.
  */
 
+import type { ShooterMapId } from '@/lib/games/shooter/map';
+
 export type MiniPhase = 'ready' | 'countdown' | 'play' | 'over';
 
 export interface MiniScoreRow {
@@ -39,6 +41,9 @@ export interface PublicMiniState<W = unknown> {
   /** Soccer: the kind of match, and whether the TV chose it already. */
   mode?: SoccerMode;
   picked?: boolean;
+  /** The roof (stage 23): everybody for themselves or teams, and the roof the TV picked. */
+  fight?: ShooterMode;
+  roof?: ShooterRoof;
   /** Soccer: where the match stands, when its clock runs out (0: no clock now), the shootout. */
   part?: SoccerPart;
   moment?: SoccerMoment;
@@ -105,6 +110,12 @@ export interface PrivateSnakeState {
 
 // --- Shooter ------------------------------------------------------------------------------
 
+/** Everybody for themselves, or two teams (rounds, no coming back inside one). */
+export type ShooterMode = 'solo' | 'teams';
+/** The roof picked on the TV; `any`: a surprise (in teams, another one every round). */
+export type ShooterRoof = 'any' | ShooterMapId;
+export type ShooterMoment = 'countdown' | 'fight' | 'table';
+
 export type ShooterAbility = 'missile' | 'bomb' | 'ricochet' | 'heal';
 
 export interface PublicShooter {
@@ -127,10 +138,27 @@ export interface PublicShooter {
   hitAt: number;
   /** Whom a tap would shoot at now (a small mark on the TV). */
   aimId: string | null;
+  /** In teams: whose side, and hits on others in this round. */
+  team: SoccerSide | null;
+  roundHits: number;
+  /** All their hearts. */
+  max: number;
 }
 
 export interface PublicShooterWorld {
   arena: { w: number; h: number };
+  map: ShooterMapId;
+  /** In teams: the round, what happens in it now, and who took it. */
+  mode: ShooterMode;
+  round: number;
+  rounds: number;
+  moment: ShooterMoment;
+  momentUntil: number;
+  score: Record<SoccerSide, number>;
+  roundWon: SoccerSide | null;
+  winner: SoccerSide | null;
+  /** When everybody starts to lose hearts (0: never). */
+  stormAt: number;
   players: PublicShooter[];
   /** Flat x, y, vx, vy, seat for every bullet in flight. */
   bullets: number[];
@@ -152,6 +180,17 @@ export interface PrivateShooterState {
   alive: boolean;
   respawnAt: number | null;
   hp: number;
+  max: number;
+  mode: ShooterMode;
+  team: SoccerSide | null;
+  round: number;
+  rounds: number;
+  moment: ShooterMoment;
+  momentUntil: number;
+  roundWon: SoccerSide | null;
+  /** In teams: how many still stand on my side and on theirs. */
+  mates: number;
+  foes: number;
   ammo: number;
   reloadUntil: number | null;
   ability: ShooterAbility | null;

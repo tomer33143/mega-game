@@ -51,6 +51,8 @@ import { cardSymbols, shared } from '@/lib/games/double/deck';
 import type { DoubleState } from '@/lib/games/double/module';
 import { townOptions, type TownState } from '@/lib/games/town/module';
 import { DOUBLE_DECKS } from '@/lib/economy/config';
+import type { CupsState } from '@/lib/games/cups/module';
+import { follow } from '@/lib/games/cups/moves';
 import type { StopState } from '@/lib/games/stop/module';
 import { HOST_ID } from '@/lib/games/roles/stage';
 import { checkBalance } from '@/lib/economy';
@@ -423,6 +425,16 @@ registerBot('perfect_stop', (game, rng, isConnected) => {
   const id = g.playerIds.find((p) => !(p in g.presses) && isConnected(p));
   if (!id || rng() < 0.1) return [];
   return [{ playerId: id, action: { type: 'stop', round: g.round, t: null } }];
+});
+
+// הכוסות של הקוסם: everyone points at some cup, and some never do.
+registerBot('cups', (game, rng, isConnected) => {
+  const g = game as CupsState;
+  if (g.stage !== 'pick') return [];
+  const id = g.playerIds.find((p) => !(p in g.picks) && isConnected(p));
+  if (!id || rng() < 0.1) return [];
+  const cup = rng() < 0.4 ? follow(g.start, g.moves) : Math.floor(rng() * 5);
+  return [{ playerId: id, action: { type: 'pick', round: g.round, cup } }];
 });
 
 // סמל כפול: the host picks a deck; someone touches a symbol, not always the right one.

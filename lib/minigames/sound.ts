@@ -72,6 +72,10 @@ export function miniCues(prev: PublicMiniState, cur: PublicMiniState): EffectNam
         const w = was.get(p.id);
         return !!w && f(p, w);
       });
+    if (a.moment !== b.moment) {
+      if (b.moment === 'fight') out.push('go', 'bell');
+      if (b.moment === 'table') out.push('bell', 'cheer');
+    }
     if (fresh(b.blasts, a.blasts)) out.push('blast');
     if (fresh(b.events, a.events)) out.push('ko');
     else if (any((p, w) => p.alive && p.hp < w.hp)) out.push('hit');

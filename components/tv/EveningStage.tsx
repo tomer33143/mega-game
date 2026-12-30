@@ -41,6 +41,7 @@ import { ClueStage } from './clue/ClueStage';
 import { MemoryStage } from './memory/MemoryStage';
 import { MostMeStage } from './mostme/MostMeStage';
 import { SketchStage } from './sketch/SketchStage';
+import { CupsStage } from './cups/CupsStage';
 import { StopStage } from './stop/StopStage';
 import { DoubleStage } from './double/DoubleStage';
 import { TownStage } from './town/TownStage';
@@ -63,6 +64,7 @@ import type {
   PublicClueState,
   PublicImpostorState,
   PublicMemoryState,
+  PublicCupsState,
   PublicStopState,
   PublicDoubleState,
   PublicTownState,
@@ -736,6 +738,15 @@ export function EveningStage({
               <StopStage
                 key={pub.gameNumber}
                 view={pub.game.view as PublicStopState}
+                players={players}
+                pausedAt={evening.paused?.at ?? null}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'cups' && (
+              <CupsStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicCupsState}
                 players={players}
                 pausedAt={evening.paused?.at ?? null}
               />

@@ -1190,6 +1190,36 @@ function PerfectStop() {
   );
 }
 
+/** Stage 23, הכוסות של הקוסם: one cup up, the ball under it, and a wand's star. */
+function MagicCups() {
+  const cup = 'M-7 -20 Q0 -23 7 -20 L11 6 Q0 10 -11 6 Z';
+  const band = 'M-10.4 1.5 Q0 5.5 10.4 1.5 L11 6 Q0 10 -11 6 Z';
+  return (
+    <>
+      <ellipse cx="32" cy="54" rx="30" ry="7.5" fill="#4a2d92" />
+      {[
+        { x: 14, y: 48, r: 0 },
+        { x: 50, y: 48, r: 0 },
+        { x: 33, y: 32, r: 16 },
+      ].map((c) => (
+        <g key={c.x} transform={`translate(${c.x} ${c.y}) rotate(${c.r})`}>
+          <path d={cup} fill="#2257d8" stroke="#122f80" strokeWidth="1.4" />
+          <path d={band} fill="#f2c14e" />
+          <path d="M-4.6 -18 L-6.6 0" stroke="#9dbcff" strokeWidth="2.6" strokeLinecap="round" />
+        </g>
+      ))}
+      <circle cx="32" cy="50" r="7" fill="#e0142f" />
+      <circle cx="29.8" cy="47.6" r="2.2" fill="#ff9aa6" />
+      <path
+        d="M52 4 L54 10 L60 12 L54 14 L52 20 L50 14 L44 12 L50 10 Z"
+        fill="#ffd257"
+        stroke="#a86f00"
+        strokeWidth="1"
+      />
+    </>
+  );
+}
+
 /** Stage 19, סמל כפול: two cards, and the one thing they share. */
 function DoubleCards() {
   const star = 'M0 -7 L2 -2.2 L7 -2 L3 1.3 L4.4 6.4 L0 3.4 L-4.4 6.4 L-3 1.3 L-7 -2 L-2 -2.2 Z';
@@ -1288,6 +1318,7 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   hexfall: { svg: BreakingFloor },
   volleyball: { svg: BeachVolley },
   perfect_stop: { svg: PerfectStop },
+  cups: { svg: MagicCups },
   double: { svg: DoubleCards },
   town: { svg: NightTown },
   impostor: { svg: ImpostorCards },

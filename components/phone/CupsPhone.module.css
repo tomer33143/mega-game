@@ -1,0 +1,114 @@
+/* Stage 23: five cups, in the order of the screen. */
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  width: 100%;
+  min-height: 56vh;
+  text-align: center;
+}
+.root h2,
+.root p {
+  margin: 0;
+}
+.root h2 {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 900;
+}
+.root[data-gold] h2 {
+  color: #ffd257;
+}
+.root p {
+  color: var(--text-secondary);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.emoji {
+  font-size: 4.4rem;
+  line-height: 1.1;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 620px);
+}
+.row button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  height: 210px;
+  padding: 0 4px 10px;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  opacity: 0.55;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.row[data-open] button {
+  background: rgba(255, 255, 255, 0.13);
+  opacity: 1;
+}
+.row button svg {
+  width: 100%;
+  max-width: 92px;
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.5, 1);
+}
+.row button b {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+.row button[data-mine] {
+  border-color: #ffd257;
+  background: #4a2d92;
+  opacity: 1;
+}
+.row[data-open] button[data-mine] svg {
+  transform: translateY(-10px) scale(1.06);
+}
+.row button[data-up] {
+  opacity: 1;
+}
+.row button[data-up] svg {
+  transform: translateY(-46px);
+}
+.row button i {
+  position: absolute;
+  bottom: 48px;
+  width: 34px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff9aa6, #e0142f 60%);
+}
+.row button i[data-gold] {
+  background: radial-gradient(circle at 35% 30%, #fff3b8, #f2a900 65%);
+}
+.note {
+  min-height: 1.6em;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .root {
+    min-height: 0;
+    gap: 10px;
+  }
+  .root h2 {
+    font-size: 1.5rem;
+  }
+  .row button {
+    height: 190px;
+  }
+  .emoji {
+    font-size: 3.2rem;
+  }
+}

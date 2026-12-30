@@ -49,6 +49,8 @@ import { pongBot } from './pong/bot';
 import { stopModule } from './stop/module';
 import { stopBot } from './stop/bot';
 import { doubleModule } from './double/module';
+import { cupsBot } from './cups/bot';
+import { cupsModule } from './cups/module';
 import { doubleBot } from './double/bot';
 import { townModule } from './town/module';
 import { impostorModule } from './impostor/module';
@@ -131,6 +133,7 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   volleyball: registerGame({ game: volleyModule, bot: volleyBot }),
   pong: registerGame({ game: pongModule, bot: pongBot }),
   perfect_stop: registerGame({ game: stopModule, bot: stopBot }),
+  cups: registerGame({ game: cupsModule, bot: cupsBot }),
   double: registerGame({ game: doubleModule, bot: doubleBot }),
   town: registerGame({ game: townModule, noBot: 'social_deduction' }),
   impostor: registerGame({ game: impostorModule, noBot: 'social_deduction' }),

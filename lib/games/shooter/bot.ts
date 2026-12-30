@@ -12,7 +12,7 @@ import type {
 } from '@/lib/protocol/minigames';
 import { InputAction } from '@/lib/minigames/core';
 import { lineOfSight } from './engine';
-import { shooterMap, ShooterMap } from './map';
+import { shooterMap, ShooterMap, wayTo } from './map';
 import { circleRect } from '@/lib/minigames/core';
 
 /**
@@ -21,7 +21,8 @@ import { circleRect } from '@/lib/minigames/core';
  * Otherwise move between cover; an enemy in sight: turn and shoot (aim with real
  * noise, the shark leads the target); one life point left: back off from the
  * nearest enemy. Abilities: heal when hurt, missile and ricochet at an enemy in
- * sight, the bomb when an enemy is close.
+ * sight, the bomb when an enemy is close. In teams only the other side is an enemy, and
+ * they walk around the cover by the short way (`wayTo`).
  */
 
 const deg = (d: number) => (d * Math.PI) / 180;
@@ -58,12 +59,15 @@ export const shooterBot: BotModule<
     if (pub.phase === 'ready') return me.ready ? null : { action: { type: 'ready' }, delayMs: 900 };
     if (pub.phase !== 'play' || !pub.world || !me.alive) return null;
     const w = pub.world;
-    const M = shooterMap(w.arena);
+    if (w.moment !== 'fight') return null;
+    const M = shooterMap(w.arena, w.map);
     const self = w.players.find((p) => p.id === botId);
     if (!self) return null;
     const rng = ctx.rng;
     const level = ctx.level;
-    const enemies = w.players.filter((p) => p.alive && p.id !== botId);
+    const enemies = w.players.filter(
+      (p) => p.alive && p.id !== botId && (!self.team || p.team !== self.team),
+    );
     const byDist = enemies
       .map((e) => ({ e, d: Math.hypot(e.x - self.x, e.y - self.y) }))
       .sort((a, b) => a.d - b.d);
@@ -75,7 +79,7 @@ export const shooterBot: BotModule<
     // Where to walk.
     let target: { x: number; y: number };
     let why: string;
-    if (me.hp <= 1 && nearest && nearest.d < 420) {
+    if (me.hp <= Math.ceil(me.max / 6) && nearest && nearest.d < 420) {
       // Back off: the waypoint farthest from the nearest enemy.
       target = M.waypoints.reduce((a, b) =>
         Math.hypot(b.x - nearest.e.x, b.y - nearest.e.y) >
@@ -107,7 +111,8 @@ export const shooterBot: BotModule<
       why = 'מסתובב/ת';
     }
     const close = Math.hypot(target.x - self.x, target.y - self.y) < 25;
-    const walk = close ? null : steer(M, self.x, self.y, target.x, target.y);
+    const step = close ? target : wayTo(M, self, target);
+    const walk = close ? null : steer(M, self.x, self.y, step.x, step.y);
     const speed = close ? 0 : level === 'easy' ? 0.75 : 1;
 
     // Aim and shoot.
@@ -132,7 +137,7 @@ export const shooterBot: BotModule<
     }
     if (me.ability) {
       const use =
-        (me.ability === 'heal' && me.hp <= 2) ||
+        (me.ability === 'heal' && me.hp <= me.max * 0.45) ||
         ((me.ability === 'missile' || me.ability === 'ricochet') && !!seen) ||
         (me.ability === 'bomb' && !!nearest && nearest.d < 150);
       if (use) u = me.uses + 1;

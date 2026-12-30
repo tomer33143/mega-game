@@ -1,0 +1,163 @@
+/* Stage 23: the roof: picking it, the table after a round in teams, the end. */
+.roofs {
+  display: flex;
+  justify-content: center;
+  gap: 0.7rem;
+  width: 100%;
+}
+.roofs button {
+  flex: 0 1 9.6rem;
+  min-width: 0;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  gap: 0.35rem;
+  justify-items: center;
+  padding: 0.4rem 0.4rem 0.5rem;
+  border-radius: 0.9rem;
+  border: 3px solid rgba(255, 255, 255, 0.24);
+  background: rgba(16, 20, 52, 0.9);
+  transition: transform 0.15s;
+}
+.roofs button:hover,
+.roofs button:focus-visible {
+  transform: translateY(-3px);
+  border-color: #ffd34d;
+}
+.roofs button[data-on] {
+  border-color: #ffd34d;
+  background: #b7650c;
+}
+.picture {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-items: center;
+  font-size: 2.6rem;
+  border-radius: 0.55rem;
+  background: #2b3570 center / cover;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin-inline: 0.5rem;
+}
+.dots u {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+.dots u[data-on] {
+  background: #ffd34d;
+}
+
+.round {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  background: rgba(6, 6, 26, 0.84);
+  animation: fadeIn 0.35s 0.7s ease-out both;
+}
+.round > small {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.took {
+  font-size: 4.6rem;
+  line-height: 1.1;
+  font-weight: 900;
+  padding: 0.05em 0.5em 0.12em;
+  border-radius: 1.4rem;
+  color: #fff;
+  background: var(--team);
+  box-shadow: 0 0.5rem 0 rgba(0, 0, 0, 0.45);
+  animation: slam 0.5s 0.75s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.score {
+  margin: 0;
+  font-size: 3.6rem;
+  font-weight: 900;
+}
+.score i {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.3em;
+  font-style: normal;
+  border-radius: 0.8rem;
+  color: #fff;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem 2.4rem;
+  max-width: 90%;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.facts > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+}
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.face {
+  display: inline-block;
+  width: 2.4rem;
+  height: 2.4rem;
+}
+.storm {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.4rem 1.4rem;
+  border-radius: 999px;
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: #fff;
+  background: rgba(150, 70, 0, 0.94);
+}
+.storm[data-on] {
+  background: rgba(176, 12, 40, 0.95);
+}
+.teamDot {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-inline-end: 0.4rem;
+  border-radius: 50%;
+}
+.win {
+  padding: 0 0.5em 0.08em;
+  border-radius: 1rem;
+  color: #fff;
+  background: var(--team);
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slam {
+  from {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}

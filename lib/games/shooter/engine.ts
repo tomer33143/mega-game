@@ -20,6 +20,8 @@ import {
   SHOOTER_REST_MS,
   SHOOTER_RICOCHET_SECONDS,
   SHOOTER_SPEED,
+  SHOOTER_TEAM,
+  SHOOTER_TEAM_SHORT,
 } from '@/lib/economy/config';
 import { isBotId } from '@/lib/evening/games';
 import {
@@ -36,13 +38,21 @@ import {
   sweepRect,
   wrapAngle,
 } from '@/lib/minigames/core';
-import type { MiniHit, ShooterAbility } from '@/lib/protocol/minigames';
-import { shooterArena, shooterMap, ShooterMap } from './map';
+import { evenTeams, other, setTeam, splitTeams, type TeamWorld } from '@/lib/minigames/teams';
+import type {
+  MiniHit,
+  ShooterAbility,
+  ShooterMode,
+  ShooterMoment,
+  ShooterRoof,
+  SoccerSide,
+} from '@/lib/protocol/minigames';
+import { SHOOTER_MAPS, shooterArena, shooterMap, ShooterMap, type ShooterMapId } from './map';
 
 /**
  * Stage 11: the shooter's world, one fixed tick at a time (`stepShooter`).
  *
- * Top-down on one fixed map. Walking speed follows the joystick; the facing follows
+ * Top-down on one of the roofs (`map.ts`). Walking speed follows the joystick; the facing follows
  * the walk and stays when the stick is let go. A shot looks for somebody to hit by
  * itself (`aimAt`): the nearest enemy in sight, or, when the player drags to aim, the
  * one closest to that line; with nobody there it goes straight. Holding the button
@@ -52,6 +62,9 @@ import { shooterArena, shooterMap, ShooterMap } from './map';
  * bomb's 3, `extra`), every death costs one.
  * Blinking immunity after coming back, at the spawn farthest from the living. An
  * ability waits in the centre every 12 s; one at a time, lost on death.
+ *
+ * Stage 23, in teams (`stepRoof`): rounds with 10 hearts and no coming back, nobody hurts
+ * their own side, the last side standing takes the round, and three rounds win.
  */
 
 export const PLAYER_R = 18;
@@ -64,6 +77,12 @@ const BULLET_TTL_MS = 1700;
 export interface Shooter {
   id: string;
   seat: number;
+  /** In teams only. */
+  team?: SoccerSide;
+  /** All their hearts (missing: `SHOOTER_HP`). */
+  max?: number;
+  /** Hits before this round started. */
+  hitsWere?: number;
   alive: boolean;
   x: number;
   y: number;
@@ -125,6 +144,24 @@ export interface ShooterWorld {
   rs: number;
   /** The roof's size (by the number of players; missing in old backups). */
   arena?: { w: number; h: number };
+  /** Missing in old backups: the first roof, everybody for themselves. */
+  map?: ShooterMapId;
+  /** The roof picked on the TV, and the roofs in the order they come. */
+  roof?: ShooterRoof;
+  maps?: ShooterMapId[];
+  mode?: ShooterMode;
+  /** The kind of fight was picked (on the TV, or by the game itself). */
+  picked?: boolean;
+  round?: number;
+  moment?: ShooterMoment;
+  momentUntil?: number;
+  /** In teams: when the round began, and the hearts everybody lost to the storm so far. */
+  since?: number;
+  storms?: number;
+  score?: Record<SoccerSide, number>;
+  roundWon?: SoccerSide | null;
+  winner?: SoccerSide | null;
+  done?: boolean;
   players: Record<string, Shooter>;
   bullets: Bullet[];
   missiles: Missile[];
@@ -140,8 +177,15 @@ export interface ShooterWorld {
 export const ABILITIES: readonly ShooterAbility[] = ['missile', 'bomb', 'ricochet', 'heal'];
 
 /** The map of a world (old backups: the 1600×900 roof). */
-export const mapOf = (world: { arena?: { w: number; h: number } }): ShooterMap =>
-  shooterMap(world.arena ?? SHOOTER_ARENA);
+export const mapOf = (world: {
+  arena?: { w: number; h: number };
+  map?: ShooterMapId;
+}): ShooterMap => shooterMap(world.arena ?? SHOOTER_ARENA, world.map ?? 'sunset');
+
+export const inTeams = (world: ShooterWorld): boolean => world.mode === 'teams';
+/** May `a` hurt `b`? Not themselves, and not their own team. */
+const foes = (a: { id: string; team?: SoccerSide }, b: { id: string; team?: SoccerSide }) =>
+  a.id !== b.id && (!a.team || a.team !== b.team);
 
 const blocked = (m: ShooterMap, x: number, y: number, r: number) =>
   x < r || y < r || x > m.w - r || y > m.h - r || m.cover.some((c) => circleRect(x, y, r, c));
@@ -172,15 +216,18 @@ function born(
   spot: { x: number; y: number },
   at: number,
   prev?: Shooter,
+  max: number = prev?.max ?? SHOOTER_HP,
 ): Shooter {
   return {
     id,
     seat,
+    ...(prev?.team ? { team: prev.team, hitsWere: prev.hitsWere } : {}),
+    max,
     alive: true,
     x: spot.x,
     y: spot.y,
     dir: Math.atan2(m.center.y - spot.y, m.center.x - spot.x),
-    hp: SHOOTER_HP,
+    hp: max,
     ammo: SHOOTER_MAGAZINE,
     reloadUntil: null,
     lastShot: 0,
@@ -200,13 +247,98 @@ function born(
   };
 }
 
-/** The round starts: everyone fresh at their spawn, the first ability in 12 s. */
-export function startShooterWorld(world: ShooterWorld, at: number): ShooterWorld {
+/** Everyone fresh at a spawn: around the edge, or each team down its own side. */
+function placed(world: ShooterWorld, at: number): Record<string, Shooter> {
   const m = mapOf(world);
   const players: Record<string, Shooter> = {};
-  for (const p of Object.values(world.players))
-    players[p.id] = born(m, p.id, p.seat, m.spawns[p.seat % m.spawns.length], at);
-  return { ...world, players, nextPickupAt: at + SHOOTER_ABILITY_EVERY_S * 1000 };
+  const next = { red: 0, blue: 0 };
+  for (const p of Object.values(world.players).sort((a, b) => a.seat - b.seat)) {
+    if (!inTeams(world) || !p.team) {
+      players[p.id] = born(m, p.id, p.seat, m.spawns[p.seat % m.spawns.length], at, p, SHOOTER_HP);
+      continue;
+    }
+    const spots = m.teamSpawns[p.team];
+    const n = next[p.team]++;
+    // More than four on a side: a second row, a step in.
+    const spot = spots[n % spots.length];
+    const row = Math.floor(n / spots.length) * 46 * (p.team === 'red' ? 1 : -1);
+    const max = heartsOf(world, p.team);
+    players[p.id] = {
+      ...born(m, p.id, p.seat, { x: spot.x + row, y: spot.y }, at, p, max),
+      immuneUntil: 0,
+      hitsWere: p.hits ?? 0,
+    };
+  }
+  return players;
+}
+
+/** Ten hearts each. A side that is short of people gets more, so three against two is a fight. */
+export function heartsOf(world: ShooterWorld, side: SoccerSide): number {
+  const all = Object.values(world.players);
+  const mine = all.filter((p) => p.team === side).length;
+  const theirs = all.filter((p) => p.team === other(side)).length;
+  if (!mine || theirs <= mine) return SHOOTER_TEAM.hearts;
+  return Math.round(SHOOTER_TEAM.hearts * (1 + SHOOTER_TEAM_SHORT * (theirs / mine - 1)));
+}
+
+const roofFor = (world: ShooterWorld, round: number): ShooterMapId =>
+  world.roof && world.roof !== 'any'
+    ? world.roof
+    : (world.maps?.[(round - 1) % (world.maps.length || 1)] ?? 'sunset');
+
+/** Everybody in their place again (after a change of teams, of the roof, or of the kind). */
+export function lineUp(world: ShooterWorld, at: number): ShooterWorld {
+  const w = { ...world, map: roofFor(world, world.round ?? 1) };
+  return { ...w, players: placed(w, at) };
+}
+
+/** The round starts: the first ability comes in 12 s. */
+export function startShooterWorld(world: ShooterWorld, at: number): ShooterWorld {
+  return {
+    ...lineUp(world, at),
+    ...(inTeams(world) ? { moment: 'fight' as const, since: at, storms: 0 } : {}),
+    nextPickupAt: at + SHOOTER_ABILITY_EVERY_S * 1000,
+  };
+}
+
+const nobody = (players: Record<string, Shooter>): Record<string, Shooter> =>
+  Object.fromEntries(
+    Object.entries(players).map(([id, p]) => {
+      const { team: _t, ...rest } = p;
+      void _t;
+      return [id, rest];
+    }),
+  );
+
+export const canTeams = (world: ShooterWorld): boolean =>
+  Object.keys(world.players).length >= SHOOTER_TEAM.minPlayers;
+
+/** The teams helpers want everybody to have a side already. */
+const asTeams = (world: ShooterWorld) => world as ShooterWorld & TeamWorld;
+
+export function setMode(world: ShooterWorld, mode: ShooterMode, at: number): ShooterWorld {
+  if (mode === 'solo')
+    return lineUp({ ...world, mode, picked: true, players: nobody(world.players) }, at);
+  if (inTeams(world)) return world.picked ? world : { ...world, picked: true };
+  const w = { ...world, mode, picked: true, round: 1, score: { red: 0, blue: 0 } };
+  return lineUp(splitTeams(asTeams(w)), at);
+}
+
+export const setRoof = (world: ShooterWorld, roof: ShooterRoof, at: number): ShooterWorld =>
+  lineUp({ ...world, roof }, at);
+
+export const moveTo = (world: ShooterWorld, id: string, team: SoccerSide, at: number) =>
+  inTeams(world) ? lineUp(setTeam(asTeams(world), id, team), at) : world;
+
+export const split = (world: ShooterWorld, at: number) =>
+  inTeams(world) ? lineUp(splitTeams(asTeams(world)), at) : world;
+
+/** The wait is over: nobody picked (everybody for themselves), or the teams are not fair. */
+export function closeWorld(world: ShooterWorld): ShooterWorld {
+  const at = 0;
+  if (!inTeams(world)) return world.picked ? world : { ...world, mode: 'solo', picked: true };
+  if (!canTeams(world)) return setMode(world, 'solo', at);
+  return lineUp(evenTeams(asTeams(world)), at);
 }
 
 export function newShooterWorld(
@@ -214,15 +346,30 @@ export function newShooterWorld(
   at: number,
   seed: number,
   arena: { w: number; h: number } = shooterArena(playerIds.length),
+  /** Unless given: the first roof, everybody for themselves. */
+  how: { surprise?: boolean; pick?: boolean; auto?: boolean } = {},
 ): ShooterWorld {
-  const m = shooterMap(arena);
+  const rand = new StepRandom(seed);
+  const maps: ShooterMapId[] = [...SHOOTER_MAPS];
+  if (how.surprise)
+    for (let i = maps.length - 1; i > 0; i--) {
+      const j = rand.int(i + 1);
+      [maps[i], maps[j]] = [maps[j], maps[i]];
+    }
+  const m = shooterMap(arena, maps[0]);
   const players: Record<string, Shooter> = {};
   playerIds.forEach((id, seat) => {
     players[id] = born(m, id, seat, m.spawns[seat % m.spawns.length], at);
   });
-  return {
-    rs: seed,
+  const world: ShooterWorld = {
+    rs: how.surprise ? rand.rs : seed,
     arena,
+    map: maps[0],
+    maps,
+    roof: 'any',
+    mode: 'solo',
+    picked: true,
+    round: 1,
     players,
     bullets: [],
     missiles: [],
@@ -232,6 +379,10 @@ export function newShooterWorld(
     blasts: [],
     events: [],
   };
+  if (!canTeams(world)) return world;
+  // A full evening: nobody sits at the TV to choose, so the game does.
+  if (how.auto) return rand.r() < 0.5 ? setMode({ ...world, rs: rand.rs }, 'teams', at) : world;
+  return how.pick ? { ...world, picked: false } : world;
 }
 
 /** Is the straight line a→b free of cover? */
@@ -253,6 +404,7 @@ function leadOn(p: { x: number; y: number }, e: Aimable): number {
 
 export interface Aimable {
   id: string;
+  team?: SoccerSide;
   x: number;
   y: number;
   /** Walking speed, units per second. */
@@ -326,7 +478,7 @@ export function stepShooter(
   const explode = (x: number, y: number, r: number, owner: string, blast: Blast) => {
     blasts.push({ x: r1(x), y: r1(y), at, r });
     for (const v of Object.values(players)) {
-      if (v.id === owner) continue;
+      if (!foes({ id: owner, team: players[owner]?.team }, v)) continue;
       if (dist2(x, y, v.x, v.y) < (r + PLAYER_R) ** 2) damage(v, blast.lives, owner, blast.points);
     }
   };
@@ -338,7 +490,7 @@ export function stepShooter(
       const i = inputs[e.id];
       const walk = i && Math.hypot(i.x, i.y) > 0.08 ? SHOOTER_SPEED : 0;
       const k = walk / Math.max(1, i ? Math.hypot(i.x, i.y) : 1);
-      return { id: e.id, x: e.x, y: e.y, vx: (i?.x ?? 0) * k, vy: (i?.y ?? 0) * k };
+      return { id: e.id, team: e.team, x: e.x, y: e.y, vx: (i?.x ?? 0) * k, vy: (i?.y ?? 0) * k };
     });
 
   // 1. Players: walk, face, shoot, use, pick up.
@@ -379,8 +531,8 @@ export function stepShooter(
       const aiming = Math.hypot(inp.ax ?? 0, inp.ay ?? 0) > 0.3;
       const drag = aiming ? Math.atan2(inp.ay ?? 0, inp.ax ?? 0) : null;
       // The bots aim for themselves (with their own mistakes); people get help.
-      const foes = targets.filter((e) => e.id !== p.id);
-      const helped = () => (isBotId(p.id) ? null : aimAt(p, foes, drag, M)?.dir) ?? drag ?? p.dir;
+      const rivals = targets.filter((e) => foes(p, e));
+      const helped = () => (isBotId(p.id) ? null : aimAt(p, rivals, drag, M)?.dir) ?? drag ?? p.dir;
       // Shots: a counter, so a lost packet never loses one.
       const f = inp.f ?? p.fDone;
       // Held: keeps firing.
@@ -414,7 +566,7 @@ export function stepShooter(
         p.uDone = u;
         const a = p.ability;
         p.ability = null;
-        if (a === 'heal') p.hp = SHOOTER_HP;
+        if (a === 'heal') p.hp = Math.min(p.max ?? SHOOTER_HP, p.hp + SHOOTER_HP);
         else if (a === 'ricochet') p.ricochetUntil = at + SHOOTER_RICOCHET_SECONDS * 1000;
         else if (a === 'missile')
           missiles.push({ x: p.x, y: p.y, dir: helped(), owner: p.id, seat: p.seat, travelled: 0 });
@@ -483,11 +635,12 @@ export function stepShooter(
         gone = true;
       }
     }
-    // Players along the (possibly shortened) path.
+    // Players along the (possibly shortened) path. Your own team lets it through.
+    const from = { id: b.owner, team: players[b.owner]?.team };
     let victim: Shooter | null = null;
     let bestT = Infinity;
     for (const p of Object.values(players)) {
-      if (!p.alive || p.id === b.owner || at < p.immuneUntil) continue;
+      if (!p.alive || !foes(from, p) || at < p.immuneUntil) continue;
       if (
         pointSegDist2(p.x, p.y, b.x, b.y, ex, ey) <
         (PLAYER_R + BULLET_R + SHOOTER_HIT_PAD) ** 2
@@ -515,8 +668,9 @@ export function stepShooter(
     const nx = m.x + Math.cos(m.dir) * step;
     const ny = m.y + Math.sin(m.dir) * step;
     m.travelled += step;
+    const from = { id: m.owner, team: players[m.owner]?.team };
     const hitsPlayer = Object.values(players).some(
-      (p) => p.alive && p.id !== m.owner && dist2(p.x, p.y, nx, ny) < (PLAYER_R + 10) ** 2,
+      (p) => p.alive && foes(from, p) && dist2(p.x, p.y, nx, ny) < (PLAYER_R + 10) ** 2,
     );
     if (hitsPlayer || blocked(M, nx, ny, 6) || m.travelled >= MISSILE_RANGE) {
       explode(nx, ny, 140, m.owner, SHOOTER_MISSILE);
@@ -530,14 +684,14 @@ export function stepShooter(
     else bombs.push(b);
   }
 
-  // 5. The fallen: back in 2 s, their ability lost.
+  // 5. The fallen: back in 2 s, their ability lost. In teams they wait for the next round.
   for (const [id, by] of kill) {
     const v = players[id];
     v.alive = false;
     v.hp = 0;
     v.ability = null;
     v.deaths += 1;
-    v.respawnAt = at + SHOOTER_RESPAWN_SECONDS * 1000;
+    v.respawnAt = inTeams(world) ? null : at + SHOOTER_RESPAWN_SECONDS * 1000;
     if (by && players[by] && by !== id) players[by].kills += 1;
     events.push({ at, killer: by, victim: id, x: v.x, y: v.y });
   }
@@ -552,8 +706,8 @@ export function stepShooter(
   }
 
   return {
+    ...world,
     rs: rand.rs,
-    arena: world.arena,
     players,
     bullets,
     missiles,
@@ -565,3 +719,116 @@ export function stepShooter(
     events,
   };
 }
+
+// --- in teams: rounds ------------------------------------------------------------------------
+
+/** Presses while nobody fights do not become shots later. */
+function forget(world: ShooterWorld, inputs: Readonly<Record<string, RtInput>>): ShooterWorld {
+  let changed = false;
+  const players = { ...world.players };
+  for (const p of Object.values(world.players)) {
+    const f = Math.max(p.fDone, inputs[p.id]?.f ?? 0);
+    const u = Math.max(p.uDone, inputs[p.id]?.u ?? 0);
+    if (f === p.fDone && u === p.uDone) continue;
+    players[p.id] = { ...p, fDone: f, uDone: u };
+    changed = true;
+  }
+  return changed ? { ...world, players } : world;
+}
+
+const standing = (world: ShooterWorld, side: SoccerSide) =>
+  Object.values(world.players).filter((p) => p.team === side && p.alive).length;
+
+/** Both sides fell in the same moment: the round goes to whoever hit more in it. */
+function tieBreak(world: ShooterWorld): { side: SoccerSide; rs: number } {
+  const hit = { red: 0, blue: 0 };
+  for (const p of Object.values(world.players))
+    if (p.team) hit[p.team] += (p.hits ?? 0) - (p.hitsWere ?? 0);
+  const rand = new StepRandom(world.rs);
+  if (hit.red !== hit.blue) return { side: hit.red > hit.blue ? 'red' : 'blue', rs: rand.rs };
+  return { side: rand.r() < 0.5 ? 'red' : 'blue', rs: rand.rs };
+}
+
+/** The round drags on: a heart from everybody, every few seconds. */
+function storm(world: ShooterWorld, at: number): ShooterWorld {
+  const from = (world.since ?? at) + SHOOTER_TEAM.stormAfter * 1000;
+  const due = at < from ? 0 : 1 + Math.floor((at - from) / (SHOOTER_TEAM.stormEvery * 1000));
+  if (due <= (world.storms ?? 0)) return world;
+  const players = { ...world.players };
+  const events = world.events.slice();
+  for (const p of Object.values(world.players)) {
+    if (!p.alive) continue;
+    const hp = p.hp - 1;
+    players[p.id] = { ...p, hp: Math.max(0, hp), hitAt: at };
+    if (hp > 0) continue;
+    players[p.id] = { ...players[p.id], alive: false, ability: null, deaths: p.deaths + 1 };
+    events.push({ at, killer: null, victim: p.id, x: p.x, y: p.y });
+  }
+  return { ...world, players, events, storms: due };
+}
+
+/** One tick of the roof: the fight itself, and in teams the rounds around it. */
+export function stepRoof(
+  world: ShooterWorld,
+  inputs: Readonly<Record<string, RtInput>>,
+  at: number,
+  startedAt: number,
+): ShooterWorld {
+  if (!inTeams(world)) return stepShooter(world, inputs, at, startedAt);
+  if (world.done) return world;
+  if (world.moment === 'countdown') {
+    const w = forget(world, inputs);
+    if (at < (world.momentUntil ?? 0)) return w;
+    return {
+      ...w,
+      moment: 'fight',
+      since: at,
+      storms: 0,
+      nextPickupAt: at + SHOOTER_ABILITY_EVERY_S * 1000,
+    };
+  }
+  if (world.moment === 'table') {
+    if (at < (world.momentUntil ?? 0)) return world;
+    if (world.winner) return { ...world, done: true };
+    const next = {
+      ...world,
+      round: (world.round ?? 1) + 1,
+      moment: 'countdown' as const,
+      momentUntil: at + SHOOTER_TEAM.countdown * 1000,
+      roundWon: null,
+      bullets: [],
+      missiles: [],
+      bombs: [],
+      pickup: null,
+      blasts: [],
+      hits: [],
+      events: [],
+    };
+    return lineUp(next, at);
+  }
+  const w = storm(stepShooter(world, inputs, at, world.since ?? startedAt), at);
+  const red = standing(w, 'red');
+  const blue = standing(w, 'blue');
+  if (red && blue) return w;
+  const { side, rs } = red
+    ? { side: 'red' as const, rs: w.rs }
+    : blue
+      ? { side: 'blue' as const, rs: w.rs }
+      : tieBreak(w);
+  const was = w.score ?? { red: 0, blue: 0 };
+  const score = { ...was, [side]: was[side] + 1 };
+  return {
+    ...w,
+    rs,
+    score,
+    roundWon: side,
+    winner: score[side] >= SHOOTER_TEAM.toWin ? side : null,
+    moment: 'table',
+    momentUntil: at + SHOOTER_TEAM.table * 1000,
+    bullets: [],
+    missiles: [],
+    bombs: [],
+  };
+}
+
+export const stillStanding = standing;

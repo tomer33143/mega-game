@@ -89,6 +89,39 @@ const pairOf = (mark: string | null, bad = false) => (
   </div>
 );
 
+function MiniCup({ x, y = 0, on }: { x: number; y?: number; on?: boolean }) {
+  return (
+    <g transform={`translate(${x} ${48 + y})`}>
+      <path
+        d="M-7 -27 Q0 -30 7 -27 L11 0 Q0 4 -11 0 Z"
+        fill="#2257d8"
+        stroke={on ? '#fff' : '#122f80'}
+        strokeWidth={on ? 2.5 : 1}
+      />
+      <path d="M-10.3 -5 Q0 -1 10.3 -5 L11 0 Q0 4 -11 0 Z" fill="#f2c14e" />
+    </g>
+  );
+}
+
+function CupsArt({ up, picked, gold }: { up?: number; picked?: number; gold?: boolean }) {
+  return (
+    <div className={styles.artCenter}>
+      <svg viewBox="0 0 120 60" className={styles.miniSvg} direction="ltr">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <React.Fragment key={i}>
+            {up === i && (
+              <circle cx={12 + i * 24} cy="45" r="6.5" fill={gold ? '#ffc21f' : '#e0142f'} />
+            )}
+            <g className={up === i ? styles.cupUp : undefined}>
+              <MiniCup x={12 + i * 24} on={picked === i} />
+            </g>
+          </React.Fragment>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export const Art = {
   // --- stage 19 ---------------------------------------------------------------------
   doubleCards: () => pairOf(null),
@@ -632,6 +665,31 @@ export const Art = {
             <circle key={i} cx={95 + i * 6} cy="26" r="2" fill={i < 3 ? '#ff3b5c' : '#444'} />
           ))}
         </svg>
+      </div>
+    );
+  },
+  shooterTeams() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <rect x="53" y="16" width="14" height="28" rx="2" fill="#cfd6e4" />
+          {[16, 44].map((y, i) => (
+            <g key={y}>
+              <circle cx={i ? 26 : 14} cy={y} r="7" fill="#e8323f" stroke="#fff" />
+              <rect x={(i ? 26 : 14) - 8} y={y - 13} width="16" height="3" fill="#52e07c" />
+              <circle cx={i ? 94 : 106} cy={y} r="7" fill="#2f6bff" stroke="#fff" />
+              <rect
+                x={(i ? 94 : 106) - 8}
+                y={y - 13}
+                width={i ? 5 : 16}
+                height="3"
+                fill={i ? '#ffb02e' : '#52e07c'}
+              />
+            </g>
+          ))}
+          <circle className={styles.bullet} cx="36" cy="44" r="2.5" fill="#ffe066" />
+        </svg>
+        <span className={styles.caption}>10 חיים · הטוב מ-5 סיבובים</span>
       </div>
     );
   },
@@ -1223,6 +1281,25 @@ export const Art = {
       </div>
     );
   },
+  cupsShow: () => <CupsArt up={2} />,
+  cupsMix() {
+    return (
+      <div className={styles.artCenter}>
+        <svg viewBox="0 0 120 60" className={styles.miniSvg}>
+          <MiniCup x={18} />
+          <g className={styles.cupRight}>
+            <MiniCup x={46} />
+          </g>
+          <g className={styles.cupLeft}>
+            <MiniCup x={74} />
+          </g>
+          <MiniCup x={102} />
+        </svg>
+      </div>
+    );
+  },
+  cupsPick: () => <CupsArt picked={1} />,
+  cupsGold: () => <CupsArt up={2} gold />,
   stopHide() {
     // The timer runs, and fog closes over it.
     return (
@@ -1289,7 +1366,9 @@ export const Art = {
     return (
       <div className={styles.artCenter}>
         <span className={styles.bob}>
-          <span className={styles.abilityRow}>🚀 💣 🪃 ❤️</span>
+          <span className={styles.abilityRow} data-four>
+            🚀 💣 🪃 ❤️
+          </span>
         </span>
         <span className={styles.caption}>באמצע הגג, כל 12 שניות</span>
       </div>

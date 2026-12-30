@@ -132,6 +132,7 @@ export const GAME_MINUTES: Readonly<Record<string, number>> = {
   hexfall: 4,
   volleyball: 4,
   perfect_stop: 3,
+  cups: 3,
   impostor: 7,
   impostor_questions: 6,
   wavelength: 8,
@@ -182,6 +183,7 @@ export const MOMENT_BONUS_MAX = 100;
 /** Which number in a game's stats counts its beautiful moments. */
 export const MOMENT_STATS: Readonly<Record<string, string>> = {
   perfect_stop: 'bulls',
+  cups: 'gold',
   capture_flag: 'flags',
   wavelength: 'bullseyes',
   colour_cue: 'bullseyes',
@@ -652,6 +654,27 @@ export const SHOOTER_ABILITY_EVERY_S = 12;
 /** Bomb fuse and the ricochet's length, seconds. */
 export const SHOOTER_BOMB_SECONDS = 2;
 export const SHOOTER_RICOCHET_SECONDS = 8;
+/** Longest wait before the start: the TV picks the kind of fight and the roof, the phones a team. */
+export const SHOOTER_READY_SECONDS = 35;
+/**
+ * The roof in teams (stage 23): rounds, first to `toWin`. Whoever loses every heart is out
+ * until the next round, and the team with somebody left takes it. A round that drags on
+ * (`stormAfter` seconds) takes a heart from everybody every `stormEvery`, so it always ends.
+ */
+export const SHOOTER_TEAM = {
+  minPlayers: 4,
+  hearts: 10,
+  rounds: 5,
+  toWin: 3,
+  countdown: 3,
+  table: 5,
+  stormAfter: 70,
+  stormEvery: 3,
+} as const;
+/** Three against two: how much of the missing player's strength the short team gets as hearts. */
+export const SHOOTER_TEAM_SHORT = 1.66;
+/** In teams: for the winners, for every round won, and for every rival put out. */
+export const SHOOTER_TEAM_POINTS = { win: 12, round: 2, ko: 1 } as const;
 
 /**
  * Soccer (stage 12): two teams, 4–10 players, the whole pitch on screen. The pitch for
@@ -1084,6 +1107,48 @@ export const CLOCK_PINGS = 5;
 export const CLOCK_PING_GAP_MS = 380;
 /** How far a bot is usually off, as a share of the target. */
 export const BOT_STOP_ERROR = { easy: 0.08, normal: 0.055, shark: 0.03 } as const;
+
+// --- Stage 23: הכוסות של הקוסם (docs/minigames.md) ----------------------------------------
+/**
+ * The rounds: moves in the shuffle, how long one takes and the breath between two, which
+ * kinds of moves there are, and what finding the ball is worth.
+ */
+export const CUPS_ROUNDS: ReadonlyArray<{
+  moves: number;
+  ms: number;
+  gap: number;
+  kinds: ReadonlyArray<'near' | 'far' | 'double' | 'trio'>;
+  points: number;
+}> = [
+  { moves: 5, ms: 900, gap: 170, kinds: ['near', 'near', 'far'], points: 10 },
+  { moves: 7, ms: 720, gap: 120, kinds: ['near', 'far'], points: 20 },
+  { moves: 9, ms: 580, gap: 85, kinds: ['near', 'far', 'double'], points: 30 },
+  { moves: 11, ms: 470, gap: 60, kinds: ['near', 'far', 'double', 'trio'], points: 40 },
+  { moves: 14, ms: 385, gap: 40, kinds: ['near', 'far', 'far', 'double', 'trio'], points: 60 },
+];
+/** How often a move takes the cup with the ball, and the most moves in a row without it. */
+export const CUPS_BALL_MOVES = 0.62;
+export const CUPS_TIRED = 2;
+/** The ball in its cup; the red ball turning to gold; the cups coming down. */
+export const CUPS_LOOK_SECONDS = 2.8;
+export const CUPS_GOLD_SECONDS = 2.6;
+export const CUPS_COVER_SECONDS = 1.3;
+/** The cups stand still for a moment before the phones open. */
+export const CUPS_REST_SECONDS = 0.4;
+export const CUPS_PICK_SECONDS = 10;
+/** Once everyone chose, this long to change a choice. */
+export const CUPS_LAST_CHANGE_SECONDS = 1.2;
+export const CUPS_REVEAL_SECONDS = 6.8;
+/** In the reveal: the first empty cup goes up, and then the cup with the ball. */
+export const CUPS_REVEAL = { empty: 1, ball: 2.7 } as const;
+export const CUPS_OVER_SECONDS = 9;
+/** How often a bot still knows where the ball is, by round. */
+export const BOT_CUPS_RIGHT = {
+  easy: [0.75, 0.6, 0.45, 0.32, 0.22],
+  normal: [0.92, 0.8, 0.64, 0.5, 0.38],
+  shark: [0.98, 0.92, 0.82, 0.7, 0.58],
+} as const;
+export const BOT_CUPS_THINK_MS = [900, 3200] as const;
 
 // --- Stage 18: פונג זירה (docs/minigames.md) ---------------------------------------------
 

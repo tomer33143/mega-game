@@ -906,6 +906,7 @@ function enterDirectGame(
     now,
     rng,
     finalGame: false,
+    full: !!state.full,
     ...houseStakes(base),
   });
   return withGame(base, game, now);
