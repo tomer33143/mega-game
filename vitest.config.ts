@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 import path from 'path';
 
 export default defineConfig({
+  // Tests may draw a whole screen (tests/screens). Next compiles JSX the same way.
+  esbuild: { jsx: 'automatic' },
   test: {
     environment: 'node',
     // Child processes, not worker threads: Node 16 on Windows sometimes dies with

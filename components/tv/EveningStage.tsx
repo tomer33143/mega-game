@@ -984,7 +984,7 @@ export function EveningStage({
                                     value={byId.get(id)?.avatar ?? '❔'}
                                     color={byId.get(id)?.color}
                                   />{' '}
-                                  {nameOf(id)}
+                                  {byId.has(id) ? nameOf(id) : 'יצא/ה מהחדר'}
                                   {result.potWinnerId === id ? ' 👑' : ''}
                                   {result.extras?.nearMiss.includes(id) ? ' 😱' : ''}
                                 </td>
@@ -1012,7 +1012,8 @@ export function EveningStage({
                                   {bet || isPrize ? signed(net) : '—'}
                                 </td>
                                 <td style={{ whiteSpace: 'nowrap' }}>
-                                  {chips(pub.wallets[id])}
+                                  {/* Who left the room took the wallet along. */}
+                                  {id in pub.wallets ? chips(pub.wallets[id]) : '—'}
                                   <PlaceMove move={moves[id]} />
                                 </td>
                               </tr>
