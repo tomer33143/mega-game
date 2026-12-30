@@ -1411,6 +1411,12 @@ export const DUEL_GAMES: ReadonlyArray<string> = [
   'shooter',
   'hexfall',
 ];
+/**
+ * A page that broke starts over by itself after `waitMs`. Crashes within `windowMs` count
+ * together: the first goes on, the second drops the running game, the third stops to ask.
+ * The new start skips its question for `resumeMs`; the last `keep` crashes are remembered.
+ */
+export const RECOVERY = { waitMs: 1200, windowMs: 60_000, resumeMs: 15_000, keep: 5 };
 /** The short versions: rounds of perfect stop, cards of double, rounds of the running floor. */
 export const DUEL_STOP_ROUNDS = 3;
 export const DUEL_HEX_ROUNDS = 3;

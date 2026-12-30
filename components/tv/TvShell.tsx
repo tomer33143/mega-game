@@ -5,6 +5,7 @@ import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/ui';
 import { TV_CURSOR_HIDE_SECONDS } from '@/lib/economy/config';
 import { PublicPlayer } from '@/lib/protocol';
+import { loadCrashes } from '@/lib/recovery';
 import { soundManager } from '@/lib/sound';
 import { getVolumes, type Volumes } from '@/lib/sound/bus';
 import { TvDialog } from './TvDialog';
@@ -133,6 +134,7 @@ export function TvSettings({
   onClose: () => void;
 }) {
   const [v, setV] = useState<Volumes>(getVolumes);
+  const [crash] = useState(() => loadCrashes().pop() ?? null);
   const change = (next: Volumes) => {
     setV(next);
     soundManager.setVolumes(next);
@@ -176,6 +178,14 @@ export function TvSettings({
           ))}
         </dl>
       </div>
+      {crash && (
+        <small className={styles.crash}>
+          🛠️ תקלה אחרונה ({new Date(crash.at).toLocaleString('he-IL')}):{' '}
+          <bdi dir="ltr">
+            {crash.where}: {crash.text.slice(0, 140)}
+          </bdi>
+        </small>
+      )}
     </TvDialog>
   );
 }

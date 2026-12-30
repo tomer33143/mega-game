@@ -11,6 +11,7 @@ import {
   fullAction,
   type FullSettings,
   repairEvening,
+  skipBroken,
   startFullEvening,
   readyNext,
   finishEvening,
@@ -1110,9 +1111,11 @@ export function useEveningHost({ roomRef, seatsRef, channelReady, roomCode }: Op
   const carryOn = useCallback(() => commit((s) => continueEvening(s, Date.now())), [commit]);
   const backToLobby = useCallback(() => commit((s) => resetToLobby(s)), [commit]);
   const restore = useCallback(
-    (saved: EveningState) => {
+    (saved: EveningState, skip = false) => {
       lastWalletDigestRef.current.clear();
       commit(() => repairEvening(saved, Date.now()));
+      // The TV broke here twice: on without this game.
+      if (skip) commit((s) => skipBroken(s, Date.now(), cryptoRandom));
     },
     [commit],
   );

@@ -5,6 +5,8 @@ import { readyRelay } from '@/lib/net/relay';
 import { debugLog } from '@/lib/debug/log';
 import { Logo3D, LogoMark } from '@/components/brand/Logo';
 import { DebugLog } from '@/components/ui/DebugLog';
+import { Extra } from '@/components/ui/ErrorBoundary';
+import { wantedResume } from '@/lib/recovery';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button, Card, FitBox } from '@/components/ui';
@@ -306,15 +308,41 @@ export function TvLobby() {
     setRoom(fallback);
   }, []);
 
+  const goOnFrom = useCallback(
+    (backup: { room: HostRoomState; evening?: EveningState }, skip = false) => {
+      const restored: HostRoomState = {
+        ...backup.room,
+        // On TV refresh, players start disconnected until their line is open again
+        players: backup.room.players.map((p) => ({ ...p, connected: !!p.isBot })),
+        pendingTakeovers: [],
+      };
+      if (backup.evening) eveningHostRef.current.restore(backup.evening, skip);
+      setBackupPrompt(null);
+      roomRef.current = restored;
+      setRoom(restored);
+    },
+    [],
+  );
+
   // M2.4: Check localStorage backup on mount
   useEffect(() => {
     const backup = loadHostRoomBackup();
-    if (backup && backup.room) {
+    // The page broke a moment ago and started over: no question, straight on.
+    const how = wantedResume();
+    if (backup?.room && how) {
+      setShowSplash(false);
+      goOnFrom(backup, how === 'skip');
+      setNotice(
+        how === 'skip'
+          ? '🛠️ התקלה חזרה, אז ממשיכים בלי המשחק הזה. ההימורים הפתוחים חזרו.'
+          : '🛠️ הייתה תקלה קטנה, וחזרנו לאותו מקום. ממשיכים!',
+      );
+    } else if (backup && backup.room) {
       setBackupPrompt({ room: backup.room, evening: backup.evening });
     } else {
       void allocateUniqueRoom();
     }
-  }, [allocateUniqueRoom]);
+  }, [allocateUniqueRoom, goOnFrom]);
 
   // M2.4 + stage 2: save room and evening economy right after every change, so a
   // TV refresh never loses a locked bet, a pot or the ledger.
@@ -894,17 +922,7 @@ export function TvLobby() {
   const handleContinueBackup = () => {
     if (!backupPrompt) return;
     soundManager.play('transition');
-    const saved = backupPrompt.room;
-    const restored: HostRoomState = {
-      ...saved,
-      // On TV refresh, players start disconnected until their line is open again
-      players: saved.players.map((p) => ({ ...p, connected: !!p.isBot })),
-      pendingTakeovers: [],
-    };
-    if (backupPrompt.evening) eveningHost.restore(backupPrompt.evening);
-    setBackupPrompt(null);
-    roomRef.current = restored;
-    setRoom(restored);
+    goOnFrom(backupPrompt);
   };
 
   const joinPath = room ? `/j/${room.code}` : '';
@@ -967,19 +985,23 @@ export function TvLobby() {
         </div>
       )}
       {/* The place everything happens in: a city at night, and each game's own world. */}
-      <WorldBackdrop
-        world={worldOfEvening(evening)}
-        calm={!eveningActive || evening.phase === 'choosing' || evening.phase === 'results'}
-        still={
-          evening.phase === 'playing' &&
-          // (The perfect stop: nothing that moves in a rhythm while people count.)
-          (isRealtimeGame(evening.currentGame) || evening.currentGame === 'perfect_stop')
-        }
-        low={lowQuality}
-      />
+      <Extra name="world">
+        <WorldBackdrop
+          world={worldOfEvening(evening)}
+          calm={!eveningActive || evening.phase === 'choosing' || evening.phase === 'results'}
+          still={
+            evening.phase === 'playing' &&
+            // (The perfect stop: nothing that moves in a rhythm while people count.)
+            (isRealtimeGame(evening.currentGame) || evening.currentGame === 'perfect_stop')
+          }
+          low={lowQuality}
+        />
+      </Extra>
       {/* Only the lobby: a game (and its own 3D) needs the whole GPU, so it is destroyed. */}
       {evening.phase === 'lobby' && (
-        <PixiBackdrop lowQuality={lowQuality} onQualityDrop={() => setLowQuality(true)} />
+        <Extra name="pixi">
+          <PixiBackdrop lowQuality={lowQuality} onQualityDrop={() => setLowQuality(true)} />
+        </Extra>
       )}
 
       {showSplash && (
@@ -1134,7 +1156,9 @@ export function TvLobby() {
                     disabled={room.players.length >= room.maxPlayers}
                   />
 
-                  <GamesStrip players={room.players} />
+                  <Extra name="games strip">
+                    <GamesStrip players={room.players} />
+                  </Extra>
 
                   <div className={styles.lobbyFooter}>
                     <div className={styles.lengthBox}>
@@ -1170,7 +1194,9 @@ export function TvLobby() {
                     </div>
                   </div>
 
-                  <TipsTicker count={room.players.length} />
+                  <Extra name="tips">
+                    <TipsTicker count={room.players.length} />
+                  </Extra>
                 </Card>
               ) : (
                 <EveningStage
@@ -1206,10 +1232,12 @@ export function TvLobby() {
         )}
       </main>
 
-      {room && !eveningActive && !backupPrompt && <WelcomeToast players={room.players} />}
-      {room && !backupPrompt && (
-        <RoomNotes key={room.code} players={room.players} arrivals={eveningActive} />
-      )}
+      <Extra name="toasts">
+        {room && !eveningActive && !backupPrompt && <WelcomeToast players={room.players} />}
+        {room && !backupPrompt && (
+          <RoomNotes key={room.code} players={room.players} arrivals={eveningActive} />
+        )}
+      </Extra>
 
       {backupPrompt && (
         <div className={styles.modalBackdrop} role="dialog" aria-modal="true">

@@ -33,6 +33,8 @@ export const metadata: Metadata = {
     ],
     apple: '/brand/apple-touch-icon.png',
   },
+  // A browser that translates the page moves React's text around, and the screen breaks.
+  other: { google: 'notranslate' },
   // The picture shown next to a link that someone sends.
   metadataBase: new URL('https://mega-game-black.vercel.app'),
   openGraph: {
@@ -46,7 +48,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="he" dir="rtl" className={`${heebo.variable} ${rubik.variable}`}>
+    <html lang="he" dir="rtl" translate="no" className={`${heebo.variable} ${rubik.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { debugLog } from '@/lib/debug/log';
+import { noteCrash } from '@/lib/recovery';
 
 interface Props {
   children: React.ReactNode;
@@ -28,6 +29,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    noteCrash(this.props.label, error);
     debugLog(`ErrorBoundary ${this.props.label}: ${error.message}`);
     console.error(`[${this.props.label}]`, error, info.componentStack);
   }
@@ -39,3 +41,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
     return this.props.children;
   }
 }
+
+/** For what only decorates the screen: if it breaks it is simply not there. */
+export const Extra = ({ name, children }: { name: string; children: React.ReactNode }) => (
+  <ErrorBoundary label={name} fallback={() => null}>
+    {children}
+  </ErrorBoundary>
+);

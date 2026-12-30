@@ -1,0 +1,39 @@
+.root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.4vh, 26px);
+  padding: 20px;
+  text-align: center;
+  overflow: hidden;
+}
+
+.logo {
+  width: min(46vw, 40vh, 420px);
+  height: auto;
+}
+
+.root h1 {
+  font-size: clamp(24px, 4vw, 60px);
+}
+
+.root p {
+  font-size: clamp(16px, 1.9vw, 30px);
+  color: var(--text-secondary);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.root small {
+  max-width: 90vw;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}

@@ -12,6 +12,7 @@ import {
   hostStartGame,
   hostUnpickGame,
   nextDeadline,
+  skipBroken,
   startEvening,
   tick,
 } from './evening';
@@ -171,4 +172,21 @@ describe('stage 7.5: end the game now', () => {
       expect(ends).toBeGreaterThan(3);
     });
   }
+});
+
+describe('a screen that keeps breaking', () => {
+  it('is left behind, balanced and back at the picker, from every phase', () => {
+    for (const id of ['dummy', 'crash', 'trivia'] as GameId[]) {
+      const picked = hostPickGame(gatedEvening(), id, T0 + 1000);
+      expect(skipBroken(picked, T0 + 2000, rng).choice?.picked).toBeNull();
+      const running = hostStartGame(picked, T0 + 2000, rng);
+      const results = hostEndGameNow(hostPause(running, T0 + 3000), T0 + 4000);
+      for (const s of [running, hostPause(running, T0 + 3000), results]) {
+        const next = skipBroken(s, T0 + 5000, rng);
+        expect(next.phase).toBe('choosing');
+        expect(next.paused ?? null).toBeNull();
+        expect(checkBalance(next.economy).ok).toBe(true);
+      }
+    }
+  });
 });

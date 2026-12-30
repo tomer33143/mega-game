@@ -499,6 +499,17 @@ export function hostAdvance(
   return state;
 }
 
+/**
+ * The TV broke twice in a row on this screen: leave it. A running game is called off (every
+ * bet goes back), a picked one is put back, and the results are passed.
+ */
+export function skipBroken(state: EveningState, now: number, rng: Rng): EveningState {
+  let s = state.paused ? hostResume(state, now) : state;
+  if (['betting', 'reveal', 'buyin', 'playing'].includes(s.phase)) s = cancelGame(s, now);
+  if (s.phase === 'choosing' && s.choice?.rules) return hostUnpickGame(s);
+  return hostAdvance(s, now, rng);
+}
+
 const hostPicks = (state: EveningState) => !state.full && state.config.chooser === 'host';
 
 /**

@@ -165,6 +165,13 @@
 - **לחיצות אמינות:** כל פעולה מהטלפון נושאת מספר ונשלחת שוב עד שהטלוויזיה עונה, והטלוויזיה מבצעת אותה פעם אחת (`lib/net/outbox.ts`), על קו WebRTC קבוע לכל טלפון (`lib/net/line.ts`, ערוץ אמין וערוץ מהיר במקביל). בלי קו היא מחכה בטלפון. כל `commit` בטלוויזיה יוצא לטלפונים מיד, לפני הציור. מסך חדש שולח תמיד דרך `onAction` (`SendAction`). ראו `docs/protocol.md` 8.14.
 - **צבעים:** פלטה קבועה של 12 צבעים (`PLAYER_PALETTE`), לכל צבע סמל (●▲★◆■✚⬢♠♣♥☀☾) שמופיע בפינת האווטאר (`Avatar`). צבע ייחודי לכל שחקן: מי שבוחר ראשון מקבל, והשני מקבל `PROFILE_REJECTED` עם שם הבעלים. בטלפון צבע תפוס אפור עם שם השחקן. מי שלא בחר מקבל את הצבע הפנוי הראשון. צבע שלא מהפלטה (גיבוי ישן) מוצמד לקרוב ביותר.
 
+### התאוששות מתקלה
+
+- **דף שנשבר חוזר לבד** (`app/error.tsx`, `components/recovery/Recovery.tsx`, `lib/recovery/`): אחרי 1.2 שניות הדף מתחיל מחדש במקום (`reset`, כך שמסך מלא וצליל נשארים), והטלוויזיה ממשיכה מהגיבוי בלי לשאול (`wantedResume`, `goOnFrom` ב-`TvLobby`). תקלה שנייה בתוך דקה: ממשיכים בלי המשחק שרץ, וההימורים חוזרים (`skipBroken` ב-`evening.ts`). שלישית: מסך עם כפתורים. הערכים ב-`RECOVERY`. `app/global-error.tsx` הוא הרשת האחרונה.
+- **קישוט שנשבר פשוט נעלם:** עוטפים אותו ב-`<Extra name>` (`components/ui/ErrorBoundary.tsx`). רקע, הודעות וטיפים כבר עטופים.
+- **מה נשבר:** 5 התקלות האחרונות ב-`mega_game_crashes_v1` במכשיר עצמו (לא נשלחות), והאחרונה כתובה בחלון ההגדרות של הטלוויזיה.
+- **בלי תרגום אוטומטי:** `translate="no"` ב-`app/layout.tsx`, כי תרגום של הדפדפן מזיז טקסטים של React ושובר מסכים.
+
 ### מנהל/ת ושליטה מרחוק
 
 - **מינוי:** לחיצה על שחקן/ית בטלוויזיה (המשבצת בלובי או העיגול ב-`JoinPanel`) פותחת חלון (`TvDialog`) עם "🎛️ למנות למנהל/ת" ו"🚪 להסיר מהחדר" (בלובי, וגם בבוחר המשחקים, שם עם אישור: הצ׳יפים יוצאים איתו/ה ב-`removeFromEvening`). יש מנהל/ת אחד/ת בכל רגע, אף פעם לא בוט (`setManager` ב-`lib/host/room.ts`, `isManager` ב-`PublicPlayer`). נשמר בגיבוי.
@@ -519,3 +526,4 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - 2026-12-29 — שלב 22: שני מיני גיימס. **הרצפה בורחת** (`lib/games/hexfall/`, `drawHex.ts`, `HexPanels`) ו**כדורעף** (`lib/games/volleyball/`, `drawVolley.ts`, `VolleyPanels`), דמות משותפת עם תנוחות (`figure.ts`), כפתורים בטלפון שאומרים מה הם עושים עכשיו (`volleyHint`), בוטים, חוקים, סמלים, שירי `skyfall` ו-`beach`, צלילים `crumble`, `hop`, `volley`, `thud`, הרצפה בורחת גם בדו-קרבות, וצילומים בבדיקת המסכים (`docs/minigames.md`, `docs/protocol.md`, `docs/economy.md`, `docs/bots.md`, `docs/show.md`).
 - 2026-12-30 — תיקונים אחרי משחק: כדורעף מתחיל עם כדור איטי ב-25% שמגיע למהירות המלאה אחרי 2 דקות (`VOLLEY_SLOW`, `slowness`); תפוס ת׳דגל: קבוצה בחיסרון מהירה יותר וחוזרת מהר (`FLAG_SHORT`, `helpedSide`), ודאש כל 1.7 שניות; הרצפה בורחת: תנועה סלחנית ליד חורים (`carefully`, `HEX_BRINK`, `HEX_LAND`), קפיצה שמכוונים באוויר, 1.5 שניות לשכבה, שכבה אחרונה אדומה עם מסגרת לבנה וחור שחור (`drawHex.ts`) (`docs/minigames.md`, `docs/economy.md`).
 - 2026-12-30 — 100 שיפורים בכל המשחק (הרשימה ב-`docs/improvements-100.md`): מעטפת הטלוויזיה (`TvShell`), סיפור הערב (`night.ts`), הגרלת משחק, תפריט והגדרות בטלפון (`PhoneMenu`, `phonePrefs`), שמות והכרזות במיני גיימס (`names.ts`, `LiveMoments`), עזרה בבלאק ג'ק ובפוקר (`HandRanks`), פסי התקדמות, שיאים ושעונים קריאים (`docs/economy.md`, `docs/minigames.md`, `docs/casino.md`, `docs/trivia.md`, `docs/poker.md`, `docs/show.md`).
+- 2026-12-30 — מסך שנשבר חוזר לבד במקום "Application error": התחלה מחדש מהגיבוי, דילוג על משחק שמפיל שוב, ומסך עם כפתורים בפעם השלישית (`app/error.tsx`, `app/global-error.tsx`, `components/recovery/`, `lib/recovery/`, `skipBroken`, `Extra`, `RECOVERY`); התקלה האחרונה כתובה בהגדרות הטלוויזיה; תרגום אוטומטי של הדפדפן כבוי (`docs/economy.md`, `docs/architecture.md`).
