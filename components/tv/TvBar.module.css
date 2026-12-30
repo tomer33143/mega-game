@@ -1,0 +1,15 @@
+.key.key {
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 2.9rem;
+  padding: 0.22rem 0.4rem 0.28rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.key i {
+  font-style: normal;
+  font-size: 1.1rem;
+}
+.key span {
+  font-size: 0.72rem;
+}

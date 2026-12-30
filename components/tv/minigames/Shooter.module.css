@@ -41,21 +41,6 @@
   background: #2b3570 center / cover;
 }
 
-.dots {
-  display: inline-flex;
-  gap: 0.25rem;
-  margin-inline: 0.5rem;
-}
-.dots u {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
-}
-.dots u[data-on] {
-  background: #ffd34d;
-}
-
 .round {
   position: absolute;
   inset: 0;

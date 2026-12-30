@@ -3,7 +3,7 @@
 .stage,
 .full {
   width: 100%;
-  height: calc(min(100vh - 200px, 960px) - var(--tv-safe-y, 0vh));
+  height: var(--stage-h);
 }
 .stage {
   display: grid;

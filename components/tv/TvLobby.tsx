@@ -78,6 +78,7 @@ import { keepTimersSteady } from '@/lib/steadyTimers';
 import { preloadTriviaMedia } from '@/components/trivia/mediaData';
 import { PixiBackdrop } from './PixiBackdrop';
 import { EveningStage } from './EveningStage';
+import { BarButton, TvBarContext } from './TvBar';
 import { EmptyPlayerSlot, PlayerTile } from './PlayerTile';
 import { QrDisplay } from './QrDisplay';
 import {
@@ -121,6 +122,14 @@ export function TvLobby() {
   const [channelReady, setChannelReady] = useState(false);
   const [muted, setMuted] = useState(false);
   const [settings, setSettings] = useState(false);
+  // The one bar on top: the evening and its game fill these places (`TvBar`).
+  const [gamePlace, setGamePlace] = useState<HTMLElement | null>(null);
+  const [signPlace, setSignPlace] = useState<HTMLElement | null>(null);
+  const [buttonsPlace, setButtonsPlace] = useState<HTMLElement | null>(null);
+  const bar = useMemo(
+    () => ({ game: gamePlace, sign: signPlace, buttons: buttonsPlace }),
+    [gamePlace, signPlace, buttonsPlace],
+  );
   useIdleCursor();
   useEffect(() => setMuted(soundManager.restoreMuted()), []);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -1015,8 +1024,15 @@ export function TvLobby() {
         </div>
       )}
 
-      <main className={styles.page} data-safe={safeFrame ? 'wide' : undefined}>
-        <header className={styles.topBar}>
+      <main
+        className={styles.page}
+        data-safe={safeFrame ? 'wide' : undefined}
+        data-evening={eveningActive ? '' : undefined}
+        data-playing={
+          ['betting', 'buyin', 'reveal', 'playing'].includes(evening.phase) ? '' : undefined
+        }
+      >
+        <header className={styles.topBar} data-full={evening.full ? '' : undefined}>
           <div className={styles.brandGroup}>
             <Link href="/" className={styles.brandTitle}>
               <LogoMark />
@@ -1031,44 +1047,52 @@ export function TvLobby() {
                   boxShadow: realtimeReady ? '0 0 8px var(--neon-lime)' : 'none',
                 }}
               />
-              {realtimeReady ? 'החדר חי' : online ? 'מתחבר...' : 'במחשב הזה בלבד'}
+              {!realtimeReady
+                ? online
+                  ? 'מתחבר...'
+                  : 'במחשב הזה בלבד'
+                : room && eveningActive
+                  ? null
+                  : 'החדר חי'}
+              {room && eveningActive && (
+                <span data-testid="tv-room-code-small">
+                  חדר <strong>{room.code}</strong>
+                </span>
+              )}
             </span>
             <TvClock />
+            <span className={styles.place} ref={setGamePlace} />
             {lowQuality && <span className={styles.statusPill}>איכות חסכונית</span>}
-            {room && eveningActive && (
-              <span className={styles.statusPill} data-testid="tv-room-code-small">
-                קוד חדר: <strong>{room.code}</strong>
-              </span>
-            )}
           </div>
+          {eveningActive && <div className={styles.signPlace} ref={setSignPlace} />}
 
           <div className={styles.controls}>
-            <Button variant="ghost" size="sm" onClick={toggleMute}>
-              {muted ? '🔇 מושתק' : '🔊 צליל'}
-            </Button>
-            <Button variant="ghost" size="sm" onClick={() => setSettings(true)}>
-              ⚙️ הגדרות
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
+            <span className={styles.place} ref={setButtonsPlace} />
+            <BarButton
+              icon={muted ? '🔇' : '🔊'}
+              label={muted ? 'מושתק' : 'צליל'}
+              onClick={toggleMute}
+            />
+            <BarButton icon="⚙️" label="הגדרות" onClick={() => setSettings(true)} />
+            <BarButton
+              icon="⛶"
+              label={isFullscreen ? 'חלון' : 'מסך מלא'}
+              full={isFullscreen ? 'יציאה ממסך מלא' : 'מסך מלא'}
               onClick={toggleFullscreen}
               className={!isFullscreen && !eveningActive ? styles.askFullscreen : undefined}
-            >
-              {isFullscreen ? 'יציאה ממסך מלא' : '⛶ מסך מלא'}
-            </Button>
+            />
             {/* Stage 10: "חדר חדש" is gone (it was never used); the end of the evening
                 sits in its place, in red. */}
             {eveningActive && (
-              <Button
+              <BarButton
                 variant="danger"
-                size="sm"
+                icon={evening.phase === 'finished' ? '🔄' : '🏁'}
+                label={evening.phase === 'finished' ? 'מאפס' : 'סיום ערב'}
+                full={evening.phase === 'finished' ? 'להתחיל מאפס' : 'סיום ערב'}
                 onClick={() => {
                   setAskEnd(true);
                 }}
-              >
-                {evening.phase === 'finished' ? '🔄 להתחיל מאפס' : '🏁 סיום ערב'}
-              </Button>
+              />
             )}
           </div>
         </header>
@@ -1199,33 +1223,35 @@ export function TvLobby() {
                   </Extra>
                 </Card>
               ) : (
-                <EveningStage
-                  evening={evening}
-                  players={room.players}
-                  onCancelGame={eveningHost.cancelCurrentGame}
-                  onExitGame={eveningHost.exitGame}
-                  onAdvance={eveningHost.advance}
-                  onPickGame={eveningHost.pickGame}
-                  onHostGameAction={eveningHost.hostGameAction}
-                  onStartGame={eveningHost.startGame}
-                  onUnpickGame={eveningHost.unpickGame}
-                  onPause={eveningHost.pause}
-                  onResume={eveningHost.resume}
-                  onEndGameNow={eveningHost.endGameNow}
-                  roomCode={room.code}
-                  joinUrl={fullJoinUrl}
-                  onRemoveBot={removeBotNow}
-                  onProfile={setProfileId}
-                  onFullEvening={() => setAskFull(true)}
-                  onCarryOn={eveningHost.carryOn}
-                  onBench={eveningHost.bench}
-                  onAddBot={
-                    room.players.length < room.maxPlayers && evening.full?.bots !== false
-                      ? (level) => addBotNow(level, 'TV')
-                      : undefined
-                  }
-                  reactions={eveningHost.reactions}
-                />
+                <TvBarContext.Provider value={bar}>
+                  <EveningStage
+                    evening={evening}
+                    players={room.players}
+                    onCancelGame={eveningHost.cancelCurrentGame}
+                    onExitGame={eveningHost.exitGame}
+                    onAdvance={eveningHost.advance}
+                    onPickGame={eveningHost.pickGame}
+                    onHostGameAction={eveningHost.hostGameAction}
+                    onStartGame={eveningHost.startGame}
+                    onUnpickGame={eveningHost.unpickGame}
+                    onPause={eveningHost.pause}
+                    onResume={eveningHost.resume}
+                    onEndGameNow={eveningHost.endGameNow}
+                    roomCode={room.code}
+                    joinUrl={fullJoinUrl}
+                    onRemoveBot={removeBotNow}
+                    onProfile={setProfileId}
+                    onFullEvening={() => setAskFull(true)}
+                    onCarryOn={eveningHost.carryOn}
+                    onBench={eveningHost.bench}
+                    onAddBot={
+                      room.players.length < room.maxPlayers && evening.full?.bots !== false
+                        ? (level) => addBotNow(level, 'TV')
+                        : undefined
+                    }
+                    reactions={eveningHost.reactions}
+                  />
+                </TvBarContext.Provider>
               )}
             </div>
           </FitBox>

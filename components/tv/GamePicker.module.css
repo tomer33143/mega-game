@@ -35,6 +35,9 @@
 .cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* As big as the room allows, but a single row does not become towers. */
+  grid-auto-rows: 1fr;
+  min-height: min(calc(var(--stage-h, 80vh) - 7.8rem), calc(var(--rows, 2) * 19rem));
   gap: clamp(14px, 1.4vw, 24px);
   perspective: 1200px;
 }
@@ -108,7 +111,8 @@
 .preview {
   position: relative;
   width: 100%;
-  height: clamp(90px, 14vh, 190px);
+  flex: 1 1 4rem;
+  min-height: 4rem;
   border-radius: 14px;
   display: flex;
   align-items: center;
@@ -327,7 +331,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   gap: clamp(16px, 1.6vw, 32px);
-  height: clamp(320px, 54vh, 1100px);
+  height: max(320px, calc(var(--stage-h, 80vh) - 10.4rem));
   padding: 1.2vh 0.6vw;
   perspective: 1400px;
 }
@@ -533,7 +537,10 @@
 }
 
 .backBtn {
-  align-self: flex-start;
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  z-index: 1;
   padding: 8px 20px;
   border-radius: var(--radius-pill);
   border: 2px solid color-mix(in srgb, var(--cat) 60%, transparent);
@@ -639,6 +646,7 @@
 /* "🎲 תפתיעו אותנו": beside the title. */
 .surprise {
   position: absolute;
+  /* Beside the title, under the full evening's button when it is there. */
   top: 0;
   inset-inline-end: 0.6vw;
   z-index: 1;
@@ -659,6 +667,9 @@
     0 5px 0 #8a4a05,
     0 14px 20px rgba(0, 0, 0, 0.5);
   transition: transform 0.15s;
+}
+.root[data-above] .surprise {
+  top: 5.2rem;
 }
 .surprise span {
   font-size: 1.35em;

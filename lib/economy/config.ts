@@ -1120,11 +1120,11 @@ export const CUPS_ROUNDS: ReadonlyArray<{
   kinds: ReadonlyArray<'near' | 'far' | 'double' | 'trio'>;
   points: number;
 }> = [
-  { moves: 5, ms: 900, gap: 170, kinds: ['near', 'near', 'far'], points: 10 },
-  { moves: 7, ms: 720, gap: 120, kinds: ['near', 'far'], points: 20 },
-  { moves: 9, ms: 580, gap: 85, kinds: ['near', 'far', 'double'], points: 30 },
-  { moves: 11, ms: 470, gap: 60, kinds: ['near', 'far', 'double', 'trio'], points: 40 },
-  { moves: 14, ms: 385, gap: 40, kinds: ['near', 'far', 'far', 'double', 'trio'], points: 60 },
+  { moves: 7, ms: 740, gap: 110, kinds: ['near', 'far'], points: 10 },
+  { moves: 12, ms: 570, gap: 70, kinds: ['near', 'far', 'double'], points: 20 },
+  { moves: 18, ms: 450, gap: 45, kinds: ['near', 'far', 'double', 'trio'], points: 30 },
+  { moves: 27, ms: 365, gap: 25, kinds: ['near', 'far', 'double', 'trio'], points: 40 },
+  { moves: 38, ms: 300, gap: 15, kinds: ['near', 'far', 'far', 'double', 'trio'], points: 60 },
 ];
 /** How often a move takes the cup with the ball, and the most moves in a row without it. */
 export const CUPS_BALL_MOVES = 0.62;
@@ -1144,9 +1144,9 @@ export const CUPS_REVEAL = { empty: 1, ball: 2.7 } as const;
 export const CUPS_OVER_SECONDS = 9;
 /** How often a bot still knows where the ball is, by round. */
 export const BOT_CUPS_RIGHT = {
-  easy: [0.75, 0.6, 0.45, 0.32, 0.22],
-  normal: [0.92, 0.8, 0.64, 0.5, 0.38],
-  shark: [0.98, 0.92, 0.82, 0.7, 0.58],
+  easy: [0.7, 0.52, 0.36, 0.24, 0.2],
+  normal: [0.88, 0.72, 0.55, 0.4, 0.28],
+  shark: [0.96, 0.87, 0.74, 0.6, 0.46],
 } as const;
 export const BOT_CUPS_THINK_MS = [900, 3200] as const;
 

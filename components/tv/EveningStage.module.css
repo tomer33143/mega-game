@@ -8,8 +8,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 6px 10px 10px;
+  gap: 8px;
+  padding: 0;
   min-height: 0;
 }
 /* The stage has no frame of its own: the game stands inside its world (WorldBackdrop). */
@@ -31,8 +31,9 @@ div.stage {
 
 .gameCounter {
   font-family: var(--font-display);
-  font-size: 1.7rem;
+  font-size: 1.3rem;
   font-weight: 900;
+  white-space: nowrap;
   text-shadow: 0 3px 8px rgba(0, 0, 0, 0.9);
   display: flex;
   align-items: baseline;
@@ -40,7 +41,7 @@ div.stage {
 }
 
 .gameName {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   color: var(--neon-cyan);
 }
 
@@ -57,17 +58,17 @@ div.stage {
 .timer {
   margin-inline-start: auto;
   position: relative;
-  width: 76px;
-  height: 76px;
+  width: 2.7rem;
+  height: 2.7rem;
   display: grid;
   place-items: center;
   font-family: var(--font-display);
-  font-size: 1.9rem;
+  font-size: 1.25rem;
   font-weight: 900;
 }
 
 .timer span[data-long] {
-  font-size: 1.25rem;
+  font-size: 0.85rem;
 }
 
 .timer[data-urgent] {
@@ -105,6 +106,8 @@ div.stage {
 }
 
 .body {
+  /* What a game may take: all that is left under the bar, less its own frame's edge. */
+  --stage-h: calc(var(--fit-h, 86vh) - 22px);
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -478,6 +481,20 @@ div.stage {
   height: 1px;
 }
 
+/* A strip over the table (the crowd's bets) takes its line from the table, not from its size. */
+.body:has(> .extrasRow:not(:empty)) {
+  --stage-h: calc(var(--fit-h, 86vh) - 22px - 24px - 3.2rem);
+}
+.boosts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.boosts:empty,
+.extrasRow:empty {
+  display: none;
+}
 .pending {
   color: var(--text-secondary);
   font-size: 1rem;
@@ -842,6 +859,8 @@ div.stage {
 .pickerMain {
   flex: 1;
   min-width: 0;
+  /* Room for a card that grows when it is picked. */
+  padding-inline-end: 1.2vw;
 }
 .pickerSide {
   flex: 0 0 clamp(260px, 22vw, 480px);
@@ -866,8 +885,8 @@ div.stage {
   justify-content: center;
   gap: 1rem;
   width: 100%;
-  margin-bottom: 1rem;
-  padding: 0.7rem 1.4rem;
+  height: 4.4rem;
+  padding: 0.5rem 1.4rem;
   border: 3px solid #ffe08a;
   border-radius: 22px;
   color: #241300;

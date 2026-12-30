@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 1.6vh;
   width: 100%;
-  height: calc(min(100vh - 200px, 960px) - var(--tv-safe-y, 0vh));
+  height: var(--stage-h);
   border-radius: 26px;
 }
 .band {

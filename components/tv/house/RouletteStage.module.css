@@ -8,7 +8,7 @@
    * with a fixed height); the TV's FitBox shrinks it when it is too tall. rem grows
    * with the TV's width, so a 4K screen gets a bigger table.
    */
-  min-height: min(64vh, 30rem);
+  min-height: var(--stage-h);
   direction: ltr;
 }
 

@@ -33,6 +33,7 @@ import {
 import { TowerCard } from './BetReveal';
 import { GameVote } from './GameVote';
 import { GamePicker } from './GamePicker';
+import { BarButton, InBar } from './TvBar';
 import { JoinPanel } from './JoinPanel';
 import type { BotLevel } from '@/lib/bots/brain';
 import { PokerStage } from './poker/PokerStage';
@@ -255,6 +256,11 @@ export function EveningStage({
   useEffect(() => {
     if (!canBench) setBenching(false);
   }, [canBench]);
+  // "משחק אחר" on the rules screen goes back to that game's category, not to all of them.
+  const [cameFrom, setCameFrom] = useState<string | null>(null);
+  useEffect(() => {
+    if (pub.phase !== 'choosing') setCameFrom(null);
+  }, [pub.phase]);
   const canCancel = ['betting', 'buyin', 'reveal', 'playing'].includes(pub.phase);
   const [confirmExit, setConfirmExit] = useState(false);
   const exit = onExitGame ?? onCancelGame;
@@ -414,47 +420,35 @@ export function EveningStage({
           </div>
         </div>
       )}
-      <header className={styles.header}>
-        <div className={styles.gameCounter}>
-          {pub.phase === 'finished' ? 'הערב הסתיים' : `משחק ${pub.gameNumber}`}
-          {pub.currentGame && pub.phase !== 'finished' && (
-            <span className={styles.gameName}>
-              <GameIcon id={pub.currentGame.id} /> {pub.currentGame.name}
-            </span>
+      <InBar at="game">
+        <div className={styles.gameCounter} data-bar="">
+          {pub.currentGame && pub.phase !== 'finished' ? (
+            <>
+              <span className={styles.gameName}>
+                <GameIcon id={pub.currentGame.id} /> {pub.currentGame.name}
+              </span>
+              <small>משחק {pub.gameNumber}</small>
+            </>
+          ) : pub.phase === 'finished' ? (
+            'הערב הסתיים'
+          ) : (
+            `משחק ${pub.gameNumber}`
           )}
         </div>
         {full && pub.phase !== 'finished' && <FullClock full={full} />}
-        {full && ['playing', 'buyin'].includes(pub.phase) && <BoostTags full={full} byId={byId} />}
         {pub.pendingIds.length > 0 && (
-          <span className={styles.pending}>
-            ⏳ נכנסים במשחק הבא:{' '}
-            {joinNodes(
-              pub.pendingIds.map((id) => <PlayerTag key={id} player={byId.get(id)} />),
-              ', ',
-            )}
+          <span className={styles.pending} title="נכנסים במשחק הבא">
+            ⏳{' '}
+            {pub.pendingIds.length === 1 ? (
+              <PlayerTag player={byId.get(pub.pendingIds[0])} />
+            ) : (
+              `${pub.pendingIds.length} שחקנים`
+            )}{' '}
+            במשחק הבא
           </span>
         )}
-        <div className={styles.hostControls}>
-          {canBench && onBench && !paused && (
-            <Button variant="ghost" size="sm" onClick={() => setBenching(true)}>
-              💤 להוציא מהמשחק הזה
-            </Button>
-          )}
-          {canStop && onPause && !paused && (
-            <Button variant="ghost" size="sm" onClick={onPause}>
-              {full ? '⏸ הפסקה' : '⏸ עצור'}
-            </Button>
-          )}
-          {canCancel && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => (pub.exitPending ? exit() : setConfirmExit(true))}
-            >
-              {pub.exitPending ? '↩ להישאר במשחק' : '🚪 יציאה מהמשחק'}
-            </Button>
-          )}
-        </div>
+      </InBar>
+      <InBar at="buttons">
         {secondsLeft !== null && (
           <div className={styles.timer} data-urgent={secondsLeft <= 5 ? '' : undefined}>
             <svg viewBox="0 0 36 36" className={styles.timerRing}>
@@ -470,7 +464,31 @@ export function EveningStage({
             <span data-long={secondsLeft >= 90 ? '' : undefined}>{clockText(secondsLeft)}</span>
           </div>
         )}
-      </header>
+        {canStop && onPause && !paused && (
+          <BarButton icon="⏸" label={full ? 'הפסקה' : 'עצור'} onClick={onPause} />
+        )}
+        {canBench && onBench && !paused && (
+          <BarButton
+            icon="💤"
+            label="להוציא"
+            full="להוציא שחקן/ית מהמשחק הזה"
+            onClick={() => setBenching(true)}
+          />
+        )}
+        {canCancel && (
+          <BarButton
+            icon={pub.exitPending ? '↩' : '🚪'}
+            label={pub.exitPending ? 'להישאר' : 'יציאה'}
+            full={pub.exitPending ? 'להישאר במשחק' : 'יציאה מהמשחק'}
+            onClick={() => (pub.exitPending ? exit() : setConfirmExit(true))}
+          />
+        )}
+      </InBar>
+      {full && ['playing', 'buyin'].includes(pub.phase) && (
+        <div className={styles.boosts}>
+          <BoostTags full={full} byId={byId} />
+        </div>
+      )}
 
       {/* Stage 7.5: the header and the scores stay put at full size; only the middle
           fits itself, and within one screen it only ever shrinks (no pulsing). */}
@@ -487,7 +505,14 @@ export function EveningStage({
               <GameRules
                 gameId={pub.choice.picked}
                 onStart={onStartGame}
-                onBack={full ? undefined : onUnpickGame}
+                onBack={
+                  full || !onUnpickGame
+                    ? undefined
+                    : () => {
+                        setCameFrom(pub.choice?.picked ?? null);
+                        onUnpickGame();
+                      }
+                }
               >
                 {full && (
                   <div className={fullStyles.setupRow}>
@@ -530,22 +555,27 @@ export function EveningStage({
                       />
                     </div>
                   ) : (
-                    <>
-                      {onFullEvening && !pub.choice.picked && (
-                        <button type="button" className={styles.fullButton} onClick={onFullEvening}>
-                          <span>🌙</span>
-                          <b>התחל ערב שלם</b>
-                          <small>הטלוויזיה מנהלת את כל הערב לפי השעון</small>
-                        </button>
-                      )}
-                      <GamePicker
-                        choice={pub.choice}
-                        onPick={onPickGame}
-                        players={Object.keys(pub.wallets).length}
-                        lastPlayed={evening.lastPlayed ?? null}
-                        played={pub.night?.played}
-                      />
-                    </>
+                    <GamePicker
+                      choice={pub.choice}
+                      onPick={onPickGame}
+                      players={Object.keys(pub.wallets).length}
+                      lastPlayed={evening.lastPlayed ?? null}
+                      played={pub.night?.played}
+                      backTo={cameFrom}
+                      above={
+                        onFullEvening && (
+                          <button
+                            type="button"
+                            className={styles.fullButton}
+                            onClick={onFullEvening}
+                          >
+                            <span>🌙</span>
+                            <b>התחל ערב שלם</b>
+                            <small>הטלוויזיה מנהלת את כל הערב לפי השעון</small>
+                          </button>
+                        )
+                      }
+                    />
                   )}
                 </div>
               </div>

@@ -60,6 +60,8 @@ export function FitBox({
     let lastH = 0;
     const measure = (grow = true) => {
       const availW = outer.clientWidth;
+      // A TV stage sizes itself by the room there really is (`--stage-h`).
+      if (sticky) outer.style.setProperty('--fit-h', `${outer.clientHeight}px`);
       // Not laid out yet (stage 6.5): try again next frame instead of staying unscaled.
       if (!availW) {
         if (!retry) retry = requestAnimationFrame(() => ((retry = 0), measure()));

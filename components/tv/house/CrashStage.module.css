@@ -1,7 +1,7 @@
 .stage {
   position: relative;
   width: 100%;
-  height: calc(min(68vh, 860px) - var(--tv-safe-y, 0vh));
+  height: var(--stage-h);
   border-radius: 24px;
   overflow: hidden;
   background: #0a1430;

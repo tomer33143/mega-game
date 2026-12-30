@@ -143,10 +143,47 @@
   flex-wrap: wrap;
 }
 
+/* During the evening the game gets the screen: a thin frame and one bar. */
+.page[data-evening] {
+  padding: 1.1vh 1.2vw 0.9vh;
+  gap: 0.9vh;
+}
+.page[data-evening] .topBar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.8rem;
+  min-height: 3rem;
+}
+.page[data-evening] .controls {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+}
+.page[data-evening] .brandGroup {
+  gap: 0.7rem;
+  white-space: nowrap;
+}
+.page[data-playing] .brandMega,
+.page[data-playing] .brandGame {
+  display: none;
+}
+/* The places the evening fills (`TvBar`). */
+.place {
+  display: contents;
+}
+/* A game with a score sign needs the middle: only its name stays beside it. */
+.page[data-playing] .topBar:has(.signPlace:not(:empty)) .place small,
+.page[data-playing] [data-full]:has(.signPlace:not(:empty)) .statusPill {
+  display: none;
+}
+.signPlace {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
 .page[data-safe='wide'] {
   padding: 5vh 5vw;
-  /* Stage 5 M5: screens with a fixed height give this back so the bottom bar stays on screen. */
-  --tv-safe-y: 6vh;
 }
 
 /* The FitBox around the lobby and every stage fills what is left under the top bar. */

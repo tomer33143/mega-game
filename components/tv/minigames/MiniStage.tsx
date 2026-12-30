@@ -27,18 +27,13 @@ import {
 } from '@/lib/economy/config';
 import { frames, linkInfo, liveInputs } from '@/components/minigames/feed';
 import { Avatar } from '@/components/avatar';
+import { InBar } from '../TvBar';
 import { MAP_NAME } from '@/lib/games/shooter/map';
 import { debugEnabled } from '@/lib/debug/log';
 import { BoardFinal, LiveMoments, leaderOf } from './LiveMoments';
 import { drawSnake, resetSnakeCamera } from './drawSnake';
 import { drawShooter, resetShooterFx } from './drawShooter';
-import {
-  RoundDots,
-  ShooterRound,
-  ShooterSetup,
-  ShooterStorm,
-  ShooterTeamsFinal,
-} from './ShooterPanels';
+import { ShooterRound, ShooterSetup, ShooterStorm, ShooterTeamsFinal } from './ShooterPanels';
 import { drawSoccer, resetSoccerPitch, TEAM_COLOR } from './drawSoccer';
 import { PenaltyStage, SoccerBreak, SoccerSetup } from './SoccerPanels';
 import soccerStyles from './Soccer.module.css';
@@ -49,7 +44,7 @@ import { BrawlCards, BrawlFinal, BrawlTable } from './BrawlPanels';
 import { drawRace, resetRaceFx } from './drawRace';
 import { Lights, RaceFinal, RaceList, RaceSetup, RaceTable, TrackCard } from './RacePanels';
 import { drawFlag, resetFlagFx } from './drawFlag';
-import { FlagFinal, FlagOverlay, FlagScoreDots } from './FlagPanels';
+import { FlagFinal, FlagOverlay } from './FlagPanels';
 import { drawPong, resetPongFx } from './drawPong';
 import { drawHex, resetHexFx, shapeName } from './drawHex';
 import { HexCards, HexFinal, HexTable } from './HexPanels';
@@ -295,9 +290,10 @@ export function MiniStage({
 
   return (
     <div className={styles.stage} data-kind={view.kind} data-squads={squads || undefined}>
-      <div className={styles.top}>
+      <InBar at="sign">
         <div
           className={styles.sign}
+          data-bar=""
           data-empty={
             !sides && (view.phase === 'ready' || (view.phase === 'over' && !brawl && !hex))
               ? ''
@@ -307,13 +303,9 @@ export function MiniStage({
           {sides && (
             <span className={styles.scoreBox} dir="ltr">
               <i style={{ background: TEAM_COLOR.red }}>{TEAM_NAME.red}</i>
-              {flag && <FlagScoreDots n={score.red} />}
-              {squads && <RoundDots n={score.red} />}
               <b>{score.red}</b>
               <span>:</span>
               <b>{score.blue}</b>
-              {flag && <FlagScoreDots n={score.blue} />}
-              {squads && <RoundDots n={score.blue} />}
               <i style={{ background: TEAM_COLOR.blue }}>{TEAM_NAME.blue}</i>
             </span>
           )}
@@ -380,34 +372,37 @@ export function MiniStage({
             {final && <b className={styles.finalTag}>🔥 אוכל כפול!</b>}
           </span>
         </div>
-        <span className={styles.hint} data-known={now - view.startedAt > 25_000 ? '' : undefined}>
-          {soccer && view.moment === 'pens'
-            ? ''
-            : soccer
-              ? 'האדומים תוקפים ימינה, הכחולים שמאלה'
-              : volley
-                ? `ראשונים ל-${VOLLEY_SCORE.to} · הטבעת מראה איפה הכדור ייפול`
-                : hex
-                  ? '3 שכבות לכל אריח, ואז חור'
-                  : flag
-                    ? '3 דגלים מנצחים · תופסים רק בחצי שלכם'
-                    : pong
-                      ? '3 החמצות וחוץ · קצה המחבט מסובב את הכדור'
-                      : race
-                        ? 'ברקס לפני פנייה חדה · ⚡ לישורת'
-                        : brawl
-                          ? 'יותר אחוזים = עפים רחוק יותר 🥊'
-                          : squads
-                            ? 'אין חזרה באמצע סיבוב · הקבוצה האחרונה על הגג לוקחת אותו'
-                            : shooter
-                              ? '🎯 נקודה על כל פגיעה · 💀 פחות נקודה כשנפסלים'
-                              : 'הנקודות: האורך הכי גדול'}
-        </span>
-      </div>
+      </InBar>
 
       <div className={styles.main}>
         <div ref={boxRef} className={styles.arena}>
           <canvas ref={canvasRef} className={styles.canvas} />
+          {view.phase === 'play' && !(soccer && view.moment === 'pens') && (
+            <span
+              className={styles.hint}
+              data-known={now - view.startedAt > 16_000 ? '' : undefined}
+            >
+              {soccer
+                ? 'האדומים תוקפים ימינה, הכחולים שמאלה'
+                : volley
+                  ? `ראשונים ל-${VOLLEY_SCORE.to} · הטבעת מראה איפה הכדור ייפול`
+                  : hex
+                    ? '3 שכבות לכל אריח, ואז חור'
+                    : flag
+                      ? '3 דגלים מנצחים · תופסים רק בחצי שלכם'
+                      : pong
+                        ? '3 החמצות וחוץ · קצה המחבט מסובב את הכדור'
+                        : race
+                          ? 'ברקס לפני פנייה חדה · ⚡ לישורת'
+                          : brawl
+                            ? 'יותר אחוזים = עפים רחוק יותר 🥊'
+                            : squads
+                              ? 'אין חזרה באמצע סיבוב · הקבוצה האחרונה על הגג לוקחת אותו'
+                              : shooter
+                                ? '🎯 נקודה על כל פגיעה · 💀 פחות נקודה כשנפסלים'
+                                : 'הנקודות: האורך הכי גדול'}
+            </span>
+          )}
           {events.length > 0 && (
             <ul className={styles.feed}>
               {events.map((e) => (

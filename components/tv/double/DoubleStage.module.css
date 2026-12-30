@@ -1,6 +1,6 @@
 /* Stage 19, סמל כפול on the TV. */
 .stage {
-  --h: calc(min(100vh - 200px, 980px) - var(--tv-safe-y, 0vh));
+  --h: var(--stage-h);
   --s: min(calc(var(--h) * 0.2), 10vw);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -231,7 +231,7 @@
   justify-content: center;
   gap: 3.4vh;
   width: 100%;
-  height: calc(min(100vh - 200px, 980px) - var(--tv-safe-y, 0vh));
+  height: var(--stage-h);
   text-align: center;
 }
 .setup h2 {

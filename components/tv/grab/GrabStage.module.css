@@ -2,7 +2,7 @@
 .stage {
   position: relative;
   width: 100%;
-  height: calc(min(100vh - 250px, 940px) - var(--tv-safe-y, 0vh));
+  height: var(--stage-h);
   display: flex;
   flex-direction: column;
   gap: 1vh;

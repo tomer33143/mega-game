@@ -106,17 +106,6 @@ export function ShooterSetup({
   );
 }
 
-/** Rounds won, as dots up to the three that win. */
-export function RoundDots({ n }: { n: number }) {
-  return (
-    <em className={styles.dots}>
-      {Array.from({ length: SHOOTER_TEAM.toWin }, (_, i) => (
-        <u key={i} data-on={i < n ? '' : undefined} />
-      ))}
-    </em>
-  );
-}
-
 function Face({ p }: { p?: PublicPlayer }) {
   return <span className={styles.face}>{p && <Avatar value={p.avatar} color={p.color} />}</span>;
 }

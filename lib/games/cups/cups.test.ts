@@ -39,6 +39,13 @@ describe('the shuffle', () => {
     }
     expect(CUPS_ROUNDS).toHaveLength(5);
   });
+  it('every round also lasts longer than the one before it', () => {
+    const longest = CUPS_ROUNDS.map((_, i) =>
+      [1, 2, 3, 4, 5, 6].map((seed) => shuffleMs(drawMoves(i + 1, 2, seededRng(seed)))),
+    );
+    for (let i = 1; i < longest.length; i++)
+      expect(Math.min(...longest[i])).toBeGreaterThan(Math.max(...longest[i - 1]));
+  });
   it('is always a real shuffle: one cup per place, one move at a time, never taken back', () => {
     const ends = new Set<number>();
     for (let seed = 1; seed <= 300; seed++) {
@@ -67,7 +74,7 @@ describe('the shuffle', () => {
       expect(ball).toBe(follow(from, moves));
       ends.add(ball);
       // Quick enough to stay a show.
-      expect(shuffleMs(moves)).toBeLessThan(8000);
+      expect(shuffleMs(moves)).toBeLessThan(16_000);
     }
     expect(ends.size).toBe(CUP_COUNT);
   });

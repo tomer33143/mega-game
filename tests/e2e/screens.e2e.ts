@@ -1025,6 +1025,17 @@ async function measure() {
             .map((b) => Math.max(frame.left - b.left, b.right - frame.right)),
         )
       : 0;
+    // The one bar on top: nothing of it may leave the screen or cover its neighbour.
+    const bar = [...(main?.querySelectorAll('header button, header a, header [data-bar]') ?? [])]
+      .map((e) => e.getBoundingClientRect())
+      .filter((b) => b.width > 0)
+      .sort((a, b) => a.left - b.left);
+    const barCut = Math.max(
+      0,
+      ...bar.map((b, i) =>
+        Math.max(-b.left, b.right - doc.clientWidth, i ? bar[i - 1].right - b.left : 0),
+      ),
+    );
     // Something drawn in the game area: a canvas with a size, or a good amount of text.
     const stage = inner;
     const canvases = [...(stage?.querySelectorAll('canvas') ?? [])].filter(
@@ -1039,7 +1050,7 @@ async function measure() {
       mainScroll: main ? main.scrollHeight - main.clientHeight : 0,
       scale,
       cut,
-      side,
+      side: Math.max(side, barCut),
     };
   });
 }

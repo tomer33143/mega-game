@@ -2,31 +2,25 @@
 
 .stage {
   width: 100%;
-  height: calc(min(100vh - 200px, 1000px) - var(--tv-safe-y, 0vh));
+  height: var(--stage-h);
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
 }
 
-.top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 1rem;
-  font-size: 1.15rem;
-}
 /* Nothing to say yet (the ready screen): no empty plate. */
 .sign[data-empty] {
-  visibility: hidden;
+  display: none;
 }
 /* The scoreboard hanging over the arena. */
 .sign {
-  grid-column: 2;
   display: flex;
   align-items: center;
-  gap: 1.4rem;
-  min-height: 2.9rem;
-  padding: 0.1rem 1.6rem 0.2rem;
+  gap: 1rem;
+  min-height: 2.7rem;
+  white-space: nowrap;
+  font-size: 1.05rem;
+  padding: 0.05rem 1.1rem 0.1rem;
   border: 2px solid rgba(255, 220, 150, 0.4);
   border-radius: 0.9rem;
   background: var(--slab-dark);
@@ -34,7 +28,7 @@
 }
 .clock {
   font-weight: 900;
-  font-size: 2rem;
+  font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
@@ -52,11 +46,18 @@
   animation: blink 0.8s ease-in-out infinite;
 }
 .hint {
-  grid-area: 1 / 1;
-  opacity: 0.85;
-  font-size: 1rem;
-  line-height: 1.2;
-  text-shadow: 0 1px 4px #000;
+  position: absolute;
+  z-index: 1;
+  bottom: 0.8rem;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.3rem 1.2rem;
+  border-radius: 999px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: rgba(10, 6, 30, 0.78);
+  pointer-events: none;
   transition: opacity 1.5s;
 }
 /* Everybody has read it by now. */
@@ -330,6 +331,10 @@
   gap: 0.6rem;
   font-weight: 900;
 }
+.sign .scoreBox b {
+  font-size: 1.8rem;
+  min-width: 1.6rem;
+}
 .scoreBox b {
   font-size: 2.3rem;
   min-width: 2.4rem;
@@ -451,7 +456,7 @@
 .stage[data-kind='capture_flag'],
 .stage[data-kind='volleyball'],
 .stage[data-kind='soccer'] {
-  height: calc(min(100vh - 200px, 1000px) - var(--tv-safe-y, 0vh));
+  height: var(--stage-h);
 }
 .stage[data-squads] .main,
 .stage[data-kind='pong'] .main,
@@ -566,7 +571,7 @@
 
 /* Stage 16: the brawl arena uses the height of the pitch, with its cards beside it. */
 .stage[data-kind='brawl'] {
-  height: calc(min(100vh - 200px, 1000px) - var(--tv-safe-y, 0vh));
+  height: var(--stage-h);
 }
 
 /* Stage 17: the race's own choice sits above the ready row. */
@@ -579,7 +584,7 @@
   font-size: 1.7rem;
 }
 .stage[data-kind='race'] {
-  height: calc(min(100vh - 200px, 980px) - var(--tv-safe-y, 0vh));
+  height: var(--stage-h);
 }
 
 /* While the replay runs the goal's words step aside. */

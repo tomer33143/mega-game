@@ -122,7 +122,13 @@ export function GamePicker({
   players = 0,
   lastPlayed = null,
   played = {},
+  backTo = null,
+  above = null,
 }: {
+  /** Coming back from this game's rules: open its category, with the light on it. */
+  backTo?: string | null;
+  /** Over the categories only (the full evening); inside a category the games get the room. */
+  above?: React.ReactNode;
   /** How many times each game was played tonight. */
   played?: Readonly<Record<string, number>>;
   choice: Choice;
@@ -142,7 +148,9 @@ export function GamePicker({
   );
   const picked = choice.picked;
   const pickedGame = picked ? choice.options.find((g) => g.id === picked) : null;
-  const [open, setOpen] = useState<CategoryId | null>(null);
+  const [open, setOpen] = useState<CategoryId | null>(
+    () => (choice.options.find((g) => g.id === backTo)?.category as CategoryId | undefined) ?? null,
+  );
   // Once a game is picked, everyone sees it inside its category.
   const shownCat = pickedGame?.category ?? open;
   const row = cats.find((r) => r.cat.id === shownCat) ?? null;
@@ -154,7 +162,7 @@ export function GamePicker({
       cats[0]?.cat.id ??
       null,
   );
-  const [focus, setFocus] = useState<string | null>(null);
+  const [focus, setFocus] = useState<string | null>(backTo);
   const cardRefs = useRef(new Map<string, HTMLButtonElement>());
   const catRefs = useRef(new Map<string, HTMLButtonElement>());
 
@@ -303,8 +311,16 @@ export function GamePicker({
     <div
       className={styles.root}
       data-picked={picked ? '' : undefined}
+      style={row ? { ['--cat' as string]: row.cat.color } : undefined}
       data-running={running ? '' : undefined}
+      data-above={!picked && !row && above ? '' : undefined}
     >
+      {!picked && !row && above}
+      {!picked && onPick && row && (
+        <button type="button" className={styles.backBtn} onClick={back}>
+          → חזרה לקטגוריות
+        </button>
+      )}
       {!picked && onPick && !row && (
         <button type="button" className={styles.surprise} disabled={running} onClick={surprise}>
           <span aria-hidden>🎲</span> תפתיעו אותנו
@@ -370,12 +386,10 @@ export function GamePicker({
         </div>
       ) : (
         <section className={styles.inside} style={{ ['--cat' as string]: row.cat.color }}>
-          {!picked && onPick && (
-            <button type="button" className={styles.backBtn} onClick={back}>
-              → חזרה לקטגוריות
-            </button>
-          )}
-          <div className={styles.cards}>
+          <div
+            className={styles.cards}
+            style={{ ['--rows' as string]: Math.ceil(row.games.length / COLS) }}
+          >
             {row.games.map((g, gi) => {
               const isPicked = picked === g.id;
               return (

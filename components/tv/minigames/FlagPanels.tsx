@@ -2,7 +2,6 @@
 
 import { inkOf } from '@/lib/avatar';
 import type { PublicFlagWorld, PublicMiniState, PublicPlayer } from '@/lib/protocol';
-import { FLAG_WIN_SCORE } from '@/lib/economy/config';
 import { FinalTable } from '../FinalTable';
 import { TEAM_COLOR } from './drawSoccer';
 import styles from './Flag.module.css';
@@ -66,16 +65,6 @@ export function FlagOverlay({
       )}
       {world.golden && !world.done && <div className={styles.golden}>⚡ הדגל הבא מנצח!</div>}
     </>
-  );
-}
-
-export function FlagScoreDots({ n }: { n: number }) {
-  return (
-    <em className={styles.dots}>
-      {Array.from({ length: FLAG_WIN_SCORE }, (_, i) => (
-        <u key={i} data-on={i < n ? '' : undefined} />
-      ))}
-    </em>
   );
 }
 

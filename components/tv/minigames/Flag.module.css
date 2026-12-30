@@ -95,20 +95,6 @@
     transform: scale(1.07);
   }
 }
-.dots {
-  display: inline-flex;
-  gap: 0.25rem;
-}
-.dots u {
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-}
-.dots u[data-on] {
-  background: #ffd34d;
-  box-shadow: 0 0 0.6rem #ffb21f;
-}
 .teamDot {
   display: inline-block;
   width: 0.8em;
