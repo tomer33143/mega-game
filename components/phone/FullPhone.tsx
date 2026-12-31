@@ -476,7 +476,8 @@ export function MySummary({
 /** Against the house: what I brought to the table, and how much I may win. */
 export function TableStrip({ evening, meId }: Pick<Common, 'evening' | 'meId'>) {
   const t = evening.tables?.[meId];
-  if (!t || evening.phase !== 'playing') return null;
+  // גבוה או נמוך shows its own chips: what is left on the side only confuses there.
+  if (!t || evening.phase !== 'playing' || evening.game?.kind === 'hilo') return null;
   return (
     <div className={styles.table} data-capped={t.capped ? '' : undefined}>
       {t.capped ? (

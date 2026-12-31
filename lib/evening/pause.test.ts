@@ -110,6 +110,8 @@ const GAMES: GameId[] = [
   'blackjack',
   'roulette',
   'crash',
+  'hilo',
+  'scratch',
   'trivia',
   'trivia_math',
   'clue',

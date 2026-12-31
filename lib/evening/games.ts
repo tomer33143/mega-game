@@ -17,6 +17,8 @@ export type GameId =
   | 'crash'
   | 'roulette'
   | 'blackjack'
+  | 'hilo'
+  | 'scratch'
   | 'clue'
   | 'triples'
   | 'grab'
@@ -76,6 +78,11 @@ export interface GameDefinition {
    * second and the phones send a joystick (`lib/minigames/`).
    */
   realtime?: boolean;
+  /**
+   * A shop and not a contest (כרטיסי גירוד): the whole wallet is open instead of a table
+   * wallet, and neither a full evening nor "תפתיעו אותנו" ever picks it.
+   */
+  shop?: boolean;
 }
 
 /** Stage 11: is this game a realtime mini game? */
@@ -272,6 +279,29 @@ export const GAME_CATALOG: Readonly<Record<GameId, GameDefinition>> = {
     available: true,
     minPlayers: 1,
     blurb: 'כולם נגד הדילר, 8 ידיים',
+  },
+  // Seven cards in a row: is the next one higher or lower? (lib/games/hilo/)
+  hilo: {
+    id: 'hilo',
+    name: 'גבוה או נמוך',
+    emoji: '↕️',
+    kind: 'house',
+    category: 'casino',
+    available: true,
+    minPlayers: 1,
+    blurb: '7 קלפים. הבא גבוה או נמוך? צדקת: ההימור מוכפל',
+  },
+  // A shop of six scratch cards, each with a little game of its own (lib/games/scratch/).
+  scratch: {
+    id: 'scratch',
+    name: 'כרטיסי גירוד',
+    emoji: '🎟️',
+    kind: 'house',
+    category: 'casino',
+    available: true,
+    minPlayers: 1,
+    blurb: 'חנות עם 6 כרטיסים. קונים, מגרדים בטלפון, ואולי זוכים',
+    shop: true,
   },
   // Stage 5: the board games category.
   clue: {

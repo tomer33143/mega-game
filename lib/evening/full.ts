@@ -227,6 +227,9 @@ export function startFullEvening(
 
 // --- Cards --------------------------------------------------------------------------------
 
+/** A shop (scratch cards) has no end of its own and no winner: not in a full evening. */
+const contests = (state: EveningState) => gamePool(state).filter((id) => !GAME_CATALOG[id].shop);
+
 /** Games that can be played now by whoever is awake; `clock`: and that fit the time left. */
 export function fullPool(
   state: EveningState,
@@ -235,7 +238,7 @@ export function fullPool(
   clock = true,
 ): GameId[] {
   const full = state.full!;
-  const options = gamePool(state);
+  const options = contests(state);
   const disabled = disabledGames(state, options, awakeIn(state, isConnected));
   return options.filter(
     (id) =>
@@ -501,7 +504,7 @@ export function fullNext(
   if (timeUp(state, now)) {
     const king = full.duels.some((d) => d.kind === 'king')
       ? null
-      : kingDuel(here, state.economy.wallets, gamePool(state), rng);
+      : kingDuel(here, state.economy.wallets, contests(state), rng);
     return king ? openDuel(state, king, now) : finishFull(state, now, rng);
   }
   if (!full.halftimeDone && now >= full.halfAt && full.played.length > 0)
@@ -514,7 +517,7 @@ export function fullNext(
       ids: here,
       duelled: full.duelled,
       wallets: state.economy.wallets,
-      pool: gamePool(state),
+      pool: contests(state),
       rng,
     });
     if (duel) return openDuel(state, duel, now);

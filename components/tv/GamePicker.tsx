@@ -86,7 +86,7 @@ export function surpriseOf(
   played: Readonly<Record<string, number>>,
   rng: () => number,
 ): PublicGameOption | null {
-  const open = options.filter((g) => !g.disabled);
+  const open = options.filter((g) => !g.disabled && !GAME_CATALOG[g.id as GameId]?.shop);
   if (!open.length) return null;
   const least = Math.min(...open.map((g) => played[g.id] ?? 0));
   const fresh = open.filter((g) => (played[g.id] ?? 0) === least);

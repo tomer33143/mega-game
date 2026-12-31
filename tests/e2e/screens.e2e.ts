@@ -25,10 +25,12 @@ import { chromium, Browser, Page } from 'playwright-core';
 import { PLAYER_PALETTE } from '@/lib/avatar';
 import type { EveningState } from '@/lib/evening';
 import { getPlayableGames, type GameId } from '@/lib/evening/games';
+import { finishTicket, printTicket, SCRATCH_CARDS, type Ticket } from '@/lib/games/scratch/cards';
+import type { ScratchState } from '@/lib/games/scratch/module';
 import { SHOOTER_MAPS } from '@/lib/games/shooter/map';
 import { setMode, setRoof, startShooterWorld, type ShooterWorld } from '@/lib/games/shooter/engine';
 import { hostPause, hostPickGame } from '@/lib/evening/evening';
-import { playEvening, registerBot } from '@/lib/evening/simulate';
+import { playEvening, registerBot, seeded } from '@/lib/evening/simulate';
 import { simulateFull } from '@/lib/evening/fullSim';
 import { legalActions, type PokerState } from '@/lib/games/poker/engine';
 import { pokerBotMove } from '@/lib/games/poker/bot';
@@ -245,6 +247,8 @@ function snapshots(): Shot[] {
     'most_me',
     'perfect_stop',
     'cups',
+    'hilo',
+    'scratch',
     'pong',
     'capture_flag',
     'hexfall',
@@ -429,6 +433,13 @@ function snapshots(): Shot[] {
     ['perfect_stop', 'stop:wait', (g) => g.stage === 'wait'],
     ['perfect_stop', 'stop:reveal', (g) => g.stage === 'reveal'],
     ['perfect_stop', 'stop:over', (g) => g.stage === 'over'],
+    ['hilo', 'hilo:buyin', (g) => g.stage === 'buyin' && len(Object.keys(g.seats as object)) > 2],
+    ['hilo', 'hilo:guess', (g) => g.stage === 'guess' && g.open === 1],
+    ['hilo', 'hilo:lock', (g) => g.stage === 'lock' && g.open === 2],
+    ['hilo', 'hilo:reveal', (g) => g.stage === 'reveal' && g.open === 4],
+    ['hilo', 'hilo:over', (g) => g.stage === 'over'],
+    ['scratch', 'scratch:shop', (g) => len(g.wins as unknown[]) === 0],
+    ['scratch', 'scratch:busy', (g) => len(g.wins as unknown[]) > 5],
     ['cups', 'cups:show', (g) => g.stage === 'show' && g.round === 1],
     ['cups', 'cups:shuffle', (g) => g.stage === 'shuffle' && g.round === 2],
     ['cups', 'cups:pick', (g) => g.stage === 'pick' && len(Object.keys(g.picks as object)) > 3],
@@ -618,6 +629,35 @@ function snapshots(): Shot[] {
       shots.push({ name: 'president:quad', evening: { ...hold, game }, ids: ids.slice(0, 6) });
     }
   });
+  // Every scratch card in p1's hand: half rubbed, and paid; and a big win on the TV.
+  const shop = shots.find((s) => s.name === 'scratch:busy');
+  if (shop?.evening) {
+    const g = shop.evening.game as unknown as ScratchState;
+    const put = (name: string, t: Ticket, more: Partial<ScratchState> = {}) =>
+      shots.push({
+        name,
+        ids: shop.ids,
+        evening: {
+          ...shop.evening!,
+          game: { ...g, ...more, left: [], tickets: { ...g.tickets, p1: t } },
+        } as unknown as EveningState,
+      });
+    SCRATCH_CARDS.forEach((card, k) => {
+      const whole = printTicket(card, 900 + k, seeded(31 + k));
+      const some = card.id === 'climb' ? 1 : card.id === 'palace' ? 1 : 4;
+      const seen = whole.tiles.map((_, i) => i).slice(0, some);
+      if (card.id === 'climb') whole.tiles[0] = { k: 'ledge', v: 110 };
+      const half = { ...whole, opened: seen, picked: card.choice ? seen : [] };
+      put(`scratch:${card.id}`, half);
+      const paid = finishTicket(card.id === 'climb' ? half : whole);
+      put(`scratch:${card.id}-paid`, paid);
+    });
+    const win = { no: 999, id: 'p1', card: 'lucky' as const, price: 250, prize: 3000 };
+    const now = Math.max(...g.wins.map((w) => w.at));
+    put('scratch:big', finishTicket(printTicket(SCRATCH_CARDS[4], 999, seeded(5))), {
+      wins: [...g.wins.slice(-3), { ...win, at: now + 60_000 }],
+    });
+  }
   // The rooftop (stage 23): every roof, choosing the fight, and the parts of a fight in teams.
   const eight = ids.slice(0, 8);
   const roofs = playEvening(eight, 1, 641, {

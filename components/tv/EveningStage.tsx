@@ -24,6 +24,8 @@ import {
 import {
   PublicBlackjackState,
   PublicCrashState,
+  PublicHiloState,
+  PublicScratchState,
   PublicEveningState,
   PublicPlayer,
   PublicPokerState,
@@ -80,6 +82,8 @@ import type {
   PublicTriplesState,
 } from '@/lib/protocol';
 import { CrashStage } from './house/CrashStage';
+import { HiloStage } from './hilo/HiloStage';
+import { ScratchStage } from './scratch/ScratchStage';
 import { RouletteStage } from './house/RouletteStage';
 import { BlackjackStage } from './blackjack/BlackjackStage';
 import { PotPile, payoutLandAt } from './PotPile';
@@ -736,6 +740,24 @@ export function EveningStage({
 
             {pub.phase === 'playing' && pub.game?.kind === 'crash' && (
               <CrashStage view={pub.game.view as PublicCrashState} players={players} />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'hilo' && (
+              <HiloStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicHiloState}
+                players={players}
+                pausedAt={evening.paused?.at ?? null}
+              />
+            )}
+
+            {pub.phase === 'playing' && pub.game?.kind === 'scratch' && (
+              <ScratchStage
+                key={pub.gameNumber}
+                view={pub.game.view as PublicScratchState}
+                players={players}
+                pausedAt={evening.paused?.at ?? null}
+              />
             )}
 
             {pub.phase === 'playing' && pub.game?.kind === 'trivia' && (

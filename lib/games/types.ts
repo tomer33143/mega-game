@@ -133,6 +133,11 @@ export interface GameModule<
    * Without it, the host's exit cancels the game and refunds.
    */
   requestStop?(state: S, now: number): S;
+  /**
+   * "End the game now": a house game whose bet is one long stay at the table settles what
+   * everyone has right now (with effects). Without it open bets are simply refunded.
+   */
+  closeNow?(state: S, now: number): S;
 }
 
 /** The flag every module that supports "exit the game" keeps in its state. */

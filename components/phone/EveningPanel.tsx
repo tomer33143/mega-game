@@ -15,6 +15,10 @@ import {
   PrivateRouletteState,
   PublicRouletteState,
   PublicCrashState,
+  PrivateHiloState,
+  PublicHiloState,
+  PrivateScratchState,
+  PublicScratchState,
   PublicTriviaState,
   PublicPokerState,
   PublicEveningState,
@@ -84,6 +88,8 @@ import type {
   PublicTriplesState,
 } from '@/lib/protocol';
 import { CrashPhone } from './house/CrashPhone';
+import { HiloPhone } from './house/HiloPhone';
+import { ScratchPhone } from './scratch/ScratchPhone';
 import type { SendAction } from './house/HouseBet';
 import { RoulettePhone } from './house/RoulettePhone';
 import { BlackjackPhone } from './house/BlackjackPhone';
@@ -634,6 +640,28 @@ function PureGamePanel({
         balance={evening.tables?.[meId]?.stake ?? evening.wallets[meId] ?? 0}
         view={evening.game.view as PublicCrashState}
         me={gamePrivate?.kind === 'crash' ? (gamePrivate.view as PrivateCrashState) : null}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'hilo') {
+    return (
+      <HiloPhone
+        meId={meId}
+        balance={evening.tables?.[meId]?.stake ?? evening.wallets[meId] ?? 0}
+        view={evening.game.view as PublicHiloState}
+        me={gamePrivate?.kind === 'hilo' ? (gamePrivate.view as PrivateHiloState) : null}
+        onAction={onAction}
+      />
+    );
+  }
+  if (evening.game?.kind === 'scratch') {
+    return (
+      <ScratchPhone
+        meId={meId}
+        balance={evening.tables?.[meId]?.stake ?? evening.wallets[meId] ?? 0}
+        view={evening.game.view as PublicScratchState}
+        me={gamePrivate?.kind === 'scratch' ? (gamePrivate.view as PrivateScratchState) : null}
         onAction={onAction}
       />
     );

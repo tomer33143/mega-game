@@ -104,6 +104,8 @@ export const GAME_MINUTES: Readonly<Record<string, number>> = {
   blackjack: 8,
   roulette: 5,
   crash: 5,
+  hilo: 5,
+  scratch: 5,
   trivia: 7,
   trivia_geography: 7,
   trivia_history: 7,
@@ -252,6 +254,38 @@ export const CRASH_MAX_MULTIPLIER = 50;
 export const CRASH_GROWTH_PER_SECOND = Math.log(10) / 29;
 /** Lowest auto cash-out target. */
 export const CRASH_MIN_AUTO = 1.01;
+
+/**
+ * גבוה או נמוך (against the house): seven cards, one open, six guesses. A right guess doubles
+ * the chips on it, a wrong one (or the same card) loses them and is a strike. The player
+ * knows more than the house here, so what may be brought in is only part of the table wallet:
+ * a careful player still ends with about double (docs/casino.md).
+ */
+export const HILO_CARDS = 7;
+export const HILO_STRIKES = 2;
+/** The most to bring in: this share of the table wallet, and never less than the floor. */
+export const HILO_BUY_IN_SHARE = 0.5;
+export const HILO_BUY_IN_FLOOR = 100;
+export const HILO_BUY_IN_SECONDS = 25;
+export const HILO_DEAL_SECONDS = 4.5;
+export const HILO_GUESS_SECONDS = 22;
+/** Everyone's guess is on the TV, and the card still waits. */
+export const HILO_LOCK_SECONDS = 3.2;
+export const HILO_REVEAL_SECONDS = 6;
+/** In the reveal: when the face of the card is seen (the results wait for it). */
+export const HILO_FLIP_SECONDS = 1.1;
+export const HILO_OVER_SECONDS = 10;
+
+/**
+ * כרטיסי גירוד: a shop, not a contest (prices and prizes in lib/games/scratch/cards.ts).
+ * It closes when everyone is done, or when nobody touched anything for a while.
+ */
+export const SCRATCH_IDLE_SECONDS = 150;
+export const SCRATCH_WARN_SECONDS = 30;
+/** After the last pick of a card where one chooses: opened by itself if the phone is silent. */
+export const SCRATCH_FINISH_SECONDS = 12;
+/** A last win stays on the TV this long before the shop closes. */
+export const SCRATCH_CLOSE_SECONDS = 5;
 
 /** Roulette (stage 4, European single zero): rounds and phase lengths (seconds). */
 export const ROULETTE_ROUNDS = 6;

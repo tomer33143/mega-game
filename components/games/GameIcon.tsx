@@ -1291,6 +1291,57 @@ function HandMirror() {
   );
 }
 
+/** גבוה או נמוך: a card between two arrows. */
+function HighLow() {
+  return (
+    <>
+      <rect x="13" y="11" width="30" height="44" rx="6" fill="#120a30" />
+      <rect x="13" y="8" width="30" height="44" rx="6" fill="#fff" />
+      <path
+        d="M28 18 C22 25 18 28 18 33 A5 5 0 0 0 27 35.5 L25 41 H31 L29 35.5 A5 5 0 0 0 38 33 C38 28 34 25 28 18 Z"
+        fill="#1b1430"
+      />
+      <path
+        d="M50 4 L62 20 H55 V29 H45 V20 H38 Z"
+        fill="#2fd27c"
+        stroke="#0a5a33"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M50 60 L62 44 H55 V35 H45 V44 H38 Z"
+        fill="#3d86ff"
+        stroke="#12327e"
+        strokeWidth="1.5"
+      />
+    </>
+  );
+}
+
+/** כרטיסי גירוד: a card, half rubbed by a coin. */
+function ScratchIcon() {
+  return (
+    <>
+      <g transform="rotate(-8 32 32)">
+        <rect x="5" y="14" width="50" height="40" rx="7" fill="#5a1236" />
+        <rect x="5" y="10" width="50" height="40" rx="7" fill="#ff5a78" />
+        <path d="M11 14 H49" stroke="#ffd257" strokeWidth="4" strokeLinecap="round" />
+        <rect x="10" y="21" width="40" height="23" rx="4" fill="#fff6df" />
+        <path
+          d="M10 25 A4 4 0 0 1 14 21 H46 A4 4 0 0 1 50 25 V30 L42 26 L38 36 L30 27 L25 40 L18 30 L10 42 Z"
+          fill="#a9a6c4"
+        />
+        <path
+          d="M33 31 l2 4.5 l5 0.5 l-3.800 3.300 l1.200 4.900 l-4.400 -2.700 l-4.400 2.700 l1.200 -4.900 l-3.800 -3.300 l5 -0.5 Z"
+          fill="#ffb400"
+        />
+      </g>
+      <circle cx="50" cy="48" r="12" fill="#a86f00" />
+      <circle cx="50" cy="46" r="12" fill="#ffd257" />
+      <circle cx="50" cy="46" r="7.5" fill="none" stroke="#c98a00" strokeWidth="2" />
+    </>
+  );
+}
+
 type Icon = { svg: () => React.ReactElement } | { emoji: string };
 
 export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
@@ -1301,6 +1352,8 @@ export const GAME_ICONS: Readonly<Record<GameId, Icon>> = {
   blackjack: { svg: Blackjack },
   roulette: { svg: Roulette },
   crash: { svg: Crash },
+  hilo: { svg: HighLow },
+  scratch: { svg: ScratchIcon },
   trivia: { svg: Quiz },
   trivia_geography: { emoji: '🌍' },
   trivia_history: { emoji: '🏛️' },

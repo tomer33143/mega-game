@@ -1,0 +1,57 @@
+/* What is under the foil, on the phone and (tiny) on the TV. */
+.face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #2a1a4a;
+  font-weight: 900;
+  line-height: 1;
+}
+.face i {
+  display: grid;
+  place-items: center;
+  font-size: 2.1em;
+  font-style: normal;
+  line-height: 1.05;
+}
+.face i svg {
+  width: 1.35em;
+  height: 1.35em;
+}
+.face b {
+  font-size: 1em;
+  line-height: 1.1;
+}
+.face[data-k='lucky'],
+.face[data-k='number'],
+.face[data-k='mult'] {
+  font-family: var(--font-display);
+}
+.face[data-k='number'] i {
+  font-size: 1.75em;
+}
+.face[data-k='number'] b {
+  color: #6a5a8a;
+  font-size: 0.95em;
+}
+.face[data-k='sand'] b,
+.face[data-k='empty'] b {
+  color: #8a7a6a;
+  font-size: 0.8em;
+}
+.face[data-k='compass'] b {
+  font-size: 0.72em;
+}
+.face[data-k='slide'] b {
+  color: #c5102f;
+  font-size: 0.85em;
+}
+.face[data-tiny] i {
+  font-size: 1em;
+}
+.face[data-tiny][data-k='number'] b {
+  display: none;
+}

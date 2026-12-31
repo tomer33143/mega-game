@@ -40,12 +40,14 @@ export function FullSetup({
   const count = withBots ? people + bots : people;
   const games = getPlayableGames().filter(
     (id) =>
+      !GAME_CATALOG[id].shop &&
       !unavailableReason(id, {
         players: count,
         withChips: count,
         people,
         bots: withBots ? bots : 0,
-      }) && !(withBots && (peopleOnly(id) || GAME_CATALOG[id].botsSupported === false)),
+      }) &&
+      !(withBots && (peopleOnly(id) || GAME_CATALOG[id].botsSupported === false)),
   ).length;
   const step = (by: number) =>
     setMinutes((m) => Math.min(FULL_MINUTES_MAX, Math.max(FULL_MINUTES_MIN, m + by)));

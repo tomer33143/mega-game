@@ -18,6 +18,7 @@ export function HouseBet({
   deadline,
   totalSeconds,
   lockLabel = '✅ נעילת הימור',
+  skipLabel = 'מדלג/ת הסיבוב',
   onBet,
   onSkip,
 }: {
@@ -29,6 +30,7 @@ export function HouseBet({
   deadline: number | null;
   totalSeconds: number;
   lockLabel?: string;
+  skipLabel?: string;
   /** Tells back what the TV said, so the button never lies. */
   onBet: (amount: number, onResult: (r: OutboxResult) => void) => void;
   onSkip?: () => void;
@@ -63,7 +65,7 @@ export function HouseBet({
       sending={mine?.sending}
       refused={mine?.refused}
       tapBelowMax
-      skip={onSkip ? { label: 'מדלג/ת הסיבוב' } : null}
+      skip={onSkip ? { label: skipLabel } : null}
       labels={{ cap: 'תקרה', lock: lockLabel, unit: 'הימור' }}
       onBet={(_, amount, confirm) => {
         if (!confirm) return;

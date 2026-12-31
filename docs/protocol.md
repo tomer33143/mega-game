@@ -183,7 +183,7 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 ## 8.4 שלב 4: המארח בוחר, הבית והפרס
 
 - **בחירת משחק:** כש-`config.chooser` הוא `'host'`, הטלפונים לא מצביעים (`GAME_VOTE` נזרק). המארח בוחר בטלוויזיה (`hostPickGame`), ו-`choice.pickedBy` הוא `'host'`.
-- **משחק נגד הבית** (`kind: 'house'`: `crash`, `roulette`, `blackjack`) ו**משחק פרס** (`kind: 'prize'`: `trivia` וכל קטגוריות הטריוויה, `trivia_geography` … `trivia_mix`) עוברים מ-choosing ישר ל-playing, עם כל השחקנים. אין betting ואין buyin.
+- **משחק נגד הבית** (`kind: 'house'`: `crash`, `roulette`, `blackjack`, `hilo`, `scratch`) ו**משחק פרס** (`kind: 'prize'`: `trivia` וכל קטגוריות הטריוויה, `trivia_geography` … `trivia_mix`) עוברים מ-choosing ישר ל-playing, עם כל השחקנים. אין betting ואין buyin.
 - **הפעולות** עוברות ב-`GAME_ACTION` הרגיל. הרשימה המלאה של המשחקים נגד הבית ב-[`docs/casino.md`](casino.md). בטריוויה: `{type:'answer', index, value}`, כאשר `index` הוא מספר השאלה ו-`value` הוא אינדקס התשובה, `true`/`false`, מספר בסליידר ובמקלדת, או בשאלת סדר רשימת האינדקסים של הפריטים (כפי שהוצגו) בסדר שהשחקן בחר (ראו [`docs/trivia.md`](trivia.md)). שלב 5.5: `{type:'feedback', index, kind: 'easy'|'hard'|'wrong'}` על שאלה שכבר נחשפה. המארח שומר אותו בטלוויזיה (`mega_game_trivia_feedback_v1`) ולא מעביר אותו למודול. המצב הציבורי של הטריוויה כולל `category`, ולכל שאלה `category`, `items` (סדר) ו-`media`.
 - **`GAME_PRIVATE`:** `PrivateCrashState`, `PrivateRouletteState`, `PrivateBlackjackState` ו-`PrivateTriviaState` (`lib/protocol/`). בתוכם הגבולות של השחקן לסיבוב (`min`/`max`), ההימור שלו והמצב שלו. הארנק עצמו מגיע כרגיל ב-`WALLET_STATE`.
 - **מה סודי:** נקודת הפיצוץ, המספר ברולטה לפני הנחיתה, הקלף הסגור של הדילר והתשובה הנכונה בטריוויה לא יוצאים מהמארח לפני הזמן. בדיקות אוטומטיות מוודאות את זה.
@@ -313,3 +313,10 @@ lobby → choosing → betting → reveal → playing → results → [wheel] �
 - **כוסות, ציבורי** (`PublicCupsState`, `lib/protocol/cups.ts`): `picked` אומר מי בחר/ה, לא מה. `answer` ו-`results` הם `null` עד החשיפה. `world` (ההחלפות) רק לטלוויזיה (`liteMiniView`). **פרטי:** `pick`. **שחקן/ית:** `{type:'pick', round, cup}`; בחירה לסיבוב אחר נדחית.
 - **קרב על הגג, מארח (`HOST_ID`, בזמן `ready`):** `{type:'mode', mode:'solo'|'teams'}` ו-`{type:'roof', roof:'any'|<גג>}`. **קבוצות:** `team` ו-`split` כמו בכדורגל.
 - **ציבורי:** `fight`, `picked`, `roof`, ובקבוצות גם `teams`, `teamsProblem`, `score`. **פרטי** (`PrivateShooterState`): `max`, `mode`, `team`, `round`, `moment` (`countdown` / `fight` / `table`), `roundWon`, `mates`, `foes`.
+
+## 8.18 שלב 24: גבוה או נמוך וכרטיסי גירוד
+
+הכול ב-`GAME_ACTION`, `GAME_PRIVATE` ו-`EVENING_STATE` הרגילים. הפעולות והכללים ב-[`docs/casino.md`](casino.md).
+
+- **`PublicHiloState`** (`lib/protocol/hilo.ts`): `cards` (קלף סגור הוא `null`), `open`, `seats` (צ'יפים, פסילות, `out`), `ready` (מי ניחש), `guesses` רק מ-`lock` ו-`results` רק ב-`reveal`. **`PrivateHiloState`:** גבולות הכניסה, הניחוש שלי והתקרה שלי.
+- **`PublicScratchState`** (`lib/protocol/scratch.ts`): לכל שחקן/ית `at` (על איזה כרטיס), `ticket.tiles` (רק מה שגורד), כמה הוציא/ה וזכה/תה, ו-`wins` (הזכיות האחרונות). **`PrivateScratchState`:** הכרטיס שלי. בכרטיסי בחירה משבצת היא `null` עד `pick`.

@@ -50,6 +50,10 @@ import { stopModule } from './stop/module';
 import { stopBot } from './stop/bot';
 import { doubleModule } from './double/module';
 import { cupsBot } from './cups/bot';
+import { hiloBot } from './hilo/bot';
+import { hiloModule } from './hilo/module';
+import { scratchBot } from './scratch/bot';
+import { scratchModule } from './scratch/module';
 import { cupsModule } from './cups/module';
 import { doubleBot } from './double/bot';
 import { townModule } from './town/module';
@@ -133,6 +137,8 @@ const ENTRIES: Record<string, GameEntry> & Record<RunnableGameId, GameEntry> = {
   volleyball: registerGame({ game: volleyModule, bot: volleyBot }),
   pong: registerGame({ game: pongModule, bot: pongBot }),
   perfect_stop: registerGame({ game: stopModule, bot: stopBot }),
+  hilo: registerGame({ game: hiloModule, bot: hiloBot }),
+  scratch: registerGame({ game: scratchModule, bot: scratchBot }),
   cups: registerGame({ game: cupsModule, bot: cupsBot }),
   double: registerGame({ game: doubleModule, bot: doubleBot }),
   town: registerGame({ game: townModule, noBot: 'social_deduction' }),

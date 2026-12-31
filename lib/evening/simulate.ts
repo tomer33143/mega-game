@@ -52,6 +52,9 @@ import type { DoubleState } from '@/lib/games/double/module';
 import { townOptions, type TownState } from '@/lib/games/town/module';
 import { DOUBLE_DECKS } from '@/lib/economy/config';
 import type { CupsState } from '@/lib/games/cups/module';
+import type { HiloState } from '@/lib/games/hilo/module';
+import { cardOf, SCRATCH_CARDS } from '@/lib/games/scratch/cards';
+import type { ScratchState } from '@/lib/games/scratch/module';
 import { follow } from '@/lib/games/cups/moves';
 import type { StopState } from '@/lib/games/stop/module';
 import { HOST_ID } from '@/lib/games/roles/stage';
@@ -636,6 +639,58 @@ registerBot('crash', (game, rng, isConnected) => {
       .filter((id) => isConnected(id) && !(id in g.cashed) && rng() < 0.1)
       .map((playerId) => ({ playerId, action: { type: 'cashout' } }));
   return [];
+});
+
+// גבוה או נמוך: some chips on a coin flip, and now and then no guess at all.
+registerBot('hilo', (game, rng, isConnected) => {
+  const g = game as HiloState;
+  const ids = g.playerIds.filter((id) => isConnected(id));
+  if (g.stage === 'buyin')
+    return ids
+      .filter((id) => g.limits[id] && !g.seats[id] && !g.skipped.includes(id) && rng() < 0.9)
+      .map((playerId) => {
+        const { min, max } = g.limits[playerId];
+        const amount = min + Math.floor(rng() * (max - min + 1));
+        return { playerId, action: rng() < 0.1 ? { type: 'skip' } : { type: 'buy', amount } };
+      });
+  if (g.stage !== 'guess') return [];
+  return ids
+    .filter((id) => g.seats[id] && !g.seats[id].out && !g.guesses[id] && rng() < 0.9)
+    .map((playerId) => ({
+      playerId,
+      action: {
+        type: 'guess',
+        open: g.open,
+        dir: rng() < 0.5 ? 'up' : 'down',
+        amount: rng() < 0.2 ? 0 : Math.floor(rng() * (g.seats[playerId].chips + 1)),
+      },
+    }));
+});
+
+// כרטיסי גירוד: wanders between the cards, buys what it can, scratches, and leaves.
+registerBot('scratch', (game, rng, isConnected, wallets) => {
+  const g = game as ScratchState;
+  if (g.stage !== 'open') return [];
+  const ids = g.playerIds.filter((id) => isConnected(id) && !g.left.includes(id));
+  const id = ids[Math.floor(rng() * ids.length)];
+  if (!id) return [];
+  const say = (action: unknown) => [{ playerId: id, action }];
+  const t = g.tickets[id];
+  if (t && t.prize === null) {
+    const card = cardOf(t.card);
+    const free = t.tiles.map((_, i) => i).filter((i) => !t.opened.includes(i));
+    const chosen = t.picked.find((i) => !t.opened.includes(i));
+    if (!card.choice || chosen !== undefined)
+      return say({ type: 'open', no: t.no, i: chosen ?? free[0] });
+    if (t.card === 'climb' && t.opened.length && rng() < 0.3)
+      return say({ type: 'take', no: t.no });
+    const can = free.filter((i) => card.canPick!(t, i));
+    return say({ type: 'pick', no: t.no, i: can[Math.floor(rng() * can.length)] });
+  }
+  const here = SCRATCH_CARDS[g.at[id]];
+  if ((g.totals[id]?.cards ?? 0) >= 4 || rng() < 0.05) return say({ type: 'done' });
+  if (rng() < 0.4 && (wallets?.[id] ?? 0) >= here.price) return say({ type: 'buy', card: here.id });
+  return say({ type: 'move', dir: ['up', 'down', 'left', 'right'][Math.floor(rng() * 4)] });
 });
 
 const ROULETTE_BOT_KEYS = [

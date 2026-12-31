@@ -898,7 +898,10 @@ function enterDirectGame(
     extras: { ...getExtras(state), challenges: [], audience: {}, audienceClosesAt: null },
     game: null,
     gamePlayers: seats,
-    tables: mod?.kind === 'house' ? openTableWallets(seats, state.economy.wallets) : null,
+    tables:
+      mod?.kind === 'house' && !GAME_CATALOG[gameId].shop
+        ? openTableWallets(seats, state.economy.wallets)
+        : null,
   };
   if (!mod) return finishDirectGame(base, { kind: 'house' }, now);
   const game = mod.start({
@@ -2272,6 +2275,12 @@ export function hostEndGameNow(state: EveningState, now: number): EveningState {
   const mod = s.game ? getGameModule(s.game.kind) : null;
   if (!mod || !s.game) return cancelGame(s, now);
   try {
+    if (mod.closeNow) {
+      const paid = withGame(s, mod.closeNow(s.game, now) as AnyGameState, now);
+      return paid.phase === 'playing'
+        ? finishWithOutcome(paid, mod.outcome(paid.game!), now)
+        : paid;
+    }
     const stopped = (mod.requestStop ? mod.requestStop(s.game, now) : s.game) as AnyGameState;
     const outcome = mod.outcome(stopped);
     if (outcome.kind === 'ranked') return cancelGame(s, now);

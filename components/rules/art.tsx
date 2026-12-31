@@ -2,6 +2,10 @@
 
 import React from 'react';
 import { Dial } from '@/components/aim/Dial';
+import { CARD_LOOK, CardArt } from '@/components/scratch/CardArt';
+import { TileFace } from '@/components/scratch/TileFace';
+import { SCRATCH_CARDS } from '@/lib/games/scratch/cards';
+import type { ScratchTile } from '@/lib/protocol/scratch';
 import { GameIcon } from '@/components/games/GameIcon';
 import { GrabCardFace } from '@/components/grab/GrabCard';
 import { DieFace } from '@/components/liar/dice';
@@ -122,7 +126,96 @@ function CupsArt({ up, picked, gold }: { up?: number; picked?: number; gold?: bo
   );
 }
 
+/** A row of small cards for גבוה או נמוך; a null is a closed one. */
+const hiloRow = (cards: Array<string | null>, note?: React.ReactNode) => (
+  <div className={styles.artCenter}>
+    <div style={{ display: 'grid', justifyItems: 'center', gap: '0.7rem' }}>
+      <div dir="ltr" style={{ display: 'flex', gap: '0.35rem' }}>
+        {cards.map((c, i) => (
+          <PlayingCard key={i} card={c} size={cards.length > 3 ? 'sm' : 'md'} />
+        ))}
+      </div>
+      {note}
+    </div>
+  </div>
+);
+const arrowText = (text: string, color: string) => (
+  <b className={styles.bob} style={{ color, fontSize: '1.7rem', fontWeight: 900 }}>
+    {text}
+  </b>
+);
+const scratchRow = (tiles: ScratchTile[], foil = 0) => (
+  <div className={styles.artCenter}>
+    <div style={{ display: 'flex', gap: '0.6rem', fontSize: '1.35rem' }}>
+      {tiles.map((t, i) => (
+        <span
+          key={i}
+          style={{
+            width: '4.4rem',
+            height: '4.4rem',
+            overflow: 'hidden',
+            borderRadius: '0.9rem',
+            background:
+              i >= tiles.length - foil
+                ? 'repeating-linear-gradient(45deg, #9a96b8 0 7px, #c9c5e0 7px 14px)'
+                : '#fff6df',
+          }}
+        >
+          {i < tiles.length - foil && <TileFace tile={t} i={i} />}
+        </span>
+      ))}
+    </div>
+  </div>
+);
+
 export const Art = {
+  // --- the casino's two new ones ----------------------------------------------------
+  hiloPanel: () => hiloRow(['7s', null, null, null, null, null, null]),
+  hiloGuess: () => hiloRow(['7s', null], arrowText('▲ גבוה  |  נמוך ▼', '#ffd257')),
+  hiloWin: () => hiloRow(['7s', 'Qh'], arrowText('▲ גבוה! כפול', '#41e08a')),
+  hiloStrikes: () => hiloRow(['7s', '7d'], arrowText('אותו קלף? ✕', '#ff8a9d')),
+  scratchWall: () => (
+    <div className={styles.artCenter}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 5.6rem)',
+          gap: '0.45rem',
+        }}
+      >
+        {SCRATCH_CARDS.map((c) => (
+          <span
+            key={c.id}
+            style={{
+              overflow: 'hidden',
+              height: '3.1rem',
+              borderRadius: '0.7rem',
+              background: `linear-gradient(170deg, ${CARD_LOOK[c.id].a}, ${CARD_LOOK[c.id].b})`,
+              outline: c.id === 'island' ? '4px solid #fff' : undefined,
+            }}
+          >
+            <CardArt card={c.id} />
+          </span>
+        ))}
+      </div>
+    </div>
+  ),
+  scratchRub: () =>
+    scratchRow(
+      [
+        { k: 'fruit', v: 3 },
+        { k: 'fruit', v: 3 },
+        { k: 'fruit', v: 3 },
+      ],
+      1,
+    ),
+  scratchGames: () =>
+    scratchRow([
+      { k: 'chest', v: 200 },
+      { k: 'ledge', v: 480 },
+      { k: 'gem', v: 5000 },
+    ]),
+
   // --- stage 19 ---------------------------------------------------------------------
   doubleCards: () => pairOf(null),
   doubleMatch: () => pairOf(PAIR),

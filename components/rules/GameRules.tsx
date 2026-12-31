@@ -83,7 +83,7 @@ export function GameRules({
         <span>⏱ כ-{gameMinutes(gameId)} דקות</span>
         <span>📱 {sheet.phone}</span>
         <span>🏆 {sheet.win}</span>
-        <span>{PRIZE_LINE[game.kind]}</span>
+        <span>{sheet.chips ?? PRIZE_LINE[game.kind]}</span>
       </div>
 
       {children}
