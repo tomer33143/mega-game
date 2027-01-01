@@ -214,7 +214,7 @@ export function StatueArt({ pet, className }: { pet: GrabPet; className?: string
 }
 
 /**
- * On the TV: the statue, the cards lying under it (always shown and counted), and a jump
+ * On the TV: the statue, the cards lying under it (`UnderCount` counts them), and a jump
  * and a flash in `color` when someone grabs it (`hit` is a key).
  */
 export function Statue({
@@ -245,15 +245,33 @@ export function Statue({
       <div key={hit} className={styles.statue} data-hit={hit ? '' : undefined} data-pet={pet}>
         <StatueArt pet={pet} className={styles.svg} />
       </div>
-      <span className={styles.count} data-empty={under === 0 ? '' : undefined}>
-        {under > 0 ? (
-          <>
-            <b>{under}</b> {under === 1 ? 'קלף' : 'קלפים'} מתחת לפסל
-          </>
-        ) : (
-          'אין קלפים מתחת לפסל'
-        )}
-      </span>
     </div>
+  );
+}
+
+/** "N cards under the statue". Apart from the statue, so that the stage can keep it on top. */
+export function UnderCount({
+  n,
+  color,
+  className,
+}: {
+  n: number;
+  color: string;
+  className?: string;
+}) {
+  return (
+    <span
+      className={`${styles.count} ${className ?? ''}`}
+      data-empty={n === 0 ? '' : undefined}
+      style={{ ['--glow' as string]: color }}
+    >
+      {n > 0 ? (
+        <>
+          <b>{n}</b> {n === 1 ? 'קלף' : 'קלפים'} מתחת לפסל
+        </>
+      ) : (
+        'אין קלפים מתחת לפסל'
+      )}
+    </span>
   );
 }

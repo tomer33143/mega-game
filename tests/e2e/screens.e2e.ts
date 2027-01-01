@@ -295,6 +295,17 @@ function snapshots(): Shot[] {
         }).history.filter((s) => s.phase === 'playing');
         const at = playing[Math.floor(playing.length * 0.5)];
         if (at) shots.push({ name: `${game}:p${count}`, evening: at, ids: few });
+        // Cards under the statue: the count has to stay in sight.
+        const last = playing[Math.floor(playing.length * 0.7)];
+        if (game === 'grab' && last)
+          shots.push({
+            name: `grab:under-p${count}`,
+            evening: {
+              ...last,
+              game: { ...last.game, middle: Array.from({ length: 14 }, (_, i) => i) },
+            } as unknown as EveningState,
+            ids: few,
+          });
       },
     );
   }

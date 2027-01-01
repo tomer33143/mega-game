@@ -4,7 +4,7 @@ import { inkOf } from '@/lib/avatar';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { GrabCardBack, GrabCardFace, grabMatchLabel } from '@/components/grab/GrabCard';
-import { PET_NAME, Statue } from '@/components/grab/Statue';
+import { PET_NAME, Statue, UnderCount } from '@/components/grab/Statue';
 import { useHostClock } from '@/components/ui/useHostClock';
 import { grabCard } from '@/lib/games/grab/module';
 import { PublicGrabState, PublicPlayer } from '@/lib/protocol';
@@ -34,7 +34,9 @@ import styles from './GrabStage.module.css';
  */
 /**
  * Seats evenly spaced along the edge of the oval (by length, not by angle, so the
- * ends of a wide oval are not crowded), the first at the bottom. In % of the table.
+ * ends of a wide oval are not crowded). An even table is turned by half a seat, so that
+ * nobody sits right behind the statue; an odd one has its first seat at the bottom.
+ * In % of the table.
  */
 const seatCache = new Map<number, Array<{ x: number; y: number }>>();
 function seatPositions(n: number): Array<{ x: number; y: number }> {
@@ -55,7 +57,7 @@ function seatPositions(n: number): Array<{ x: number; y: number }> {
     prev = p;
   }
   const out = Array.from({ length: n }, (_, i) => {
-    const want = (i / n) * len;
+    const want = ((i + (n % 2 ? 0 : 0.5)) / n) * len;
     const a = pts.find((q) => q.len >= want)?.a ?? 0;
     return { x: 50 - 43 * Math.sin(a), y: 50 + 38 * Math.cos(a) };
   });
@@ -69,7 +71,7 @@ function seatPositions(n: number): Array<{ x: number; y: number }> {
  * every station fits outside it and never covers the statue.
  */
 const FELT: Record<string, { rx: number; ry: number }> = {
-  big: { rx: 24, ry: 15 },
+  big: { rx: 24, ry: 17 },
   mid: { rx: 25, ry: 17 },
   small: { rx: 26, ry: 18 },
   tiny: { rx: 27, ry: 19 },
@@ -91,8 +93,8 @@ interface Flight {
   delay: number;
 }
 /** Where the arm closes on the statue, and where the cards under it lie (in % of the table). */
-const STATUE: Pt = { x: 50, y: 50 };
-const UNDER_STATUE: Pt = { x: 50, y: 64 };
+const STATUE: Pt = { x: 50, y: 41 };
+const UNDER_STATUE: Pt = { x: 50, y: 52 };
 
 export function GrabStage({ view, players }: { view: PublicGrabState; players: PublicPlayer[] }) {
   const byId = new Map(players.map((p) => [p.id, p]));
@@ -104,7 +106,7 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
   }, [view.stage]);
   useEffect(() => () => tableMusic.stop(), []);
 
-  // Seats around an ellipse, the first at the bottom.
+  // Seats around an ellipse.
   const n = view.seats.length;
   // Stage 10: every station outside the felt (measured after each render); `placed` keeps
   // where each one ended up (in %), for the neon lines and the grabbing hand.
@@ -306,6 +308,9 @@ export function GrabStage({ view, players }: { view: PublicGrabState; players: P
             <span key={gKey} className={styles.shock} style={{ ['--c' as string]: gColor }} />
           )}
         </div>
+
+        {/* On the felt in front of the statue, and above everything that is dealt or flies. */}
+        <UnderCount n={view.middle} color={live ? gColor : '#ff5fa8'} className={styles.count} />
 
         {/* The grabber's arm shoots out of the station and closes on the statue. */}
         {live && arm && (

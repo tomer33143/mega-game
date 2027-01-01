@@ -61,17 +61,13 @@
 }
 
 .count {
-  position: absolute;
-  z-index: 3;
-  left: 50%;
-  top: 100%;
-  transform: translate(-50%, 0.4vh);
-  padding: 0.25vh 1.1vh;
+  padding: 0.1vh 1.4vh;
   border-radius: 999px;
-  background: rgba(20, 8, 40, 0.82);
+  background: #14082a;
   border: 2px solid var(--glow);
   box-shadow: 0 0 14px color-mix(in srgb, var(--glow) 60%, transparent);
-  font-size: clamp(0.8rem, 1.7vh, 1.3rem);
+  font-size: clamp(0.85rem, 2.1vh, 1.7rem);
+  line-height: 1.35;
   font-weight: 900;
   white-space: nowrap;
 }
@@ -84,7 +80,7 @@
 .count[data-empty] {
   border-color: rgba(255, 255, 255, 0.25);
   box-shadow: none;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.85);
   font-weight: 700;
 }
 

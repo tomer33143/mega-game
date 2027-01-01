@@ -191,6 +191,39 @@
 .verdict[data-v='same'] {
   background: #e0304f;
 }
+.middle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.4vw;
+}
+.middle p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  margin: 0;
+  color: #41e08a;
+  font-size: clamp(1.1rem, 1.75vw, 2.3rem);
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.middle p[data-dir='down'] {
+  color: #8fc2ff;
+}
+.middle p i {
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.75em;
+  border-radius: 0.25em;
+  background: #fff;
+  color: #111;
+  font-family: var(--font-display);
+  font-size: 1.1em;
+  font-style: normal;
+}
 .clock {
   display: grid;
   align-self: center;

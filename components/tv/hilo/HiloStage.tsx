@@ -180,12 +180,21 @@ export function HiloStage({
             />
           ))}
         </div>
-        <div
-          className={styles.clock}
-          data-late={left <= 5 ? '' : undefined}
-          data-off={stage === 'guess' || stage === 'buyin' ? undefined : ''}
-        >
-          {left}
+        {/* Over the two camps: which card ends each way. */}
+        <div className={styles.middle}>
+          <p data-dir="up">
+            <i>A</i> אס הוא הקלף הכי גבוה
+          </p>
+          <div
+            className={styles.clock}
+            data-late={left <= 5 ? '' : undefined}
+            data-off={stage === 'guess' || stage === 'buyin' ? undefined : ''}
+          >
+            {left}
+          </div>
+          <p data-dir="down">
+            <i>2</i> הוא הקלף הכי נמוך
+          </p>
         </div>
         <div className={styles.camps}>
           {(['up', 'down'] as const).map((dir) => (

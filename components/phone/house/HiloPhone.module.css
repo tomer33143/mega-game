@@ -137,6 +137,15 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+.dirs button span {
+  display: grid;
+  line-height: 1.05;
+}
+.dirs button small {
+  font-family: var(--font-body, inherit);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
 .dirs button i {
   font-style: normal;
 }

@@ -5,19 +5,22 @@ import { Avatar } from '@/components/avatar';
 import { CardArt, CARD_LOOK } from '@/components/scratch/CardArt';
 import { TileFace } from '@/components/scratch/TileFace';
 import { useHostClock } from '@/components/ui/useHostClock';
-import { inkOf } from '@/lib/avatar';
 import { SCRATCH_WARN_SECONDS } from '@/lib/economy/config';
 import { SCRATCH_CARDS } from '@/lib/games/scratch/cards';
 import { ltr } from '@/lib/ltr';
 import type { PublicPlayer, PublicScratchState } from '@/lib/protocol';
 import { soundManager } from '@/lib/sound';
 import { tableMusic } from '@/lib/sound/music';
+import { InBar } from '../TvBar';
 import styles from './Scratch.module.css';
 
 const fmt = (n: number) => n.toLocaleString('he-IL');
 const signed = (n: number) => ltr(n > 0 ? `+${fmt(n)}` : n < 0 ? `−${fmt(-n)}` : '0');
 const COLS = 3;
-/** A result floats over its card this long, and a big win takes the middle of the screen. */
+/**
+ * A result floats over its card this long. A big win lights a gold sign in the top bar, the
+ * winning card and the winner's line: it never covers the cards others are choosing from.
+ */
 const POP_MS = 3600;
 const BIG_MS = 4600;
 const isBig = (w: { prize: number; price: number }) => w.prize >= w.price * 4;
@@ -66,6 +69,18 @@ export function ScratchStage({
 
   return (
     <div className={styles.stage}>
+      <InBar at="sign">
+        {big && (
+          <div className={styles.big} key={big.no} role="status">
+            <Avatar value={byId.get(big.id)?.avatar} color={byId.get(big.id)?.color} />
+            <span>
+              <b dir="auto">{byId.get(big.id)?.name ?? '?'}</b>
+              <small>{SCRATCH_CARDS.find((c) => c.id === big.card)?.name}</small>
+            </span>
+            <strong>{signed(big.prize)}</strong>
+          </div>
+        )}
+      </InBar>
       <div className={styles.shop}>
         <div className={styles.wall}>
           {SCRATCH_CARDS.map((c, i) => (
@@ -73,6 +88,7 @@ export function ScratchStage({
               key={c.id}
               className={styles.poster}
               data-on={here.some((p) => p.at === i) ? '' : undefined}
+              data-won={big?.card === c.id ? '' : undefined}
               style={{
                 ['--a' as string]: CARD_LOOK[c.id].a,
                 ['--b' as string]: CARD_LOOK[c.id].b,
@@ -127,7 +143,7 @@ export function ScratchStage({
                 <span
                   className={styles.pop}
                   data-none={w.prize === 0 ? '' : undefined}
-                  style={{ top: `${8 + k * 25}%` }}
+                  style={{ top: `${13 + k * 13}%` }}
                 >
                   <Avatar value={who?.avatar} color={who?.color} />
                   {w.prize > 0 ? <>זכה/תה ב-{fmt(w.prize)}</> : 'לא הפעם'}
@@ -136,17 +152,20 @@ export function ScratchStage({
             );
           })}
         </div>
+        {/* Coins fall over the wall, and nothing stands still on top of it. */}
         {big && (
-          <div className={styles.big} key={big.no}>
-            <Avatar value={byId.get(big.id)?.avatar} color={byId.get(big.id)?.color} />
-            <h2 style={{ color: inkOf(byId.get(big.id)?.color ?? '#fff') }} dir="auto">
-              {byId.get(big.id)?.name ?? '?'}
-            </h2>
-            <b>{signed(big.prize)}</b>
-            <span>
-              מכרטיס &quot;{SCRATCH_CARDS.find((c) => c.id === big.card)?.name}&quot; של{' '}
-              {fmt(big.price)}
-            </span>
+          <div className={styles.rain} key={big.no} aria-hidden>
+            {Array.from({ length: 22 }, (_, i) => (
+              <i
+                key={i}
+                style={{
+                  left: `${(i * 37 + 5) % 97}%`,
+                  animationDelay: `${((i * 7) % 22) * 0.1}s`,
+                }}
+              >
+                🪙
+              </i>
+            ))}
           </div>
         )}
       </div>
@@ -166,7 +185,11 @@ export function ScratchStage({
             const net = p.won - p.spent;
             const cards = p.cards - (t && t.prize === null ? 1 : 0);
             return (
-              <li key={p.id} data-done={p.done ? '' : undefined}>
+              <li
+                key={p.id}
+                data-done={p.done ? '' : undefined}
+                data-won={big?.id === p.id ? '' : undefined}
+              >
                 <Avatar value={who?.avatar} color={who?.color} />
                 <b dir="auto">{who?.name ?? '?'}</b>
                 <em data-up={net > 0 ? '' : undefined} data-down={net < 0 ? '' : undefined}>
