@@ -31,6 +31,21 @@ describe('math exercises', () => {
     });
   }
 
+  it('every level has more than 1,000 different exercises, all of them varied', () => {
+    for (const level of [1, 2, 3] as const) {
+      const rng = seededRng(level * 77);
+      const seen = new Set<string>();
+      const topics = new Set<string>();
+      for (let i = 0; i < 30_000; i++) {
+        const ex = makeExercise(rng, level);
+        seen.add(`${ex.ask}|${ex.expr}`);
+        topics.add(ex.topic);
+      }
+      expect(seen.size, `level ${level}`).toBeGreaterThan(1000);
+      expect(topics.size, `level ${level}`).toBeGreaterThanOrEqual(8);
+    }
+  });
+
   it('a few exercises check out by hand', () => {
     const rng = seededRng(7);
     for (let i = 0; i < 2000; i++) {

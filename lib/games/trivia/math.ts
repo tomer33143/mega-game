@@ -6,9 +6,12 @@ import type { TriviaLevel, TriviaQuestion } from './questions';
  * Math trivia (stage 4.5): exercises made on the spot from a seed (the seed is
  * kept in the game state, so a TV refresh shows the same ones). Three levels:
  *
- * - easy: + and − up to 100, the times table, exact division;
- * - medium: 2-digit × 1-digit, simple percents, squares up to 20, order of operations;
- * - hard: powers, whole roots, one-unknown equations, function values, factorial, whole logs.
+ * - easy: + and − up to 100, the times table, exact division, a missing number, halves,
+ *   change from 100, simple sequences;
+ * - medium: 2-digit × 1-digit, simple percents, squares up to 20, order of operations,
+ *   rectangles, averages, fractions, remainders, angles, clock time;
+ * - hard: powers, whole roots, one-unknown equations, function values, factorial, whole logs,
+ *   Pythagoras, divisors and multiples, growing sequences, discounts, binary, two unknowns, sums.
  *
  * Every answer is a whole number. Most are typed on a keypad; MATH_MC_COUNT per
  * game are multiple choice, with wrong answers made of the usual mistakes.
@@ -85,6 +88,48 @@ const EASY: Gen[] = [
       mistakes: [q + 1, q - 1, b * q - b],
     };
   },
+  (rng) => {
+    const b = int(rng, 6, 60);
+    const x = int(rng, 4, 99 - b);
+    return {
+      topic: 'מספר חסר',
+      ask: 'מה המספר החסר',
+      expr: `□ + ${b} = ${x + b}`,
+      answer: x,
+      mistakes: [x + 2 * b, x + 10, x - 1, b],
+    };
+  },
+  (rng) => {
+    const step = int(rng, 2, 11);
+    const a = int(rng, 1, 40);
+    return {
+      topic: 'סדרות',
+      ask: 'מה המספר הבא בסדרה',
+      expr: [0, 1, 2, 3].map((i) => a + i * step).join(', '),
+      answer: a + 4 * step,
+      mistakes: [a + 3 * step + 1, a + 5 * step, a + 4 * step + 1, a + 4 * step - 1],
+    };
+  },
+  (rng) => {
+    const half = int(rng, 11, 95);
+    return {
+      topic: 'חצאים',
+      ask: 'כמה זה חצי מתוך',
+      expr: `${half * 2}`,
+      answer: half,
+      mistakes: [half * 4, half + 5, half - 10, half + 10],
+    };
+  },
+  (rng) => {
+    const price = int(rng, 11, 93);
+    return {
+      topic: 'עודף',
+      ask: 'משלמים ב-100 שקלים. כמה עודף מקבלים על קנייה של',
+      expr: `${price}`,
+      answer: 100 - price,
+      mistakes: [110 - price, 90 - price, 101 - price, 100 + price],
+    };
+  },
 ];
 
 const MEDIUM: Gen[] = [
@@ -152,6 +197,77 @@ const MEDIUM: Gen[] = [
       expr: `${a} × ${b} − ${d}`,
       answer: a * b - d,
       mistakes: [a * (b - d), a * b + d, a + b - d],
+    };
+  },
+  (rng) => {
+    const a = int(rng, 6, 30);
+    const b = int(rng, 3, a - 1);
+    const area = rng() < 0.5;
+    return {
+      topic: 'מלבנים',
+      ask: area ? 'מה השטח של מלבן שצלעותיו' : 'מה ההיקף של מלבן שצלעותיו',
+      expr: `${a}, ${b}`,
+      answer: area ? a * b : 2 * (a + b),
+      mistakes: [area ? 2 * (a + b) : a * b, a + b, 2 * a + b, a * b + a],
+    };
+  },
+  (rng) => {
+    const avg = int(rng, 8, 60);
+    const d = int(rng, 2, 7);
+    const e = int(rng, 1, 7);
+    const xs = [avg - d, avg - e + d, avg + e];
+    return {
+      topic: 'ממוצע',
+      ask: 'מה הממוצע של',
+      expr: xs.join(', '),
+      answer: avg,
+      mistakes: [avg * 3, avg + 1, avg - 1, avg + 2],
+    };
+  },
+  (rng) => {
+    const den = pick(rng, [3, 4, 5, 6, 8]);
+    const num = int(rng, 2, den - 1);
+    const unit = int(rng, 3, 20);
+    return {
+      topic: 'שברים',
+      ask: `כמה זה ${ltr(`${num}/${den}`)} מתוך`,
+      expr: `${unit * den}`,
+      answer: unit * num,
+      mistakes: [unit, unit * (den - num), unit * (num + 1), unit * den - num],
+    };
+  },
+  (rng) => {
+    const b = int(rng, 3, 12);
+    const r = int(rng, 1, b - 1);
+    const n = b * int(rng, 3, 15) + r;
+    return {
+      topic: 'שארית',
+      ask: 'מה השארית בחילוק',
+      expr: `${n} ÷ ${b}`,
+      answer: r,
+      mistakes: [Math.floor(n / b), b - r, r + 1, 0],
+    };
+  },
+  (rng) => {
+    const a = int(rng, 20, 95);
+    const b = int(rng, 15, 165 - a);
+    return {
+      topic: 'משולשים',
+      ask: 'מה הזווית השלישית, במעלות, במשולש עם הזוויות',
+      expr: `${a}°, ${b}°`,
+      answer: 180 - a - b,
+      mistakes: [a + b, 190 - a - b, 360 - a - b, 180 - a],
+    };
+  },
+  (rng) => {
+    const h = int(rng, 1, 6);
+    const m = pick(rng, [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
+    return {
+      topic: 'זמן',
+      ask: 'כמה דקות עוברות מחצות ועד השעה',
+      expr: `0${h}:${String(m).padStart(2, '0')}`,
+      answer: h * 60 + m,
+      mistakes: [h * 100 + m, h * 60, h * 50 + m, h * 60 + m + 10],
     };
   },
 ];
@@ -254,6 +370,98 @@ const HARD: Gen[] = [
       expr: `log${subscript(base)}(${base ** e})`,
       answer: e,
       mistakes: [e + 1, e - 1, Math.round(base ** e / base), base * e],
+    };
+  },
+  (rng) => {
+    const [a, b, c] = pick(rng, [
+      [3, 4, 5],
+      [5, 12, 13],
+      [8, 15, 17],
+      [7, 24, 25],
+      [20, 21, 29],
+      [9, 40, 41],
+    ] as const);
+    const k = int(rng, 1, c > 20 ? 3 : 6);
+    return {
+      topic: 'פיתגורס',
+      ask: 'מה אורך היתר במשולש ישר זווית שניצביו',
+      expr: `${a * k}, ${b * k}`,
+      answer: c * k,
+      mistakes: [(a + b) * k, (c + 1) * k, (b + 2) * k + 1, (b - a) * k],
+    };
+  },
+  (rng) => {
+    const g = int(rng, 3, 18);
+    const m = int(rng, 2, 7);
+    const n = m + 1 + (rng() < 0.5 && m % 2 ? 1 : 0);
+    const lcm = rng() < 0.5;
+    return {
+      topic: 'מחלקים וכפולות',
+      ask: lcm ? 'מה הכפולה המשותפת הקטנה ביותר של' : 'מה המחלק המשותף הגדול ביותר של',
+      expr: `${g * m}, ${g * n}`,
+      answer: lcm ? g * m * n : g,
+      mistakes: lcm ? [g * g * m * n, g, g * (m + n), g * n * 2] : [g * m, 1, g * 2, m * n],
+    };
+  },
+  (rng) => {
+    const a = int(rng, 1, 12);
+    const d = int(rng, 1, 6);
+    const grow = int(rng, 1, 5);
+    const xs = [a];
+    for (let i = 0; i < 5; i++) xs.push(xs[i] + d + i * grow);
+    const last = xs[5];
+    return {
+      topic: 'סדרות',
+      ask: 'מה המספר הבא בסדרה',
+      expr: xs.slice(0, 5).join(', '),
+      answer: last,
+      mistakes: [2 * xs[4] - xs[3], last + grow, last + 1, last - 1],
+    };
+  },
+  (rng) => {
+    const p = pick(rng, [10, 20, 25, 30, 40, 50]);
+    const price = (100 / gcd(100, p)) * int(rng, 3, Math.floor(600 / (100 / gcd(100, p))));
+    const up = rng() < 0.4;
+    const part = (price * p) / 100;
+    return {
+      topic: 'אחוזים',
+      ask: up
+        ? `מחיר עלה ב-${ltr(`${p}%`)}. מה המחיר החדש, אם קודם היה`
+        : `הנחה של ${ltr(`${p}%`)}. מה המחיר החדש, אם קודם היה`,
+      expr: `${price}`,
+      answer: up ? price + part : price - part,
+      mistakes: [part, up ? price - part : price + part, up ? price + p : price - p, price],
+    };
+  },
+  (rng) => {
+    const n = int(rng, 9, 63);
+    return {
+      topic: 'בינארי',
+      ask: 'איזה מספר רגיל הוא המספר הבינארי',
+      expr: n.toString(2),
+      answer: n,
+      mistakes: [n + 1, n - 1, n * 2, n + 4],
+    };
+  },
+  (rng) => {
+    const x = int(rng, 6, 40);
+    const y = int(rng, 2, x - 2);
+    return {
+      topic: 'נעלמים',
+      ask: 'מה x אם',
+      expr: `x + y = ${x + y},  x − y = ${x - y}`,
+      answer: x,
+      mistakes: [y, x + y, 2 * x, x - y],
+    };
+  },
+  (rng) => {
+    const n = pick(rng, [10, 20, 30, 40, 50, 60, 100, 12, 15, 25]);
+    return {
+      topic: 'סכום',
+      ask: 'מה הסכום של כל המספרים השלמים',
+      expr: `1 + 2 + … + ${n}`,
+      answer: (n * (n + 1)) / 2,
+      mistakes: [n * n, (n * (n - 1)) / 2, n * (n + 1), (n * n) / 2],
     };
   },
 ];

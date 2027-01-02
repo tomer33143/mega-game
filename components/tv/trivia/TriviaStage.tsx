@@ -487,11 +487,11 @@ function OrderBoard({ view }: { view: PublicTriviaState }) {
         <span className={styles.timeArrow}>
           {right ? (
             <>
-              <span>🕰️ הכי מוקדם</span>
-              <span>הכי מאוחר 🕰️</span>
+              <span>1️⃣ ראשון בסדר</span>
+              <span>אחרון בסדר 🏁</span>
             </>
           ) : (
-            <span>מה קרה קודם?</span>
+            <span>מה הסדר הנכון?</span>
           )}
         </span>
         {items.map((text, i) => {

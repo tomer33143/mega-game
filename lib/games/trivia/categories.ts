@@ -28,7 +28,7 @@ export const TRIVIA_CATEGORIES: Readonly<Record<TriviaCategoryId, TriviaCategory
     name: 'טריוויה כללית',
     emoji: '🧠',
     color: '#00f0ff',
-    types: { slider: 2, tf: 2 },
+    types: { slider: 2, tf: 2, order: 1 },
   },
   geography: {
     id: 'geography',
@@ -68,7 +68,7 @@ export const TRIVIA_CATEGORIES: Readonly<Record<TriviaCategoryId, TriviaCategory
     name: 'ספורט',
     emoji: '⚽',
     color: '#39e75f',
-    types: { slider: 1, tf: 2 },
+    types: { slider: 1, tf: 2, order: 1 },
   },
   math: {
     id: 'math',

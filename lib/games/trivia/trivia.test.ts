@@ -16,7 +16,7 @@ describe('trivia question banks', () => {
   it('every question in every bank is valid', () => {
     const ids = new Set<string>();
     for (const [bank, pool] of Object.entries(TRIVIA_BANKS)) {
-      expect(pool.length, bank).toBeGreaterThanOrEqual(400);
+      expect(pool.length, bank).toBeGreaterThanOrEqual(bank === 'general' ? 2000 : 1000);
       for (const q of pool) {
         const where = `${bank} ${q.id}`;
         expect(ids.has(q.id), where).toBe(false);
@@ -57,6 +57,32 @@ describe('trivia question banks', () => {
         }
         if (q.fact !== undefined) expect(q.fact.length, where).toBeGreaterThan(0);
       }
+    }
+  });
+});
+
+describe('no repeats (stage 25)', () => {
+  const clean = (s: string) => s.replace(/[^\u05d0-\u05eaa-z0-9]/gi, '');
+
+  it('no question is asked twice, in any bank', () => {
+    const seen = new Map<string, string>();
+    for (const q of Object.values(TRIVIA_BANKS).flat()) {
+      // "Put in order" and picture questions share their text; what differs is the rest.
+      const key = [
+        clean(q.q),
+        q.type === 'order' ? q.answer.join() : '',
+        q.media?.kind,
+        q.media && 'code' in q.media ? q.media.code : JSON.stringify(q.media),
+      ].join('|');
+      expect(seen.get(key), `${q.id}: ${q.q}`).toBeUndefined();
+      seen.set(key, q.id);
+    }
+  });
+
+  it('no leftovers of the writing format (| or ~) in any text', () => {
+    for (const q of Object.values(TRIVIA_BANKS).flat()) {
+      if (q.type !== 'mc') continue;
+      expect(/[|~]/.test(q.q + q.answer + q.wrong.join()), q.id).toBe(false);
     }
   });
 });
@@ -122,7 +148,8 @@ describe('difficulty levels (stage 5.5)', () => {
     for (const [id, level] of Object.entries(DIFFICULTY.byId))
       expect(byId.get(id)?.level, id).toBe(level);
     // True/false at level 3 only where the fact itself surprises.
-    expect(all.filter((q) => q.type === 'tf' && q.level === 3).length).toBeLessThan(60);
+    const surprising = all.filter((q) => q.type === 'tf' && q.level === 3).length;
+    expect(surprising / all.length).toBeLessThan(0.015);
   });
 });
 
@@ -225,6 +252,7 @@ describe('trivia game', () => {
       if (id === 'c') return null;
       if (q.type === 'mc') return ((q.correct as number) + 1) % 4;
       if (q.type === 'tf') return !q.correct;
+      if (q.type === 'order') return [...(q.correct as number[])].reverse();
       // The far end of the range.
       const c = q.correct as number;
       const lo = q.min ?? 0;

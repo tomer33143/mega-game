@@ -273,8 +273,8 @@ export function TriviaPhone({
 }
 
 /**
- * Chronological order (stage 4.5): drag a row by its handle, or use the
- * arrows. Top = earliest. The value sent is the shown items' indexes in the
+ * Put in order (stage 4.5): drag a row by its handle, or use the
+ * arrows. Top = first. The value sent is the shown items' indexes in the
  * chosen order.
  */
 function OrderAnswer({ items, onLock }: { items: string[]; onLock: (v: number[]) => void }) {
@@ -291,7 +291,7 @@ function OrderAnswer({ items, onLock }: { items: string[]; onLock: (v: number[])
   };
   return (
     <div className={styles.order}>
-      <p className={styles.orderHint}>⬆️ הכי מוקדם למעלה · גררו או השתמשו בחצים</p>
+      <p className={styles.orderHint}>⬆️ הראשון בסדר למעלה · גררו או השתמשו בחצים</p>
       <ol className={styles.orderList}>
         {order.map((item, pos) => {
           const dragging = drag?.item === item;
